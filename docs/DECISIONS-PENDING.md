@@ -346,13 +346,18 @@ Plan `~/.claude/plans/m24.md` (m24a steps 1-6: framework and the Valkyrie's ques
 - **Q13 two golden moves** (steps 2 and 3) and one save bump (`SAVE_VERSION` 11 in step 3; old saves wiped).
 - **Q14 the m24a/m24b split** with three roles per step; drop order 10, 9, 8, 7, then the crystal ball's failure effects.
 
-## Parked for the user (m25, 2026-11-21)
+## Approved by the user (m25, 2026-11-29)
 
-Plan `~/.claude/plans/m25.md`. The orchestrator skips what is costly to undo and runs the rest.
+The m25 plan was replanned on 2026-11-29 to the user's "breadth leftovers" choice (plan `~/.claude/plans/m25.md`: two-weapon combat, exercise, conducts, sinks, the overview, monster names, chain lightning, core overlays/X-ray, gas clouds); the 2026-11-21 plan's other themes (sounds, foods and trees, kicking boxes, gems, the Oracle) go back to ROADMAP.
 
-- **Q3 / step 8, the hero's name in core:** `Character.name?: string` (C's `plname`) passed at new game from a device option, in the protocol, the replay header and the save (`SAVE_VERSION` 12, old saves wiped). It would show in the welcome ("Hello Brunhilde, welcome to NetHack!"), the status line, shopkeepers' greetings, the vault guard and the quest texts' `%p`; the branch staircase description rides along. Small and additive, but a core interface and save-format change, so it waits for you. Planner recommends yes.
+- **The hero's name in core** (formerly parked Q3): `Character.name?: string` (C's `plname`) from a device option, in the protocol, the replay header and the save (`SAVE_VERSION` bump, old saves wiped); shown where C uses `plname`. Step 3b.
+- **Core `PerceptionDef.overlays` and `PerceptionDef.xray`** (new plan Q1): optional hooks for visible, sight-blocking regions (gas clouds) and the X-ray range; additive, no saved state. Steps 8-10.
 
-## Taken (m25 the ROADMAP leftovers a player meets first, 2026-11-21)
+## Taken (m25 breadth, 2026-11-29)
+
+All cheap, as the planner recommended: monster names as a JSON message in a string param decoded by the ui (Q2); given names in `modData.nh.mname` (Q3); the overview's feature counts from map memory, `modData.nh.mapseen` (Q4); conducts and achievements in `modData.nh` (Q5); `SAVE_VERSION` 12 with conducts (Q6); two-weapon mode as content state (Q7); exercise as designed on 2026-11-21 (Q8); gas clouds as content records with display through Q1 (Q9); the m25a/m25b split (Q10); the superseded themes back to ROADMAP (Q11).
+
+## Taken (m25 superseded plan, 2026-11-21; Q1, Q5 and Q9 carried over)
 
 - **Q1 exercise counters** in content `modData.nh` (no save-version bump).
 - **Q2 `dosounds()` room flags** from the level's room types; fountain and sink counts kept per level and updated where that terrain changes, rather than a per-turn map scan.

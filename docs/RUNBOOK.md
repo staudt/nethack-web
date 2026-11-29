@@ -20,6 +20,13 @@ Done in run 12 (2026-11-18/21, 8.22M, stopped on a red check of timeouts only; `
 
 Done in run 13 so far: the Die? fix (895739f), the soak perf and split (f66f68f, 3198edf), m24b steps 8-10 (`m24b` 5442a02: m24 the quest DONE). m25 plan written (`~/.claude/plans/m25.md`, kickoff `docs/kickoff-m25.md`); step 8 (the hero's name) parked for the user.
 
+Done in run 13 (2026-11-21, 1.86M, then idle): the wizard Die? prompt fix (895739f), the suite perf fix (f66f68f, 3198edf), m24b steps 8-10 (`m24b`, 5442a02: every role's quest), the first m25 plan (3cf20b3; replaced on 2026-11-29).
+
+Run 14 (from 2026-11-29), target **8M**, may run to **10M** to finish features (user, 2026-11-29: "a major push today", queue "Breadth leftovers", fast-forward `main` to the m24 tip once green), fresh ledger section ("## Run 14"). Same worktree and git rules as run 13 below; agents run in `.claude/worktrees/run13`. The user is around: a new costly-to-undo question goes to the user (park it, skip ahead). Per-milestone memory file: `m25-breadth.md`.
+
+1. **Verify the m24 tip and fast-forward `main`** (orchestrator): `pnpm check` green on 5442a02 in the verify worktree, then `git push origin 5442a02:main` (the user approved; Pages redeploys). After that `main` stays put.
+2. **m25 breadth** (branch `m25`, 3cf20b3 plus the replan commit; plan `~/.claude/plans/m25.md`, kickoff `docs/kickoff-m25.md`; no planner): steps 1-7 (m25a) and 3b (the hero's name, user-approved), then 8-10 (m25b; the core overlay/X-ray hooks are user-approved). Drop order in the plan.
+
 Run 13 (from 2026-11-21), target **8M**, may run to **10M** to finish features (user, 2026-11-21: "another loop, include a bug fix for the wizard Die? prompt, push another 8M"), fresh ledger section ("## Run 13"). The orchestrator works in the git worktree `.claude/worktrees/run13` (background job: edits in the main checkout are refused); agents run there too, and every git command is a plain one from that directory (no `-C`, no `cd` into other trees in the same command). One chain of branches: `m24b` off 05d33dd (m24 step 7), then each next milestone off the previous tip; `main` stays at 96c84ae. Planning agent first for each new milestone; park costly-to-undo questions in `docs/DECISIONS-PENDING.md` and skip to the next item. Default every open choice to NetHack's behaviour (the vendor tree is 5.0-dev). Old saves are wiped, not migrated. Per-milestone memory files: `m24-quest.md`, `m25-*.md`, and so on.
 
 1. **Bug fix: stuck after a wizard-mode "Die?"** (on `m24b`, one fix agent, no planner). The user: in wizard mode, dying asks "Die?"; answering no leaves the game stuck: every action shows "Error: Prompt 'die' must be answered first" (core `engine.step` throws when a non-answer action arrives while `state.pendingPrompt` is set). Find the real cause (re-death in the same turn, a new prompt the UI does not show, a lost prompt in the snapshot/delta, the UI answering with the wrong id...) and fix it. Then make every prompt robust: a pending prompt the player cannot see must never strand the game: the UI re-shows the pending prompt (insist), or a stray action is answered with the prompt's default (NetHack's ESC answer) — choose the one that fits the architecture and explain it. Test the Die? path and a generic stray-action case.
@@ -120,7 +127,7 @@ Keep a ledger at `~/.claude/plans/overnight-ledger.md`: one line per agent with 
 
 Stop cleanly (finish nothing new, write the morning summary) when any of these happens:
 
-- **Budget:** the running total with margin reaches the run's budget (run 13: target **8,000,000 tokens**, hard cap **10,000,000**). Past the target, start a step only to finish the current sub-milestone or a feature the next step completes, and never start an agent whose typical cost (300k for a step, 250k for a plan) would cross the hard cap.
+- **Budget:** the running total with margin reaches the run's budget (run 14: target **8,000,000 tokens**, hard cap **10,000,000**). Past the target, start a step only to finish the current sub-milestone or a feature the next step completes, and never start an agent whose typical cost (300k for a step, 250k for a plan) would cross the hard cap.
 - **Red check:** `pnpm check` fails after one retry and one fix agent.
 - **Unexplained golden:** a step changes the golden hash without a verified cause in its commit body.
 - **Design stop:** an agent stops on a design question it says is costly to get wrong.
