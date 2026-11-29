@@ -304,7 +304,8 @@ describe('ghosts', () => {
     withCtx(state, (ctx) => {
       for (let i = 0; i < 700; i++) {
         const n = rndghostname(ctx);
-        if (n === null) hero++;
+        // a game with no name: the role's name as a message
+        if (typeof n !== 'string') hero++;
         else names.add(n);
       }
     });

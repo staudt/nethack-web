@@ -1,4 +1,6 @@
 // Monster generation: rndmonst, makemon, level population and random spawning.
+import { christenMonst, type GivenName } from './mname';
+import { plnameGiven } from './plname';
 import {
   cellIndex,
   cellRules,
@@ -740,8 +742,7 @@ export function makemon(
     if (mdef.id !== VLAD_THE_IMPALER && e && birthNewcham(ctx, e)) allowMinvent = false;
   }
   // ref: makemon(): `mndx == PM_GHOST && !(mmflags & MM_NONAME)`: christen_monst(rndghostname());
-  // monsters have no names here, so only the rolls are drawn (DEVIATIONS.md "Special rooms")
-  if (mdef.id === GHOST) rndghostname(ctx);
+  if (mdef.id === GHOST) christenMonst(ctx, id, rndghostname(ctx));
   // ref: makemon(): `mndx == PM_CROESUS`: `mitem = TWO_HANDED_SWORD`, given (mongets()) when
   // allow_minvent
   if (mdef.id === CROESUS && allowMinvent) mongets(ctx, id, 'nh:two_handed_sword');
@@ -893,11 +894,13 @@ const GHOSTNAMES: readonly string[] = [
 ];
 
 /**
- * A ghost's name: one of the ghost names six times in seven, else the hero's own (null here: the
- * port has no player name). ref: src/do_name.c rndghostname()
+ * A ghost's name: one of the ghost names six times in seven, else the hero's own (plname.ts
+ * plnameGiven(): her role's name in a game with no name). ref: src/do_name.c rndghostname()
  */
-export function rndghostname(ctx: Pick<Ctx, 'rng'>): string | null {
-  return ctx.rng.rn2(7) ? (GHOSTNAMES[ctx.rng.rn2(GHOSTNAMES.length)] ?? null) : null;
+export function rndghostname(ctx: Pick<Ctx, 'rng' | 'state'>): GivenName {
+  return ctx.rng.rn2(7)
+    ? (GHOSTNAMES[ctx.rng.rn2(GHOSTNAMES.length)] ?? 'Adri')
+    : plnameGiven(ctx.state);
 }
 
 /**

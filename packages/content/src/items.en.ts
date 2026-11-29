@@ -8,7 +8,7 @@ export const itemMessagesEn: Record<string, string> = {
   'action.nh:wield_nothing': 'Wield nothing',
   'action.nh:swap_weapon': 'Swap weapons',
   'action.nh:enhance': 'Enhance skills',
-  'action.nh:call': 'Name an object or object type',
+  'action.nh:call': 'Name a monster or object',
   'action.nh:wear': 'Wear',
   'action.nh:takeoff': 'Take off',
   'action.nh:discoveries': 'Discoveries',

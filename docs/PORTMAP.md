@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-275 NetHack files, 6533 citations.
+275 NetHack files, 6563 citations.
 
 ## dat/Arc-fila.lua
 
@@ -651,10 +651,12 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/artistate.ts`, `packages/content/src/engr.ts`, `packages/content/src/engrave.ts`, `packages/content/src/engrread.ts`, `packages/content/src/hero.ts`, `packages/content/src/overview.ts`, `packages/content/src/skills.ts`, `packages/content/src/untrap.ts`, `packages/content/src/vanquished.ts`, `packages/content/src/wish.ts`, `packages/content/src/wizard/genesis.ts`, `packages/content/src/write.ts`, `packages/core/src/levelgen/grid.ts`, `packages/core/src/levelgen/rooms.ts`, `packages/testkit/src/convert/questlua.ts`
 - `LARGEST_INT()`: `packages/content/src/hero.ts`, `packages/content/src/seduce.ts`
 - `PL_NSIZ()`: `packages/content/src/vault.ts`, `packages/core/src/types/entity.ts`
+- `PL_PSIZ()`: `packages/content/src/mname.ts`
 
 ## include/hack.h
 
 - (file): `packages/content/src/adtyping.ts`, `packages/content/src/endstate.ts`, `packages/content/src/explode.ts`, `packages/content/src/items.ts`, `packages/content/src/price.ts`, `packages/content/src/stats.ts`, `packages/content/src/wish.ts`
+- `AC_MAX()`: `packages/content/src/attributes.ts`
 - `AC_VALUE()`: `packages/content/src/combat.ts`
 - `ARM_BONUS()`: `packages/content/src/material.ts`
 - `A_CG_CONVERT()`: `packages/content/src/dowear.ts`
@@ -711,7 +713,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/mextra.h
 
-- (file): `packages/content/src/dog.ts`, `packages/content/src/emin.ts`, `packages/content/src/epri.ts`, `packages/content/src/eshk.ts`, `packages/content/src/vaultstate.ts`
+- (file): `packages/content/src/dog.ts`, `packages/content/src/emin.ts`, `packages/content/src/epri.ts`, `packages/content/src/eshk.ts`, `packages/content/src/mname.ts`, `packages/content/src/vaultstate.ts`
 - `REPAIR_DELAY()`: `packages/content/src/shopdamage.ts`
 
 ## include/mhitm.h
@@ -1101,7 +1103,7 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/apply.c
 
 - (file): `packages/content/src/apply.en.ts`, `packages/content/src/jump.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/tin.en.ts`, `packages/content/src/water.ts`
-- `beautiful()`: `packages/content/src/glass.en.ts`, `packages/content/src/mirror.ts`
+- `beautiful()`: `packages/content/src/call.ts`, `packages/content/src/glass.en.ts`, `packages/content/src/mirror.ts`
 - `broken_wand_explode()`: `packages/content/src/breakwand.ts`
 - `calc_pole_range()`: `packages/content/src/pole.ts`
 - `catch_lit()`: `packages/content/src/light.ts`
@@ -1470,6 +1472,9 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/do_name.c
 
 - (file): `packages/content/src/dig.en.ts`
+- `alreadynamed()`: `packages/content/src/call.ts`, `packages/content/src/mname.en.ts`
+- `christen_monst()`: `packages/content/src/mname.ts`
+- `do_mgivenname()`: `packages/content/src/call.ts`, `packages/content/src/mname.en.ts`
 - `do_oname()`: `packages/content/src/call.ts`
 - `docall_xname()`: `packages/content/src/call.ts`
 - `docallcmd()`: `packages/content/src/call.ts`
@@ -1484,10 +1489,11 @@ whole. A missing function may still be ported under a citation this parser canno
 - `pmname()`: `packages/content/src/gender.ts`, `packages/content/src/perception.ts`
 - `rndghostname()`: `packages/content/src/generation.ts`
 - `rndmonnam()`: `packages/content/src/perception.ts`
+- `roguename()`: `packages/content/src/rogue.ts`
 - `safe_oname()`: `packages/content/src/call.ts`
 - `some_mon_nam()`: `packages/content/src/perception.ts`
 - `surface()`: `packages/content/src/moverock.ts`
-- `x_monnam()`: `packages/content/src/gender.ts`, `packages/content/src/perception.ts`
+- `x_monnam()`: `packages/content/src/gender.ts`, `packages/content/src/mname.en.ts`, `packages/content/src/perception.ts`
 
 ## src/do_wear.c
 
@@ -1957,7 +1963,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/artistate.ts`
 - `dist2()`: `packages/content/src/mthrowu.ts`
-- `fuzzymatch()`: `packages/content/src/objnam_read.ts`
+- `fuzzymatch()`: `packages/content/src/call.ts`, `packages/content/src/objnam_read.ts`
 - `isqrt()`: `packages/content/src/spellcalc.ts`
 - `mungspaces()`: `packages/content/src/objnam_read.ts`
 - `night()`: `packages/content/src/adtyping.ts`, `packages/content/src/were.ts`
@@ -1978,18 +1984,25 @@ whole. A missing function may still be ported under a citation this parser canno
 - `UniqCritterIndx()`: `packages/content/src/vanquished.ts`
 - `achieve_rank()`: `packages/content/src/achieve.ts`
 - `align_str()`: `packages/content/src/align.ts`
+- `attributes_enlightenment()`: `packages/content/src/enlightenment.ts`
+- `attrval()`: `packages/content/src/attributes.ts`
+- `background_enlightenment()`: `packages/content/src/attributes.en.ts`, `packages/content/src/attributes.ts`
+- `basics_enlightenment()`: `packages/content/src/attributes.ts`
+- `characteristics_enlightenment()`: `packages/content/src/attributes.ts`
+- `doattributes()`: `packages/content/src/attributes.ts`
 - `doborn()`: `packages/content/src/wizard/born.ts`, `packages/content/src/wizard/wizard.en.ts`
 - `doconduct()`: `packages/content/src/doconduct.ts`
 - `enl_msg()`: `packages/content/src/conduct.en.ts`, `packages/content/src/doconduct.ts`
 - `enlght_combatinc()`: `packages/content/src/enlightenment.ts`
 - `enlght_line()`: `packages/content/src/conduct.en.ts`
-- `enlightenment()`: `packages/content/src/enlightenment.ts`
+- `enlightenment()`: `packages/content/src/attributes.ts`, `packages/content/src/enlightenment.ts`
 - `list_genocided()`: `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/genocide.ts`, `packages/content/src/vanquished.ts`
 - `list_vanquished()`: `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/vanquished.ts`
 - `mstatusline()`: `packages/content/src/zap.ts`
 - `num_extinct()`: `packages/content/src/vanquished.ts`
 - `num_genocides()`: `packages/content/src/vanquished.ts`
 - `num_gone()`: `packages/content/src/vanquished.ts`
+- `one_characteristic()`: `packages/content/src/attributes.ts`
 - `piousness()`: `packages/content/src/enlightenment.ts`, `packages/content/src/zap.en.ts`
 - `record_achievement()`: `packages/content/src/achieve.ts`
 - `remove_achievement()`: `packages/content/src/achieve.ts`
@@ -2565,6 +2578,7 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/mplayer.c
 
 - (file): `packages/content/src/mplayer.ts`
+- `christen_monst()`: `packages/content/src/mplayer.ts`
 - `create_mplayers()`: `packages/content/src/mplayer.ts`
 - `dev_name()`: `packages/content/src/mplayer.ts`
 - `developers()`: `packages/content/src/mplayer.ts`
@@ -2909,6 +2923,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `god_zaps_you()`: `packages/content/src/pray.ts`
 - `gods_upset()`: `packages/content/src/pray.ts`
 - `godvoice()`: `packages/content/src/align.ts`
+- `hallu_gods()`: `packages/content/src/gods.ts`
+- `halu_gname()`: `packages/content/src/gods.ts`
 - `in_trouble()`: `packages/content/src/pray.ts`
 - `offer_corpse()`: `packages/content/src/offer.en.ts`, `packages/content/src/offer.ts`
 - `offer_fake_amulet()`: `packages/content/src/offer.ts`
@@ -2945,7 +2961,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `pri_move()`: `packages/content/src/monmove.ts`
 - `priest_talk()`: `packages/content/src/priest.en.ts`, `packages/content/src/priest.ts`
 - `priestini()`: `packages/content/src/priest.ts`
-- `priestname()`: `packages/content/src/epri.ts`, `packages/content/src/priest.en.ts`
+- `priestname()`: `packages/content/src/epri.ts`, `packages/content/src/mname.en.ts`, `packages/content/src/priest.en.ts`
 - `reset_hostility()`: `packages/content/src/priest.ts`
 - `temple_occupied()`: `packages/content/src/epri.ts`
 

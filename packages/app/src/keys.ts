@@ -43,6 +43,7 @@ const SELF_KEYS: [string, string][] = [
   ['Alt+C', 'nh:conduct'],
   ['Ctrl+o', 'nh:overview'],
   ['Alt+A', 'nh:annotate'],
+  ['Ctrl+x', 'nh:attributes'],
   ['Ctrl+d', 'nh:kick'],
   ['D', 'nh:drop_many'],
   ['C', 'nh:call'],

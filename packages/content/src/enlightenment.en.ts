@@ -3,7 +3,9 @@
 export const enlightenmentMessagesEn: Record<string, string> = {
   'enl.self_knowledgeable': 'You feel self-knowledgeable...',
   'enl.subsides': 'The feeling subsides.',
-  'enl.title': 'Your attributes:',
+  'enl.title': 'Attributes',
+  // the first line, as C writes it into the window: "Brunhilde the Valkyrie's attributes:"
+  'enl.title_line': "{name|C} the {role}'s attributes:",
   'enl.blank': '',
   'enl.status': 'Status:',
   'enl.attributes': 'Attributes:',

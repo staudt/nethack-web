@@ -1,7 +1,7 @@
 // The player's name (C's `plname`): core's `Character.name`, from the app's name option. A leaf
 // (core, gender, roletab, urole) so that shopkeepers, the vault guard, the quest texts and the
 // scrolls read it without a cycle. ref: include/decl.h plname[PL_NSIZ]
-import { getPlayer, type Ctx, type GameState } from '@nh/core';
+import { getPlayer, type Ctx, type GameState, type Msg } from '@nh/core';
 import { heroFemale } from './gender';
 import { roleNameKey } from './roletab';
 import { urole } from './urole';
@@ -21,4 +21,13 @@ export function plname(ctx: Pick<Ctx, 'state' | 'defs'>): string {
   if (!player) return '@shk.customer';
   if (player.name !== undefined) return `=${player.name}`;
   return `@${roleNameKey(urole(ctx.state), heroFemale(ctx.state))}`;
+}
+
+/**
+ * Her name as a monster's given name (a ghost named after her, her clone): the name she typed,
+ * or in a game with no name the role's name as a message.
+ */
+export function plnameGiven(state: Readonly<GameState>): string | Msg {
+  const name = heroName(state);
+  return name ?? { key: roleNameKey(urole(state), heroFemale(state)) };
 }

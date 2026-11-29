@@ -235,7 +235,7 @@ function untended(ctx: Pick<Ctx, 'state'>, level: Readonly<Level>, room: number)
   return true;
 }
 
-const isBigroom = (state: Readonly<Ctx['state']>, level: Readonly<Level>): boolean =>
+export const isBigroom = (state: Readonly<Ctx['state']>, level: Readonly<Level>): boolean =>
   specialLevelAt(state, { dungeon: level.dungeon, dlevel: level.dlevel })?.id === 'nh:bigroom';
 
 /**

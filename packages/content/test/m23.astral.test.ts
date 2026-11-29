@@ -364,7 +364,8 @@ describe('the guardian angel', () => {
         dogMove(ctx, angel.id);
       });
     expect(state.entities[String(angel.id)]).toBeUndefined();
-    expect(t).toContain('The Angel rebukes you, saying:');
+    // still tame while it speaks: priestname()'s "guardian Angel of <god>"
+    expect(t.some((l) => /^The guardian Angel of \w+ rebukes you, saying:$/.test(l))).toBe(true);
     expect(t).toContain('"Since you desire conflict, have some more!"');
     const l = getLevel(state);
     const angels = monsOn(state, l).filter((e) => e.def === ANGEL);

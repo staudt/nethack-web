@@ -1,17 +1,41 @@
-// Naming: #name / #call. "What do you want to name?" offers C's two inventory entries: a
-// particular object (do_oname(): its own name, which can make an artifact) and the type of an
-// object (docall(): "potion called X"). ref: src/do_name.c docallcmd() 'i' and 'o', do_oname(),
-// name_ok(), name_from_player(), docall(), objtyp_is_callable(), call_ok(); the names show in
-// xname() as "dagger named X" and "potion called X" (objnam.ts).
+// Naming: #name / #call. "What do you want to name?" offers a monster (do_mgivenname(): a
+// given name, mname.ts), C's two inventory entries: a particular object (do_oname(): its own
+// name, which can make an artifact) and the type of an object (docall(): "potion called X"), and
+// the level's annotation (#annotate's prompt). A monster she can spot also offers "Name <mon>"
+// (C's there_cmd_menu() "Name"/"Rename"). ref: src/do_name.c docallcmd() 'm', 'i', 'o' and 'a',
+// do_mgivenname(), alreadynamed(), do_oname(), name_ok(), name_from_player(), docall(),
+// objtyp_is_callable(), call_ok(); the names show in xname() as "dagger named X" and "potion
+// called X" (objnam.ts).
 import { bumpConduct } from './conduct';
 import {
+  getPlayer,
   inventoryOf,
   type ActionDef,
   type Ctx,
   type Entity,
+  type EntityId,
   type Json,
   type ObjectDef,
+  type Pos,
 } from '@nh/core';
+import { isMinion } from './emin';
+import { engulferOf } from './engulfstate';
+import { epriOf } from './epri';
+import { eshkOf } from './eshk';
+import { monGender, polyGender } from './gender';
+import { askPosition, positionAnswer } from './getpos';
+import { isUndetected } from './hidestate';
+import { hisOf } from './leashstate';
+import { mappearance } from './mimicstate';
+import { christenMonst, mgivenname } from './mname';
+import { isRider } from './mondata';
+import { askAnnotation } from './overview';
+import { canSpotMon, monNam, sensemon } from './perception';
+import { plname } from './plname';
+import { P, hasProp } from './props';
+import { animalSound, monSound } from './questmon';
+import { helpless } from './shk';
+import { mAt } from './wormstate';
 import { onameObj, restrictName } from './artiname';
 import { PL_PSIZ, artifactName, existArtifact } from './artistate';
 import { wipeoutText } from './engr';
@@ -71,12 +95,18 @@ function nameFromPlayer(value: Json): string | null {
     .replace(/[\t\n ]+/g, ' ')
     .trim()
     .slice(0, PL_PSIZ - 1)
-    .replace(/^@+/, '')
+    .replace(/^[@{]+/, '')
     .trim();
 }
 
 /** What the prompt chain carries (null: the type pick, `item`: the type's name). */
-type CallData = { item: number } | { step: 'what' } | { step: 'obj' } | { oname: number };
+type CallData =
+  | { item: number }
+  | { step: 'what' }
+  | { step: 'obj' }
+  | { oname: number }
+  | { step: 'mpos' }
+  | { mname: number };
 
 const ask = (ctx: Ctx, prompt: Parameters<Ctx['ask']>[0], data: CallData | null): void =>
   ctx.ask(prompt, 'nh:call', data as unknown as Json);
@@ -206,6 +236,202 @@ function doOname(ctx: Ctx, obj: Entity, name: string): void {
   onameObj(ctx, obj, buf.replace(/^@+/, ''), 'named', true);
 }
 
+// ---------------------------------------------------------------------------------------------
+// naming a monster
+
+/** "beautiful", "handsome", "ugly"... by her Charisma. ref: src/apply.c beautiful() */
+function beautiful(ctx: Ctx): string {
+  const cha = getPlayer(ctx.state).c.attributes?.cha ?? 10;
+  const female = polyGender(ctx.state) === 1;
+  const w =
+    cha >= 25
+      ? 'sublime'
+      : cha >= 19
+        ? 'splendorous'
+        : cha >= 16
+          ? female
+            ? 'beautiful'
+            : 'handsome'
+          : cha >= 14
+            ? female
+              ? 'winsome'
+              : 'amiable'
+            : cha >= 11
+              ? 'cute'
+              : cha >= 9
+                ? 'plain'
+                : cha >= 6
+                  ? 'homely'
+                  : cha >= 4
+                    ? 'ugly'
+                    : 'hideous';
+  return `@beautiful.${w}`;
+}
+
+/** The monster on (x, y) of her level, or null. */
+function monsterAt(ctx: Ctx, p: Pos): Entity | null {
+  const level = getPlayer(ctx.state).c.pos?.level;
+  return level === undefined ? null : mAt(ctx.state, level, p.x, p.y);
+}
+
+/**
+ * The monster she can name on `p`: one she senses, or sees there unhidden and undisguised as an
+ * object or furniture (canSpotMon() covers the invisible); the one that swallowed her, on any
+ * square around her. ref: do_mgivenname()
+ */
+function nameableAt(ctx: Ctx, p: Pos): Entity | null {
+  const mon = monsterAt(ctx, p);
+  if (mon) {
+    if (sensemon(ctx, mon)) return mon;
+    const ap = mappearance(ctx, mon.id)?.type;
+    if (canSpotMon(ctx, mon) && !isUndetected(ctx, mon.id) && ap !== 'object' && ap !== 'furniture')
+      return mon;
+    return null;
+  }
+  const engulfer = engulferOf(ctx.state);
+  const hp = getPlayer(ctx.state).c.pos;
+  if (engulfer !== null && hp && Math.max(Math.abs(p.x - hp.x), Math.abs(p.y - hp.y)) === 1)
+    return ctx.state.entities[String(engulfer)] ?? null;
+  return null;
+}
+
+/**
+ * #name on a square: herself ("This beautiful creature is called Brunhilde and cannot be
+ * renamed."; no steeds), "I see no monster there.", else "What do you want to call the newt?".
+ * ref: src/do_name.c do_mgivenname()
+ */
+function mgivennameAt(ctx: Ctx, p: Pos): void {
+  const hp = getPlayer(ctx.state).c.pos;
+  if (hp && hp.x === p.x && hp.y === p.y) {
+    ctx.emit({
+      type: 'msg',
+      key: 'mname.self',
+      params: { adj: beautiful(ctx), name: plname(ctx) },
+    });
+    return;
+  }
+  const mon = nameableAt(ctx, p);
+  if (!mon) {
+    ctx.emit({ type: 'msg', key: 'mname.none' });
+    return;
+  }
+  ask(
+    ctx,
+    {
+      id: 'mname-text',
+      kind: 'text',
+      key: 'mname.prompt',
+      params: { mon: monNam(ctx, mon) },
+      maxLength: PL_PSIZ,
+    },
+    { mname: mon.id },
+  );
+}
+
+/** Case-insensitive, ignoring spaces, '-' and '_'. ref: src/hacklib.c fuzzymatch() */
+const fuzzy = (a: string, b: string): boolean => {
+  const f = (s: string): string => s.replace(/[ \-_]/g, '').toLowerCase();
+  return f(a) === f(b);
+};
+
+/**
+ * The name she gave matches the monster's own, or is empty (an attempt to erase it): the reply
+ * instead of the refusal. Only names the content knows the text of are compared (a given name, a
+ * shopkeeper's), not kind names. ref: src/do_name.c alreadynamed()
+ */
+function alreadynamed(ctx: Ctx, mon: Entity, name: string): boolean {
+  const mnam = monNam(ctx, mon);
+  const given = mgivenname(ctx.state, mon.id);
+  const eshk = eshkOf(ctx, mon.id);
+  const def = ctx.defs.monster(mon.def);
+  if (name === '') {
+    const nameNotTitle = given !== null || def.flags.includes('pname') || eshk !== null;
+    ctx.emit({
+      type: 'msg',
+      key: nameNotTitle ? 'mname.keep_name' : 'mname.keep_title',
+      params: { mon: mnam, his: isRider(def) ? '@pronoun.its' : hisOf(ctx, mon) },
+    });
+    return true;
+  }
+  const own =
+    typeof given === 'string' ? given : eshk ? eshk.shknam.replace(/^[^A-Za-z]/, '') : null;
+  if (own !== null && fuzzy(name, own)) {
+    if (isRider(def)) ctx.emit({ type: 'msg', key: 'mname.already_rider', params: { mon: mnam } });
+    else
+      ctx.emit({
+        type: 'msg',
+        key: 'mname.already',
+        params: {
+          he: ['@pronoun.he', '@pronoun.she', '@pronoun.it'][monGender(ctx, mon)] ?? '@pronoun.it',
+          mon: mnam,
+        },
+      });
+    return true;
+  }
+  if (mon.def === 'nh:juiblex' && name.toLowerCase() === 'jubilex') {
+    ctx.emit({ type: 'msg', key: 'mname.jubilex', params: { mon: mnam, name: `=${name}` } });
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Names the monster, unless it refuses: uniques ("doesn't like being called names!"), a
+ * shopkeeper who can speak ("I'm Izchak, not Fred."), priests, minions, other shopkeepers and
+ * ghosts ("will not accept the name"). ref: src/do_name.c do_mgivenname()
+ */
+function nameMonster(ctx: Ctx, id: EntityId, name: string): void {
+  const mon = ctx.state.entities[String(id)];
+  if (!mon?.c.monster) return;
+  const def = ctx.defs.monster(mon.def);
+  const mnam = (): string => monNam(ctx, mon);
+  const priest = epriOf(ctx, id) !== null;
+  const eshk = eshkOf(ctx, id);
+  if (def.genFlags.includes('uniq') && !priest) {
+    if (!alreadynamed(ctx, mon, name))
+      ctx.emit({ type: 'msg', key: 'mname.uniq', params: { mon: mnam() } });
+  } else if (eshk && !helpless(ctx, id) && !animalSound(monSound(ctx, def, id))) {
+    if (!alreadynamed(ctx, mon, name))
+      ctx.emit({
+        type: 'msg',
+        key: 'mname.shk',
+        params: { shk: `=${eshk.shknam.replace(/^[^A-Za-z]/, '')}`, name: `=${name}` },
+      });
+  } else if (priest || isMinion(ctx.state, id) || eshk || mon.def === 'nh:ghost') {
+    if (!alreadynamed(ctx, mon, name))
+      ctx.emit({ type: 'msg', key: 'mname.refuse', params: { mon: mnam(), name: `=${name}` } });
+  } else christenMonst(ctx, id, name);
+}
+
+/** "Name the newt" on a monster she can spot (not while hallucinating). */
+export const mnameAction: ActionDef = {
+  id: 'nh:mname',
+  labelKey: 'action.nh:mname',
+  handles: 'mod',
+  offer(ctx, target) {
+    if (target.kind !== 'cell' || hasProp(getPlayer(ctx.state), P.HALLUC)) return [];
+    const mon = monsterAt(ctx as Ctx, target.pos);
+    if (!mon || !nameableAt(ctx as Ctx, target.pos)) return [];
+    return [
+      {
+        action: { type: 'mod', action: 'nh:mname', args: { x: target.pos.x, y: target.pos.y } },
+        labelKey:
+          mgivenname(ctx.state, mon.id) === null ? 'action.nh:mname' : 'action.nh:mname.rename',
+        params: { mon: monNam(ctx, mon) },
+      },
+    ];
+  },
+  perform(ctx, action) {
+    const a = action.type === 'mod' ? (action.args as { x?: unknown; y?: unknown }) : undefined;
+    if (hasProp(getPlayer(ctx.state), P.HALLUC)) {
+      ctx.emit({ type: 'msg', key: 'mname.hallu' });
+      return 0;
+    }
+    if (typeof a?.x === 'number' && typeof a.y === 'number') mgivennameAt(ctx, { x: a.x, y: a.y });
+    return 0;
+  },
+};
+
 export const callAction: ActionDef = {
   id: 'nh:call',
   labelKey: 'action.nh:call',
@@ -214,12 +440,10 @@ export const callAction: ActionDef = {
     target.kind === 'self'
       ? [{ action: { type: 'mod', action: 'nh:call' }, labelKey: 'action.nh:call' }]
       : [],
-  // ref: docallcmd(): "What do you want to name?" (of its entries, the two for the inventory)
+  // ref: docallcmd(): "What do you want to name?" (a monster, the two inventory entries when she
+  // carries something, the level)
   perform(ctx) {
-    if (inventoryOf(ctx.state, ctx.state.playerId).length === 0) {
-      ctx.emit({ type: 'msg', key: 'name.nothing' });
-      return 0;
-    }
+    const inv = inventoryOf(ctx.state, ctx.state.playerId).length > 0;
     ask(
       ctx,
       {
@@ -228,8 +452,14 @@ export const callAction: ActionDef = {
         key: 'call.what',
         cancellable: true,
         options: [
-          { value: 'i', key: 'call.what.object', letter: 'i' },
-          { value: 'o', key: 'call.what.type', letter: 'o' },
+          { value: 'm', key: 'call.what.monster', letter: 'm' },
+          ...(inv
+            ? [
+                { value: 'i', key: 'call.what.object', letter: 'i' },
+                { value: 'o', key: 'call.what.type', letter: 'o' },
+              ]
+            : []),
+          { value: 'a', key: 'call.what.level', letter: 'a' },
         ],
       },
       { step: 'what' },
@@ -261,6 +491,18 @@ export const callAction: ActionDef = {
       if (data.step === 'what') {
         if (value === 'i') pickObject(ctx);
         else if (value === 'o') pickType(ctx);
+        else if (value === 'a') askAnnotation(ctx);
+        else if (value === 'm') {
+          // ref: do_mgivenname()
+          if (hasProp(getPlayer(ctx.state), P.HALLUC))
+            ctx.emit({ type: 'msg', key: 'mname.hallu' });
+          else askPosition(ctx, 'mname.pick', 'nh:call', { step: 'mpos' });
+        }
+        return 0;
+      }
+      if (data.step === 'mpos') {
+        const p = positionAnswer(value);
+        if (p) mgivennameAt(ctx, p);
         return 0;
       }
       const e = carried(ctx, value);
@@ -270,6 +512,10 @@ export const callAction: ActionDef = {
     // ref: name_from_player(): an empty answer (or Escape) cancels; blanks only remove the name
     const name = nameFromPlayer(value);
     if (name === null) return 0;
+    if ('mname' in data) {
+      nameMonster(ctx, data.mname, name);
+      return 0;
+    }
     if ('oname' in data) {
       const e = carried(ctx, data.oname);
       if (e) doOname(ctx, e, name);
@@ -288,4 +534,4 @@ export const callAction: ActionDef = {
   },
 };
 
-export const CALL_ACTIONS: readonly ActionDef[] = [callAction];
+export const CALL_ACTIONS: readonly ActionDef[] = [callAction, mnameAction];

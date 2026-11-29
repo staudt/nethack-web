@@ -77,6 +77,7 @@ import { registerTwoweapon } from './twoweapon';
 import { registerConduct } from './doconduct';
 import { registerMapseen } from './mapseen';
 import { registerOverview } from './overview';
+import { registerAttributes } from './attributes';
 import { registerStoning } from './stoning';
 import { registerSliming } from './slime';
 import { registerDigestFood } from './digestfood';
@@ -133,6 +134,7 @@ export const vanillaMod: Mod = {
     registerTwoweapon(api); // #twoweapon (X)
     registerConduct(api); // #conduct (M-C)
     registerOverview(api); // #overview (^O) and #annotate (M-A)
+    registerAttributes(api); // #attributes (^X)
     for (const a of POTION_ACTIONS) api.defineAction(a);
     for (const a of READ_ACTIONS) api.defineAction(a);
     for (const a of THROW_ACTIONS) api.defineAction(a);

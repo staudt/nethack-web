@@ -305,7 +305,8 @@ describe('summon_minion()', () => {
       'The voice of Tyr booms:',
       '"Thou shalt pay for thine indiscretion!"',
     ]);
-    expect(t[2]).toMatch(/^An? (couatl|Aleax|Angel) appears before you\.$/);
+    // priestname(): the minion is named for its god
+    expect(t[2]).toMatch(/^An? (couatl|Aleax|Angel) of Tyr appears before you\.$/);
     expect(t).toHaveLength(3);
     expect(mon).not.toBeNull();
   });

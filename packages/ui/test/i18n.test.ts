@@ -94,6 +94,51 @@ describe('translate nested messages', () => {
   });
 });
 
+describe('JSON message params (m25 step 6)', () => {
+  const c: Catalogs = {
+    en: {
+      hit: '{mon|The} hits!',
+      kill: 'You kill {mon|the}!',
+      see: 'You see {mon|an}.',
+      poss: '{mon|The_s} wand',
+      'priest.of': '{who} of {god}',
+      'nh:angel': 'Angel',
+      'god.mitra': 'Mitra',
+      renegade: 'renegade {what}',
+      mpl: '{name} the {rank}',
+      'rank.x': 'Champion',
+    },
+  };
+  const angel = JSON.stringify({
+    key: 'priest.of',
+    params: { who: '@nh:angel', god: '@god.mitra' },
+  });
+  test("'{...}' is a message: articles apply to its text", () => {
+    expect(translate(c, 'en', 'hit', { mon: angel })).toBe('The Angel of Mitra hits!');
+    expect(translate(c, 'en', 'see', { mon: angel })).toBe('You see an Angel of Mitra.');
+    expect(translate(c, 'en', 'poss', { mon: angel })).toBe("The Angel of Mitra's wand");
+    const rene = JSON.stringify({
+      key: 'priest.of',
+      params: { who: { key: 'renegade', params: { what: '@nh:angel' } }, god: '@god.mitra' },
+    });
+    expect(translate(c, 'en', 'see', { mon: rene })).toBe('You see a renegade Angel of Mitra.');
+  });
+  test("'={...}' is a proper name made of a message: no article", () => {
+    const mike = '=' + JSON.stringify({ key: 'mpl', params: { name: '=Mike', rank: '@rank.x' } });
+    expect(translate(c, 'en', 'kill', { mon: mike })).toBe('You kill Mike the Champion!');
+    expect(translate(c, 'en', 'hit', { mon: mike })).toBe('Mike the Champion hits!');
+    expect(translate(c, 'en', 'poss', { mon: mike })).toBe("Mike the Champion's wand");
+  });
+  test('malformed JSON renders [bad param] and warns once', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(translate(c, 'en', 'hit', { mon: '{oops' })).toBe('The [bad param] hits!');
+    expect(translate(c, 'en', 'kill', { mon: '={"nokey":1}' })).toBe('You kill [bad param]!');
+    translate(c, 'en', 'hit', { mon: '{oops' });
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+});
+
 describe('{param|an}', () => {
   const cat = {
     en: {

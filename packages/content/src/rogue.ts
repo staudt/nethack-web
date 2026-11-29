@@ -16,6 +16,7 @@
 // are ours + 1, so its `1 + 26 * x` is our `26 * x`), and the room limits follow from it so that
 // 80x21 draws C's constants exactly. Below MIN_SECTION the level is an ordinary
 // rooms-and-corridors level whose doors are all doorways or secret doors with no door behind.
+import { christenMonst } from './mname';
 import type { Ctx, DefId, EntityId, ItemComponent, Level, LevelDef, Pos, Room } from '@nh/core';
 import { VANILLA_TERRAIN, generateLevel, insideRoom, levelStairs } from '@nh/core';
 import { levelDifficulty } from './levdiff';
@@ -300,11 +301,14 @@ function rogueDoor(ctx: Pick<Ctx, 'rng' | 'state'>, level: Level, x: number, y: 
  * food rations; a +rnd(3) mace or a rnd(5)-2 two-handed sword; a +1 bow; rn1(10, 25) +0
  * arrows; ring mail +rn2(3) or plate mail rnd(5)-2, erodeproof 1 time in 3; every weapon and
  * armor cursed 3 times in 4; half the time a known cheap plastic imitation of the Amulet of
- * Yendor. The ghost's name (Michael Toy, Kenneth Arnold or Glenn Wichman) is drawn but not
- * given: monsters have no names here (DEVIATIONS.md "The Rogue level"), and makemon()'s
- * rndghostname() is drawn before it as in C. ref: src/extralev.c makerogueghost();
+ * Yendor. The ghost is christened Michael Toy, Kenneth Arnold or Glenn Wichman, over the name
+ * makemon()'s rndghostname() gave it. ref: src/extralev.c makerogueghost();
  * src/do_name.c roguename() (no ROGUEOPTS)
  */
+/** ref: src/do_name.c roguename() (no ROGUEOPTS) */
+const roguename = (ctx: Pick<Ctx, 'rng'>): string =>
+  ctx.rng.rn2(3) ? (ctx.rng.rn2(2) ? 'Michael Toy' : 'Kenneth Arnold') : 'Glenn Wichman';
+
 export function makeRogueGhost(ctx: Ctx, level: Level): void {
   const { rng } = ctx;
   const rooms = level.rooms;
@@ -316,8 +320,7 @@ export function makeRogueGhost(ctx: Ctx, level: Level): void {
   if (ghost === null) return;
   const m = ctx.state.entities[String(ghost)]?.c.monster;
   if (m) m.asleep = true;
-  // christen_monst(ghost, roguename())
-  if (rng.rn2(3)) rng.rn2(2);
+  christenMonst(ctx, ghost, roguename(ctx));
 
   /** mksobj_at(otyp, x, y, init, FALSE), changed by `fix` before it lands on the pile. */
   const make = (otyp: DefId, init: boolean, fix: (it: ItemComponent) => void): void => {

@@ -2,10 +2,7 @@
 // des.monster's player-monster kinds), with their role's gear, the endgame's better gear and
 // stats, and their taunts. ref: src/mplayer.c
 //
-// Monsters have no given names here (DEVIATIONS.md "The Riders and the player monsters (m23 step
-// 9)"): get_mplname()'s draws are made and the first name it picks is kept in
-// `modData.nh.mplname` (by entity id, forgotten with the monster) so that dev_name() can avoid a
-// name already in use, as C compares the given names; the monster is still called by its kind.
+// The named player monsters of the endgame are christened "Mike the Champion" (mname.ts).
 // Grease is not ported (the roll is made); a missing object is skipped.
 import {
   getLevel,
@@ -14,8 +11,6 @@ import {
   type DefId,
   type Entity,
   type EntityId,
-  type GameState,
-  type Json,
   type Level,
   type MonsterDef,
   type ObjectDef,
@@ -31,8 +26,10 @@ import { mkobj } from './mkobj';
 import { isMplayer, MPLAYERS } from './mondata';
 import { mDoWear, mkmonmoney, mongets } from './mongear';
 import { rndDefensiveItem, rndMiscItem, rndOffensiveItem } from './musestate';
-import { roleMonId } from './roletab';
-import { urole } from './urole';
+import { rankTitleKey, roleMonId } from './roletab';
+import { xlevToRank } from './botl';
+import { christenMonst, mgivenname } from './mname';
+import { ROLE_ORDER, urole } from './urole';
 
 /**
  * "These are the names of those who contributed to the development of NetHack 3.2/3.3/3.4/3.6."
@@ -59,31 +56,16 @@ const DEVELOPERS: readonly string[] = [
   'Joshua', 'Pat', '',
 ]; // prettier-ignore
 
-type Table = { [k: string]: Json };
-const isObj = (v: unknown): v is Table => v !== null && typeof v === 'object' && !Array.isArray(v);
-
-/** The first names of the named player monsters (`modData.nh.mplname`). */
-function nameTable(ctx: Pick<Ctx, 'state'>, create: boolean): Table | null {
-  const md = (ctx.state as GameState).modData;
-  let nh = md['nh'];
-  if (!isObj(nh)) {
-    if (!create) return null;
-    nh = {};
-    md['nh'] = nh;
-  }
-  let t = nh['mplname'];
-  if (!isObj(t)) {
-    if (!create) return null;
-    t = {};
-    nh['mplname'] = t;
-  }
-  return t;
-}
-
-/** A player monster's first name ('' when it has none). */
+/**
+ * A player monster's first name: the "Mike" of its "Mike the Champion", or a name the player gave
+ * it ('' when it has none). dev_name() compares the start of each given name.
+ */
 export function mplayerName(ctx: Pick<Ctx, 'state'>, id: EntityId): string {
-  const n = nameTable(ctx, false)?.[String(id)];
-  return typeof n === 'string' ? n : '';
+  const n = mgivenname(ctx.state, id);
+  if (n === null) return '';
+  if (typeof n === 'string') return n;
+  const first = n.params?.['name'];
+  return typeof first === 'string' ? first.replace(/^=/, '') : '';
 }
 
 /**
@@ -110,9 +92,9 @@ function devName(ctx: Ctx, level: Level): string | null {
 
 /**
  * The player monster's name: a developer's first name, "Eve" or "Maud" for a female kind (Janet
- * keeps hers), "Adam"/"Eve" when none is free; Janet and the female kinds are female. The rank
- * title C appends ("Adam the Stripling") is not kept (no monster names here).
- * ref: src/mplayer.c get_mplname()
+ * keeps hers), "Adam"/"Eve" when none is free; Janet and the female kinds are female; then " the "
+ * and the rank title of its level for its role ("Mike the Champion"), as a message.
+ * ref: src/mplayer.c get_mplname(), christen_monst() in mk_mplayer()
  */
 function getMplname(ctx: Ctx, mon: Entity, def: MonsterDef, level: Level): void {
   const fmlkind = def.flags.includes('female');
@@ -121,9 +103,16 @@ function getMplname(ctx: Ctx, mon: Entity, def: MonsterDef, level: Level): void 
   if (devnam === null) nam = fmlkind ? 'Eve' : 'Adam';
   else if (fmlkind && devnam !== 'Janet') nam = ctx.rng.rn2(2) ? 'Maud' : 'Eve';
   else nam = devnam;
-  setMonFemale(ctx, mon.id, fmlkind || nam === 'Janet');
-  const t = nameTable(ctx, true);
-  if (t) t[String(mon.id)] = nam;
+  const female = fmlkind || nam === 'Janet';
+  setMonFemale(ctx, mon.id, female);
+  // rank_of(m_lev, monsndx(data), female): the role whose monster this is
+  const role = ROLE_ORDER.find((r) => roleMonId(r) === def.id) ?? 'valkyrie';
+  const lev = mon.c.monster?.level ?? 1;
+  const rank = rankTitleKey(role, xlevToRank(lev) + 1, female);
+  christenMonst(ctx, mon.id, {
+    key: 'mplayer.name',
+    params: { name: `=${nam}`, rank: `@${rank}` },
+  });
 }
 
 /** The object types first..last in objects.h order (rnd_class()'s range). */

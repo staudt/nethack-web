@@ -29,7 +29,9 @@ import {
   unmapInvisible,
   wormKnown,
 } from './invis';
-import { epriOf, priestName } from './epri';
+import { epriOf, priestname } from './epri';
+import { isMinion } from './emin';
+import { givenNameParam, mgivenname, msgParam } from './mname';
 import { isUndetected } from './hidestate';
 import { isWormTail, wormHeadEntity } from './wormstate';
 import { MIMIC_APPEARANCES, mappearance, mimicShownAs } from './mimicstate';
@@ -362,19 +364,37 @@ export function rndmonnam(ctx: Pick<Ctx, 'defs' | 'cosmetic'>): DefId {
 
 /**
  * A monster's name as a message param, as the hero perceives it: '@pronoun.it' when she can't see or
- * sense it (Monnam's "it"), a random monster while hallucinating, a shopkeeper's proper name
- * ('=Izchak'), else '@<def>'. Use it with the
- * `{mon|the}` / `{mon|The}` modifiers ("the newt", "It"). ref: src/do_name.c mon_nam(),
- * x_monnam()
+ * sense it (Monnam's "it"); a priest's or minion's name with its god (epri.ts priestname():
+ * "priest of Odin", "renegade Angel of Set", in JSON for the ui); a random monster while
+ * hallucinating; a shopkeeper's proper name ('=Izchak'); a given name ('=Fido', a ghost's
+ * "Gregory's ghost", a player monster's "Mike the Champion": mname.ts); else '@<def>'. Use it with
+ * the `{mon|the}` / `{mon|The}` modifiers ("the newt", "It", "Fido").
+ * ref: src/do_name.c mon_nam(), x_monnam() (no "invisible", "saddled" or adjectives for other
+ * monsters; no "called" form)
  */
 export function monNam(ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic'>, mon: Entity): string {
   // x_monnam(): `do_it = !canspotmon(mtmp) && ... && !engulfing_u(mtmp)`
-  if (!canSpotMon(ctx, mon) && engulferOf(ctx.state) !== mon.id) return '@pronoun.it';
-  if (hasProp(getPlayer(ctx.state), P.HALLUC)) return `@${rndmonnam(ctx)}`;
-  const epri = epriOf(ctx, mon.id);
-  if (epri) return priestName(ctx.state, epri, mon); // "the priest of Odin"
+  const engulfing = engulferOf(ctx.state) === mon.id;
+  if (!canSpotMon(ctx, mon) && !engulfing) return '@pronoun.it';
+  // the end of the game suppresses hallucination
+  const halluc = hasProp(getPlayer(ctx.state), P.HALLUC) && ctx.state.gameOver === null;
+  // priests and minions: priestname() (its own hallucination; engulfing her suppresses
+  // "invisible")
+  if (epriOf(ctx, mon.id) || isMinion(ctx.state, mon.id))
+    return priestname(ctx, mon, {
+      hallu: halluc ? rndmonnam(ctx) : null,
+      invis: !engulfing && monInvisible(ctx, mon),
+      female: monFemale(ctx, mon),
+    });
+  if (halluc) return `@${rndmonnam(ctx)}`;
   const eshk = eshkOf(ctx, mon.id);
   if (eshk) return shkName(eshk); // "Izchak" (ref: x_monnam() isshk)
+  // a given name: "Fido"; a ghost's "Gregory's ghost"
+  const given = mgivenname(ctx.state, mon.id);
+  if (given !== null)
+    return mon.def === 'nh:ghost'
+      ? msgParam({ key: 'mname.ghost', params: { name: givenNameParam(given) } }, true)
+      : givenNameParam(given);
   // a personal name takes no article: "Medusa" (ref: x_monnam() type_is_pname())
   if (ctx.defs.monster(mon.def).flags.includes('pname')) return `=@${mon.def}`;
   return `@${genderedDef(ctx, mon)}`; // a female amorous demon is a "succubus"

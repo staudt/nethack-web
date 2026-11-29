@@ -3,8 +3,10 @@
 // Status and Attributes sections: status_enlightenment(), attributes_enlightenment());
 // src/zap.c do_enlightenment_effect()
 //
-// Only what the port models is listed (see DEVIATIONS.md "Enlightenment"): no title with the
-// hero's name (the window's title says "Your attributes:"), no weapon and skill insight, no
+// Only what the port models is listed (see DEVIATIONS.md "Enlightenment"): the first line is the
+// title with the hero's name ("Brunhilde the Valkyrie's attributes:"), as C writes it into the
+// window; ^X (attributes.ts) adds the Background, Basics and Characteristics sections. No weapon
+// and skill insight, no
 // spellcasting line, no "Miscellaneous" section (the elapsed real time would break
 // determinism), no deaths counted ("You have been killed..."), and nothing for
 // steeds, swallowing, being held, water,
@@ -14,7 +16,11 @@ import { isStoned } from './stonestate';
 import { isSlimed } from './slimestate';
 import { resistsDrliHero } from './exper';
 import { ulycn } from './werestate';
-import { heroFormId } from './upoly';
+import { heroFormId, upolyOf } from './upoly';
+import { heroFemale } from './gender';
+import { plname } from './plname';
+import { roleNameKey } from './roletab';
+import { urole } from './urole';
 import { exercise } from './exercise';
 import { getPlayer, type Ctx, type Msg, sortedEntities } from '@nh/core';
 import { alignGname } from './align';
@@ -108,19 +114,50 @@ const ENC_ADJ = ['', 'slightly', 'moderately', 'very', 'extremely', 'not_possibl
  * attributes_enlightenment()
  */
 export function enlightenment(ctx: Ctx): Msg[] {
-  const h = getPlayer(ctx.state);
-  const out: Msg[] = [];
-  const line = (key: string, params?: Msg['params']): void => {
+  return [
+    enlTitle(ctx),
+    { key: 'enl.blank' },
+    ...statusEnlightenment(ctx, true),
+    ...attributesEnlightenment(ctx),
+  ];
+}
+
+/**
+ * The first line: "Brunhilde the Valkyrie's attributes:" (her own sex's role name while
+ * polymorphed; a game with no name says the role's). ref: src/insight.c enlightenment()
+ */
+export function enlTitle(ctx: Ctx): Msg {
+  const u = upolyOf(ctx.state);
+  const female = u ? u.mfemale : heroFemale(ctx.state);
+  return {
+    key: 'enl.title_line',
+    params: { name: plname(ctx), role: `@${roleNameKey(urole(ctx.state), female)}` },
+  };
+}
+
+type Line = (key: string, params?: Msg['params']) => void;
+
+function liner(out: Msg[]): Line {
+  return (key, params) => {
     out.push(params ? { key, params } : { key });
   };
+}
+
+/**
+ * Status: movement, troubles, hunger, encumbrance, armor ("levitating, at will" only for magic
+ * enlightenment). ref: src/insight.c status_enlightenment()
+ */
+export function statusEnlightenment(ctx: Ctx, magic: boolean): Msg[] {
+  const h = getPlayer(ctx.state);
+  const out: Msg[] = [];
+  const line = liner(out);
   const are = (what: string): void => line('enl.you_are', { what: `@enl.${what}` });
   const have = (what: string): void => line('enl.you_have', { what: `@enl.${what}` });
-  const can = (what: string): void => line('enl.you_can', { what: `@enl.${what}` });
   const has = (prop: string): boolean => hasProp(h, prop);
 
   // ---- Status
   line('enl.status');
-  if (levitating(ctx)) are(levAtWill(ctx) ? 'levitating_at_will' : 'levitating');
+  if (levitating(ctx)) are(levAtWill(ctx) && magic ? 'levitating_at_will' : 'levitating');
   else if (flying(ctx)) are('flying'); // can only fly when not levitating
   if (isStoned(ctx.state)) are('turning_to_stone');
   if (isSlimed(ctx.state)) are('turning_into_slime');
@@ -176,6 +213,21 @@ export function enlightenment(ctx: Ctx): Msg[] {
       (o) => o.c.item?.carriedBy === h.id && o.c.item.equipped === slot,
     );
   if (!ARMOR_SLOTS.some(worn)) are('no_armor');
+  return out;
+}
+
+/**
+ * Attributes: alignment, resistances, senses, behaviour, transport, physical attributes, Luck
+ * and prayer (magic enlightenment only). ref: src/insight.c attributes_enlightenment()
+ */
+export function attributesEnlightenment(ctx: Ctx): Msg[] {
+  const h = getPlayer(ctx.state);
+  const out: Msg[] = [];
+  const line = liner(out);
+  const are = (what: string): void => line('enl.you_are', { what: `@enl.${what}` });
+  const have = (what: string): void => line('enl.you_have', { what: `@enl.${what}` });
+  const can = (what: string): void => line('enl.you_can', { what: `@enl.${what}` });
+  const has = (prop: string): boolean => hasProp(h, prop);
 
   // ---- Attributes
   line('enl.blank');

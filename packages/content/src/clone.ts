@@ -9,6 +9,7 @@ import { fleeTime, isFleeing, monflee } from './monflee';
 import { copyMState } from './mstate';
 import { luckOf, uState } from './luck';
 import { emin, setEmin } from './emin';
+import { christenMonst, mgivenname } from './mname';
 import { canSpotMon, monNam } from './perception';
 import { setSplitMon } from './trap';
 
@@ -24,8 +25,8 @@ const heroAt = (ctx: Ctx, level: string, p: Pos): boolean => {
  * `rn2(max(2 + Luck, 2))` of the time; a tame one is tamed afresh with the original's pet record.
  * Returns null when the monster has 1 HP or less, its kind is extinct (population control), or
  * there is no room. A minion's clone serves its god, renegade by its own peacefulness.
- * ref: src/makemon.c clone_mon() (x == 0: next to the monster; no names, light sources or
- * mon_track: none apply here)
+ * ref: src/makemon.c clone_mon() (x == 0: next to the monster; its given name; no light sources
+ * or mon_track: none apply here; a shopkeeper's clone is not christened with his name)
  */
 export function cloneMon(ctx: Ctx, id: EntityId, monMoving: boolean, where?: Pos): EntityId | null {
   const mon = ctx.state.entities[String(id)];
@@ -62,6 +63,9 @@ export function cloneMon(ctx: Ctx, id: EntityId, monMoving: boolean, where?: Pos
   });
   hp.cur -= half;
   copyMState(ctx, id, m2);
+  // the clone keeps the name (a shopkeeper's clone, which no shop knows, is not named for him)
+  const given = mgivenname(ctx.state, id);
+  if (given !== null) christenMonst(ctx, m2, given);
   if (isFleeing(ctx, id)) monflee(ctx, m2, fleeTime(ctx, id), false, false);
 
   const c2 = ctx.state.entities[String(m2)]?.c.monster;

@@ -64,12 +64,14 @@ function nameIt(s: ReturnType<typeof naming>, id: EntityId, name: string | null)
 }
 
 describe('#name a particular object', () => {
-  test('the menu has the two inventory entries; objects but gold, artifacts last', () => {
+  test('the menu has a monster, the two inventory entries and the level; objects but gold, artifacts last', () => {
     const s = naming();
     const what = s.mod('nh:call').prompt;
     expect(what?.options?.map((o) => [o.letter, render({ key: o.key })])).toEqual([
+      ['m', 'a monster'],
       ['i', 'a particular object in inventory'],
       ['o', 'the type of an object in inventory'],
+      ['a', 'record an annotation for the current level'],
     ]);
     expect(render({ key: what!.key })).toBe('What do you want to name?');
     answer(s, null);

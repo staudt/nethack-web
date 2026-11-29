@@ -357,6 +357,30 @@ const overviewAction: ActionDef = {
 };
 
 /**
+ * "What do you want to call this dungeon level?" (or "Replace annotation ... with?"), answered
+ * by #annotate: also #name's "record an annotation for the current level".
+ * ref: src/dungeon.c donamelevel()
+ */
+export function askAnnotation(ctx: Ctx): void {
+  const ms = mapseenOf(ctx.state, ctx.state.currentLevel);
+  if (!ms) return;
+  const custom = ms.custom;
+  ctx.ask(
+    custom === undefined
+      ? { id: 'annotate', kind: 'text', key: 'overview.ask', maxLength: ANNOTATION_MAX }
+      : {
+          id: 'annotate',
+          kind: 'text',
+          key: custom.length > 30 ? 'overview.ask_replace_long' : 'overview.ask_replace',
+          params: { text: `=${custom.slice(0, 30)}` },
+          maxLength: ANNOTATION_MAX,
+        },
+    ANNOTATE_ID,
+    ctx.state.currentLevel,
+  );
+}
+
+/**
  * #annotate (M-A), offered on herself; takes no time: "What do you want to call this dungeon
  * level?", or "Replace annotation "..." with?" when it has one. An empty answer keeps it, an
  * all-blank one removes it. A leading '@' is dropped (message parameters starting with it are
@@ -371,29 +395,14 @@ const annotateAction: ActionDef = {
       ? [{ action: { type: 'mod', action: ANNOTATE_ID }, labelKey: `action.${ANNOTATE_ID}` }]
       : [],
   perform(ctx) {
-    const ms = mapseenOf(ctx.state, ctx.state.currentLevel);
-    if (!ms) return 0;
-    const custom = ms.custom;
-    ctx.ask(
-      custom === undefined
-        ? { id: 'annotate', kind: 'text', key: 'overview.ask', maxLength: ANNOTATION_MAX }
-        : {
-            id: 'annotate',
-            kind: 'text',
-            key: custom.length > 30 ? 'overview.ask_replace_long' : 'overview.ask_replace',
-            params: { text: `=${custom.slice(0, 30)}` },
-            maxLength: ANNOTATION_MAX,
-          },
-      ANNOTATE_ID,
-      ctx.state.currentLevel,
-    );
+    askAnnotation(ctx);
     return 0;
   },
   answer(ctx, value, data) {
     // empty input or ESC means don't add or change the annotation
     if (typeof value !== 'string' || value === '' || typeof data !== 'string') return 0;
     // strip leading and trailing spaces, compress out consecutive spaces
-    setAnnotation(ctx, data, mungspaces(value).replace(/^@+/, ''));
+    setAnnotation(ctx, data, mungspaces(value).replace(/^[@{]+/, ''));
     return 0;
   },
 };

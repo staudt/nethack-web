@@ -1,4 +1,4 @@
-import type { Params } from '@nh/core';
+import type { Msg, Params } from '@nh/core';
 import { makeplural } from './plural';
 
 export type Catalogs = Record<string, Record<string, string>>;
@@ -164,7 +164,10 @@ function lookup(catalogs: Catalogs, locale: string, key: string): string | undef
  * prefix "the" / "The" unless the param is a pronoun key ('@pronoun.it' gives "it" / "It"), and
  * `{name|the_s}` / `{name|The_s}` are the possessives ("the newt's", "its"). A string param starting with
  * '=' is a proper name: the rest, with no article under any modifier ("Izchak", "Izchak's"); '=@key'
- * is a proper name whose text is the key's ("Medusa").
+ * is a proper name whose text is the key's ("Medusa"). A string param starting with '{' is a
+ * message as JSON (`'{"key":"priest.of","params":{...}}'`), translated as a `{ key, params }`
+ * param (articles apply: "the Angel of Mitra"); '={...}' is the same as a proper name ("Mike the
+ * Champion"); one that does not parse renders `[bad param]` (warned once).
  * `{name|plural}` is the English plural ("jackals", "homunculi"; src/objnam.c makeplural()),
  * `{name|Plural}` the same capitalized (upstart()).
  * Four generic modifiers apply to any param, proper names included (m24, the quest texts'
@@ -197,8 +200,21 @@ export function translate(
       let text: string;
       // a proper name ('=Izchak'): itself, with no article ("Izchak", "Izchak's")
       const proper = typeof v === 'string' && v.startsWith('=');
+      // a message as JSON ('{"key":...}', or '={...}' as a proper name): "the Angel of Mitra",
+      // "Mike the Champion" (m25 step 6: monNam() stays a string)
+      const json =
+        typeof v === 'string' && (v.startsWith('{') || v.startsWith('={'))
+          ? jsonParam(proper ? v.slice(1) : v)
+          : undefined;
+      if (json !== undefined)
+        text =
+          json === null
+            ? '[bad param]'
+            : depth < 4
+              ? translate(catalogs, locale, json.key, json.params, depth + 1)
+              : `[${json.key}]`;
       // '=@key' is a proper name with a translated text (Medusa: type_is_pname())
-      if (proper)
+      else if (proper)
         text =
           v.startsWith('=@') && depth < 4
             ? translate(catalogs, locale, v.slice(2), undefined, depth + 1)
@@ -245,6 +261,34 @@ export function translate(
       return text;
     },
   );
+}
+
+/**
+ * A string param holding a message as JSON (`'{"key":"k","params":{...}}'`), or null (warned
+ * once) when it is not one.
+ */
+function jsonParam(s: string): Msg | null {
+  let m: unknown;
+  try {
+    m = JSON.parse(s);
+  } catch {
+    m = null;
+  }
+  const ok =
+    m !== null &&
+    typeof m === 'object' &&
+    !Array.isArray(m) &&
+    typeof (m as { key?: unknown }).key === 'string' &&
+    ((m as { params?: unknown }).params === undefined ||
+      (typeof (m as { params?: unknown }).params === 'object' &&
+        (m as { params?: unknown }).params !== null &&
+        !Array.isArray((m as { params?: unknown }).params)));
+  if (ok) return m as Msg;
+  if (!warned.has(s)) {
+    warned.add(s);
+    console.warn(`[ui] bad message param: ${s}`);
+  }
+  return null;
 }
 
 /** The first letter capitalized. ref: src/hacklib.c upstart() */

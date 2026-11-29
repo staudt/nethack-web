@@ -1,6 +1,8 @@
 // The polymorphed hero's passive response to a monster's blow (an acid blob form splashes the
 // attacker, a floating eye form freezes it), and splitting a polymorphed hero in two.
 // ref: src/mhitu.c passiveum(), assess_dmg(), cloneu(); src/potion.c split_mon()
+import { christenMonst } from './mname';
+import { plnameGiven } from './plname';
 import { golemeffects } from './golemfx';
 import {
   getLevel,
@@ -217,7 +219,7 @@ export function passiveum(ctx: Ctx, olduasmon: MonsterDef, mtmp: Entity, mattk: 
  * The polymorphed hero splits in two from the attacker's heat: a tame copy of her form beside her
  * takes half her hit points and half her maximum ("You multiply from its heat!").
  * Nothing when her form's kind is extinct. ref: src/potion.c split_mon() with the hero,
- * src/mhitu.c cloneu() (no names: the copy is not christened)
+ * src/mhitu.c cloneu() (the copy is christened with her name)
  */
 export function splitU(ctx: Ctx, form: MonsterDef, attacker: Entity | null): Entity | null {
   const h = getPlayer(ctx.state);
@@ -232,6 +234,7 @@ export function splitU(ctx: Ctx, form: MonsterDef, attacker: Entity | null): Ent
   const mon = id === null ? undefined : ctx.state.entities[String(id)];
   if (!mon?.c.monster || !mon.c.hp) return null;
   initedog(ctx, mon.id, true);
+  christenMonst(ctx, mon.id, plnameGiven(ctx.state));
   mon.c.monster.level = form.level;
   mon.c.hp.max = hp.max;
   mon.c.hp.cur = Math.trunc(hp.cur / 2);

@@ -103,6 +103,9 @@ const ANIMAL_SOUNDS: readonly MonsterSound[] = [
   'trumpet',
 ];
 
+/** An animal noise or none: `msound <= MS_ANIMAL`. */
+export const animalSound = (s: MonsterSound): boolean => ANIMAL_SOUNDS.includes(s);
+
 /**
  * The sound `def` makes: its `msound` after role_init() (`questMonDef()`). With the monster's
  * entity `id` (domonnoise()'s rules): her leader, even polymorphed, speaks as the leader while

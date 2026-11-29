@@ -72,16 +72,19 @@ export function bareState(seed = 1): GameState {
   return s;
 }
 
-/** Renders a Msg with the English catalog; `{x|an}` adds a/an unless the text starts with a digit or "the "; `{x|the}`, `{x|The}`, `{x|the_s}`, `{x|The_s}` as in the UI ('=Name' is a proper name). */
+/** Renders a Msg with the English catalog; `{x|an}` adds a/an unless the text starts with a digit or "the "; `{x|the}`, `{x|The}`, `{x|the_s}`, `{x|The_s}` as in the UI ('=Name' is a proper name; '{...}' a message in JSON). */
 export function render(msg: Msg | string, cat: Record<string, string> = messagesEn): string {
   if (typeof msg === 'string')
     return msg.startsWith('@')
       ? render({ key: msg.slice(1) }, cat)
-      : msg.startsWith('=@')
-        ? render({ key: msg.slice(2) }, cat) // a proper name with a translated text
-        : msg.startsWith('=')
-          ? msg.slice(1)
-          : msg;
+      : // a message in JSON ('{...}', '={...}' as a proper name), as the ui reads it
+        msg.startsWith('{') || msg.startsWith('={')
+        ? render(JSON.parse(msg.replace(/^=/, '')) as Msg, cat)
+        : msg.startsWith('=@')
+          ? render({ key: msg.slice(2) }, cat) // a proper name with a translated text
+          : msg.startsWith('=')
+            ? msg.slice(1)
+            : msg;
   const tpl = cat[msg.key];
   if (tpl === undefined) throw new Error(`no message ${msg.key}`);
   const params: Params = msg.params ?? {};

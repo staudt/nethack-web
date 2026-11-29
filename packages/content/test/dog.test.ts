@@ -270,6 +270,7 @@ describe('the hero and her pet', () => {
       'action.swap',
       'action.nh:fight',
       'action.nh:chat_with',
+      'action.nh:mname',
     ]);
   });
 });

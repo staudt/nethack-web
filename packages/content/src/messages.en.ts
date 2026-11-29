@@ -58,6 +58,8 @@ import { twoweaponMessagesEn } from './twoweapon.en';
 import { conductMessagesEn } from './conduct.en';
 import { sinkMessagesEn } from './sink.en';
 import { overviewMessagesEn } from './overview.en';
+import { mnameMessagesEn } from './mname.en';
+import { attributesMessagesEn } from './attributes.en';
 import { kitToolsMessagesEn } from './kittools.en';
 import { writeMessagesEn } from './write.en';
 import { monabilityMessagesEn } from './monability.en';
@@ -153,6 +155,8 @@ export const messagesEn: Record<string, string> = {
   ...conductMessagesEn,
   ...sinkMessagesEn,
   ...overviewMessagesEn,
+  ...mnameMessagesEn,
+  ...attributesMessagesEn,
   ...kitToolsMessagesEn,
   ...writeMessagesEn,
   ...monabilityMessagesEn,

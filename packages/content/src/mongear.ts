@@ -138,7 +138,7 @@ export function setMonFlag(
 
 /** Forgets everything stored about a dead monster. */
 export function forgetMonster(ctx: Pick<GearCtx, 'state'>, id: EntityId): void {
-  for (const k of ['gearchk', 'nowep', 'mtrack', 'epri', 'eshk', 'emin', 'mplname']) {
+  for (const k of ['gearchk', 'nowep', 'mtrack', 'epri', 'eshk', 'emin', 'mname']) {
     const t = flagTable(ctx, k, false);
     if (t) delete t[String(id)];
   }

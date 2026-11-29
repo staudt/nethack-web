@@ -30,7 +30,7 @@ interface Pos {
 }
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 interface Msg { key: string; params?: Params } // a message; item names nest inside sentences
-type Params = { [k: string]: string | number | Msg }; // '@key' strings are keys too, '=Name' proper names
+type Params = { [k: string]: string | number | Msg }; // '@key' strings are keys too, '=Name' proper names, '{...}' JSON messages
 type RngState = [number, number, number, number]; // sfc32
 interface ModRef {
   id: string;
@@ -453,6 +453,8 @@ The game stops at once (mid-turn, too) when `ctx.endGame` is called or a prompt 
 Messages are always keys plus params. English text lives in `content/src/messages.en.ts` and is loaded on the client side.
 A string param that starts with `@` is itself a message key, which the UI translates before interpolating. For example, `{ key: 'welcome', params: { role: '@role.valkyrie', race: '@race.human.adj', gender: '@gender.female', align: '@align.neutral', who: { key: 'welcome.who', params: { race: '@race.human.adj', role: '@role.valkyrie' } } } }` becomes "Hello, welcome to NetHack! You are a neutral human Valkyrie." (the text may use any of the params; `who` is a nested message, see The character under Worker protocol).
 A string param that starts with `=` is a proper name (a shopkeeper's, 6b3): the UI prints the rest as is and the `|the`, `|The` and `|an` modifiers add no article (`{mon|The_s}` with `'=Izchak'` is "Izchak's").
+
+A string param that starts with `{` is a message as JSON (`'{"key":"priest.name","params":{...}}'`, m25 step 6): the UI parses it and translates it as a `{ key, params }` param, so the article modifiers apply to its text ("the Angel of Mitra", "a renegade Angel of Set"); one that starts with `={` is the same as a proper name ("Mike the Champion", "Gregory's ghost": no article). A param that does not parse to an object with a string `key` renders `[bad param]` (warned once). Why: `monNam()` returns a string param at some 590 call sites; a minion's or a named monster's name is a message, and this carries it without changing any of them (plan m25 Q2). Content is the only producer (`msgParam()` in mname.ts); names typed by the player lose a leading `@` or `{`, and core's `okName()` refuses both for the hero's name.
 `{mon|plural}` is the English plural of the param's text (m8, the vanquished list: `{ n: 3, mon: '@nh:jackal' }` in "{n} {mon|plural}" is "3 jackals"; a port of C's makeplural(), in `ui/src/plural.ts`), so monster names need no plural keys.
 `{x|C}`, `{x|s}`, `{x|S}` and `{x|t}` (m24, for the generated quest texts) apply to any param, proper names included: the text capitalized, its possessive (s_suffix(): "the Norn's", "its", "the Eyes'"), the possessive capitalized, and the text without a leading "the ".
 

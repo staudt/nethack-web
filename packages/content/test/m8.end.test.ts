@@ -77,7 +77,9 @@ describe('end of game: disclosure', () => {
       'Contents of the sack:',
       '  an uncursed ring of teleportation',
     ]);
-    expect(attrs?.items[0]).toEqual({ key: 'enl.status' });
+    // the first line is "<Name> the <Role>'s attributes:", then a blank line and the status
+    expect(attrs?.items[0]?.key).toBe('enl.title_line');
+    expect(attrs?.items[2]).toEqual({ key: 'enl.status' });
 
     const st = statusOf(engine, state);
     expect(st['endHow']).toBe('died');

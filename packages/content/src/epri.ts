@@ -16,12 +16,15 @@ import {
   type Level,
   type LevelId,
   type Pos,
+  type DefId,
+  type Msg,
 } from '@nh/core';
 import { A_NONE, ALGN_SINNED, altarAlign, type Aligntyp } from './aligntyp';
 import { emin } from './emin';
 import { isRider } from './mondata';
 import { uState } from './luck';
-import { godSuffix } from './gods';
+import { godSuffix, haluGname } from './gods';
+import { msgParam } from './mname';
 import { uRooms } from './urooms';
 
 /** The temple priest's monster. ref: include/monsters.h PM_ALIGNED_CLERIC */
@@ -177,6 +180,68 @@ export function priestName(state: Readonly<GameState>, epri: Epri, mon?: Readonl
   const astral = state.levels[mp?.level ?? state.currentLevel]?.def === 'nh:plane-astral';
   if (astral && !next2u && state.gameOver === null) return '@nh:high_priest';
   return `@priest.high_of.${god}`;
+}
+
+/** The adjectives priestname() puts before the name, in C's order (mname.en.ts has each set). */
+export type PriestAdj = 'invisible' | 'renegade' | 'high' | 'grand' | 'guardian';
+
+/**
+ * A priest's or minion's name as a message param, as priestname() builds it: "priest of Odin",
+ * "priestess of Odin", "high priest of Odin" (on the Astral Plane only "high priest" unless she
+ * is next to him, `reveal` or the game is over), "invisible priest of Odin", "Angel of Mitra",
+ * "renegade Angel of Set", "guardian Angel of Tyr" (a tame Angel), "couatl of Mitra"; while
+ * hallucinating the monster is `hallu` (a random kind) or a "poohbah" ("grand poohbah"), and the
+ * god a random one. A plain priest keeps the '@priest.of.<god>' key; any other form is a message
+ * in JSON (`'{"key":"priest.name",...}'`), which the ui reads with articles as a key's text.
+ * ref: src/priest.c priestname() (the article is the caller's template's: no "the" forced
+ * on a high priest asked with "a")
+ */
+export function priestname(
+  ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic'>,
+  mon: Readonly<Entity>,
+  o: { hallu: DefId | null; invis: boolean; female: boolean; reveal?: boolean },
+): string {
+  const { state } = ctx;
+  const epri = epriOf(ctx, mon.id);
+  const em = emin(state, mon.id);
+  const aligned = mon.def === ALIGNED_CLERIC;
+  const high = mon.def === 'nh:high_priest';
+  const halluc = o.hallu !== null;
+  const priestly = epri !== null || aligned || high;
+  let what = `@${o.hallu ?? mon.def}`;
+  if (priestly)
+    what = halluc ? '@priest.what.poohbah' : `@priest.what.${o.female ? 'priestess' : 'priest'}`;
+  const adjs: PriestAdj[] = [];
+  if (o.invis) adjs.push('invisible');
+  if (em?.renegade) adjs.push('renegade');
+  if (priestly) {
+    if (high) adjs.push(halluc ? 'grand' : 'high');
+  } else if (mon.c.monster?.tame && (o.hallu ?? mon.def) === 'nh:angel') adjs.push('guardian');
+  // same as distant_monnam(), more or less...
+  let showGod = true;
+  if (!halluc && high && !o.reveal && state.gameOver === null) {
+    const mp = mon.c.pos;
+    const hp = state.entities[String(state.playerId)]?.c.pos;
+    const next2u =
+      mp !== undefined &&
+      hp !== undefined &&
+      mp.level === hp.level &&
+      Math.max(Math.abs(mp.x - hp.x), Math.abs(mp.y - hp.y)) <= 1;
+    const astral = state.levels[mp?.level ?? state.currentLevel]?.def === 'nh:plane-astral';
+    showGod = !astral || next2u;
+  }
+  // the plain forms keep their keys
+  if (!halluc && priestly && !o.female && !o.invis && !em?.renegade) {
+    const g = godSuffix(state, monAligntypOf(ctx, mon.id));
+    if (!showGod) return '@nh:high_priest';
+    return high ? `@priest.high_of.${g}` : `@priest.of.${g}`;
+  }
+  const params: Msg['params'] = {
+    adj: adjs.length ? `@priest.adjs.${adjs.join('_')}` : '',
+    what,
+  };
+  if (showGod) params['god'] = haluGname(ctx, monAligntypOf(ctx, mon.id), halluc);
+  return msgParam({ key: showGod ? 'priest.name' : 'priest.name_nogod', params }, false);
 }
 
 /**

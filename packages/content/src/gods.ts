@@ -4,7 +4,7 @@
 import type { Ctx, GameState, Json } from '@nh/core';
 import { A_NONE } from './aligntyp';
 import { RACES_TAB } from './racetab';
-import { ROLES_TAB, type Align } from './roletab';
+import { ROLES_TAB, type Align, type RoleRow } from './roletab';
 import { ROLE_ORDER, urole, type RaceKey, type RoleKey } from './urole';
 
 type Table = { [k: string]: Json };
@@ -73,6 +73,34 @@ export function alignGname(state: Readonly<GameState>, a: number): string {
  */
 export const godSuffix = (state: Readonly<GameState>, a: number): string =>
   alignGname(state, a).slice('@god.'.length);
+
+/** The hallucinatory gods. ref: src/pray.c hallu_gods[] (text in mname.en.ts) */
+export const HALLU_GODS = 14;
+
+/**
+ * A god's name as a message param for a priest's or minion's name: the god of the alignment, or
+ * while hallucinating a random one (any role's lawful, neutral or chaotic god, a hallucinatory
+ * god, or Moloch), drawn from the cosmetic rng as C's rn2_on_display_rng().
+ * ref: src/pray.c halu_gname()
+ */
+export function haluGname(
+  ctx: Pick<Ctx, 'state' | 'cosmetic'>,
+  a: number,
+  halluc: boolean,
+): string {
+  if (!halluc) return alignGname(ctx.state, a);
+  // randrole(TRUE) until a role with a pantheon (the Priest has none)
+  const draw = (): RoleRow['gods'] =>
+    ROLES_TAB[ROLE_ORDER[ctx.cosmetic.rn2(ROLE_ORDER.length)] ?? 'valkyrie'].gods;
+  let gods = draw();
+  while (!gods) gods = draw();
+  const r = ctx.cosmetic.rn2(9);
+  if (r < 2) return `@${gods.lawful}`;
+  if (r < 4) return `@${gods.neutral}`;
+  if (r < 6) return `@${gods.chaotic}`;
+  if (r < 8) return `@god.hallu.${String(ctx.cosmetic.rn2(HALLU_GODS))}`;
+  return '@god.moloch';
+}
 
 /** "god" or "goddess" as a message param. ref: src/pray.c align_gtitle() */
 export function alignGtitle(state: Readonly<GameState>, a: number): string {

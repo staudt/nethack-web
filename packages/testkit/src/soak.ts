@@ -393,7 +393,12 @@ export function soak(mods: readonly Mod[], opts: SoakOptions): SoakResult {
   };
 
   const answer = (pending: Prompt): Json => {
-    const opts_ = pending.options ?? [];
+    // #name: the bot names objects only (a monster or the level would ask for a position and a
+    // text it would only answer at random; m25 step 6 kept its draws as before)
+    const opts_ =
+      pending.id === 'call-what'
+        ? (pending.options ?? []).filter((o) => o.value === 'i' || o.value === 'o')
+        : (pending.options ?? []);
     if (pending.kind === 'yn') {
       // Never leave the dungeon, so runs keep going; mostly leave peacefuls alone.
       if (pending.id === 'leave-dungeon') return false;
@@ -724,6 +729,9 @@ export function soak(mods: readonly Mod[], opts: SoakOptions): SoakResult {
           !isMod(o.action, 'nh:discoveries') &&
           !isMod(o.action, 'nh:conduct') &&
           !isMod(o.action, 'nh:overview') &&
+          !isMod(o.action, 'nh:attributes') &&
+          // naming a monster asks for text the bot would only answer at random
+          !isMod(o.action, 'nh:mname') &&
           // #annotate asks for text the bot would only answer at random
           !isMod(o.action, 'nh:annotate') &&
           !isMod(o.action, 'nh:spells') &&
