@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-277 NetHack files, 6644 citations.
+277 NetHack files, 6650 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1836,7 +1836,6 @@ whole. A missing function may still be ported under a citation this parser canno
 - `experience()`: `packages/content/src/hero.ts`
 - `losexp()`: `packages/content/src/exper.ts`, `packages/content/src/were.en.ts`, `packages/content/src/wizard/levelchange.ts`
 - `more_experienced()`: `packages/content/src/hero.ts`, `packages/content/src/urexp.ts`
-- `newexplevel()`: `packages/content/src/hero.ts`
 - `newpw()`: `packages/content/src/hero.ts`
 - `newuexp()`: `packages/content/src/hero.ts`
 - `pluslvl()`: `packages/content/src/hero.ts`, `packages/content/src/were.en.ts`, `packages/content/src/wizard/levelchange.ts`
@@ -3160,10 +3159,11 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/rumors.c
 
-- `doconsult()`: `packages/content/src/chat.ts`
+- `doconsult()`: `packages/content/src/chat.en.ts`, `packages/content/src/consult.ts`
 - `get_rnd_text()`: `packages/content/src/rumors.ts`
 - `getrumor()`: `packages/content/src/rumors.ts`
-- `outrumor()`: `packages/content/src/rumors.ts`
+- `outoracle()`: `packages/content/src/chat.en.ts`, `packages/content/src/consult.ts`
+- `outrumor()`: `packages/content/src/chat.en.ts`, `packages/content/src/consult.ts`, `packages/content/src/rumors.ts`
 
 ## src/selvar.c
 
@@ -4015,3 +4015,4 @@ whole. A missing function may still be ported under a citation this parser canno
 ## util/makedefs.c
 
 - `do_rnd_access_file()`: `packages/content/src/engravetxt.ts`, `packages/content/src/epitaph.ts`
+- `special_oracle()`: `packages/content/src/oracletxt.ts`

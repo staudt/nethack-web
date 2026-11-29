@@ -1,9 +1,9 @@
 // #chat: talking to a monster next to the hero. ref: src/sounds.c dotalk(), dochat(),
 // domonnoise(); src/priest.c priest_talk() (in priest.ts); src/shk.c shk_chat(), price_quote()
-// (in shk.ts)
+// (in shk.ts); src/rumors.c doconsult() (in consult.ts)
 //
 // Not ported: polymorph (silent forms), engulfing, water, deafness, statues, steeds, the up/down directions, full moon and night (no
-// clock), "remembered, unseen" markers, monster confusion and blindness, quest and Oracle talk,
+// clock), "remembered, unseen" markers, monster confusion and blindness, quest talk,
 // and every sound no monster here makes. A hallucinating hero gets no funny currency or wall
 // lines beyond the wall table.
 import { heroForm, heroFormId } from './upoly';
@@ -58,6 +58,7 @@ import { isMtrapped } from './trapstate';
 import { roleIs } from './urole';
 import { monSound } from './questmon';
 import { questChat } from './quest';
+import { CONSULT_ACTIONS, doconsult } from './consult';
 
 export const CHAT_ID = 'nh:chat';
 
@@ -309,11 +310,8 @@ export function domonnoise(ctx: Ctx, id: EntityId): ChatResult {
           'chat.laughs',
       );
     case 'oracle':
-      // ref: src/rumors.c doconsult(): its refusals only, no time (ECMD_OK); the consultations
-      // themselves are not ported, so with gold nothing happens (DEVIATIONS "The Oracle")
-      if (!m.peaceful) say(ctx, 'chat.oracle.no_mood', { mon: name });
-      else if (moneyCnt(ctx, ctx.state.playerId) === 0) say(ctx, 'chat.oracle.no_gold');
-      return 0;
+      // the consultation's questions, then her answer (consult.ts)
+      return doconsult(ctx, id);
     case 'nurse': {
       if (isCancelled(ctx, id)) {
         say(ctx, 'chat.nurse.hate_job');
@@ -549,4 +547,4 @@ const chat: ActionDef = {
   },
 };
 
-export const CHAT_ACTIONS: readonly ActionDef[] = [chat];
+export const CHAT_ACTIONS: readonly ActionDef[] = [chat, ...CONSULT_ACTIONS];

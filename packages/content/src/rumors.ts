@@ -1,8 +1,8 @@
 // Rumors and random text lines. ref: src/rumors.c getrumor(), get_rnd_text()
 //
 // A leaf (the rng and the text tables). One `rn2(lines)` picks a line, uniform over the lines as
-// C's random byte seek over a padded file is (m16 plan Q5). Not ported: the Oracle's outrumor(),
-// BY_PAPER.
+// C's random byte seek over a padded file is (m16 plan Q5). The Oracle's outrumor() is in
+// consult.ts. Not ported: BY_PAPER.
 import { getPlayer, type Ctx } from '@nh/core';
 import { P, hasProp } from './props';
 import { exercise } from './exercise';

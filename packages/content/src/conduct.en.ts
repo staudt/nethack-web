@@ -58,6 +58,7 @@ export const conductMessagesEn: Record<string, string> = {
   'ach.p.town': 'entered Minetown',
   'ach.p.shop': 'entered a shop',
   'ach.p.tmpl': 'entered a temple',
+  'ach.p.orcl': 'consulted the Oracle of Delphi',
   'ach.p.soko': 'entered Sokoban',
   'ach.p.soko_prize': 'completed Sokoban',
   'ach.p.mine_prize': 'completed the Gnomish Mines',

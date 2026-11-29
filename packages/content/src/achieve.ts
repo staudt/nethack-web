@@ -2,7 +2,7 @@
 // `modData.nh.achieve`). A leaf (core only), so that the many sites that record one
 // can import it. Shown by #conduct (wizard mode) and the end-of-game disclosure (doconduct.ts).
 // Not kept: ACH_BLND and ACH_NUDE (the blind and nudist role-play options are not ported),
-// ACH_ORCL (no consultation yet), ACH_NOVL (no novel). ref: include/you.h enum achivements;
+// ACH_NOVL (no novel). ref: include/you.h enum achivements;
 // src/insight.c record_achievement(), remove_achievement(), achieve_rank(), sokoban_in_play()
 import type { Ctx, DefId, EntityId, GameState } from '@nh/core';
 
@@ -27,6 +27,7 @@ export type Achievement =
   | 'town'
   | 'shop'
   | 'tmpl'
+  | 'orcl'
   | 'soko'
   | 'bgrm'
   | RankAchievement

@@ -419,13 +419,14 @@ export function rndexp(ctx: Ctx, ulevel: number, uexp: number, gaining: boolean)
 /**
  * Adds experience points and, if a threshold is crossed, gains ONE level. NetHack does the same:
  * pluslvl() caps points at newuexp(level+1)-1, so a huge award takes several kills to cash in.
- * ref: src/exper.c more_experienced(), newexplevel()
+ * `rexp` is more_experienced()'s extra score (the Oracle's). ref: src/exper.c more_experienced(),
+ * newexplevel()
  */
-export function gainExperience(ctx: Ctx, heroId: EntityId, exp: number): void {
+export function gainExperience(ctx: Ctx, heroId: EntityId, exp: number, rexp = 0): void {
   const xp = ctx.state.entities[String(heroId)]?.c.experience;
   if (!xp) return;
   xp.points += exp; // more_experienced(): u.uexp
-  moreExperienced(ctx, exp, 0); // u.urexp += 4 * exp
+  moreExperienced(ctx, exp, rexp); // u.urexp += 4 * exp + rexp
   // newexplevel()
   if (xp.level < MAXULEV && xp.points >= newuexp(xp.level)) pluslvl(ctx, heroId, true);
 }
