@@ -4,8 +4,7 @@
 // a stunning, hallucinogenic gas cloud.
 // ref: src/trap.c chest_trap()
 //
-// Not ported (see DEVIATIONS.md): gas cloud regions (the 1 in 3 noxious cloud is breathed at once
-// as the poison gas instead), the ball and chain, polymorphed forms, Half_physical_damage.
+// Not ported (see DEVIATIONS.md): the ball and chain, polymorphed forms, Half_physical_damage.
 import {
   contents,
   getPlayer,
@@ -23,6 +22,7 @@ import { eshkOf, insideShop, shopKeeper, uShops, costlySpot } from './eshk';
 import { hcolor } from './hcolor';
 import { losehp } from './hp';
 import { exercise } from './exercise';
+import { createGasCloud } from './gascloud';
 import { nomulNow } from './hunger';
 import { luckOf } from './luck';
 import { dofiretrap } from './magictrap';
@@ -72,17 +72,17 @@ export function chestTrap(ctx: Ctx, box: Entity, part: BodyPart, disarm: boolean
       if (spot && boxExplodes(ctx, box, spot)) return true;
     } else if (n >= 17) {
       say(ctx, 'ctrap.noxious_gas', { box: name });
-      // create_gas_cloud() 1 time in 3: no gas regions, so she breathes the gas at once
-      ctx.rng.rn2(3);
-      poisoned(
-        ctx,
-        { key: 'ctrap.gas_poisoned' },
-        'str',
-        '@killer.poison_gas_cloud',
-        15,
-        false,
-        true,
-      );
+      if (ctx.rng.rn2(3))
+        poisoned(
+          ctx,
+          { key: 'ctrap.gas_poisoned' },
+          'str',
+          '@killer.poison_gas_cloud',
+          15,
+          false,
+          true,
+        );
+      else if (spot) createGasCloud(ctx, spot.x, spot.y, 1, 8, { byHero: true });
       exercise(ctx, 'con', false);
     } else if (n >= 13) {
       say(ctx, 'ctrap.needle', { part: { key: `ctrap.part.${part}` } });

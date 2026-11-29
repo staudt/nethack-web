@@ -917,7 +917,7 @@ export function useDefensive(ctx: Ctx, id: EntityId, c: MuseChoice<MuseDef>): Mu
   // back; don't override if already scared"
   const fleetim = !isFleeing(ctx, id) ? 33 - Math.trunc((30 * hp.cur) / Math.max(1, hp.max)) : 0;
   const mFlee = (): void => {
-    if (fleetim && !isWiz(ctx, id)) monflee(ctx, id, fleetim, false, false);
+    if (fleetim && !isWiz(ctx, id)) monflee(ctx, id, fleetim, false, false, true);
   };
   const name = (): string => monNam(ctx, mon);
 

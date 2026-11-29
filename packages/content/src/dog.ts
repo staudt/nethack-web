@@ -561,7 +561,7 @@ export function abuseDog(ctx: Ctx, id: EntityId): void {
 export function hurtPet(ctx: Ctx, id: EntityId, fleetime: number, destroyed: boolean): void {
   abuseDog(ctx, id);
   const mon = ctx.state.entities[String(id)];
-  if (!destroyed && isTame(mon)) monflee(ctx, id, fleetime, false, false);
+  if (!destroyed && isTame(mon)) monflee(ctx, id, fleetime, false, false, true);
 }
 
 /**

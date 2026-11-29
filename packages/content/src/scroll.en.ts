@@ -74,6 +74,13 @@ export const scrollMessagesEn: Record<string, string> = {
   // fire
   'scroll.this_is_fire': 'This is a scroll of fire!',
   'scroll.fire.where': 'Where do you want to center the explosion?',
+  // ref: src/read.c seffect_stinking_cloud(), do_stinking_cloud()
+  'scroll.stinking.found': 'You have found a scroll of stinking cloud!',
+  'scroll.stinking.where': 'Where do you want to center the cloud?',
+  'scroll.stinking.where_known': 'Where do you want to center the stinking cloud?',
+  'scroll.stinking.never_mind': 'Never mind.',
+  'scroll.stinking.cheese': 'Ugh... someone cut the cheese.',
+  'scroll.stinking.whiff': 'The scroll crumbles with a whiff of rotten eggs.',
   'scroll.fire.tower': 'The scroll erupts in a tower of flame!',
   'scroll.fire.pretty_fire': 'Oh, look, what a pretty fire in your hands.',
   'scroll.fire.pleasant_warmth': 'You feel a pleasant warmth in your hands.',

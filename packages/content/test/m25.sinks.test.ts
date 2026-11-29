@@ -24,6 +24,7 @@ import { describe, expect, test } from 'vitest';
 import { FTN_LOOTED, fountainBits } from '../src/fountain';
 import { monFemale } from '../src/gender';
 import { P, hasProp, setIntrinsic, updateWornProps } from '../src/props';
+import { levelClouds } from '../src/region';
 import { SINK_LOOT, sinkBits } from '../src/sinkstate';
 import { T, setTerrain } from '../src/terrain';
 import { vanillaMod } from '../src/index';
@@ -181,7 +182,15 @@ describe('quaffing from a sink', () => {
     ]);
     expect(drinkFate(st, 11).text).toEqual(['You hear clanking from the pipes...']);
     expect(drinkFate(st, 12).text).toEqual(['You hear snatches of song from among the sewers...']);
-    expect(drinkFate(st, 13).text).toEqual(['Ew, what a stench!']);
+    // m25 step 9: create_gas_cloud(u.ux, u.uy, 1, 4), her fault
+    const stench = drinkFate(st, 13);
+    expect(stench.text).toEqual([
+      'Ew, what a stench!',
+      'You are enveloped in a cloud of noxious gas!',
+    ]);
+    expect(levelClouds(stench.state, 'dlvl1')).toEqual([
+      expect.objectContaining({ cells: [cellIndex(lvl(st), H.x, H.y)], damage: 4, fault: true }),
+    ]);
     for (const fate of [14, 15, 16, 17, 18, 19])
       expect(drinkFate(st, fate).text[0]).toMatch(/^You take a sip of (cold|warm|hot) water\.$/);
   });

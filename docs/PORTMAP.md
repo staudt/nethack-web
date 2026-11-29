@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-276 NetHack files, 6603 citations.
+277 NetHack files, 6628 citations.
 
 ## dat/Arc-fila.lua
 
@@ -583,12 +583,14 @@ whole. A missing function may still be ported under a citation this parser canno
 - `S_air()`: `packages/content/src/terrain.ts`
 - `S_arrow_trap()`: `packages/content/src/trap.ts`
 - `S_bars()`: `packages/content/src/terrain.ts`
+- `S_cloud()`: `packages/content/src/region.ts`
 - `S_corr()`: `packages/content/src/terrain.ts`
 - `S_crwall()`: `packages/content/src/terrain.ts`
 - `S_dnstair()`: `packages/content/src/terrain.ts`
 - `S_grave()`: `packages/content/src/mimicstate.ts`, `packages/content/src/terrain.ts`
 - `S_ice()`: `packages/content/src/terrain.ts`
 - `S_ndoor()`: `packages/content/src/terrain.ts`
+- `S_poisoncloud()`: `packages/content/src/gascloud.ts`, `packages/content/src/region.ts`
 - `S_room()`: `packages/content/src/terrain.ts`
 - `S_stone()`: `packages/content/src/terrain.ts`
 - `S_throne()`: `packages/content/src/terrain.ts`
@@ -767,6 +769,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `herbivorous()`: `packages/content/src/dog.ts`, `packages/content/src/mondata.ts`
 - `hides_under()`: `packages/content/src/hidestate.ts`
 - `humanoid()`: `packages/content/src/mondata.ts`, `packages/content/src/peaceful.ts`
+- `immune_poisongas()`: `packages/content/src/region.ts`
 - `is_animal()`: `packages/content/src/musestate.ts`, `packages/content/src/steal.ts`
 - `is_bat()`: `packages/content/src/mondata.ts`, `packages/content/src/muse.ts`, `packages/content/src/polyself.ts`
 - `is_clinger()`: `packages/content/src/mondata.ts`
@@ -984,6 +987,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/questmon.ts`, `packages/content/src/queststate.ts`
 - `MIN_QUEST_ALIGN()`: `packages/content/src/questtab.ts`
 - `MIN_QUEST_LEVEL()`: `packages/content/src/questtab.ts`
+
+## include/region.h
+
+- (file): `packages/content/src/region.ts`
 
 ## include/rm.h
 
@@ -1412,10 +1419,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `map_trap()`: `packages/core/src/view.ts`
 - `mon_overrides_region()`: `packages/core/src/perception.ts`, `packages/core/src/types/mod.ts`
 - `mon_visible()`: `packages/core/src/perception.ts`
-- `newsym()`: `packages/content/src/perception.ts`, `packages/core/src/engine.ts`, `packages/core/src/memory.ts`, `packages/core/src/perception.ts`, `packages/core/src/query.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/view.ts`, `packages/render-ascii/src/renderer.ts`
+- `newsym()`: `packages/content/src/perception.ts`, `packages/content/src/region.ts`, `packages/core/src/engine.ts`, `packages/core/src/memory.ts`, `packages/core/src/perception.ts`, `packages/core/src/query.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/view.ts`, `packages/render-ascii/src/renderer.ts`
 - `reset_glyphmap()`: `packages/core/src/view.ts`
 - `see_monsters()`: `packages/content/src/artiglow.ts`
-- `show_region()`: `packages/core/src/types/mod.ts`, `packages/core/src/types/view.ts`, `packages/render-ascii/src/renderer.ts`
+- `show_region()`: `packages/content/src/region.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/types/view.ts`, `packages/render-ascii/src/renderer.ts`
 - `swallowed()`: `packages/content/src/perception.ts`, `packages/ui/src/host.ts`
 - `tmp_at()`: `packages/core/src/types/event.ts`
 - `unmap_invisible()`: `packages/core/src/memory.ts`
@@ -2566,7 +2573,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mon_track_add()`: `packages/content/src/monmove.ts`
 - `mon_track_clear()`: `packages/content/src/monflee.ts`
 - `mon_yells()`: `packages/content/src/watch.ts`
-- `monflee()`: `packages/content/src/kick.en.ts`, `packages/content/src/monflee.ts`
+- `monflee()`: `packages/content/src/gascloud.ts`, `packages/content/src/kick.en.ts`, `packages/content/src/monflee.ts`
 - `monnear()`: `packages/content/src/muse.ts`
 - `onscary()`: `packages/content/src/music.ts`, `packages/content/src/scary.ts`
 - `postmov()`: `packages/content/src/actions.ts`, `packages/content/src/dogmove.ts`, `packages/content/src/monmove.ts`, `packages/content/src/shapeshift.ts`
@@ -2979,6 +2986,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `leaddead()`: `packages/content/src/quest.ts`
 - `leader_speaks()`: `packages/content/src/quest.ts`
 - `nemdead()`: `packages/content/src/quest.ts`
+- `nemesis_stinks()`: `packages/content/src/quest.ts`
 - `not_capable()`: `packages/content/src/questgate.ts`
 - `ok_to_quest()`: `packages/content/src/questgate.ts`
 - `on_goal()`: `packages/content/src/quest.ts`
@@ -3008,6 +3016,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `qt_montype()`: `packages/content/src/generation.ts`
 - `qt_pager()`: `packages/content/src/questpgr.ts`
 - `qtext_pronoun()`: `packages/content/src/questpgr.en.ts`, `packages/content/src/questpgr.ts`, `packages/testkit/src/convert/questlua.ts`
+- `stinky_nemesis()`: `packages/content/src/quest.ts`
 
 ## src/read.c
 
@@ -3020,8 +3029,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `create_particular_creation()`: `packages/content/src/wizard/genesis.ts`
 - `create_particular_parse()`: `packages/content/src/wizard/genesis.ts`
 - `disintegrate_cursed_armor()`: `packages/content/src/seffect.ts`
+- `display_stinking_cloud_positions()`: `packages/content/src/seffect.ts`
 - `do_class_genocide()`: `packages/content/src/genocide.ts`, `packages/content/src/questmon.ts`
 - `do_genocide()`: `packages/content/src/genocide.ts`, `packages/content/src/role.en.ts`, `packages/content/src/throne.ts`
+- `do_stinking_cloud()`: `packages/content/src/scroll.en.ts`, `packages/content/src/seffect.ts`
 - `doread()`: `packages/content/src/read.ts`, `packages/content/src/shirt.en.ts`, `packages/content/src/shirt.ts`, `packages/content/src/spell.ts`
 - `drop_boulder_on_monster()`: `packages/content/src/magic.en.ts`, `packages/content/src/read.ts`
 - `drop_boulder_on_player()`: `packages/content/src/magic.en.ts`, `packages/content/src/read.ts`
@@ -3053,6 +3064,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `seffect_magic_mapping()`: `packages/content/src/magic.en.ts`, `packages/content/src/read.ts`
 - `seffect_remove_curse()`: `packages/content/src/read.ts`
 - `seffect_scare_monster()`: `packages/content/src/seffect.ts`
+- `seffect_stinking_cloud()`: `packages/content/src/scroll.en.ts`, `packages/content/src/seffect.ts`
 - `seffect_taming()`: `packages/content/src/seffect.ts`
 - `seffect_teleportation()`: `packages/content/src/read.ts`
 - `seffects()`: `packages/content/src/read.ts`, `packages/content/src/seffect.ts`
@@ -3075,6 +3087,16 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/region.c
 
+- `MAX_CLOUD_SIZE()`: `packages/content/src/gascloud.ts`
+- `add_region()`: `packages/content/src/region.ts`
+- `create_gas_cloud()`: `packages/content/src/gascloud.ts`
+- `expire_gas_cloud()`: `packages/content/src/gascloud.ts`
+- `inside_gas_cloud()`: `packages/content/src/gascloud.en.ts`
+- `inside_region()`: `packages/content/src/region.ts`
+- `make_gas_cloud()`: `packages/content/src/gascloud.en.ts`, `packages/content/src/gascloud.ts`
+- `region_safety()`: `packages/content/src/pray.ts`
+- `remove_region()`: `packages/content/src/region.ts`
+- `run_regions()`: `packages/content/src/gascloud.ts`
 - `visible_region_at()`: `packages/core/src/perception.ts`
 
 ## src/restore.c
@@ -3756,7 +3778,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `clear_path()`: `packages/content/src/clearpath.ts`
 - `couldsee()`: `packages/content/src/apparxy.ts`
 - `do_clear_area()`: `packages/content/src/read.ts`
-- `does_block()`: `packages/content/src/boulder.ts`, `packages/content/src/terrain.ts`, `packages/core/src/objects.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/vision.ts`
+- `does_block()`: `packages/content/src/boulder.ts`, `packages/content/src/region.ts`, `packages/content/src/terrain.ts`, `packages/core/src/objects.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/vision.ts`
 - `vision_recalc()`: `packages/content/src/perception.ts`, `packages/core/src/engine.ts`, `packages/core/src/perception.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/vision.ts`
 
 ## src/weapon.c

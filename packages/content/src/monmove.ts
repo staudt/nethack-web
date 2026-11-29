@@ -1,4 +1,6 @@
 // Monster movement and turn logic: mcalcmove, disturb, mfndpos, m_move and dochug.
+import { mPoisongasOk, poisonCloudCells } from './region';
+import { resists } from './mresist';
 import { questMonDef } from './questmon';
 import { questStatCheck, questTalk, questTalkWaiting } from './quest';
 import { apAsThing } from './mimicstate';
@@ -303,7 +305,8 @@ export function monAllowU(ctx: Ctx, mon: Entity): boolean {
  * consecutive segments of a long worm (worm_cross()). Water and lava: only swimmers and those in
  * the air (flying, floating, clinging hidden) go into water, eels only into water unless there is
  * none next to them, and only those in the air or that like lava onto lava; nothing but swimmers
- * enters a wall of water. Not ported: iron bars, the Plane of Water.
+ * enters a wall of water. A monster that breathes poison gas (m_poisongas_ok()) does not step
+ * into a poison cloud unless it stands in one. Not ported: iron bars, the Plane of Water.
  */
 export function mfndpos(
   ctx: Ctx,
@@ -406,6 +409,15 @@ export function mfndpos(
   const inAir = mInAir(ctx, e);
   const poolok = inAir || (isSwimmer(def) && !wantpool);
   const lavaok = (inAir || likesLava(def)) && def.id !== 'nh:floating_eye';
+  // ref: mfndpos(): `poisongas_ok = (m_poisongas_ok(mon) == M_POISONGAS_OK)`, `in_poisongas`:
+  // a monster that breathes poison gas keeps out of poison clouds unless it is in one already
+  const poisonCells = poisonCloudCells(ctx.state, level.id);
+  const avoidGas =
+    poisonCells !== null &&
+    !poisonCells.has(cellIndex(level, pos.x, pos.y)) &&
+    mPoisongasOk(ctx, e, resists(ctx, e, 'poison')) !== 'ok'
+      ? poisonCells
+      : null;
   const out: Candidate[] = [];
   // nexttry: "eels prefer the water, but if there is no water nearby, they will crawl over land"
   for (;;) {
@@ -432,6 +444,7 @@ export function mfndpos(
         // ref: mfndpos() UNLOCKDOOR/BUSTDOOR: none of our monsters carry keys or bust doors, but
         // the Riders unlock (mon_allowflags() `can_unlock`); a digger goes through (thrudoor)
         if (rules.lockedDoor[to] && !underDoor && !thrudoor && !isRider(def)) continue;
+        if (avoidGas?.has(cellIndex(level, nx, ny))) continue; // avoid poison gas?
         if (garlic?.has(cellIndex(level, nx, ny))) continue; // NOGARLIC
         if (!wallwalk && boulders.has(cellIndex(level, nx, ny))) continue; // ALLOW_ROCK
         const diagonal = nx !== pos.x && ny !== pos.y;
@@ -1394,7 +1407,7 @@ export function dochug(
     const sawscary = e !== undefined && onscary(ctx, seescary.x, seescary.y, e, { mux: ap });
     scared =
       nearby && e !== undefined && (sawscary || (!m.peaceful && inYourSanctuary(ctx, e, 0, 0)));
-    if (scared) monflee(ctx, id, ctx.rng.rnd(ctx.rng.rn2(7) ? 10 : 100), true, true);
+    if (scared) monflee(ctx, id, ctx.rng.rnd(ctx.rng.rn2(7) ? 10 : 100), true, true, true);
   };
   distfleeck();
   // ref: dochug(): "search for and potentially use defensive or miscellaneous items" (a use

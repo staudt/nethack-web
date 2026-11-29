@@ -18,6 +18,7 @@ import {
   type Dir,
   type Entity,
   type Level,
+  type LevelId,
   type Msg,
   type PlayerAction,
   type Pos,
@@ -97,6 +98,7 @@ import { pooleffects, swimMoveDanger } from './drown';
 import { VIBRATING_SQUARE, invocationMessage } from './invocation';
 import { askGehennomGate, enterGehennomGate } from './gehennom';
 import { exercise } from './exercise';
+import { regDamg, visibleRegionAt } from './region';
 
 /** The `_float`/`_fly` suffix of a u_locomotion() message, '' when she steps. */
 const uLoco = (ctx: Ctx): string => {
@@ -593,10 +595,16 @@ const move: ActionDef = {
   // The answer to "Really attack?" (yes attacks), "Really step onto that trap?" or "Really step
   // into the water?" (yes steps); anything else costs nothing (context.move = 0).
   answer(ctx, value, raw) {
-    const data = raw as { victim?: unknown; trapDir?: unknown; at?: unknown } | null;
+    const data = raw as {
+      victim?: unknown;
+      trapDir?: unknown;
+      at?: unknown;
+      region?: unknown;
+    } | null;
     if (value !== true) return 0;
     const trapDir = DIR_LIST.find((d) => d === data?.trapDir);
-    if (trapDir) return walk(ctx, trapDir, true);
+    // after the cloud's question, the trap's and the water's may still come
+    if (trapDir) return walk(ctx, trapDir, data?.region === true ? 'region' : true);
     const victim = data?.victim;
     if (typeof victim !== 'number') return 0;
     if (!ctx.state.entities[String(victim)]?.c.monster) return 0;
@@ -606,6 +614,24 @@ const move: ActionDef = {
     return heroAttack(ctx, victim, hit);
   },
 };
+
+/**
+ * The cloud at `to` she must confirm walking into ('@gascloud.kind.poison' or '.vapor'), or null:
+ * not while blind, stunned, confused or hallucinating; only from outside any cloud, or from a
+ * harmless one into poison gas. ref: src/hack.c avoid_trap_andor_region() (ParanoidTrap, on by
+ * default; the `m` prefix and running are not told apart here)
+ */
+function cloudToConfirm(ctx: Ctx, level: LevelId, from: Pos, to: Pos): string | null {
+  const h = getPlayer(ctx.state);
+  if ([P.BLINDED, P.STUNNED, P.CONFUSION, P.HALLUC].some((p) => hasProp(h, p))) return null;
+  const newreg = visibleRegionAt(ctx.state, level, to.x, to.y);
+  if (!newreg) return null;
+  const oldreg = visibleRegionAt(ctx.state, level, from.x, from.y);
+  // if moving from one region into another, only ask for confirmation if the one potentially
+  // being entered inflicts damage (poison gas) and the one being exited doesn't (vapor)
+  if (oldreg && !(regDamg(newreg) > 0 && regDamg(oldreg) === 0)) return null;
+  return regDamg(newreg) > 0 ? '@gascloud.kind.poison' : '@gascloud.kind.vapor';
+}
 
 /** ref: include/weight.h WT_TOOMUCH_DIAGONAL */
 export const WT_TOOMUCH_DIAGONAL = 600;
@@ -624,13 +650,14 @@ export function badRock(ctx: Ctx, level: Level, x: number, y: number): boolean {
 }
 
 /**
- * The hero steps in direction `dir` (no attack): the confirmation for a seen trap or known
- * water, escaping a bear trap, swapping with a pet, then test_move(). `confirmed` is set once
- * "Really step onto that bear trap?" or "Really step into the water?" was answered yes.
+ * The hero steps in direction `dir` (no attack): the confirmation for a gas cloud, a seen trap or
+ * known water, escaping a bear trap, swapping with a pet, then test_move(). `confirmed` is
+ * 'region' once "Step into that poison gas cloud?" was answered yes, true once "Really step onto
+ * that bear trap?" or "Really step into the water?" was.
  * ref: src/hack.c domove_core() avoid_trap_andor_region(), trapmove(), test_move(),
  * swim_move_danger() (asked before trapmove() here: DEVIATIONS "Water"), spoteffects()
  */
-function walk(ctx: Ctx, dir: Dir, confirmed: boolean): number {
+function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region'): number {
   const player = getPlayer(ctx.state);
   const pos = player.c.pos;
   if (!pos) throw new Error('Player has no position');
@@ -639,6 +666,26 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean): number {
   const to = { x: from.x + DIRS[dir].x, y: from.y + DIRS[dir].y };
   const check = checkStep(level, cellRules(level, ctx.defs), from, dir);
   if (!confirmed && check.ok) {
+    // ref: avoid_trap_andor_region(): "treat entering a visible gas cloud region like entering a
+    // trap", asked first; only into a cloud from outside one, or from vapor into poison gas
+    const cloud = cloudToConfirm(ctx, pos.level, from, to);
+    if (cloud) {
+      ctx.ask(
+        {
+          id: 'region-confirm',
+          kind: 'yn',
+          key: `gascloud.confirm${uLoco(ctx)}`,
+          params: { kind: cloud },
+          cancellable: true,
+        },
+        'nh:move',
+        { trapDir: dir, region: true },
+      );
+      ctx.interrupt(); // nomul(0)
+      return 0;
+    }
+  }
+  if (confirmed !== true && check.ok) {
     // ref: avoid_trap_andor_region(): paranoid_confirm:trap is on by default
     const t = trapToConfirm(ctx, to);
     if (t) {

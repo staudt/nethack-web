@@ -15,8 +15,6 @@ import { setDestroyArm } from './mcastu';
 import { exercise } from './exercise';
 import {
   NORMAL_SPEED,
-  cellIndex,
-  cellRules,
   getLevel,
   getPlayer,
   inventoryOf,
@@ -75,6 +73,8 @@ import { heroName } from './plname';
 import { canSpotMon } from './perception';
 import { P, hasProp, makeConfused, makeStunned, timeoutLeft } from './props';
 import { askPosition, positionAnswer } from './getpos';
+import { createGasCloud } from './gascloud';
+import { validCloudPos } from './region';
 import { drainWeaponSkill } from './skills';
 import { burnAwaySlime } from './slimestate';
 import { losespells } from './spell';
@@ -606,18 +606,31 @@ interface FireData {
 const distu = (p: Pos, x: number, y: number): number => (p.x - x) ** 2 + (p.y - y) ** 2;
 
 /**
- * Where a blessed scroll of fire may centre its explosion: a square she can see, within
- * `distu < 32`, that can hold a gas cloud (ACCESSIBLE: floor, doors, corridors).
- * ref: src/read.c can_center_cloud(), valid_cloud_pos()
+ * Where a blessed scroll of fire or a scroll of stinking cloud may be centred: a square she can
+ * see, within `distu < 32`, that can hold a gas cloud (valid_cloud_pos(): ACCESSIBLE() or a pool,
+ * moat or lava). ref: src/read.c can_center_cloud(), valid_cloud_pos()
  */
 function canCenterCloud(ctx: Ctx, x: number, y: number): boolean {
   const level = getLevel(ctx.state);
   const p = hero(ctx).c.pos;
-  if (!p || x < 0 || y < 0 || x >= level.width || y >= level.height) return false;
-  const rules = cellRules(level, ctx.defs);
-  const t = level.cells[cellIndex(level, x, y)] ?? 0;
-  const accessible = rules.passable[t] === true || rules.closedDoor[t] === true;
-  return accessible && heroSees(ctx, { level: level.id, x, y }) && distu(p, x, y) < 32;
+  if (!p || !validCloudPos(level, x, y)) return false;
+  return heroSees(ctx, { level: level.id, x, y }) && distu(p, x, y) < 32;
+}
+
+/**
+ * The squares within 6 of her (not her own) she may centre a cloud on, highlighted by the prompt.
+ * ref: src/read.c display_stinking_cloud_positions()
+ */
+function cloudPositions(ctx: Ctx, p: Pos): Pos[] {
+  const valid: Pos[] = [];
+  for (let dx = -6; dx <= 6; dx++)
+    for (let dy = -6; dy <= 6; dy++) {
+      const x = p.x + dx;
+      const y = p.y + dy;
+      // hero's location is allowed but highlighting the hero's spot makes map harder to read
+      if ((dx || dy) && canCenterCloud(ctx, x, y)) valid.push({ x, y });
+    }
+  return valid;
 }
 
 /**
@@ -653,13 +666,7 @@ export function seffectFire(
   if (buc === 'blessed') {
     if (!wasKnown) say(ctx, 'scroll.this_is_fire');
     dam *= 5;
-    const valid: Pos[] = [];
-    for (let dx = -6; dx <= 6; dx++)
-      for (let dy = -6; dy <= 6; dy++) {
-        const x = p.x + dx;
-        const y = p.y + dy;
-        if ((dx || dy) && canCenterCloud(ctx, x, y)) valid.push({ x, y });
-      }
+    const valid = cloudPositions(ctx, p);
     askPosition(ctx, 'scroll.fire.where', READ_ID, { stage: 'fire', dam } as unknown as Json, {
       id: 'fire-center',
       start: { x: p.x, y: p.y },
@@ -687,6 +694,61 @@ function answerFire(ctx: Ctx, value: Json, data: FireData): void {
   // try to reach too far, get burned
   const cc = at && canCenterCloud(ctx, at.x, at.y) ? at : { x: p.x, y: p.y };
   fireAt(ctx, cc.x, cc.y, data.dam);
+}
+
+// ---------------------------------------------------------------------------------------------
+// stinking cloud
+
+interface StinkingData {
+  stage: 'stinking';
+  /** -1 cursed, 1 blessed, 0 uncursed (C's bcsign()) */
+  bcsign: number;
+}
+
+/**
+ * The scroll of stinking cloud: "You have found a scroll of stinking cloud!" when unknown (it is
+ * then known), used up, then "Where do you want to center the cloud?" ("the stinking cloud" when
+ * she knew it), on a square she sees within `distu < 32`.
+ * ref: src/read.c seffect_stinking_cloud(), do_stinking_cloud()
+ */
+export function seffectStinkingCloud(
+  ctx: Ctx,
+  scroll: Entity,
+  wasKnown: boolean,
+  learn: () => void,
+): void {
+  const buc = scroll.c.item?.buc ?? 'uncursed';
+  const bcsign = buc === 'blessed' ? 1 : buc === 'cursed' ? -1 : 0;
+  if (!wasKnown) say(ctx, 'scroll.stinking.found');
+  learn();
+  useup(ctx, scroll.id);
+  const p = hero(ctx).c.pos;
+  if (!p) return;
+  askPosition(
+    ctx,
+    wasKnown ? 'scroll.stinking.where_known' : 'scroll.stinking.where',
+    READ_ID,
+    { stage: 'stinking', bcsign } as unknown as Json,
+    { id: 'cloud-center', start: { x: p.x, y: p.y }, valid: cloudPositions(ctx, p) },
+  );
+}
+
+/**
+ * The cloud's centre: cancelled, "Never mind."; too far, unseen or no room for a cloud, the
+ * scroll "crumbles with a whiff of rotten eggs" ("Ugh... someone cut the cheese." while
+ * hallucinating); else a cloud of 15 + 10 * bcsign squares dealing 8 + 4 * bcsign, her fault.
+ */
+function answerStinking(ctx: Ctx, value: Json, data: StinkingData): void {
+  const cc = positionAnswer(value);
+  if (!cc) {
+    say(ctx, 'scroll.stinking.never_mind');
+    return;
+  }
+  if (!canCenterCloud(ctx, cc.x, cc.y)) {
+    say(ctx, hasProp(hero(ctx), P.HALLUC) ? 'scroll.stinking.cheese' : 'scroll.stinking.whiff');
+    return;
+  }
+  createGasCloud(ctx, cc.x, cc.y, 15 + 10 * data.bcsign, 8 + 4 * data.bcsign, { byHero: true });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1027,14 +1089,15 @@ function answerCharge(ctx: Ctx, value: Json, data: ChargeData): void {
 /** Whether the prompt data belongs to one of these scrolls. */
 export const isSeffectAsk = (raw: Json): boolean => {
   const s = (raw as { stage?: unknown } | null)?.stage;
-  return s === 'destroy_armor' || s === 'fire' || s === 'charge';
+  return s === 'destroy_armor' || s === 'fire' || s === 'charge' || s === 'stinking';
 };
 
-/** Answers a destroy armor, fire or charging prompt: the move's energy. */
+/** Answers a destroy armor, fire, stinking cloud or charging prompt: the move's energy. */
 export function answerSeffect(ctx: Ctx, value: Json, raw: Json): number {
   const stage = (raw as { stage?: unknown }).stage;
   if (stage === 'destroy_armor') answerDestroyArmor(ctx, value, raw);
   else if (stage === 'fire') answerFire(ctx, value, raw as unknown as FireData);
   else if (stage === 'charge') answerCharge(ctx, value, raw as unknown as ChargeData);
+  else if (stage === 'stinking') answerStinking(ctx, value, raw as unknown as StinkingData);
   return NORMAL_SPEED;
 }

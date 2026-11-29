@@ -1760,7 +1760,7 @@ function adSedu(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: Mhm, 
         how: { key: `steal.loco.${locomotionRun(ctx, magr)}` },
         item: stolen,
       });
-    monflee(ctx, magr.id, 0, false, false);
+    monflee(ctx, magr.id, 0, false, false, true);
     mhm.hitflags = M_ATTK.AGR_DONE;
     mhm.done = true;
     return;
@@ -2179,7 +2179,7 @@ const adHeal: Handler = (ctx, magr, atk, mdef, mhm, env) => {
       return;
     } else if (!ctx.rng.rn2(33)) {
       if (!teleRestrict(ctx, magr)) rlocMon(ctx, magr, true);
-      monflee(ctx, magr.id, ctx.rng.d(3, 6), true, false);
+      monflee(ctx, magr.id, ctx.rng.d(3, 6), true, false, true);
       mhm.done = true;
       mhm.hitflags = M_ATTK.HIT | M_ATTK.DEF_DIED; // return 3???
       return;

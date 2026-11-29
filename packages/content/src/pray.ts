@@ -21,6 +21,7 @@ import { inHell, isAstral, isSanctum } from './levelflags';
 import { uhimKey } from './gender';
 import {
   NORMAL_SPEED,
+  getLevel,
   getPlayer,
   inventoryOf,
   itemsAt,
@@ -81,6 +82,9 @@ import {
   timeoutLeft,
 } from './props';
 import { swapWep, uTwoweap } from './wield';
+import { heroClouds, levelClouds, regionDanger, removeCloud } from './region';
+import { safeTeledsPos } from './teleport';
+import { teleds } from './trap';
 
 export const PRAY_ID: DefId = 'nh:pray';
 const PRAYER_DONE: DefId = 'nh:prayer_done';
@@ -91,6 +95,7 @@ const TROUBLE_SLIMED = 13;
 const TROUBLE_STRANGLED = 12;
 const TROUBLE_SICK = 10;
 const TROUBLE_STARVING = 9;
+const TROUBLE_REGION = 8;
 const TROUBLE_HIT = 7;
 const TROUBLE_LYCANTHROPE = 6;
 const TROUBLE_COLLAPSING = 5;
@@ -200,8 +205,7 @@ const EXT_ENCUMBER = 4;
 
 /**
  * The hero's worst trouble: positive major, negative minor, 0 none. ref: src/pray.c in_trouble()
- * Not ported (they cannot happen): lava, clouds, walls, blindfolds, punishment, saddles,
- * deafness.
+ * Not ported (they cannot happen): lava, walls, blindfolds, punishment, saddles, deafness.
  */
 export function inTrouble(ctx: Ctx): number {
   const h = hero(ctx);
@@ -210,6 +214,7 @@ export function inTrouble(ctx: Ctx): number {
   if (isStrangled(h)) return TROUBLE_STRANGLED;
   if (hungerData(ctx).sick) return TROUBLE_SICK;
   if (uhs(ctx) >= HUNGER_RANK.weak!) return TROUBLE_STARVING;
+  if (regionDanger(ctx)) return TROUBLE_REGION;
   if ((!upolyd(ctx.state) || hasProp(h, P.UNCHANGING)) && criticallyLowHp(ctx)) return TROUBLE_HIT;
   if (ulycn(ctx.state) !== null) return TROUBLE_LYCANTHROPE;
   if (
@@ -293,6 +298,40 @@ function fixCurseTrouble(ctx: Ctx, otmp: Entity): void {
   figBucChanged(ctx, otmp.id); // uncurse()
 }
 
+/**
+ * Prayer clears the poison cloud she stands in: one cloud goes ("The gas cloud enveloping you
+ * dissipates."); in several (or a lasting one) she is moved to a safe spot, and failing that
+ * given d(4, 4) + 4 turns of magical breathing ("You feel able to breathe."); with none left,
+ * "The gas cloud has dissipated."; the last turn of blindness ends too.
+ * ref: src/region.c region_safety() (safe_teleds(TELEDS_NO_FLAGS))
+ */
+function regionSafety(ctx: Ctx): void {
+  const mine = heroClouds(ctx.state);
+  const first = mine[0];
+  const r = first && first.ttl >= 0 ? first : undefined;
+  const h = hero(ctx);
+  if (mine.length > 1 || (mine.length === 1 && !r)) {
+    // multiple overlapping cloud regions or non-expiring one
+    const to = safeTeledsPos(ctx, getLevel(ctx.state));
+    if (to) teleds(ctx, to.x, to.y);
+    // maybe there's no safe place available; must get hero out of danger or prayer's "fix all
+    // troubles" result will get stuck in a loop
+    if (regionDanger(ctx)) {
+      setItimeout(ctx.state, h, P.MAGICAL_BREATHING, ctx.rng.d(4, 4) + 4);
+      say(ctx, 'gascloud.able_to_breathe');
+    }
+  } else if (r) {
+    const level = ctx.state.currentLevel;
+    removeCloud(ctx, level, levelClouds(ctx.state, level).indexOf(r));
+    say(ctx, 'gascloud.enveloping_dissipates');
+  } else {
+    // cloud dissipated on its own, so nothing needs to be done
+    say(ctx, 'gascloud.has_dissipated');
+  }
+  // maybe cure blindness too
+  if (timeoutLeft(ctx.state, h, P.BLINDED) === 1) makeBlinded(ctx, 0, true);
+}
+
 /** ref: src/pray.c fix_worst_trouble() */
 function fixWorstTrouble(ctx: Ctx, trouble: number): void {
   const h = hero(ctx);
@@ -310,6 +349,10 @@ function fixWorstTrouble(ctx: Ctx, trouble: number): void {
     case TROUBLE_HUNGRY:
       say(ctx, 'pray.stomach');
       initUhunger(ctx);
+      break;
+    case TROUBLE_REGION:
+      // stinking cloud, with hero vulnerable to HP loss
+      regionSafety(ctx);
       break;
     case TROUBLE_SICK:
       say(ctx, 'pray.feel_better');

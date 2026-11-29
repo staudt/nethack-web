@@ -1,6 +1,6 @@
 // Scrolls: reading and the effects of the scrolls in our subset.
 // The scrolls of destroy armor, confuse monster, scare monster, create monster, taming, amnesia,
-// fire and charging are in seffect.ts, genocide in genocide.ts.
+// fire, stinking cloud and charging are in seffect.ts, genocide in genocide.ts.
 // ref: src/read.c doread(), seffects(), seffect_identify(), seffect_enchant_weapon(),
 // seffect_enchant_armor(), seffect_remove_curse(), seffect_light(), seffect_earth(),
 // seffect_blank_paper(), seffect_teleportation(), litroom(), drop_boulder_on_player(), drop_boulder_on_monster();
@@ -96,6 +96,7 @@ import {
   seffectCreateMonster,
   seffectDestroyArmor,
   seffectFire,
+  seffectStinkingCloud,
   seffectScareMonster,
   seffectTaming,
   someArmor,
@@ -945,6 +946,10 @@ function readScroll(ctx: Ctx, _user: EntityId, itemId: EntityId): void {
       seffectFire(ctx, scroll, confused, wasKnown, () => learnscrolltyp(ctx, def));
       used = true;
       break;
+    case 'nh:scroll_of_stinking_cloud':
+      seffectStinkingCloud(ctx, scroll, wasKnown, () => learnscrolltyp(ctx, def));
+      used = true;
+      break;
     case 'nh:scroll_of_charging':
       apply(seffectCharging(ctx, scroll, confused, wasKnown, () => learnscrolltyp(ctx, def)));
       break;
@@ -1078,6 +1083,7 @@ export const SCROLL_USES: Readonly<
   'nh:scroll_of_amnesia': readScroll,
   'nh:scroll_of_fire': readScroll,
   'nh:scroll_of_charging': readScroll,
+  'nh:scroll_of_stinking_cloud': readScroll,
 };
 
 function itemArg(action: PlayerAction): unknown {

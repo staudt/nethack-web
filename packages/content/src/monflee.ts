@@ -9,6 +9,7 @@ import { ustuck } from './hackmove';
 import { releaseHero } from './engulf';
 import { heroSees } from './mongear';
 import { monNam } from './perception';
+import { mspecUsed, setMspecUsed } from './mstate';
 
 type Table = { [k: string]: Json };
 
@@ -63,11 +64,23 @@ function monTrackClear(ctx: Pick<Ctx, 'state'>, id: EntityId): void {
   if (isObj(all)) delete all[String(id)];
 }
 
+const VROCK = 'nh:vrock';
+
+type VrockCloud = (ctx: Ctx, x: number, y: number, byHero: boolean) => void;
+let vrockCloud: VrockCloud | null = null;
+
+/** gascloud.ts hands down create_gas_cloud(x, y, 5, 8) (it sits above this module). */
+export function setVrockCloud(fn: VrockCloud): void {
+  vrockCloud = fn;
+}
+
 /**
  * Makes the monster flee for `fleetime` turns (0 = until it recovers on its own).
  * ref: src/monmove.c monflee(). `first` leaves an existing flight alone; `fleemsg` announces it
- * ("The jackal turns to flee.") when the hero sees the monster. Not ported: immobile monsters
- * ("seems to flinch"), flees_light() ("flees from the painful light"), the vrock's gas cloud.
+ * ("The jackal turns to flee.") when the hero sees the monster. A vrock that starts fleeing
+ * releases a cloud of 5 squares dealing 8 (then not again for 75..99 turns), her fault unless
+ * `monMoving` (C's context.mon_moving: during a monster's move). Not ported: immobile monsters
+ * ("seems to flinch"), flees_light() ("flees from the painful light").
  */
 export function monflee(
   ctx: Ctx,
@@ -75,6 +88,7 @@ export function monflee(
   fleetime: number,
   first: boolean,
   fleemsg: boolean,
+  monMoving = false,
 ): void {
   const mon = ctx.state.entities[String(id)];
   if (!mon?.c.monster) return;
@@ -95,6 +109,15 @@ export function monflee(
     }
     if (!flee && fleemsg && mon.c.pos && heroSees(ctx, mon.c.pos)) {
       ctx.emit({ type: 'msg', key: 'mon.turns_to_flee', params: { mon: monNam(ctx, mon) } });
+    }
+    if (
+      mon.def === VROCK &&
+      !mspecUsed(ctx, id) &&
+      vrockCloud &&
+      mon.c.pos?.level === ctx.state.currentLevel
+    ) {
+      setMspecUsed(ctx, id, 75 + ctx.rng.rn2(25));
+      vrockCloud(ctx, mon.c.pos.x, mon.c.pos.y, !monMoving);
     }
     t[key] = tim; // mflee = 1
   }

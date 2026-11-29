@@ -10,8 +10,7 @@
 // at registration (`setSinkRing()`, `setSinkFall()`).
 // Not ported: trycall() (naming an unidentified type, nowhere in the port), so a ring's line
 // names it only to the player; the ring the sink keeps 1 time in 5 is gone (no buried objects,
-// DEVIATIONS "Dungeon features"); case 13's gas cloud (only "Ew, what a stench!" until m25 step
-// 9); selftouch() and stop_donning() (no multi-turn donning); Deafness (she always hears).
+// DEVIATIONS "Dungeon features"); selftouch() and stop_donning() (no multi-turn donning); Deafness (she always hears).
 import {
   cellIndex,
   getLevel,
@@ -28,6 +27,7 @@ import { A_NONE, altarOf, type Aligntyp } from './aligntyp';
 import { armorOff } from './dowear';
 import { engrAt } from './engr';
 import { exercise } from './exercise';
+import { createGasCloud } from './gascloud';
 import { FTN_LOOTED, breaksink, setFountainBits, washHands } from './fountain';
 import { makemon } from './generation';
 import { fingersOrGloves, isGlib } from './glib';
@@ -219,7 +219,10 @@ export function drinksink(ctx: Ctx, quaff: SinkQuaff): void {
       break;
     case 13:
       say(ctx, 'sink.stench');
-      // create_gas_cloud(u.ux, u.uy, 1, 4): gas clouds come with m25 step 9
+      {
+        const u = getPlayer(ctx.state).c.pos;
+        if (u) createGasCloud(ctx, u.x, u.y, 1, 4, { byHero: true });
+      }
       break;
     default:
       // case 19 falls through to the default unless she hallucinates

@@ -794,18 +794,24 @@ describe('wiz:wish and wiz:identify', () => {
   });
 
   test('"nothing" changes nothing; Escape is a random object, as in NetHack', () => {
-    // a seed whose random object does not merge into a stack she carries
     const state = game(19);
     const hash = stateHash(state);
     expect(msgs(wish(state, 'nothing'))).toEqual([]);
     expect(stateHash(state)).toBe(hash);
-    // one new object (a box's contents are inside it)
+    // one new object (a box's contents are inside it), or more of a stack she carries when it
+    // merges into one
     const loose = (st: GameState): number =>
       Object.values(st.entities).filter((e) => e.c.item && e.c.item.containedIn === undefined)
         .length;
+    const qty = (st: GameState): number =>
+      Object.values(st.entities)
+        .filter((e) => e.c.item && e.c.item.containedIn === undefined)
+        .reduce((a, e) => a + (e.c.item!.quantity ?? 1), 0);
     const n = loose(state);
+    const q = qty(state);
     wish(state, null);
-    expect(loose(state)).toBe(n + 1);
+    expect([n, n + 1]).toContain(loose(state));
+    expect(qty(state)).toBeGreaterThan(q);
     expect(state.pendingPrompt).toBeNull();
   });
 });

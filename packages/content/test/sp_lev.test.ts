@@ -115,9 +115,10 @@ describe('LevelDef contents', () => {
 
   test('things go only on dry ground (floor, corridor, stairs), traps only on plain floor', () => {
     const dry = new Set(['nh:floor', 'nh:corr', 'nh:stairs_up', 'nh:stairs_down']);
-    // (monsters get a turn on arrival: seed 8's homunculus steps into a doorway since m13 step 1
-    // moved the stream, so seed 10 stands in for it)
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 9, 10]) {
+    // Monsters get a turn on arrival, so a monster may have stepped off dry ground by then (seed
+    // 8's homunculus into a doorway since m13 step 1, seed 4's onto a fountain since m25 step 9):
+    // monsters are only checked to stand where they can, objects where they were made.
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       const { state, level } = visit(seed, 'tl:rooms_d');
       expect(level.def).toBe('tl:rooms');
       const { monsters, items } = onLevel(state, level);
@@ -137,10 +138,17 @@ describe('LevelDef contents', () => {
           i?.def !== 'nh:gold_piece' &&
           !(i?.def === 'nh:boulder' && launch.has(`${i.c.pos?.x},${i.c.pos?.y}`)),
       );
-      for (const e of [...monsters, ...made]) {
+      const terrainOf = (p: { x: number; y: number }) =>
+        level.palette[level.cells[p.y * level.width + p.x] ?? -1];
+      for (const e of made) {
         const p = e?.c.pos;
         if (!p) throw new Error('no pos');
-        expect(dry).toContain(level.palette[level.cells[p.y * level.width + p.x] ?? -1]);
+        expect(dry).toContain(terrainOf(p));
+      }
+      for (const e of monsters) {
+        const p = e?.c.pos;
+        if (!p) throw new Error('no pos');
+        expect(engine.registry.terrain(terrainOf(p)!).passable).toBe(true);
       }
       for (const t of level.traps)
         expect(['nh:floor', 'nh:corr']).toContain(

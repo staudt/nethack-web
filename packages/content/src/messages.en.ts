@@ -57,6 +57,7 @@ import { towelMessagesEn } from './towel.en';
 import { twoweaponMessagesEn } from './twoweapon.en';
 import { conductMessagesEn } from './conduct.en';
 import { sinkMessagesEn } from './sink.en';
+import { gascloudMessagesEn } from './gascloud.en';
 import { overviewMessagesEn } from './overview.en';
 import { mnameMessagesEn } from './mname.en';
 import { attributesMessagesEn } from './attributes.en';
@@ -154,6 +155,7 @@ export const messagesEn: Record<string, string> = {
   ...twoweaponMessagesEn,
   ...conductMessagesEn,
   ...sinkMessagesEn,
+  ...gascloudMessagesEn,
   ...overviewMessagesEn,
   ...mnameMessagesEn,
   ...attributesMessagesEn,

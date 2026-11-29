@@ -128,7 +128,7 @@ export function stealgold(ctx: Ctx, mon: Entity): void {
     });
     if (!ygold || !ctx.rng.rn2(5)) {
       if (!teleRestrict(ctx, mon)) rlocMon(ctx, mon, true);
-      monflee(ctx, mon.id, 0, false, false);
+      monflee(ctx, mon.id, 0, false, false, true);
     }
   } else if (ygold) {
     // gold_price is 1
@@ -139,7 +139,7 @@ export function stealgold(ctx: Ctx, mon: Entity): void {
     addToInventory(ctx, mon.id, taken.id); // add_to_minv()
     say(ctx, 'steal.purse_lighter');
     if (!teleRestrict(ctx, mon)) rlocMon(ctx, mon, true);
-    monflee(ctx, mon.id, 0, false, false);
+    monflee(ctx, mon.id, 0, false, false, true);
   }
 }
 
@@ -541,7 +541,7 @@ function stealarm(ctx: Ctx): void {
   say(ctx, 'steal.steals', { mon: monNam(ctx, mon), item: doname(ctx.state, ctx.defs, otmp) });
   mpickobj(ctx, mon.id, otmp);
   // implies seduction, "you gladly hand over ..." so we don't set mavenge bit here
-  monflee(ctx, mon.id, 0, false, false);
+  monflee(ctx, mon.id, 0, false, false, true);
   if (!teleRestrict(ctx, mon)) rlocMon(ctx, mon, true);
 }
 

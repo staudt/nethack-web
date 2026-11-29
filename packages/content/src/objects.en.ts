@@ -568,6 +568,8 @@ export const objectMessagesEn: Record<string, string> = {
   'nh:scroll_of_earth.plural': 'scrolls of earth',
   'nh:scroll_of_charging': 'scroll of charging',
   'nh:scroll_of_charging.plural': 'scrolls of charging',
+  'nh:scroll_of_stinking_cloud': 'scroll of stinking cloud',
+  'nh:scroll_of_stinking_cloud.plural': 'scrolls of stinking cloud',
   'nh:scroll_of_blank_paper': 'scroll of blank paper',
   'nh:scroll_of_blank_paper.plural': 'scrolls of blank paper',
 

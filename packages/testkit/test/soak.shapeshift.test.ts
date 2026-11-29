@@ -68,9 +68,13 @@ describe('shapeshifter soak', () => {
   // neutralised; of 382..461 only 432, 434, 435, 439, 442, 444, 445 and 460 reach 2000 with it,
   // and 432 and 434 do without it too; 439 replaced 432 in m25 step 7, whose chain lightning row
   // shifts the stream: 432 died at turn 688 and reaches 2000 with the row withheld; of 435, 439,
-  // 442, 444, 445 and 460 only 439 and 442 reach 2000 with the row, and both do without it
+  // 442, 444, 445 and 460 only 439 and 442 reach 2000 with the row, and both do without it;
+  // 463 replaced 434 in m25 step 9, whose scroll of stinking cloud row shifts the stream: 434 died
+  // at turn 597 and reaches 2000 with the row withheld; of 435, 442, 444, 445, 460 and 461..476
+  // only 444, 460, 463, 465, 466, 470, 471 and 474..476 reach 2000 with the row, and only 463 and
+  // 471 do without it
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 434 runs in soak.shapeshift2.test.ts, on another worker)
+  // (seed 463 runs in soak.shapeshift2.test.ts, on another worker)
   shapeshiftSoaks([439]);
 });

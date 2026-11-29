@@ -125,8 +125,11 @@ describe('polymorph soak', () => {
   // lasting 400 turns with exercise neutralised; of 776..810, 776, 778, 786, 794, 795 and 802 last
   // 400 turns both with and without it; 795 replaced 794 in m25 step 7, whose chain lightning
   // row shifts the stream: 794 died at turn 116 and lasts 400 turns with the row withheld; 776,
-  // 778, 795, 796 and 802 last 400 turns both ways)
-  for (const seed of [786, 795]) {
+  // 778, 795, 796 and 802 last 400 turns both ways; 776 replaced 795 in m25 step 9, whose scroll
+  // of stinking cloud row shifts the stream: 795 ended at turn 8 and lasts 400 turns with the row
+  // withheld; of 776, 778, 796 and 802..804, 776, 802, 803 and 804 last 400 turns with the row,
+  // and all four do without it)
+  for (const seed of [786, 776]) {
     test(`seed ${seed}: 400 turns of polymorphing monsters and objects`, { timeout: 60000 }, () => {
       changed = 0;
       wallwalk = wallwalkRecord();

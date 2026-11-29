@@ -225,15 +225,18 @@ describe('bubbles', () => {
     expect(b.dx).toBe(-1);
     // a bubble in the open drifting east keeps going east (a turn 1 in 20)
     let east = 0;
+    let last: Bubble | null = null;
     for (let i = 0; i < 20; i++) {
       const c: Bubble = { x: 30, y: 8, dx: 1, dy: 0, n: 0 };
       setBubbles(state, [c]);
       run(state, (ctx) => movebubbles(ctx));
       if (c.x === 31) east++;
       expect(Math.abs(c.y - 8)).toBeLessThanOrEqual(1);
+      last = c;
     }
     expect(east).toBe(20);
-    expect(terrainIdAt(getLevel(state), 31, 8)).toBe(T.air);
+    // the bubble's corner where it ended (it may have drifted a row up or down)
+    expect(terrainIdAt(getLevel(state), last!.x, last!.y)).toBe(T.air);
   });
 
   test('a bubble carries the hero, a monster, an object pile and a trap; the water closes behind it', () => {

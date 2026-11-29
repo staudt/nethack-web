@@ -82,6 +82,7 @@ import { registerStoning } from './stoning';
 import { registerSliming } from './slime';
 import { registerDigestFood } from './digestfood';
 import { registerLevitation } from './levitation';
+import { registerGasClouds } from './gascloud';
 import { registerSinks } from './sink';
 import { registerDrown } from './drown';
 import { registerDowear } from './dowear';
@@ -199,6 +200,7 @@ export const vanillaMod: Mod = {
     registerDowear(api);
     registerPolyTimeout(api); // u.mtimedone after levitation_dialogue(), as nh_timeout()
     registerAutosearch(api);
+    registerGasClouds(api); // run_regions() after nh_timeout(), before regen_hp()
     for (const a of EAT_ACTIONS) api.defineAction(a);
     registerCorpses(api);
     registerEggs(api);

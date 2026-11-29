@@ -50,6 +50,7 @@ import { fullyIdentify } from './read';
 import { roleIs } from './urole';
 import { angryGuards } from './watch';
 import { exercise } from './exercise';
+import { createGasCloud } from './gascloud';
 
 export { notCapable, okToQuest, purity, questDescentBlocked } from './questgate';
 
@@ -254,16 +255,40 @@ export function leaddead(ctx: Ctx): void {
 }
 
 /**
+ * The roles whose "killed_nemesis" text tells of noxious fumes or gas: the Archeologist's,
+ * the Cave Dweller's and the Priest's. C reads the text shown (her own role's, even for another
+ * role's nemesis in wizard mode); here the roles are listed. ref: src/questpgr.c stinky_nemesis()
+ */
+const STINKY_NEMESIS_ROLES = ['archeologist', 'caveman', 'priest'] as const;
+
+/**
+ * "The Archeologist, Caveman, and Priest quest texts describe the nemesis's body creating noxious
+ * fumes/gas when killed": a cloud of 5 squares dealing 8, never her fault even when she killed
+ * it. ref: src/quest.c nemesis_stinks()
+ */
+function nemesisStinks(ctx: Ctx, x: number, y: number): void {
+  createGasCloud(ctx, x, y, 5, 8, { byHero: false });
+}
+
+/**
  * A monster's death, for the quest: her own leader (by entity, even polymorphed) is marked dead;
- * any nemesis row's death (by its sound, as mons[] after role_init()) is nemdead(), any leader
- * row's leaddead(). The Archeologist's, Cave Dweller's and Priest's nemeses leave no cloud of
- * gas (no gas-cloud regions). ref: src/mon.c mondead() "if it's a (possibly polymorphed) quest
- * leader", m_detach() (stinky_nemesis() not ported)
+ * any nemesis row's death (by its sound, as mons[] after role_init()) is nemdead(), and for the
+ * three stinky nemeses a cloud of gas where it died; any leader row's leaddead().
+ * ref: src/mon.c mondead() "if it's a (possibly polymorphed) quest leader", m_detach()
  */
 function questMonDied(ctx: Ctx, mon: Entity): void {
   if (mon.id === questStatus(ctx.state).leaderId) setQuest(ctx, { leaderIsDead: true });
   const sound = questMonDef(ctx.state, ctx.defs.monster(mon.def)).sound;
-  if (sound === 'nemesis') nemdead(ctx);
+  if (sound === 'nemesis') {
+    nemdead(ctx);
+    const p = mon.c.pos;
+    if (
+      p &&
+      p.level === ctx.state.currentLevel &&
+      STINKY_NEMESIS_ROLES.some((r) => roleIs(ctx.state, r))
+    )
+      nemesisStinks(ctx, p.x, p.y);
+  }
   if (sound === 'leader') leaddead(ctx);
 }
 setQuestDeath(questMonDied);

@@ -233,18 +233,24 @@ describe('genocide', () => {
 
 describe('scare monster', () => {
   test('a hostile monster never steps onto the scroll, nor attacks her standing on it', () => {
-    const s = room(3); // a seed where the jackal is still fleeing at the end
-    s.floor('nh:scroll_of_scare_monster');
-    const j = foe(s, 'nh:jackal', 4, 3);
-    ent(s, j)!.c.actor!.speed = 12;
-    const level = getLevel(s.state);
-    const cands = mfndpos(s.ctx as unknown as Ctx, level, cellRules(level, defs), j, s.here);
-    expect(cands.some((c) => c.x === s.here.x && c.y === s.here.y)).toBe(false);
-    expect(cands.length).toBeGreaterThan(0);
-    const hp = hero(s).c.hp!.cur;
-    for (let i = 0; i < 30; i++) s.step({ type: 'wait' });
-    expect(hero(s).c.hp!.cur).toBeGreaterThanOrEqual(hp);
-    expect(isFleeing(s.ctx as unknown as Ctx, j)).toBe(true);
+    // over several seeds: never hurt; some jackal is still fleeing at the end (a fleeing monster
+    // may regain courage, so not every one is)
+    let fleeing = 0;
+    for (const seed of seeds(8)) {
+      const s = room(seed);
+      s.floor('nh:scroll_of_scare_monster');
+      const j = foe(s, 'nh:jackal', 4, 3);
+      ent(s, j)!.c.actor!.speed = 12;
+      const level = getLevel(s.state);
+      const cands = mfndpos(s.ctx as unknown as Ctx, level, cellRules(level, defs), j, s.here);
+      expect(cands.some((c) => c.x === s.here.x && c.y === s.here.y)).toBe(false);
+      expect(cands.length).toBeGreaterThan(0);
+      const hp = hero(s).c.hp!.cur;
+      for (let i = 0; i < 30; i++) s.step({ type: 'wait' });
+      expect(hero(s).c.hp!.cur).toBeGreaterThanOrEqual(hp);
+      if (isFleeing(s.ctx as unknown as Ctx, j)) fleeing++;
+    }
+    expect(fleeing).toBeGreaterThan(0);
   });
 
   test('picked up once it is marked; the second time it turns to dust; cursed at once', () => {

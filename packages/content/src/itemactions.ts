@@ -86,6 +86,7 @@ import { roleIs } from './urole';
 import { calcCapacity, invWeight, moneyCount, nearCapacity, weightCap } from './stats';
 import { HERE } from './priority';
 import { BOULDER } from './boulder';
+import { regDamg, visibleRegionAt } from './region';
 import { costlySpot, isShopType, uShops } from './eshk';
 import {
   addtobill,
@@ -248,7 +249,7 @@ function listObjects(ctx: Ctx, objs: readonly Entity[], header: Msg): void {
  * with `objCnt` 5 or more (`pile_limit`) "There are several objects here.". Blind, she feels
  * ("You try to feel what is lying here on the floor.") unless she cannot reach the floor.
  * Returns the time taken: a move when blind. ref: src/invent.c look_here() with pile_limit 5.
- * Not ported: gas clouds (no regions), the thickness of ice (ice_descr()), feeling a cockatrice
+ * Not ported: the thickness of ice (ice_descr()), feeling a cockatrice
  * corpse, the air and water levels.
  */
 function lookHereAt(ctx: Ctx, objCnt: number): number {
@@ -280,8 +281,16 @@ function lookHereAt(ctx: Ctx, objCnt: number): number {
   const level = getLevel(ctx.state, pos.level);
   const here = itemsAt(ctx.defs, ctx.state, pos.level, pos.x, pos.y);
   const trap = trapAt(level, pos.x, pos.y);
+  // a gas cloud first: "There is a poison gas cloud and a bear trap here."
+  const reg = skipObjects ? null : visibleRegionAt(ctx.state, pos.level, pos.x, pos.y);
+  const region = reg ? (regDamg(reg) ? '@gascloud.look.poison' : '@gascloud.look.vapor') : null;
   if (!skipObjects && trap?.seen)
-    ctx.emit({ type: 'msg', key: 'look.trap', params: { trap: `@${trap.def}` } });
+    ctx.emit({
+      type: 'msg',
+      key: region ? 'look.region_trap' : 'look.trap',
+      params: { trap: `@${trap.def}`, ...(region ? { region } : {}) },
+    });
+  else if (region) ctx.emit({ type: 'msg', key: 'look.region', params: { region } });
   const feature = dfeatureAt(ctx, pos.x, pos.y);
   let skipFeature = false;
   if (blind) {

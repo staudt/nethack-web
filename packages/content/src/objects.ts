@@ -5070,6 +5070,20 @@ export const OBJECTS: readonly ObjectDef[] = [
     magic: true,
     delay: 0,
   },
+  // ref: objects.h SCROLL("stinking cloud", "VELOX NEB", 1, 15, 300, SCR_STINKING_CLOUD)
+  {
+    id: 'nh:scroll_of_stinking_cloud',
+    nameKey: 'nh:scroll_of_stinking_cloud',
+    class: 'scroll',
+    glyph: { ch: '?', fg: WHITE },
+    prob: 15,
+    weight: 5,
+    cost: 300,
+    material: 'paper',
+    merge: true,
+    magic: true,
+    delay: 0,
+  },
   // ref: objects.h SCROLL("blank paper", "unlabeled", 0, 28, 60, SCR_BLANK_PAPER): a fixed
   // description, so it stays out of the shuffled labels
   {
