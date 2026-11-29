@@ -58,6 +58,13 @@ function theName(ctx: Pick<Ctx, 'defs'>, id: DefId): string | Msg {
 }
 
 /**
+ * The quest leader's name as ldrname() gives it ("King Arthur", "the Grand Master"), for the
+ * dungeon overview. ref: src/questpgr.c ldrname()
+ */
+export const ldrname = (ctx: Pick<Ctx, 'state' | 'defs'>): string | Msg =>
+  theName(ctx, questRole(ctx.state).leader);
+
+/**
  * The quest texts' params, one per `%` code of convert_arg() (`qp` for `%p`, ...) and the
  * pronouns of `%d`, `%l`, `%n`, `%o` (qtext_pronoun()). `%p` is her name (plname(): her role's in
  * a game without one); the artifact's names are its row's English, as objnam.ts names artifacts. ref: src/questpgr.c convert_arg(), qtext_pronoun()

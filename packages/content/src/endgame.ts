@@ -17,6 +17,7 @@ import {
 } from '@nh/core';
 import { PLANES, PLANE_LEVELS, inEndgame } from './levelflags';
 import { uHave } from './uhave';
+import { recbranchMapseen } from './mapseen';
 
 /** The Plane of Earth, the endgame's first level. ref: earth_level */
 export function earthLevel(state: Readonly<GameState>): LevelRef | null {
@@ -39,11 +40,13 @@ export function endgameRefused(state: Readonly<GameState>, to: LevelRef): boolea
  * prev_level() from DL1 with the Amulet: goto_level(&earth_level), at a random spot of Earth's
  * teleport region (u_on_rndspot(): there are no stairs). False when there is no endgame to go to
  * (a dungeon without the Planes, or no Amulet): the caller escapes the dungeon instead.
- * ref: src/dungeon.c prev_level(); src/do.c goto_level()
+ * `atStairs`: she climbed the stairs (not a cursed potion of gain level), so the overview records
+ * the branch. ref: src/dungeon.c prev_level(); src/do.c goto_level()
  */
-export function enterEndgame(ctx: Ctx): boolean {
+export function enterEndgame(ctx: Ctx, atStairs = false): boolean {
   const earth = earthLevel(ctx.state);
   if (!earth || endgameRefused(ctx.state, earth)) return false;
+  if (atStairs) recbranchMapseen(ctx, earth); // the overview's "One way stairs up"
   ctx.goToLevel(earth, 'random');
   return true;
 }

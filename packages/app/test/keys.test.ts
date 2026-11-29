@@ -137,8 +137,11 @@ function keymapFor(layout: KeyLayout): Keymap {
     m.register(api);
   return km;
 }
-const press = (km: Keymap, key: string, mods: { altKey?: boolean; ctrlKey?: boolean } = {}) =>
-  km.resolve({ code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : key, key, ...mods });
+const press = (
+  km: Keymap,
+  key: string,
+  mods: { altKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean } = {},
+) => km.resolve({ code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : key, key, ...mods });
 const ui = (id: string): UiCommand => ({ type: 'ui', id });
 
 describe.each(['vi', 'numpad'] as const)('NetHack command keys (%s)', (layout) => {
@@ -159,6 +162,9 @@ describe.each(['vi', 'numpad'] as const)('NetHack command keys (%s)', (layout) =
     expect(press(km, 'F')).toEqual(ui('prefix:fight'));
     expect(press(km, '^')).toEqual(ui('prefix:idtrap'));
     expect(press(km, 'd', { ctrlKey: true })).toEqual(ui('self:nh:kick'));
+    // ^O is #overview in every game (NetHack 3.7 moved #wizwhere off it); M-A annotates
+    expect(press(km, 'o', { ctrlKey: true })).toEqual(ui('self:nh:overview'));
+    expect(press(km, 'A', { altKey: true, shiftKey: true })).toEqual(ui('self:nh:annotate'));
     // existing keys keep working
     expect(press(km, ',')).toEqual(ui('self:nh:pickup'));
     expect(press(km, 'w')).toEqual(ui('pick:nh:wield'));
@@ -179,6 +185,7 @@ describe.each(['vi', 'numpad'] as const)('NetHack command keys (%s)', (layout) =
       expect(press(km, 'k')).toEqual(ui('self:nh:kick'));
       expect(press(km, 'N')).toEqual(ui('self:nh:call'));
       expect(press(km, '-')).toEqual(ui('prefix:fight'));
+      expect(press(km, 'n', { ctrlKey: true })).toEqual(ui('self:nh:annotate'));
       expect(press(km, '6')).toEqual({ type: 'action', action: { type: 'move', dir: 'e' } });
     });
 });
@@ -197,5 +204,5 @@ test('wizard keys are wizard-mod self offers', () => {
   expect(b['Ctrl+w']).toEqual(ui('self:wiz:wish'));
   expect(b['Ctrl+i']).toEqual(ui('self:wiz:identify'));
   expect(b['Ctrl+g']).toEqual(ui('self:wiz:genesis'));
-  expect(b['Ctrl+o']).toEqual(ui('self:wiz:where'));
+  expect(b['Ctrl+o']).toBeUndefined();
 });

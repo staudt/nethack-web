@@ -4,8 +4,7 @@
 //
 // The questions themselves ("Do you want your possessions identified?") are asked by the UI:
 // each list event carries its question in `ask`, and the answers change nothing in the game.
-// Not ported: the shopkeeper's `taken` variant, Schroedinger's cat, the dungeon overview
-// (nothing tracks it yet), dumplog.
+// Not ported: the shopkeeper's `taken` variant, Schroedinger's cat, dumplog.
 import {
   contents,
   getLevel,
@@ -21,6 +20,7 @@ import {
 import { enlightenment } from './enlightenment';
 import { recordAchievement } from './achieve';
 import { discloseConduct } from './doconduct';
+import { discloseOverview } from './overview';
 import { endHow } from './endstate';
 import { heroFemale } from './gender';
 import { setCknown, setLknown } from './items';
@@ -157,6 +157,7 @@ export function finalDisclosure(ctx: Ctx, _over: GameOver): 'continue' {
     ctx.emit({ type: 'list', ask: `end.ask.${which}`, titleKey: `end.${which}`, items: geno });
   }
   discloseConduct(ctx); // "Do you want to see your conduct?"
+  discloseOverview(ctx); // "Do you want to see the dungeon overview?"
   return 'continue';
 }
 

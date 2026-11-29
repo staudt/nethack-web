@@ -168,6 +168,7 @@ import { somexyspace } from './somexy';
 import { vaultRoom } from './vaultstate';
 import { isSwapWep, swapWep, uTwoweap } from './wield';
 import { exercise } from './exercise';
+import { recbranchMapseen } from './mapseen';
 
 /** The vanilla trap ids. */
 export const TRAP = {
@@ -1079,6 +1080,7 @@ export function fallThroughFloor(ctx: Ctx): void {
 export function fallToLevel(ctx: Ctx, level: Readonly<Level>, dst: LevelRef, falling = true): void {
   const dist = depthOf(ctx.state, dst) - level.depth;
   if (questDescentBlocked(ctx, dst)) return; // goto_level()'s quest gate (Home 1 is hardfloor)
+  recbranchMapseen(ctx, dst); // goto_level(falling): the Castle's trap doors into Gehennom
   ctx.goToLevel(dst, 'random');
   if (falling) losehp(ctx, ctx.rng.d(Math.max(dist, 1), 6), '@killer.trap.mine_shaft');
   if (!ctx.state.gameOver) lookHere(ctx);
@@ -2051,6 +2053,7 @@ function domagicportal(ctx: Ctx, trap: Trap): void {
   // the endgame's levels have no arrival portal: a random spot of the teleport region; else the
   // made level's portal (a random spot when it has none)
   const endgame = inEndgame(ctx.state, dst);
+  recbranchMapseen(ctx, dst); // goto_level(portal)
   ctx.goToLevel(dst, endgame ? 'random' : { trap: MAGIC_PORTAL });
   if (ctx.state.gameOver) return;
   const t = trapAt(getLevel(ctx.state), heroPos(ctx).x, heroPos(ctx).y);

@@ -5,8 +5,7 @@
 // (`check_special_room(TRUE)` on leaving, `check_special_room(FALSE)` on arrival); src/save.c
 // savemon() -> forget_temple_entry(); src/shk.c after_shk_move()
 //
-// Not ported: the special rooms not generated yet (beehives, morgues...), room_discovered() (no
-// overview).
+// Not ported: the special rooms not generated yet (beehives, morgues...).
 import { recordAchievement } from './achieve';
 import {
   getPlayer,
@@ -23,6 +22,7 @@ import {
 import { TEMPLE, epriOf, forgetTempleEntry } from './epri';
 import { eshkOf, inhishop, isShopType, uShops } from './eshk';
 import { intemple } from './priest';
+import { roomDiscovered } from './mapseen';
 import { DELPHI, ORACLE } from './oracle';
 import { hello, plname, shkArrivals, uEnteredShop, uLeftShop } from './shk';
 import { setURooms, specialRoomsAt, storedUShops, uRooms } from './urooms';
@@ -69,11 +69,17 @@ export function checkSpecialRoom(ctx: Ctx, newlev: boolean, from?: Pos): void {
   for (const roomno of entered) {
     const room = level.rooms[roomno];
     // temples remain TEMPLEs and give their message on each entry
-    if (room?.type === TEMPLE) intemple(ctx, roomno, rooms0);
-    else if (room?.type === DELPHI) {
+    if (room?.type === TEMPLE) {
+      intemple(ctx, roomno, rooms0);
+      roomDiscovered(ctx, roomno); // msg_given: #overview learns the room
+    } else if (room?.type === DELPHI) {
       enterDelphi(ctx, roomno);
+      // #overview's "Oracle of Delphi." (C: the room's orig_rtype, kept after rtype = OROOM)
+      roomDiscovered(ctx, roomno);
       delete room.type; // everything else gives its message only the first time: rtype = OROOM
-    } else if (isZooKind(room?.type)) enterZoo(ctx, roomno); // made an ordinary room there
+    } else if (isZooKind(room?.type))
+      enterZoo(ctx, roomno); // made an ordinary room there
+    else if (isShopType(room?.type)) roomDiscovered(ctx, roomno); // msg_given for a shop
   }
 }
 

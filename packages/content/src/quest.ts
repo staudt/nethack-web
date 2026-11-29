@@ -21,7 +21,16 @@ import {
 import { alignStr } from './align';
 import { canseemon } from './invis';
 import { wizardMode } from './knoxstate';
-import { atQuestEntrance, inQuest, isQgoal, isQlocate, isQstart, questEntry } from './levelflags';
+import {
+  QUEST,
+  atQuestEntrance,
+  inQuest,
+  isQgoal,
+  isQlocate,
+  isQstart,
+  questEntry,
+} from './levelflags';
+import { remdunMapseen } from './mapseen';
 import { adjalign, setU, uState, ualignBase, ualignCur } from './luck';
 import { clearWaitMask, isFrozen, mstratOf, stratWaiting } from './mstate';
 import { setmangry } from './peaceful';
@@ -155,7 +164,7 @@ export interface Expel {
  * used by quest.c's callers in NetHack 5.0) also removes both portals: the near one now, the far
  * one on arrival, and sets `qexpelled` (the leader's call then stays silent, and later trips in
  * either direction arrive at random). The trip itself is returned for `doExpel()`.
- * ref: src/quest.c expulsion() (no remdun_mapseen(): no #overview)
+ * ref: src/quest.c expulsion()
  */
 export function expulsion(ctx: Ctx, seal: boolean): Expel | null {
   const to = questEntry(ctx.state);
@@ -166,6 +175,7 @@ export function expulsion(ctx: Ctx, seal: boolean): Expel | null {
   if (seal) {
     // remove the portal to the quest - sealing it off
     setQuest(ctx, { qexpelled: true });
+    remdunMapseen(ctx, QUEST);
     const level = getLevel(ctx.state);
     const t = level.traps.find((x) => x.def === MAGIC_PORTAL);
     if (t) ctx.removeTrap(level.id, { x: t.x, y: t.y });

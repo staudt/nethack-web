@@ -46,6 +46,7 @@ import { A_NONE, ALGN_DEVOUT, ALGN_SINNED, type Aligntyp } from './aligntyp';
 import { emin, setEmin } from './emin';
 import { isHighAltar } from './highaltar';
 import { inEndgame, isSanctum } from './levelflags';
+import { mapseenTemple } from './mapseen';
 import { AMULET_OF_YENDOR } from './uhave';
 import { makemon, rlocPos } from './generation';
 import { born } from './vanquished';
@@ -416,6 +417,9 @@ export function intemple(ctx: Ctx, roomno: number, rooms0: readonly number[]): v
       if (msg2) ctx.emit({ type: 'msg', key: msg2 });
       epri.enterTime = now + ctx.rng.d(10, 100); // ~505
     }
+    // recognize the Valley of the Dead and Moloch's Sanctum once she has met the temple priest
+    // on those levels (C: at the end of the tended branch; nothing below reads it)
+    mapseenTemple(ctx);
     if (sanctum) return;
     const record = uState(ctx.state).alignRecord;
     const forbidding = !shrined || !pCoaligned(ctx, epri) || record <= ALGN_SINNED;

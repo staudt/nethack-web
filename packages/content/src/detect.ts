@@ -23,11 +23,14 @@ import { nhData } from './items';
 import { isFrozen, unfreezeMonst } from './mstate';
 import { P, clairvoyanceBlocked, heroClairvoyant, heroHas } from './props';
 import { T, setTerrain } from './terrain';
+import { roomDiscovered } from './mapseen';
+import { specialRoomsAt } from './urooms';
 
 /**
  * Puts the real terrain of x,y into the hero's memory; a secret corridor is found (a secret door
  * is not: it stays remembered as the wall it looks like). Confused, 6 cells in 7 are skipped.
- * ref: src/detect.c show_map_spot() (no engravings, no #overview)
+ * Unconfused, the overview learns the shop, temple or Delphi there (room_discovered()).
+ * ref: src/detect.c show_map_spot() (no engravings)
  */
 export function showMapSpot(ctx: Ctx, level: Level, x: number, y: number, cnf: boolean): void {
   if (cnf && ctx.rng.rn2(7)) return;
@@ -35,6 +38,10 @@ export function showMapSpot(ctx: Ctx, level: Level, x: number, y: number, cnf: b
   const i = y * level.width + x;
   if (level.palette[level.cells[i] ?? 0] === T.scorr) setTerrain(level, x, y, T.corr);
   memory[i] = level.cells[i] ?? 0;
+  // possibly update #overview
+  const room =
+    cnf || level.id !== ctx.state.currentLevel ? undefined : specialRoomsAt(level, x, y)[0];
+  if (room !== undefined) roomDiscovered(ctx, room);
 }
 
 /**

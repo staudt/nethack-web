@@ -84,6 +84,7 @@ import { isSokoban } from './sokoban';
 import { moverock } from './moverock';
 import { invWeight, weightCap } from './stats';
 import { enterEndgame } from './endgame';
+import { recbranchMapseen } from './mapseen';
 import { escapeDungeon } from './endstate';
 import { mysteriousForce } from './mysteryforce';
 import { doorTrapped } from './btrapstate';
@@ -1155,6 +1156,7 @@ function goDownStairs(ctx: Ctx): number {
   // Branch stairs lead to the branch stairs of the other dungeon (ref: goto_level() u_on_sstairs()).
   const branch = branchUnderHero(ctx);
   if (branch) {
+    recbranchMapseen(ctx, branch.to); // goto_level(at_stairs)
     ctx.goToLevel(branch.to, 'branch');
     return NORMAL_SPEED;
   }
@@ -1202,6 +1204,7 @@ const up: ActionDef = {
     if (uStuckCannotGo(ctx, 'up')) return NORMAL_SPEED;
     const branch = branchUnderHero(ctx);
     if (branch) {
+      recbranchMapseen(ctx, branch.to); // goto_level(at_stairs)
       ctx.goToLevel(branch.to, 'branch');
       return NORMAL_SPEED;
     }
@@ -1234,7 +1237,7 @@ const up: ActionDef = {
     if (value !== true) return 0;
     // ref: src/do.c doup() -> prev_level(): with the Amulet, goto_level(&earth_level) (DL1's up
     // stairs are the Planes' branch stairs); else done(ESCAPED)
-    if (enterEndgame(ctx)) return NORMAL_SPEED;
+    if (enterEndgame(ctx, true)) return NORMAL_SPEED;
     escapeDungeon(ctx);
     return 0;
   },

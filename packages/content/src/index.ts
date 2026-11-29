@@ -75,6 +75,8 @@ import { JEWELRY_ACTIONS, registerJewelry } from './jewelry';
 import { registerTowel } from './towel';
 import { registerTwoweapon } from './twoweapon';
 import { registerConduct } from './doconduct';
+import { registerMapseen } from './mapseen';
+import { registerOverview } from './overview';
 import { registerStoning } from './stoning';
 import { registerSliming } from './slime';
 import { registerDigestFood } from './digestfood';
@@ -130,6 +132,7 @@ export const vanillaMod: Mod = {
     for (const a of ITEM_ACTIONS) api.defineAction(a);
     registerTwoweapon(api); // #twoweapon (X)
     registerConduct(api); // #conduct (M-C)
+    registerOverview(api); // #overview (^O) and #annotate (M-A)
     for (const a of POTION_ACTIONS) api.defineAction(a);
     for (const a of READ_ACTIONS) api.defineAction(a);
     for (const a of THROW_ACTIONS) api.defineAction(a);
@@ -244,6 +247,7 @@ export const vanillaMod: Mod = {
     registerVault(api); // likewise; the vault is the last room
     registerHarass(api); // amulet(), after invault() by priority
     registerBubbles(api); // movebubbles() after the harassment by priority; after the pets arrive
+    registerMapseen(api); // recalc_mapseen() and the level's annotation, as goto_level()
     registerRooms(api); // after the pets arrive, as goto_level()
     registerShopDamage(api); // after check_special_room(FALSE), as goto_level()
     registerGehennom(api); // the passtune right after the layout; Gehennom's arrival message

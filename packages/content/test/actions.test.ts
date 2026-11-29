@@ -269,6 +269,16 @@ describe('offers', () => {
         labelKey: 'action.nh:conduct',
         source: 'nh',
       },
+      {
+        action: { type: 'mod', action: 'nh:overview' },
+        labelKey: 'action.nh:overview',
+        source: 'nh',
+      },
+      {
+        action: { type: 'mod', action: 'nh:annotate' },
+        labelKey: 'action.nh:annotate',
+        source: 'nh',
+      },
       { action: { type: 'mod', action: 'nh:kick' }, labelKey: 'action.nh:kick', source: 'nh' },
       { action: { type: 'mod', action: 'nh:chat' }, labelKey: 'action.nh:chat', source: 'nh' },
       { action: { type: 'mod', action: 'nh:call' }, labelKey: 'action.nh:call', source: 'nh' },

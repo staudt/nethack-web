@@ -44,6 +44,7 @@ describe('#quit', () => {
       'end.ask.inventory',
       'end.ask.attributes',
       'end.ask.conduct',
+      'end.ask.overview',
     ]);
     const status = statusOf(engine, state);
     expect(status['dead']).toBe('quit');

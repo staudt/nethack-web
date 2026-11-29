@@ -988,6 +988,7 @@ describe('"Die?"', () => {
       'end.ask.inventory',
       'end.ask.attributes',
       'end.ask.conduct',
+      'end.ask.overview',
     ]);
   });
 

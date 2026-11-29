@@ -60,9 +60,11 @@ describe('end of game: disclosure', () => {
     // no "d - ..." lines: the loop is silent
     expect(events.some((e) => e.type === 'msg' && e.key === 'inv.menu_item')).toBe(false);
 
-    const [inv, attrs, conduct, ...rest] = lists(events);
+    const [inv, attrs, conduct, overview, ...rest] = lists(events);
     expect(rest).toEqual([]);
     expect(conduct).toMatchObject({ ask: 'end.ask.conduct', titleKey: 'conduct.title' });
+    // then the dungeon overview (m25 step 5)
+    expect(overview).toMatchObject({ ask: 'end.ask.overview', titleKey: 'overview.title' });
     expect(inv).toMatchObject({ ask: 'end.ask.inventory', titleKey: 'end.inventory' });
     expect(attrs).toMatchObject({ ask: 'end.ask.attributes', titleKey: 'end.attributes' });
     const text = (inv?.items ?? []).map((m: Msg) => render(m));
@@ -93,7 +95,11 @@ describe('end of game: disclosure', () => {
     for (let i = 0; i < 300 && !s.state.gameOver; i++)
       events = s.engine.step(s.state, { type: 'wait' }).events;
     expect(inventoryOf(s.state, s.state.playerId)).toEqual([]);
-    expect(lists(events).map((l) => l.ask)).toEqual(['end.ask.attributes', 'end.ask.conduct']);
+    expect(lists(events).map((l) => l.ask)).toEqual([
+      'end.ask.attributes',
+      'end.ask.conduct',
+      'end.ask.overview',
+    ]);
   });
 
   test('starving: endHow starving', () => {
@@ -108,7 +114,11 @@ describe('end of game: disclosure', () => {
     }
     expect(s.state.gameOver).toMatchObject({ kind: 'died', killer: '@killer.starvation' });
     expect(statusOf(s.engine, s.state)['endHow']).toBe('starving');
-    expect(lists(events).map((l) => l.ask)).toEqual(['end.ask.attributes', 'end.ask.conduct']);
+    expect(lists(events).map((l) => l.ask)).toEqual([
+      'end.ask.attributes',
+      'end.ask.conduct',
+      'end.ask.overview',
+    ]);
     expect(render({ key: 'end.killer.starving', params: { killer: '@killer.starvation' } })).toBe(
       'died of starvation',
     );
@@ -128,6 +138,7 @@ describe('end of game: disclosure', () => {
       'end.ask.inventory',
       'end.ask.attributes',
       'end.ask.conduct',
+      'end.ask.overview',
     ]);
     expect(statusOf(engine, state)['endHow']).toBe('escaped');
     // her kit is fully known

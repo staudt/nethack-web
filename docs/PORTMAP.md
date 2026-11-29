@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-275 NetHack files, 6504 citations.
+275 NetHack files, 6533 citations.
 
 ## dat/Arc-fila.lua
 
@@ -623,7 +623,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/dungeon.h
 
-- (file): `packages/core/src/types/state.ts`
+- (file): `packages/content/src/mapseen.ts`, `packages/core/src/types/state.ts`
 - `Is_juiblex_level()`: `packages/content/src/liquid.ts`
 - `Is_knox()`: `packages/content/src/levelflags.ts`
 - `Is_nemesis()`: `packages/content/src/levelflags.ts`
@@ -648,7 +648,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/global.h
 
-- (file): `packages/content/src/artistate.ts`, `packages/content/src/engr.ts`, `packages/content/src/engrave.ts`, `packages/content/src/engrread.ts`, `packages/content/src/hero.ts`, `packages/content/src/skills.ts`, `packages/content/src/untrap.ts`, `packages/content/src/vanquished.ts`, `packages/content/src/wish.ts`, `packages/content/src/wizard/genesis.ts`, `packages/content/src/write.ts`, `packages/core/src/levelgen/grid.ts`, `packages/core/src/levelgen/rooms.ts`, `packages/testkit/src/convert/questlua.ts`
+- (file): `packages/content/src/artistate.ts`, `packages/content/src/engr.ts`, `packages/content/src/engrave.ts`, `packages/content/src/engrread.ts`, `packages/content/src/hero.ts`, `packages/content/src/overview.ts`, `packages/content/src/skills.ts`, `packages/content/src/untrap.ts`, `packages/content/src/vanquished.ts`, `packages/content/src/wish.ts`, `packages/content/src/wizard/genesis.ts`, `packages/content/src/write.ts`, `packages/core/src/levelgen/grid.ts`, `packages/core/src/levelgen/rooms.ts`, `packages/testkit/src/convert/questlua.ts`
 - `LARGEST_INT()`: `packages/content/src/hero.ts`, `packages/content/src/seduce.ts`
 - `PL_NSIZ()`: `packages/content/src/vault.ts`, `packages/core/src/types/entity.ts`
 
@@ -1446,7 +1446,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `engulfer_digests_food()`: `packages/content/src/digestfood.ts`
 - `final_level()`: `packages/content/src/harass.ts`
 - `flooreffects()`: `packages/content/src/align.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`
-- `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/trap.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
+- `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/mapseen.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/trap.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `heal_legs()`: `packages/content/src/legs.ts`, `packages/content/src/props.ts`
 - `hellish_smoke_mesg()`: `packages/content/src/temperature.ts`
 - `legs_in_no_shape()`: `packages/content/src/legs.ts`
@@ -1637,7 +1637,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/dungeon.c
 
-- (file): `packages/content/src/levelflags.ts`, `packages/core/src/engine.ts`
+- (file): `packages/content/src/levelflags.ts`, `packages/content/src/mapseen.ts`, `packages/core/src/engine.ts`
 - `Can_dig_down()`: `packages/content/src/levelflags.ts`
 - `Can_fall_thru()`: `packages/content/src/trap.ts`
 - `Can_rise_up()`: `packages/content/src/potion.ts`
@@ -1654,15 +1654,20 @@ whole. A missing function may still be ported under a citation this parser canno
 - `On_W_tower_level()`: `packages/content/src/levelflags.ts`
 - `assign_rnd_level()`: `packages/content/src/mysteryforce.ts`
 - `at_dgn_entrance()`: `packages/content/src/levelflags.ts`
+- `br_string2()`: `packages/content/src/overview.ts`
 - `builds_up()`: `packages/content/src/ladder.ts`, `packages/content/src/levdiff.ts`
 - `chr_u_on_lvl()`: `packages/content/src/wizard/where.ts`
 - `correct_branch_type()`: `packages/core/src/dungeon.ts`
+- `count_feat_lastseentyp()`: `packages/content/src/mapseen.ts`
 - `deepest_lev_reached()`: `packages/content/src/levdiff.ts`, `packages/content/src/urexp.ts`
 - `depth()`: `packages/core/src/dungeon.ts`, `packages/core/src/types/level.ts`
+- `donamelevel()`: `packages/content/src/overview.ts`
+- `dooverview()`: `packages/content/src/overview.ts`
 - `dungeon_branch()`: `packages/content/src/levelflags.ts`
 - `dunlev_reached()`: `packages/content/src/levelflags.ts`
 - `dunlevs_in_dungeon()`: `packages/content/src/levelflags.ts`
 - `find_hell()`: `packages/content/src/levelflags.ts`
+- `find_mapseen()`: `packages/content/src/mapseen.ts`
 - `fixup_level_locations()`: `packages/content/src/knoxstate.ts`
 - `get_level()`: `packages/content/src/teleport.ts`
 - `induced_align()`: `packages/content/src/mkroom.ts`
@@ -1672,7 +1677,9 @@ whole. A missing function may still be ported under a citation this parser canno
 - `init_dungeon_set_entry()`: `packages/core/src/dungeon.ts`, `packages/core/src/types/mod.ts`
 - `init_dungeons()`: `packages/content/src/gehennom.ts`, `packages/core/src/types/mod.ts`
 - `init_level()`: `packages/content/src/quest/index.ts`, `packages/core/src/dungeon.ts`, `packages/core/src/types/mod.ts`
+- `init_mapseen()`: `packages/content/src/mapseen.ts`
 - `insert_branch()`: `packages/content/src/knoxstate.ts`
+- `interest_mapseen()`: `packages/content/src/overview.ts`
 - `ledger_no()`: `packages/content/src/gem.ts`
 - `level_difficulty()`: `packages/content/src/levdiff.ts`
 - `level_range()`: `packages/core/src/dungeon.ts`, `packages/core/src/registry.ts`, `packages/core/src/types/mod.ts`
@@ -1683,9 +1690,19 @@ whole. A missing function may still be ported under a citation this parser canno
 - `prev_level()`: `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`
 - `print_branch()`: `packages/content/src/wizard/where.ts`
 - `print_dungeon()`: `packages/content/src/wizard/where.ts`, `packages/content/src/wizard/wizard.en.ts`
+- `print_mapseen()`: `packages/content/src/overview.en.ts`, `packages/content/src/overview.ts`
+- `query_annotation()`: `packages/content/src/mapseen.ts`, `packages/content/src/overview.ts`
+- `recalc_mapseen()`: `packages/content/src/mapseen.ts`, `packages/content/src/overview.ts`
+- `recbranch_mapseen()`: `packages/content/src/mapseen.ts`
+- `room_discovered()`: `packages/content/src/mapseen.ts`
+- `seen_string()`: `packages/content/src/overview.ts`
+- `shop_string()`: `packages/content/src/overview.ts`
+- `show_overview()`: `packages/content/src/overview.ts`
 - `single_level_branch()`: `packages/content/src/levelflags.ts`
 - `stronghold_level()`: `packages/content/src/levelflags.ts`
 - `surface()`: `packages/content/src/terrain.ts`
+- `traverse_mapseenchn()`: `packages/content/src/overview.ts`
+- `tunesuffix()`: `packages/content/src/overview.ts`
 - `u_on_newpos()`: `packages/content/src/actions.ts`
 - `u_on_rndspot()`: `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 
@@ -1759,7 +1776,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/disclose.ts`, `packages/ui/src/gameover.ts`
 - `container_contents()`: `packages/content/src/disclose.ts`
 - `delayed_killer()`: `packages/content/src/slimestate.ts`, `packages/content/src/stonestate.ts`
-- `disclose()`: `packages/content/src/disclose.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/end.en.ts`, `packages/core/src/types/event.ts`, `packages/ui/src/gameover.ts`
+- `disclose()`: `packages/content/src/disclose.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/end.en.ts`, `packages/content/src/overview.ts`, `packages/core/src/types/event.ts`, `packages/ui/src/gameover.ts`
 - `done()`: `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/end.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/quit.ts`, `packages/content/src/wizard/die.ts`
 - `done2()`: `packages/content/src/end.en.ts`, `packages/content/src/quit.ts`
 - `done_in_by()`: `packages/content/src/end.ts`, `packages/content/src/mhitu.ts`

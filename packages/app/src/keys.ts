@@ -41,6 +41,8 @@ const SELF_KEYS: [string, string][] = [
   ['X', 'nh:twoweapon'],
   ['Alt+2', 'nh:twoweapon'],
   ['Alt+C', 'nh:conduct'],
+  ['Ctrl+o', 'nh:overview'],
+  ['Alt+A', 'nh:annotate'],
   ['Ctrl+d', 'nh:kick'],
   ['D', 'nh:drop_many'],
   ['C', 'nh:call'],
@@ -129,7 +131,7 @@ export function runKeys(layout: KeyLayout): ClientMod {
 
 /**
  * With number_pad on, letters freed from movement get commands: `k` kick, `l` loot, `N` name,
- * `-` fight (ref: src/cmd.c commands_init(), the number_pad bindings).
+ * `-` fight, `^N` annotate (ref: src/cmd.c commands_init(), the number_pad bindings).
  */
 export const numpadKeys: ClientMod = {
   id: 'nh-numpad-keys',
@@ -139,6 +141,7 @@ export const numpadKeys: ClientMod = {
     api.bindKey('l', { type: 'ui', id: 'pick:nh:loot' });
     api.bindKey('N', { type: 'ui', id: 'self:nh:call' });
     api.bindKey('-', { type: 'ui', id: 'prefix:fight' });
+    api.bindKey('Ctrl+n', { type: 'ui', id: 'self:nh:annotate' });
   },
 };
 
@@ -149,8 +152,7 @@ const WIZARD_KEYS: [string, string][] = [
   ['Ctrl+w', 'wiz:wish'],
   ['Ctrl+i', 'wiz:identify'],
   ['Ctrl+g', 'wiz:genesis'],
-  // NetHack 3.7 moved #wizwhere off ^O (now #overview, which we lack); 3.6 had it there
-  ['Ctrl+o', 'wiz:where'],
+  // #wizwhere has no key since ^O became #overview (NetHack 3.7); its self offer stays
 ];
 
 /**
