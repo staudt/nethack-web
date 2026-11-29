@@ -4,6 +4,7 @@
 //
 // A dying monster is removed from the game; one its amulet saved is not, so every caller checks
 // the entity afterwards where C checks DEADMONSTER().
+import { bumpConduct } from './conduct';
 import { restoreWereForm, setMonData } from './werestate';
 import { chamOf, isVampshifter, setCham } from './chamstate';
 import {
@@ -177,6 +178,8 @@ function deadMon(ctx: Ctx, mon: Entity): DeadMon {
  * mkobj(RANDOM_CLASS, TRUE). Food is deleted unless the monster collects things (M2_COLLECT);
  * small monsters (smaller than MZ_HUMAN) do not leave heavy (owt > 30) or bulky (oc_big =
  * bimanual here) objects, figurines excepted. Then corpse_chance() and make_corpse().
+ * Her kill breaks the pacifist conduct, even when the monster is life-saved, unless
+ * `noconduct` (XKILL_NOCONDUCT: a monster she made kill itself).
  */
 export function monsterDied(
   ctx: Ctx,
@@ -184,9 +187,11 @@ export function monsterDied(
   byHero: boolean,
   stoned = false,
   nocorpse = false,
+  noconduct = false,
 ): EntityId | null {
   const e = ctx.state.entities[String(monId)];
   if (!e?.c.monster) return null;
+  if (byHero && !noconduct) bumpConduct(ctx, 'killer'); // ref: xkilled(): KMH, conduct
   // ref: xkilled() -> mondead()/monstone(): life saving; unseen, "Maybe not..."
   if (lifesavedMonster(ctx, e)) {
     if (!e.c.pos || !heroSees(ctx, e.c.pos)) say(ctx, 'lifesave.mon.maybe_not');

@@ -1781,7 +1781,7 @@ function monConsumeUnstone(
 function xkilledNoMsg(ctx: Ctx, mon: Entity): void {
   const def = ctx.defs.monster(mon.def);
   const level = mon.c.monster?.level ?? 0;
-  monsterDied(ctx, mon.id, true);
+  monsterDied(ctx, mon.id, true, false, false, true);
   if (ctx.state.entities[String(mon.id)]?.c.monster) return; // life-saved
   gainExperience(ctx, ctx.state.playerId, experienceFor(def, level, ctx.state));
 }

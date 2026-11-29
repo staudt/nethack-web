@@ -11,6 +11,9 @@ import type {
   MonsterDef,
 } from '@nh/core';
 import { levelDifficulty } from './levdiff';
+import { achieveRank, recordAchievement } from './achieve';
+import { xlevToRank } from './botl';
+import { heroFemale } from './gender';
 import { RACES_TAB, type RaceRow } from './racetab';
 import { ROLES_TAB, enermod, type RoleRow } from './roletab';
 import { type RaceKey, type RoleKey, roleIs, urace, urole } from './urole';
@@ -337,8 +340,8 @@ export function setUlevelmax(ctx: Pick<Ctx, 'state'>, value: number, ulevel: num
  * experience growth and false for a level gained outright ("You feel more experienced.").
  * The gains are recorded for level drain (u.uhpinc[], u.ueninc[]), and a level lost before is
  * welcomed back. While polymorphed the form gains monhp_per_lvl() hit points first, then her own
- * (parked) ones grow. ref: src/exper.c pluslvl(), src/attrib.c newhp(), src/exper.c newpw(). No
- * rank achievements or livelog.
+ * (parked) ones grow; a new rank is an achievement. ref: src/exper.c pluslvl(), src/attrib.c
+ * newhp(), src/exper.c newpw() (no livelog).
  */
 export function pluslvl(ctx: Ctx, heroId: EntityId, incr: boolean): void {
   const hero = ctx.state.entities[String(heroId)];
@@ -374,6 +377,7 @@ export function pluslvl(ctx: Ctx, heroId: EntityId, incr: boolean): void {
       xp.points = newuexp(xp.level);
     }
     const max = ulevelmax(ctx, xp.level);
+    const oldrank = xlevToRank(xp.level);
     xp.level += 1;
     ctx.emit({
       type: 'msg',
@@ -382,6 +386,8 @@ export function pluslvl(ctx: Ctx, heroId: EntityId, incr: boolean): void {
     });
     setUlevelmax(ctx, Math.max(max, xp.level), xp.level);
     adjabil(ctx, heroId, xp.level - 1, xp.level);
+    const newrank = xlevToRank(xp.level);
+    if (newrank > oldrank) recordAchievement(ctx, achieveRank(newrank, heroFemale(ctx.state)));
   }
 }
 

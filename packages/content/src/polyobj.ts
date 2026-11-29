@@ -8,7 +8,8 @@
 // Artifacts resist 95 times in 100 (objResists()'s artifact chance).
 //
 // Not ported: eggs, leashes, poisoned ammo, mail, the Amulet and other
-// invocation items (none exist), polypile conduct.
+// invocation items (none exist). The polypile conduct is counted by poly_obj()'s callers
+// (zap.ts bhito(), dip.ts), as C.
 import {
   cellIndex,
   contents,

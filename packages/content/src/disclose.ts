@@ -4,8 +4,8 @@
 //
 // The questions themselves ("Do you want your possessions identified?") are asked by the UI:
 // each list event carries its question in `ask`, and the answers change nothing in the game.
-// Not ported: the shopkeeper's `taken` variant, Schroedinger's cat, conduct,
-// achievements and the dungeon overview (nothing tracks them), dumplog.
+// Not ported: the shopkeeper's `taken` variant, Schroedinger's cat, the dungeon overview
+// (nothing tracks it yet), dumplog.
 import {
   contents,
   getLevel,
@@ -19,6 +19,8 @@ import {
   type ObjectClass,
 } from '@nh/core';
 import { enlightenment } from './enlightenment';
+import { recordAchievement } from './achieve';
+import { discloseConduct } from './doconduct';
 import { endHow } from './endstate';
 import { heroFemale } from './gender';
 import { setCknown, setLknown } from './items';
@@ -124,6 +126,8 @@ export function inventoryLines(ctx: Ctx): Msg[] {
  * in C's order, each with its question. ref: src/end.c really_done(), disclose()
  */
 export function finalDisclosure(ctx: Ctx, _over: GameOver): 'continue' {
+  // ref: really_done(): `if (how == ASCENDED) record_achievement(ACH_UWIN)`
+  if (endHow(ctx.state) === 'ascended') recordAchievement(ctx, 'uwin');
   const inv = inventoryOf(ctx.state, ctx.state.playerId);
   identifyAll(ctx, inv);
   // ref: disclose(): `if (invent && ...)`: no question without possessions
@@ -152,6 +156,7 @@ export function finalDisclosure(ctx: Ctx, _over: GameOver): 'continue' {
     const which = !n.genocided ? 'extinct' : n.extinct ? 'genocided_extinct' : 'genocided';
     ctx.emit({ type: 'list', ask: `end.ask.${which}`, titleKey: `end.${which}`, items: geno });
   }
+  discloseConduct(ctx); // "Do you want to see your conduct?"
   return 'continue';
 }
 

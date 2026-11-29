@@ -5,6 +5,7 @@
 // seffect_enchant_armor(), seffect_remove_curse(), seffect_light(), seffect_earth(),
 // seffect_blank_paper(), seffect_teleportation(), litroom(), drop_boulder_on_player(), drop_boulder_on_monster();
 // seffect_genocide(); src/wield.c chwepon(); src/invent.c identify_pack(), menu_identify()
+import { bumpConduct } from './conduct';
 import { EGG, learnEggType } from './eggstate';
 import {
   doMapping,
@@ -1113,6 +1114,8 @@ const read: ActionDef = {
       msg(ctx, 'magic.silly_thing', { verb: { key: 'verb.read' } });
       return 0;
     }
+    // ref: doread(): reading anything but blank paper breaks illiterate conduct
+    if (def.id !== 'nh:scroll_of_blank_paper') bumpConduct(ctx, 'literate');
     def.use(ctx, ctx.state.playerId, e.id);
     // an identify menu or a teleport prompt is waiting: the move is spent when it is answered
     return ctx.state.pendingPrompt ? 0 : NORMAL_SPEED;

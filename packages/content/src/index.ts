@@ -74,6 +74,7 @@ import { registerLandmines } from './landmine';
 import { JEWELRY_ACTIONS, registerJewelry } from './jewelry';
 import { registerTowel } from './towel';
 import { registerTwoweapon } from './twoweapon';
+import { registerConduct } from './doconduct';
 import { registerStoning } from './stoning';
 import { registerSliming } from './slime';
 import { registerDigestFood } from './digestfood';
@@ -127,6 +128,7 @@ export const vanillaMod: Mod = {
     for (const a of RUN_ACTIONS) api.defineAction(a);
     for (const a of ITEM_ACTIONS) api.defineAction(a);
     registerTwoweapon(api); // #twoweapon (X)
+    registerConduct(api); // #conduct (M-C)
     for (const a of POTION_ACTIONS) api.defineAction(a);
     for (const a of READ_ACTIONS) api.defineAction(a);
     for (const a of THROW_ACTIONS) api.defineAction(a);

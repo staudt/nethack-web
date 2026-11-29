@@ -1,6 +1,7 @@
 // Wishing: making the wished-for object and handing it to the hero.
 // ref: src/zap.c makewish(), src/objnam.c readobjnam() (the creation half), src/invent.c
 // hold_another_object(). The parse is objnam_read.ts readobjnam().
+import { bumpConduct } from './conduct';
 import { GUARDIAN_GENUS } from './questtab';
 import { AMULET_OF_YENDOR, BELL_OF_OPENING, uHave } from './uhave';
 import { EGG, canBeHatched, deadSpecies, setEggCorpsenm } from './eggstate';
@@ -306,7 +307,10 @@ export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | n
     // makewish()'s artifact_origin(otmp, ONAME_WISH | ONAME_KNOW_ARTI) folded in
     onameObj(ctx, e, aname ?? spec.name, 'wish', true);
     // name==aname => wished for artifact (otmp->oartifact => got it)
-    if (it.artifact !== undefined || aname !== null) it.quantity = 1;
+    if (it.artifact !== undefined || aname !== null) {
+      it.quantity = 1;
+      bumpConduct(ctx, 'wisharti'); // KMH, conduct (even when the artifact is then denied)
+    }
   }
 
   // more wishing abuse: don't allow wishing for certain artifacts, and make them pay; charge
@@ -484,6 +488,7 @@ export function answerWish(
   if (spec === 'nothing' || spec === null) return;
   const id = mkWished(ctx, spec, { wizard: data.wizard });
   if (id === null) return;
+  bumpConduct(ctx, 'wishes'); // KMH, conduct
   holdAnotherObject(ctx, id, oopsMsg(ctx, id));
   // the gods take notice
   setU(ctx, { ublesscnt: uState(ctx.state).ublesscnt + ctx.rng.rn2(100) + 50 });

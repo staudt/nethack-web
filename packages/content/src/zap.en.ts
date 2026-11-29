@@ -141,6 +141,7 @@ export const zapMessagesEn: Record<string, string> = {
   'zap.stf.edges_smoother': 'The edges on the floor get smoother.',
   'zap.stf.floor_butter': 'The floor runs like butter!',
   'zap.stf.smell_meat': 'You smell the odor of meat.',
+  'zap.stf.smell_delicious': 'You smell a delicious smell.',
   'zap.hear_crumbling': 'You hear a crumbling sound.',
 
   // doorlock(), boxlock(), obstructed()

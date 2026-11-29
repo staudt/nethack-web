@@ -7,7 +7,8 @@
 // another level when next to her (dog.ts keepdogs()). Not ported (DEVIATIONS "Roles and races
 // (m22a)"): dragging a leashed pet along (dog_move()'s "incredible kludge" and next_to_u()'s
 // mnexto()), so a cursed leash never holds her back from the stairs or a teleport; steeds;
-// polymorph into a form the leash slips off; the conduct counters.
+// polymorph into a form the leash slips off.
+import { conductOf, setConduct } from './conduct';
 import {
   DIRS,
   NORMAL_SPEED,
@@ -237,10 +238,13 @@ export function checkLeash(ctx: Ctx, x: number, y: number): void {
       if (dies) {
         say(ctx, 'leash.chokes_to_death', { mon: monNam(ctx, mtmp) });
         // xkilled(mtmp, XKILL_NOMSG): experience, alignment and luck as her kill
+        // (she loses pacifism, unless life-saving undoes it)
         const lvl = mtmp.c.monster.level ?? 0;
+        const savePacifism = conductOf(ctx.state, 'killer');
         monsterDied(ctx, mtmp.id, true);
         if (!ctx.state.entities[String(mtmp.id)]?.c.monster)
           gainExperience(ctx, ctx.state.playerId, experienceFor(def, lvl, ctx.state));
+        else setConduct(ctx, 'killer', savePacifism);
         if (ctx.state.gameOver) return;
       } else {
         say(ctx, 'leash.choked', { mon: monNam(ctx, mtmp) });

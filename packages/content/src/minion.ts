@@ -12,6 +12,7 @@
 // (G_GONE), as do genocided and extinct kinds (a unique is extinct once made). A game saved
 // before birth counts existed (m18) has no extinct list: there a unique also counts as gone while
 // one is alive or after one died.
+import { bumpConduct, conductOf } from './conduct';
 import {
   getLevel,
   getPlayer,
@@ -395,8 +396,8 @@ export function loseGuardianAngel(ctx: Ctx, mon: Entity | null): void {
  * her, made strong enough for the endgame (level 15-22, d(level, 10) + 30 + rnd(30) hit points),
  * its weapon (a silver saber when it has none) blessed and raised to at least +1 more, and an
  * amulet of reflection unless it has a shield of reflection. Being a minion it has no pet record
- * (it eats nothing and fetches nothing). ref: src/minion.c gain_guardian_angel() (no Deafness;
- * no conducts: it is always tame, C leaves it peaceful for a hero who never had a pet)
+ * (it eats nothing and fetches nothing); for a hero who never had a pet it is only peaceful, so
+ * as not to break her petless conduct. ref: src/minion.c gain_guardian_angel() (no Deafness)
  */
 export function gainGuardianAngel(ctx: Ctx): void {
   const hero = getPlayer(ctx.state);
@@ -420,9 +421,13 @@ export function gainGuardianAngel(ctx: Ctx): void {
     : null;
   const mtmp = id === null ? undefined : ctx.state.entities[String(id)];
   if (id === null || !mtmp?.c.monster) return;
-  // guardian angel -- the one case mtame doesn't imply an edog structure
-  mtmp.c.monster.tame = 10;
+  // guardian angel -- the one case mtame doesn't imply an edog structure; too nasty for the
+  // game to unexpectedly break petless conduct on the final level: it stays only peaceful
   mtmp.c.monster.peaceful = true;
+  if (conductOf(ctx.state, 'pets')) {
+    mtmp.c.monster.tame = 10;
+    bumpConduct(ctx, 'pets');
+  }
   ctx.emit({
     type: 'msg',
     key: hasProp(hero, P.BLINDED) ? 'minion.friendly_presence' : 'minion.angel_appears',

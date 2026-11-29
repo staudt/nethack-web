@@ -6,6 +6,7 @@
 // stored field stays 0. The alignment comes from the role and race at new game (align.ts
 // uInitAlign()); Luck times out toward 0 unless a luckstone holds it (no full moon or Friday
 // 13th: no clock).
+import { bumpConduct } from './conduct';
 import {
   getPlayer,
   type Ctx,
@@ -19,7 +20,7 @@ import { uHave } from './uhave';
 import { P, setIntrinsic, heroHas, wornIn } from './props';
 import { A_NONE } from './aligntyp';
 import { luckTimeout, moreluck } from './gem';
-import { isMplayer, isUnicorn } from './mondata';
+import { isMplayer, isUnicorn, vegan, vegetarian } from './mondata';
 import { roleIs } from './urole';
 import { questMonDef } from './questmon';
 import { questStatus } from './queststate';
@@ -165,14 +166,25 @@ export function changeLuck(ctx: Pick<Ctx, 'state'>, n: number): void {
 export const alignLim = (state: Readonly<GameState>): number => 10 + Math.trunc(state.turn / 200);
 
 /**
- * Eating meat: a Monk feels guilty (-1 alignment). The vegetarian conduct itself is not counted
- * (no conducts). ref: src/eat.c violated_vegetarian()
+ * Eating meat breaks the vegetarian conduct, and a Monk feels guilty (-1 alignment).
+ * ref: src/eat.c violated_vegetarian()
  */
 export function violatedVegetarian(ctx: Pick<Ctx, 'state' | 'emit'>): void {
+  bumpConduct(ctx, 'unvegetarian');
   if (roleIs(ctx.state, 'monk')) {
     ctx.emit({ type: 'msg', key: 'eat.guilty' });
     adjalign(ctx, -1);
   }
+}
+
+/**
+ * Eating a monster (a corpse's tin, a brain, a digested monster): the foodless, vegan and
+ * vegetarian conducts. ref: src/eat.c eating_conducts() (no livelog)
+ */
+export function eatingConducts(ctx: Pick<Ctx, 'state' | 'emit'>, pd: MonsterDef): void {
+  bumpConduct(ctx, 'food');
+  if (!vegan(pd)) bumpConduct(ctx, 'unvegan');
+  if (!vegetarian(pd)) violatedVegetarian(ctx);
 }
 
 /** ref: src/attrib.c adjalign() */

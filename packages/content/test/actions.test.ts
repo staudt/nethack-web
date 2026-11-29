@@ -238,7 +238,7 @@ describe('offers', () => {
 
   test('self offers wait and search with source nh', () => {
     const { q } = queryFor(['@']);
-    // plus run (asks a direction) and the item actions that apply anywhere: drop several (the kit), swap weapons (the kit has an alternate) and discoveries, then kick, call, pray and enhance, then sit, look, engrave and quit last
+    // plus run (asks a direction) and the item actions that apply anywhere: drop several (the kit), swap weapons (the kit has an alternate) and discoveries, two-weapon combat and #conduct, then kick, call, pray and enhance, then sit, look, engrave and quit last
     expect(q.actionsFor({ kind: 'self' })).toEqual([
       { action: { type: 'wait' }, labelKey: 'action.wait', source: 'nh' },
       { action: { type: 'search' }, labelKey: 'action.search', source: 'nh' },
@@ -262,6 +262,11 @@ describe('offers', () => {
       {
         action: { type: 'mod', action: 'nh:twoweapon' },
         labelKey: 'action.nh:twoweapon',
+        source: 'nh',
+      },
+      {
+        action: { type: 'mod', action: 'nh:conduct' },
+        labelKey: 'action.nh:conduct',
         source: 'nh',
       },
       { action: { type: 'mod', action: 'nh:kick' }, labelKey: 'action.nh:kick', source: 'nh' },

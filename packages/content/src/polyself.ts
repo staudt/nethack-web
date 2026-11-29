@@ -15,6 +15,7 @@
 // strangulation's can_be_strangled(), the `#monster` hints and
 // conduct, selftouch(), livelog, gendered monster names.
 // What a form sheds is polyarmor.ts's break_armor() and drop_weapon().
+import { bumpConduct } from './conduct';
 import { retouchEquipment } from './artitouch';
 import { eggTypeFromParent, laysEggs, learnEggType } from './eggstate';
 import { inHell, isHomeElemental } from './levelflags';
@@ -518,6 +519,7 @@ export function polymon(ctx: Ctx, mntmpIn: DefId, sexChangeOk: boolean): boolean
     exercise(ctx, 'wis', true);
     return false;
   }
+  bumpConduct(ctx, 'polyselfs'); // KMH, conduct
   // exercise used to be at the very end but only Wis was affected there since the polymorph
   // was always in effect by then
   exercise(ctx, 'con', false);

@@ -5,6 +5,7 @@
 //
 // The hero prays to her own god (her pantheon's, align.ts) unless she stands on an altar: then
 // she prays to the altar's god (p_aligntyp), with the cross-aligned, water and Moloch branches.
+import { bumpConduct } from './conduct';
 import { setUcreamed } from './creamed';
 import { isStoned, makeStoned } from './stonestate';
 import { isSlimed, makeSlimed } from './slimestate';
@@ -452,7 +453,7 @@ function godZapsYou(ctx: Ctx, align: number): void {
       // xkilled(u.ustuck, XKILL_NOMSG | XKILL_NOCONDUCT [| XKILL_NOCORPSE])
       const def = ctx.defs.monster(mon.def);
       const lvl = mon.c.monster?.level ?? def.level;
-      monsterDied(ctx, mon.id, true); // (inside it: no corpse either way)
+      monsterDied(ctx, mon.id, true, false, false, true); // (inside it: no corpse either way)
       // life-saved: no experience
       if (!ctx.state.entities[String(mon.id)]?.c.monster)
         gainExperience(ctx, ctx.state.playerId, experienceFor(def, lvl, ctx.state));
@@ -932,6 +933,7 @@ const pray: ActionDef = {
   },
   answer(ctx, value) {
     if (value !== true) return 0; // declined: no time passes
+    bumpConduct(ctx, 'gnostic'); // (even a demon's prayer breaks it, as C)
     const data = canPray(ctx);
     say(ctx, 'pray.begin', { god: alignGname(ctx.state, data.pAlign) });
     // nomul(-3), "praying", "You finish your prayer.", then prayer_done()

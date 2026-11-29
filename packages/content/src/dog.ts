@@ -4,6 +4,7 @@
 //
 // Tameness is core's `MonsterComponent.tame` (mtame); the rest of NetHack's `struct edog` lives
 // in `modData.nh.edog[id]`, and a meal in progress (`mtmp->meating`) in `modData.nh.meating[id]`.
+import { bumpConduct } from './conduct';
 import { questMonDef } from './questmon';
 import { questStatus } from './queststate';
 import { levelDifficulty } from './levdiff';
@@ -345,6 +346,7 @@ export function initedog(ctx: Ctx, id: EntityId, everything: boolean): void {
   } else if (e.apport <= 0) e.apport = 1;
   const minhungry = ctx.state.turn + 1000;
   if (e.hungrytime < minhungry) e.hungrytime = minhungry;
+  bumpConduct(ctx, 'pets'); // the starting pet too (no livelog)
 }
 
 /**

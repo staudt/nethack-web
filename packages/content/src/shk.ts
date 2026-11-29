@@ -15,12 +15,12 @@
 // src/mkobj.c costly_alteration(), bill_dummy_object(); src/invent.c count_contents();
 // src/dothrow.c check_shop_obj(); src/role.c Hello(); src/dog.c losedogs() (dismiss_kops)
 //
-// Not ported: steeds (none exist), deafness and mute keepers, the
-// shop achievement, globs,
+// Not ported: steeds (none exist), deafness and mute keepers, globs,
 // gold picked up in a shop (no loan: costly_gold()), gold dropped in a shop (no credit for gold:
 // donate_gold(); DEVIATIONS), remembered price quotes (record_price_quote()), special_stock()
 // (Izchak refusing the Candelabrum: m23 leaves it out), balls and chains, the spellbook, oil, horn and bag usage fees (no callers
 // yet), remote_burglary(). The Keystone Kops are kops.ts's (call_kops(), kops_gone()).
+import { recordAchievement } from './achieve';
 import { apAsThing } from './mimicstate';
 import {
   NORMAL_SPEED,
@@ -226,6 +226,7 @@ export function uEnteredShop(ctx: Ctx, room: number): void {
     setURooms(ctx, uRooms(ctx), []);
     return;
   }
+  recordAchievement(ctx, 'shop');
   const mon = ctx.state.entities[String(shk)];
   if (!eshk.customer) {
     // You seem to be new here (C: `(!visitct || *customer) && customer != plname`; there is only

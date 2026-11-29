@@ -15,7 +15,7 @@
 //
 // Not ported (see DEVIATIONS.md "Instruments"): Deafness (the leather drum's deafening row does
 // not deafen; no "You feel ... vibrations" lines), being underwater,
-// Hero_playnotes() (sound), achievements, vault guards, and the scare exemptions for the Wizard,
+// Hero_playnotes() (sound), vault guards, and the scare exemptions for the Wizard,
 // minions, Angels and the Riders (none exist here).
 import {
   NORMAL_SPEED,

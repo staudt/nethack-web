@@ -722,6 +722,7 @@ export function soak(mods: readonly Mod[], opts: SoakOptions): SoakResult {
       const rest = offers.filter(
         (o) =>
           !isMod(o.action, 'nh:discoveries') &&
+          !isMod(o.action, 'nh:conduct') &&
           !isMod(o.action, 'nh:spells') &&
           // the bot casts in its own branch above, when it has the energy
           !isMod(o.action, 'nh:cast') &&

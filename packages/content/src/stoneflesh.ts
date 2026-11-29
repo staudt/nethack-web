@@ -3,8 +3,7 @@
 // wand into a meat stick, rocks and gems into meatballs. Sits under zap.ts.
 // ref: src/zap.c stone_to_flesh_obj()
 //
-// Not ported: saved monster traits, vegetarian conduct (the smell is always "the odor
-// of meat": DEVIATIONS.md "Stone to flesh").
+// Not ported: saved monster traits.
 import {
   cellIndex,
   contents,
@@ -26,7 +25,10 @@ import { useup } from './magic';
 import { objResists } from './material';
 import { shopAt } from './revive';
 import { stolenValue } from './shk';
-import { vegetarian } from './mondata';
+import { carnivorous, vegetarian } from './mondata';
+import { conductOf } from './conduct';
+import { heroForm } from './upoly';
+import { roleIs } from './urole';
 import { isGolem } from './golem';
 import { objLocation, polyObj } from './polyobj';
 import { animateStatue } from './statue';
@@ -167,7 +169,16 @@ export function stoneToFleshObj(ctx: Ctx, obj: Entity): number {
       res = 0;
       break;
   }
-  // (non-meat eaters smell meat, meat eaters its flavor: no conduct is kept)
-  if (smell) say(ctx, 'zap.stf.smell_meat');
+  // non-meat eaters smell meat, meat eaters smell its flavor; monks are considered non-meat
+  // eaters regardless of behavior; other roles are non-meat eaters if they haven't broken
+  // vegetarian conduct yet (or if poly'd into a non-carnivorous form)
+  if (smell) {
+    const form = heroForm(ctx);
+    const meatEater =
+      !roleIs(ctx.state, 'monk') &&
+      conductOf(ctx.state, 'unvegetarian') > 0 &&
+      (form ? carnivorous(form) : true);
+    say(ctx, meatEater ? 'zap.stf.smell_delicious' : 'zap.stf.smell_meat');
+  }
   return res;
 }

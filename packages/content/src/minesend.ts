@@ -1,14 +1,15 @@
 // Mines' End: NetHack 5.0's three variants, as LevelDefs plus fixups. ref: dat/minend-1.lua,
 // dat/minend-2.lua, dat/minend-3.lua
 //
-// Translation notes (see DEVIATIONS.md "Mines' End"): the arrival region, the
-// non-diggable walls and the achievements are left out. minend-2's potion of object detection is
+// Translation notes (see DEVIATIONS.md "Mines' End"): the arrival region and the
+// non-diggable walls are left out. minend-2's potion of object detection is
 // a random potion (no such potion yet). The fountains come from the map ('{'); they are not magic.
 // Shuffled niches, "not-cursed" luckstones, minend-2's conditional locked door and wine cellar signs and minend-3's
 // maze walk and level teleporters (on the shuffled `place` spots) are fixups (sp_lev.ts SpLevFixup), as C's are lua code.
 import type { Ctx, DefId, Level, LevelContent, LevelDef } from '@nh/core';
 import { cellIndex, isPlainFloor, VANILLA_TERRAIN, wallifyLevel } from '@nh/core';
 import { mazewalk } from './mazewalk';
+import { setPrize } from './achieve';
 import { mktrap } from './mklev';
 import { mksobjFull } from './mkobj';
 import { createMonster, desEngraving, mapToLevel, shuffle, type SpLevFixup } from './sp_lev';
@@ -67,6 +68,8 @@ function objectAt(ctx: Ctx, level: Level, def: LevelDef, id: string, at: Spot, n
   );
   const item = ctx.state.entities[String(e)]?.c.item;
   if (notCursed && item?.buc === 'cursed') item.buc = 'uncursed'; // case 4: uncurse()
+  // the "not-cursed" luckstone is each variant's `achievement=1` object: the Mines' prize
+  if (id === 'luckstone' && notCursed && e !== null) setPrize(ctx, 'mines', e);
 }
 
 /** "Mimic of the Mines". ref: dat/minend-1.lua */

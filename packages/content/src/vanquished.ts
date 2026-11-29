@@ -3,6 +3,7 @@
 // mondeath.ts counts deaths, generation.ts births, disclose.ts lists.
 // ref: src/mon.c mondead() (`mvitals[mndx].died++`); src/insight.c list_vanquished(), list_genocided(),
 // vanqsort_cmp(), num_extinct(), num_gone(); src/makemon.c propagate(), mbirth_limit(), unmakemon()
+import { recordAchievement } from './achieve';
 import {
   type Ctx,
   type DefId,
@@ -40,6 +41,8 @@ export function countKill(ctx: Pick<Ctx, 'state'>, def: DefId): void {
   const v = (nh.vanquished ??= {});
   v[def] = Math.min(255, (v[def] ?? 0) + 1);
   md['nh'] = nh as unknown as Json;
+  // ref: src/mon.c logdeadmon(): Medusa's first death, whoever killed her
+  if (def === 'nh:medusa' && v[def] === 1) recordAchievement(ctx, 'medu');
 }
 
 /** How many monsters of type `def` have died. */
@@ -47,13 +50,15 @@ export function deaths(state: Readonly<GameState>, def: DefId): number {
   return nhOf(state)?.vanquished?.[def] ?? 0;
 }
 
-/** "twice", "thrice", "N times" (n > 1 here). ref: src/insight.c N_times() */
-const nTimes = (n: number): Msg =>
-  n === 2
-    ? { key: 'end.twice' }
-    : n === 3
-      ? { key: 'end.thrice' }
-      : { key: 'end.n_times', params: { n } };
+/** "once", "twice", "thrice", "N times". ref: src/insight.c N_times() */
+export const nTimes = (n: number): Msg =>
+  n === 1
+    ? { key: 'end.once' }
+    : n === 2
+      ? { key: 'end.twice' }
+      : n === 3
+        ? { key: 'end.thrice' }
+        : { key: 'end.n_times', params: { n } };
 
 /**
  * The vanquished list in C's default order (`vanq_sortmode` 't': monster level high to low,

@@ -85,6 +85,7 @@ export const endMessagesEn: Record<string, string> = {
   'end.vanq.pname': '{mon}',
   'end.vanq.pname_times': '{mon} ({times})',
   'end.vanq.total': '{total} creatures vanquished.',
+  'end.once': 'once',
   'end.twice': 'twice',
   'end.thrice': 'thrice',
   'end.n_times': '{n} times',

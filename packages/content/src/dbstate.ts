@@ -13,6 +13,7 @@
 // raised drawbridge (DBWALL) or a doorway. `modData.nh.tune` is the passtune (five notes A-G),
 // `uheardTune` C's u.uevent.uheard_tune (0 none, 1 heard of it, 2 knows it, 3 the bridge is
 // gone) and `uopenedDbridge` u.uevent.uopened_dbridge; each is written only once it is set.
+import { recordAchievement } from './achieve';
 import {
   cellIndex,
   inBounds,
@@ -233,12 +234,17 @@ export function uheardTune(ctx: Pick<Ctx, 'state'>): number {
   return typeof v === 'number' ? v : 0;
 }
 
-/** Sets u.uevent.uheard_tune. */
+/**
+ * Sets u.uevent.uheard_tune. Learning the whole tune (2: the god's divine music, the gears or
+ * the drawbridge answering it) is an achievement. ref: src/music.c do_play_instrument(),
+ * src/pray.c pleased() (record_achievement(ACH_TUNE))
+ */
 export function setUheardTune(ctx: Pick<Ctx, 'state'>, v: 0 | 1 | 2 | 3): void {
   const nh = nhData(ctx, v !== 0);
   if (!nh) return;
   if (v === 0) delete nh['uheardTune'];
   else nh['uheardTune'] = v;
+  if (v === 2) recordAchievement(ctx, 'tune');
 }
 
 /** u.uevent.uopened_dbridge: she opened or destroyed the Castle's drawbridge. */

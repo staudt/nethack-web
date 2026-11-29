@@ -40,7 +40,11 @@ describe('#quit', () => {
       value: true,
     }).events;
     expect(state.gameOver).toMatchObject({ kind: 'quit', killer: 'quit', depth: 1 });
-    expect(lists(ev).map((l) => l.ask)).toEqual(['end.ask.inventory', 'end.ask.attributes']);
+    expect(lists(ev).map((l) => l.ask)).toEqual([
+      'end.ask.inventory',
+      'end.ask.attributes',
+      'end.ask.conduct',
+    ]);
     const status = statusOf(engine, state);
     expect(status['dead']).toBe('quit');
     expect(status['endHow']).toBe('quit');

@@ -14,6 +14,7 @@
 // Not ported: the novel (no such object), mail, the literate conduct, dknown
 // (objects are always seen up close: a blind hero's paper is never "unknown", see DEVIATIONS
 // "Blindness").
+import { bumpConduct } from './conduct';
 import {
   NORMAL_SPEED,
   getPlayer,
@@ -386,6 +387,7 @@ function writeType(ctx: Ctx, pen: Entity, paper: Entity, value: Json): number {
     say(ctx, 'write.no_info');
     return NORMAL_SPEED;
   }
+  bumpConduct(ctx, 'literate'); // KMH, conduct
   const def = ctx.defs.object(found);
 
   // shk imposes a flat rate per use, not based on actual charges used

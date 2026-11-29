@@ -7,7 +7,8 @@
 //
 // Not ported (DEVIATIONS "Dipping"): sinks, steeds, poisoning weapons in sickness (no
 // `opoisoned`), naming the old potion type after a unicorn horn or amethyst changed it (docall())
-// and trycall(), livelog and the polypile conduct.
+// and trycall(), livelog.
+import { bumpConduct } from './conduct';
 import {
   NORMAL_SPEED,
   getLevel,
@@ -706,6 +707,7 @@ export function potionDip(ctx: Ctx, obj: Entity | 'hands', potion: Entity): numb
       say(ctx, 'dip.nothing_happens');
     } else {
       const saveOtyp = obj.def;
+      bumpConduct(ctx, 'polypiles'); // KMH, conduct
       const nobj = polyObj(ctx, obj, null);
       if (nobj.def !== saveOtyp) {
         discover(ctx, POT.polymorph);

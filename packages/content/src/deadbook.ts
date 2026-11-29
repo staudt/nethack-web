@@ -7,8 +7,8 @@
 // of three lines.
 // ref: src/spell.c deadbook(), deadbook_pacify_undead(); src/mkroom.c mkundead()
 //
-// Not ported: record_achievement(ACH_INVK); body_part(SPINE) for a polymorphed hero (always
-// "spine").
+// Not ported: body_part(SPINE) for a polymorphed hero (always "spine").
+import { recordAchievement } from './achieve';
 import { levelDifficulty } from './levdiff';
 import { isVampshifter } from './chamstate';
 import {
@@ -144,6 +144,7 @@ export function deadbook(ctx: Ctx, book: Entity): void {
       const soon = ctx.rng.d(2, 6); // time til next intervene()
       // successful invocation
       mkinvokearea(ctx);
+      recordAchievement(ctx, 'invk');
       // in case you haven't killed the Wizard yet, behave as if you just did (wizdeadorgone())
       const u = uState(ctx.state);
       setU(ctx, {

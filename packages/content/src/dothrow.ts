@@ -1,6 +1,7 @@
 // Throwing objects. ref: src/dothrow.c dothrow(), throw_obj(), throwit(), thitmonst(), tmiss(),
 // hitfloor(), hero_breaks(), breakobj(); src/zap.c bhit() (thrown objects only); src/uhitm.c
 // hmon_hitmon(); shop goods thrown (check_shop_obj(), in shk.ts)
+import { bumpConduct } from './conduct';
 import { isVampshifter, monHatesSilver } from './chamstate';
 import { flooreffects } from './flooreffects';
 import { isPool } from './liquid';
@@ -444,6 +445,8 @@ export function thitmonst(
     if (applied) wakeup(ctx, monId); // wakeup(mon, TRUE)
     return false;
   }
+  // a ranged hit with a wielded polearm breaks the weaponless conduct (hmon()'s caller's job)
+  if (applied) bumpConduct(ctx, 'weaphit');
 
   let hittxt = false;
   // an artifact's damage bonus as dmgval() asks it (to halve the type bonuses it doubles)

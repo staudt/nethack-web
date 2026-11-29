@@ -5,6 +5,8 @@
 //
 // The priest's table and the questions about it are in epri.ts; his movement (pri_move(),
 // move_special()) is in monmove.ts. Not ported: conflict, mapseen's temple annotation.
+import { recordAchievement } from './achieve';
+import { bumpConduct } from './conduct';
 import {
   DIRS,
   DIR_LIST,
@@ -358,8 +360,7 @@ function canseeNow(ctx: Ctx, at: Pos): boolean {
  * her ("An enormous ghost" while fewer than five ghosts were born) and frightens her helpless for
  * 3 turns. Moloch's high priest greets her first entry into the Sanctum with "Infidel, you have
  * entered Moloch's Sanctum!" and becomes hostile; in the endgame's high temples (and the
- * Sanctum) no feeling is given. ref: src/priest.c intemple() (no deafness, achievements or
- * mapseen)
+ * Sanctum) no feeling is given. ref: src/priest.c intemple() (no deafness or mapseen)
  */
 export function intemple(ctx: Ctx, roomno: number, rooms0: readonly number[]): void {
   const level = getLevel(ctx.state);
@@ -371,6 +372,7 @@ export function intemple(ctx: Ctx, roomno: number, rooms0: readonly number[]): v
   const now = ctx.state.turn;
   if (pid !== null && priest?.c.monster && priest.c.pos && epri) {
     // tended
+    recordAchievement(ctx, 'tmpl');
     const shrined = hasShrine(ctx, epri);
     const sanctum =
       priest.def === HIGH_PRIEST && (isSanctum(ctx.state, level) || inEndgame(ctx.state, level));
@@ -493,13 +495,14 @@ const CRANKY = ['priest.cranky.words', 'priest.cranky.talk', 'priest.cranky.no_l
 /**
  * The hero chats with a priest. Returns the donation he asks for when she carries gold (the
  * caller asks how much and passes the answer to priestDonate()), null when the talk is over.
- * ref: src/priest.c priest_talk() (no conduct, no roaming priests: an
- * aligned cleric without a temple of his own is cranky)
+ * Talking to a priest breaks atheist conduct. ref: src/priest.c priest_talk() (no roaming
+ * priests: an aligned cleric without a temple of his own is cranky)
  */
 export function priestTalk(ctx: Ctx, id: EntityId): PriestOffer | null {
   const priest = ctx.state.entities[String(id)];
   const m = priest?.c.monster;
   if (!priest || !m) return null;
+  bumpConduct(ctx, 'gnostic'); // KMH, conduct
   const epri = epriOf(ctx, id);
   const u = uState(ctx.state);
   const coaligned = epri

@@ -3,10 +3,11 @@
 // hawaiian_motif(), hawaiian_design(); src/objnam.c suit_simple_name()
 //
 // Not ported (see DEVIATIONS.md): erode_obj_text() (an eroded shirt's slogan reads the same; the
-// text is a message key, so wiping letters out is the renderer's business), the literacy conduct.
+// text is a message key, so wiping letters out is the renderer's business).
 // The game's seed stands in for the hero's birthday (`ubirthday`), as in shknam.ts.
 import { getPlayer, inventoryOf, type Ctx, type DefId, type Entity, type Msg } from '@nh/core';
 import { P, hasProp } from './props';
+import { bumpConduct } from './conduct';
 
 export const T_SHIRT: DefId = 'nh:t_shirt';
 export const HAWAIIAN_SHIRT: DefId = 'nh:hawaiian_shirt';
@@ -69,6 +70,7 @@ export function readWear(ctx: Ctx, obj: Entity): boolean {
     say(ctx, m.key, m.params);
     return true;
   }
+  bumpConduct(ctx, 'literate');
   say(ctx, 'shirt.reads');
   if (obj.def === T_SHIRT) say(ctx, `shirt.tshirt.${obj.id % SHIRT_COUNTS.tshirt}`);
   else say(ctx, `shirt.apron.${obj.id % SHIRT_COUNTS.apron}`);

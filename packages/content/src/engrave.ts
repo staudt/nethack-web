@@ -19,6 +19,7 @@
 // Not ported: Fire Brand's burning (left out of m20: it engraves as any blade), the literate
 // conduct (no conducts), body_part() (always "fingertip" and "hand"), Deaf (never deaf: "You
 // hear drilling!").
+import { bumpConduct } from './conduct';
 import {
   NORMAL_SPEED,
   getPlayer,
@@ -878,7 +879,8 @@ function answerText(ctx: Ctx, value: Json, d: EngraveAsk): number {
     say(ctx, 'engr.never_mind');
     return 0;
   }
-  // (the literate conduct is not ported)
+  // a single `x' is the traditional signature of an illiterate person
+  if (len !== 1 || (!ebuf.includes('x') && !ebuf.includes('X'))) bumpConduct(ctx, 'literate');
   // Mix up engraving if surface or state of mind is unsound.
   // Note: this won't add or remove any spaces.
   const isBlind = blind(ctx);

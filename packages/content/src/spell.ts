@@ -4,6 +4,7 @@
 // ref: src/spell.c study_book(), learn(), cursed_book(), confused_book(), age_spells(),
 // dovspell(), spellretention(); src/read.c doread() (the spellbook branch) (aggravate() is in
 // mstate.ts); src/sit.c take_gold(); src/allmain.c stop_occupation()
+import { bumpConduct } from './conduct';
 import {
   NORMAL_SPEED,
   getPlayer,
@@ -306,6 +307,8 @@ export function studyBook(ctx: Ctx, book: Entity): number {
     say(ctx, 'spell.blind');
     return 0;
   }
+  // actions required to win the game aren't counted towards conduct
+  if (def.id !== BOOK_OF_THE_DEAD && def.id !== BLANK_PAPER) bumpConduct(ctx, 'literate');
   const confused = hasProp(h, P.CONFUSION);
   const sp = spbookOf(ctx);
   // attempting to read a dull book may make the hero fall asleep

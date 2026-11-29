@@ -987,6 +987,7 @@ describe('"Die?"', () => {
     expect(after.flatMap((e) => (e.type === 'list' ? [e.ask] : []))).toEqual([
       'end.ask.inventory',
       'end.ask.attributes',
+      'end.ask.conduct',
     ]);
   });
 

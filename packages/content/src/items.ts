@@ -1,4 +1,5 @@
 // Object instances: creation, weight, stacking and inventory handling.
+import { addinvAchievements } from './achieve';
 import {
   allContents,
   contents,
@@ -904,6 +905,9 @@ export function addToInventory(ctx: ItemCtx, owner: EntityId, itemId: EntityId):
       }
     };
     picked(itemId, 0);
+    // ref: src/invent.c addinv_core1() (before merging): the Amulet, the invocation items and
+    // the two prizes are achievements
+    addinvAchievements(ctx, item.def, itemId);
   }
   for (const other of inventoryOf(ctx.state, owner)) {
     if (merged(ctx, other, item)) return other.id;

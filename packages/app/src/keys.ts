@@ -40,6 +40,7 @@ const SELF_KEYS: [string, string][] = [
   ['x', 'nh:swap_weapon'],
   ['X', 'nh:twoweapon'],
   ['Alt+2', 'nh:twoweapon'],
+  ['Alt+C', 'nh:conduct'],
   ['Ctrl+d', 'nh:kick'],
   ['D', 'nh:drop_many'],
   ['C', 'nh:call'],

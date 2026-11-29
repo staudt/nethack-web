@@ -3,6 +3,7 @@
 // object (docall(): "potion called X"). ref: src/do_name.c docallcmd() 'i' and 'o', do_oname(),
 // name_ok(), name_from_player(), docall(), objtyp_is_callable(), call_ok(); the names show in
 // xname() as "dagger named X" and "potion called X" (objnam.ts).
+import { bumpConduct } from './conduct';
 import {
   inventoryOf,
   type ActionDef,
@@ -168,7 +169,7 @@ function askObjectName(ctx: Ctx, obj: Entity): void {
  * scuffed name; the right name on the right type makes the artifact (canonical capitalisation;
  * found and known); an all-blank name removes the name. The slip's count comes from the
  * cosmetic rng, as C's rnd_on_display_rng(2), and its letters from the game rng, as C's
- * wipeout_text(). No illiteracy conduct and no livelog. ref: src/do_name.c do_oname()
+ * wipeout_text(). The slip breaks illiterate conduct (no livelog). ref: src/do_name.c do_oname()
  */
 function doOname(ctx: Ctx, obj: Entity, name: string): void {
   const it = obj.c.item;
@@ -196,6 +197,8 @@ function doOname(ctx: Ctx, obj: Entity, name: string): void {
     buf = the + rest;
     ctx.emit({ type: 'msg', key: 'name.slips' });
     ctx.emit({ type: 'msg', key: 'name.engrave', params: { text: `=${buf}` } });
+    // violate illiteracy conduct since hero attempted to write a valid artifact name
+    bumpConduct(ctx, 'literate');
   } else if (a && a.base === obj.def) {
     // naming will change it into an artifact so use canonical capitalization (Sting or Orcrist)
     buf = a.name;

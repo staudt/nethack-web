@@ -1,6 +1,7 @@
 // Naming objects with artifact names: which names the hero may not give an object, and naming an
 // object with what C's oname() does after it became an artifact. Above artistate.ts and shk.ts.
 // ref: src/artifact.c restrict_name(); src/do_name.c oname(); src/o_init.c obj_shuffle_range()
+import { bumpConduct } from './conduct';
 import type { Ctx, DefId, Entity, GameState, ObjectDef, Registry } from '@nh/core';
 import { ARTIFACTS } from './artilist';
 import { oname, type ArtiOrigin } from './artistate';
@@ -68,7 +69,7 @@ export function restrictName(ctx: Pick<Ctx, 'state' | 'defs'>, obj: Entity, name
  * oname() with what C's oname() does once the object became an artifact: an unpaid one's price
  * on the shop bill goes up (alter_cost()), and the wielded weapon's intrinsics are refreshed
  * (set_artifact_intrinsic(obj, TRUE, W_WEP): Sting's warning), and an artifact can't be the
- * second of two weapons (untwoweapon()).
+ * second of two weapons (untwoweapon()); naming one breaks illiterate conduct.
  * ref: src/do_name.c oname()
  */
 export function onameObj(
@@ -78,8 +79,11 @@ export function onameObj(
   origin: ArtiOrigin,
   knowArti: boolean,
 ): void {
+  const was = obj.c.item?.artifact;
   oname(ctx, obj, name, origin, knowArti);
   if (obj.c.item?.artifact === undefined) return;
+  // violate illiteracy conduct since she successfully wrote an artifact's name
+  if (origin === 'named' && was === undefined) bumpConduct(ctx, 'literate');
   // can't dual-wield with artifact as secondary weapon
   if (isSwapWep(ctx.state, obj)) untwoweapon(ctx);
   // if obj is uwep, set_artifact_intrinsic(obj, TRUE, W_WEP): the worn-property cache (Sting's

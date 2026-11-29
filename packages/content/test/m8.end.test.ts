@@ -49,7 +49,7 @@ function killedByJackal() {
 }
 
 describe('end of game: disclosure', () => {
-  test('a death identifies the pack and sends the two lists with their questions', () => {
+  test('a death identifies the pack and sends the lists with their questions', () => {
     const { engine, state, items, events } = killedByJackal();
     const potion = state.entities[String(items.potion)]!;
     const ring = state.entities[String(items.ring)]!;
@@ -60,8 +60,9 @@ describe('end of game: disclosure', () => {
     // no "d - ..." lines: the loop is silent
     expect(events.some((e) => e.type === 'msg' && e.key === 'inv.menu_item')).toBe(false);
 
-    const [inv, attrs, ...rest] = lists(events);
+    const [inv, attrs, conduct, ...rest] = lists(events);
     expect(rest).toEqual([]);
+    expect(conduct).toMatchObject({ ask: 'end.ask.conduct', titleKey: 'conduct.title' });
     expect(inv).toMatchObject({ ask: 'end.ask.inventory', titleKey: 'end.inventory' });
     expect(attrs).toMatchObject({ ask: 'end.ask.attributes', titleKey: 'end.attributes' });
     const text = (inv?.items ?? []).map((m: Msg) => render(m));
@@ -92,7 +93,7 @@ describe('end of game: disclosure', () => {
     for (let i = 0; i < 300 && !s.state.gameOver; i++)
       events = s.engine.step(s.state, { type: 'wait' }).events;
     expect(inventoryOf(s.state, s.state.playerId)).toEqual([]);
-    expect(lists(events).map((l) => l.ask)).toEqual(['end.ask.attributes']);
+    expect(lists(events).map((l) => l.ask)).toEqual(['end.ask.attributes', 'end.ask.conduct']);
   });
 
   test('starving: endHow starving', () => {
@@ -107,7 +108,7 @@ describe('end of game: disclosure', () => {
     }
     expect(s.state.gameOver).toMatchObject({ kind: 'died', killer: '@killer.starvation' });
     expect(statusOf(s.engine, s.state)['endHow']).toBe('starving');
-    expect(lists(events).map((l) => l.ask)).toEqual(['end.ask.attributes']);
+    expect(lists(events).map((l) => l.ask)).toEqual(['end.ask.attributes', 'end.ask.conduct']);
     expect(render({ key: 'end.killer.starving', params: { killer: '@killer.starvation' } })).toBe(
       'died of starvation',
     );
@@ -123,7 +124,11 @@ describe('end of game: disclosure', () => {
       value: true,
     }).events;
     expect(state.gameOver).toMatchObject({ kind: 'escaped' });
-    expect(lists(ev).map((l) => l.ask)).toEqual(['end.ask.inventory', 'end.ask.attributes']);
+    expect(lists(ev).map((l) => l.ask)).toEqual([
+      'end.ask.inventory',
+      'end.ask.attributes',
+      'end.ask.conduct',
+    ]);
     expect(statusOf(engine, state)['endHow']).toBe('escaped');
     // her kit is fully known
     for (const e of inventoryOf(state, state.playerId)) expect(e.c.item?.known.buc).toBe(true);

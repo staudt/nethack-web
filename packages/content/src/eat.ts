@@ -54,6 +54,7 @@ import {
 import { adjalign, changeLuck, uState, violatedVegetarian } from './luck';
 import { addToInventory, bcsign, nhData, placeOnFloor, splitStack } from './items';
 import { outrumorCookie } from './rumors';
+import { bumpConduct } from './conduct';
 import { encumberMsg } from './itemactions';
 import { levitating } from './trapstate';
 import {
@@ -499,7 +500,7 @@ const TASTES = ['okay', 'stringy', 'gamey', 'fatty', 'tough'] as const;
 /**
  * Checks a corpse that is about to be eaten. Returns 0 (fine), 1 (the hero passed out; the
  * meal is not started) or 2 (the corpse is used up). ref: src/eat.c eatcorpse()
- * Not ported: sliming, globs, vegan/vegetarian conduct, `orotten`. Lizards and lichens never
+ * Not ported: sliming, globs, `orotten`. Lizards and lichens never
  * rot; a petrifying corpse is never "tainted" (cprefx() turns her to stone).
  */
 function eatcorpse(ctx: Ctx, e: Entity, v: Victual): number {
@@ -509,6 +510,7 @@ function eatcorpse(ctx: Ctx, e: Entity, v: Victual): number {
   let retcode = 0;
   let tp = 0;
   const stoneable = fleshPetrifies(mon) && !hasProp(hero(ctx), P.STONE_RES);
+  if (!vegan(mon)) bumpConduct(ctx, 'unvegan');
   if (!vegetarian(mon)) violatedVegetarian(ctx);
   let rotted = 0;
   if (!nonrottingCorpse(mon.id)) {
@@ -817,9 +819,11 @@ function fpostfx(ctx: Ctx, e: Entity): void {
   }
   // ref: fpostfx() CARROT: make_blinded((long) u.ucreamed, TRUE) (the goop stays)
   if (e.def === 'nh:carrot') makeBlinded(ctx, ucreamed(ctx.state), true);
-  // ref: fpostfx() FORTUNE_COOKIE: outrumor(bcsign(otmp), BY_COOKIE) (no literacy conduct)
-  if (e.def === FORTUNE_COOKIE)
+  // ref: fpostfx() FORTUNE_COOKIE: outrumor(bcsign(otmp), BY_COOKIE), then literate unless blind
+  if (e.def === FORTUNE_COOKIE) {
     outrumorCookie(ctx, bcsign(e.c.item?.buc ?? 'uncursed') as -1 | 0 | 1);
+    if (!hasProp(hero(ctx), P.BLINDED)) bumpConduct(ctx, 'literate');
+  }
   if (e.def === 'nh:lump_of_royal_jelly') royalJelly(ctx, e.c.item?.buc === 'cursed');
 }
 
@@ -889,6 +893,14 @@ function startEating(ctx: Ctx, piece: Entity, alreadyPartlyEaten: boolean): void
   // set_occupation(eatfood): v.eating stays true and `continues` keeps the meal going
 }
 
+/** Foods made with eggs or milk (the port has no candy bar). ref: src/eat.c doeat() */
+const ANIMAL_PRODUCTS: readonly string[] = [
+  'nh:pancake',
+  FORTUNE_COOKIE,
+  'nh:cream_pie',
+  'nh:lump_of_royal_jelly',
+];
+
 /** ref: src/eat.c doeat() for a food item the hero picked. Returns the energy cost. */
 function doeat(ctx: Ctx, e: Entity): number {
   const it = e.c.item;
@@ -921,6 +933,7 @@ function doeat(ctx: Ctx, e: Entity): number {
     startTinFn?.(ctx, e);
     return NORMAL_SPEED;
   }
+  bumpConduct(ctx, 'food'); // KMH, conduct
   const alreadyPartlyEaten = !!it.eaten;
   const piece = touchfood(ctx, e);
   const v: Victual = {
@@ -944,8 +957,12 @@ function doeat(ctx: Ctx, e: Entity): number {
     } else if (tmp) dontStart = true;
     // if not used up, eatcorpse sets up reqtime and may modify oeaten
   } else {
-    // meat (not an egg) breaks vegetarian conduct
-    if (def.material === 'flesh' && piece.def !== EGG) violatedVegetarian(ctx);
+    // meat breaks vegan conduct, and vegetarian unless it is an egg; the eggs and milk of
+    // ANIMAL_PRODUCTS break vegan conduct
+    if (def.material === 'flesh') {
+      bumpConduct(ctx, 'unvegan');
+      if (piece.def !== EGG) violatedVegetarian(ctx);
+    } else if (ANIMAL_PRODUCTS.includes(piece.def)) bumpConduct(ctx, 'unvegan');
     const pit = piece.c.item;
     v.reqtime = def.delay;
     const old = ctx.state.turn - (pit?.age ?? 0) > (pit?.buc === 'blessed' ? 50 : 30);

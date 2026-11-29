@@ -238,6 +238,7 @@ describe('vanquished', () => {
     const vq = withKill.find((l) => l.ask === 'end.ask.vanquished');
     expect(vq).toMatchObject({ titleKey: 'end.vanquished' });
     expect(vq?.items.map((m) => render(m))).toEqual(['a newt']);
-    expect(withKill.map((l) => l.ask).at(-1)).toBe('end.ask.vanquished');
+    // the conduct question comes after it (m25 step 3)
+    expect(withKill.map((l) => l.ask).slice(-2)).toEqual(['end.ask.vanquished', 'end.ask.conduct']);
   });
 });

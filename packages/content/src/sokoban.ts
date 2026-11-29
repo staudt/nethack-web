@@ -1,6 +1,7 @@
 // Sokoban: its rules, keyed on the live level flag (C's `svl.level.flags.sokoban_rules`), and its
 // eight levels. A leaf module (core and luck only), so reading, zapping, pushing and traps can all
 // import it.
+import { bumpConduct } from './conduct';
 import type { Ctx, DefId, Level, LevelContent, LevelDef, LevelId } from '@nh/core';
 import { changeLuck } from './luck';
 
@@ -11,13 +12,16 @@ import { changeLuck } from './luck';
 export const isSokoban = (level: Readonly<Level>): boolean => level.sokoban === true;
 
 /**
- * Cheating in Sokoban (squeezing past or breaking a boulder, reading earth) costs a point of
- * Luck; anywhere else it is nothing. No conduct is kept (`u.uconduct.sokocheat`) and nothing is
- * said, as in NetHack. ref: src/trap.c sokoban_guilt()
+ * Cheating in Sokoban (squeezing past or breaking a boulder, reading earth) breaks the Sokoban
+ * conduct and costs a point of Luck; anywhere else it is nothing. Nothing is said, as in
+ * NetHack. ref: src/trap.c sokoban_guilt()
  */
 export function sokobanGuilt(ctx: Pick<Ctx, 'state'>): void {
   const level = ctx.state.levels[ctx.state.currentLevel];
-  if (level && isSokoban(level)) changeLuck(ctx, -1);
+  if (level && isSokoban(level)) {
+    bumpConduct(ctx, 'sokocheat');
+    changeLuck(ctx, -1);
+  }
 }
 
 /**

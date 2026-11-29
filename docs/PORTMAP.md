@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-275 NetHack files, 6453 citations.
+275 NetHack files, 6477 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1061,7 +1061,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/you.h
 
-- (file): `packages/content/src/engulfstate.ts`, `packages/content/src/exercise.ts`, `packages/content/src/gem.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/luck.ts`, `packages/content/src/queststate.ts`, `packages/content/src/questtab.ts`, `packages/content/src/racetab.ts`, `packages/content/src/roletab.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/uenergy.ts`, `packages/content/src/uhave.ts`, `packages/content/src/upoly.ts`, `packages/content/src/urooms.ts`, `packages/content/src/werestate.ts`
+- (file): `packages/content/src/achieve.ts`, `packages/content/src/conduct.ts`, `packages/content/src/engulfstate.ts`, `packages/content/src/exercise.ts`, `packages/content/src/gem.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/luck.ts`, `packages/content/src/queststate.ts`, `packages/content/src/questtab.ts`, `packages/content/src/racetab.ts`, `packages/content/src/roletab.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/uenergy.ts`, `packages/content/src/uhave.ts`, `packages/content/src/upoly.ts`, `packages/content/src/urooms.ts`, `packages/content/src/werestate.ts`
 - `AC_MAX()`: `packages/content/src/stats.ts`
 - `Race_if()`: `packages/content/src/urole.ts`
 - `Role_if()`: `packages/content/src/urole.ts`
@@ -1224,7 +1224,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/attrib.c
 
-- (file): `packages/content/src/attrstate.ts`, `packages/content/src/exercise.ts`, `packages/content/src/props.ts`, `packages/content/src/racetab.ts`, `packages/content/src/resist.en.ts`, `packages/content/src/role.en.ts`, `packages/content/src/roletab.ts`
+- (file): `packages/content/src/attrstate.ts`, `packages/content/src/exercise.ts`, `packages/content/src/hero.ts`, `packages/content/src/props.ts`, `packages/content/src/racetab.ts`, `packages/content/src/resist.en.ts`, `packages/content/src/role.en.ts`, `packages/content/src/roletab.ts`
 - `acurr()`: `packages/content/src/attrstate.ts`
 - `acurrstr()`: `packages/content/src/stats.ts`
 - `adjabil()`: `packages/content/src/props.ts`, `packages/content/src/roletab.ts`
@@ -1274,6 +1274,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `get_strength_str()`: `packages/ui/src/status.ts`
 - `rank()`: `packages/content/src/botl.ts`
 - `rank_of()`: `packages/content/src/botl.ts`
+- `rank_to_xlev()`: `packages/content/src/doconduct.ts`
 - `xlev_to_rank()`: `packages/content/src/botl.ts`
 
 ## src/cmd.c
@@ -1422,13 +1423,13 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/do.c
 
-- (file): `packages/content/src/align.ts`, `packages/content/src/endgame.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/items.ts`, `packages/content/src/trap.en.ts`
+- (file): `packages/content/src/endgame.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/items.ts`, `packages/content/src/trap.en.ts`
 - `assign_graphics()`: `packages/content/src/rogue.ts`, `packages/core/src/types/mod.ts`
 - `boulder_hits_pool()`: `packages/content/src/dbstate.ts`, `packages/content/src/flooreffects.ts`
 - `canletgo()`: `packages/content/src/itemactions.ts`, `packages/content/src/muse.ts`
 - `deferred_goto()`: `packages/content/src/quest.ts`
 - `deliver_splev_message()`: `packages/content/src/harass.ts`
-- `doaltarobj()`: `packages/content/src/align.en.ts`
+- `doaltarobj()`: `packages/content/src/align.en.ts`, `packages/content/src/align.ts`
 - `doddrop()`: `packages/content/src/itemactions.ts`
 - `dodown()`: `packages/content/src/actions.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/levitation.ts`, `packages/content/src/trap.ts`
 - `dodrop()`: `packages/content/src/itemactions.ts`
@@ -1442,7 +1443,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `engulfer_digests_food()`: `packages/content/src/digestfood.ts`
 - `final_level()`: `packages/content/src/harass.ts`
 - `flooreffects()`: `packages/content/src/align.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`
-- `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/trap.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
+- `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/trap.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `heal_legs()`: `packages/content/src/legs.ts`, `packages/content/src/props.ts`
 - `hellish_smoke_mesg()`: `packages/content/src/temperature.ts`
 - `legs_in_no_shape()`: `packages/content/src/legs.ts`
@@ -1641,6 +1642,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `In_hell()`: `packages/content/src/levelflags.ts`
 - `In_quest()`: `packages/content/src/levelflags.ts`
 - `Invocation_lev()`: `packages/content/src/levelflags.ts`
+- `Is_bigroom()`: `packages/content/src/doconduct.ts`
 - `Is_botlevel()`: `packages/content/src/levelflags.ts`, `packages/core/src/levelgen/generate.ts`
 - `Is_special()`: `packages/content/src/levelflags.ts`
 - `Is_stronghold()`: `packages/content/src/levelflags.ts`
@@ -1704,6 +1706,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `eatcorpse()`: `packages/content/src/eat.en.ts`, `packages/content/src/eat.ts`
 - `eaten_stat()`: `packages/content/src/dog.ts`, `packages/content/src/items.ts`, `packages/content/src/offer.ts`
 - `eatfood()`: `packages/content/src/eat.ts`
+- `eating_conducts()`: `packages/content/src/luck.ts`
 - `eye_of_newt_buzz()`: `packages/content/src/givit.ts`
 - `fix_petrification()`: `packages/content/src/stonestate.ts`
 - `floorfood()`: `packages/content/src/tin.en.ts`, `packages/content/src/tin.ts`
@@ -1751,7 +1754,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/disclose.ts`, `packages/ui/src/gameover.ts`
 - `container_contents()`: `packages/content/src/disclose.ts`
 - `delayed_killer()`: `packages/content/src/slimestate.ts`, `packages/content/src/stonestate.ts`
-- `disclose()`: `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/core/src/types/event.ts`, `packages/ui/src/gameover.ts`
+- `disclose()`: `packages/content/src/disclose.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/end.en.ts`, `packages/core/src/types/event.ts`, `packages/ui/src/gameover.ts`
 - `done()`: `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/end.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/quit.ts`, `packages/content/src/wizard/die.ts`
 - `done2()`: `packages/content/src/end.en.ts`, `packages/content/src/quit.ts`
 - `done_in_by()`: `packages/content/src/end.ts`, `packages/content/src/mhitu.ts`
@@ -1947,9 +1950,13 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - `N_times()`: `packages/content/src/end.en.ts`, `packages/content/src/vanquished.ts`
 - `UniqCritterIndx()`: `packages/content/src/vanquished.ts`
+- `achieve_rank()`: `packages/content/src/achieve.ts`
 - `align_str()`: `packages/content/src/align.ts`
 - `doborn()`: `packages/content/src/wizard/born.ts`, `packages/content/src/wizard/wizard.en.ts`
+- `doconduct()`: `packages/content/src/doconduct.ts`
+- `enl_msg()`: `packages/content/src/conduct.en.ts`, `packages/content/src/doconduct.ts`
 - `enlght_combatinc()`: `packages/content/src/enlightenment.ts`
+- `enlght_line()`: `packages/content/src/conduct.en.ts`
 - `enlightenment()`: `packages/content/src/enlightenment.ts`
 - `list_genocided()`: `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/genocide.ts`, `packages/content/src/vanquished.ts`
 - `list_vanquished()`: `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/vanquished.ts`
@@ -1958,6 +1965,11 @@ whole. A missing function may still be ported under a citation this parser canno
 - `num_genocides()`: `packages/content/src/vanquished.ts`
 - `num_gone()`: `packages/content/src/vanquished.ts`
 - `piousness()`: `packages/content/src/enlightenment.ts`
+- `record_achievement()`: `packages/content/src/achieve.ts`
+- `remove_achievement()`: `packages/content/src/achieve.ts`
+- `show_achievements()`: `packages/content/src/conduct.en.ts`, `packages/content/src/doconduct.ts`
+- `show_conduct()`: `packages/content/src/conduct.en.ts`, `packages/content/src/doconduct.ts`
+- `sokoban_in_play()`: `packages/content/src/achieve.ts`
 - `status_enlightenment()`: `packages/content/src/enlightenment.en.ts`, `packages/content/src/enlightenment.ts`
 - `ustatusline()`: `packages/content/src/zap.ts`
 - `vanqsort_cmp()`: `packages/content/src/vanquished.ts`
@@ -1967,7 +1979,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/horn.ts`, `packages/content/src/items.ts`, `packages/content/src/magic.ts`, `packages/content/src/read.ts`, `packages/content/src/wish.ts`
 - `addinv()`: `packages/content/src/items.ts`
 - `addinv_core0()`: `packages/content/src/items.ts`
-- `addinv_core1()`: `packages/content/src/items.ts`, `packages/content/src/uhave.ts`
+- `addinv_core1()`: `packages/content/src/achieve.ts`, `packages/content/src/items.ts`, `packages/content/src/uhave.ts`
 - `assigninvlet()`: `packages/content/src/items.ts`
 - `carry_obj_effects()`: `packages/content/src/figurinestate.ts`
 - `carrying()`: `packages/content/src/gem.ts`, `packages/content/src/shk.ts`
@@ -2377,6 +2389,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `kill_genocided_monsters()`: `packages/content/src/genocide.ts`
 - `killed()`: `packages/content/src/buzz.ts`, `packages/content/src/dokick.ts`
 - `lifesaved_monster()`: `packages/content/src/mondeath.ts`
+- `logdeadmon()`: `packages/content/src/vanquished.ts`
 - `m_at()`: `packages/content/src/wormstate.ts`, `packages/core/src/engine.ts`
 - `m_calcdistress()`: `packages/content/src/monflee.ts`, `packages/content/src/mstate.ts`, `packages/content/src/were.ts`
 - `m_consume_obj()`: `packages/content/src/meat.ts`
@@ -2618,7 +2631,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `do_earthquake()`: `packages/content/src/apply.en.ts`, `packages/content/src/earthquake.ts`
 - `do_improvisation()`: `packages/content/src/apply.en.ts`, `packages/content/src/music.ts`
 - `do_pit()`: `packages/content/src/apply.en.ts`, `packages/content/src/earthquake.ts`
-- `do_play_instrument()`: `packages/content/src/apply.en.ts`, `packages/content/src/music.ts`
+- `do_play_instrument()`: `packages/content/src/apply.en.ts`, `packages/content/src/dbstate.ts`, `packages/content/src/music.ts`
 - `generic_lvl_desc()`: `packages/content/src/earthquake.ts`
 - `improvised_notes()`: `packages/content/src/music.ts`
 
@@ -3247,7 +3260,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `create_altar()`: `packages/content/src/astral.ts`, `packages/content/src/highaltar.ts`, `packages/content/src/priest.ts`, `packages/content/src/quest/common.ts`, `packages/core/src/types/mod.ts`
 - `create_door()`: `packages/content/src/mklev.ts`, `packages/content/src/oracle.ts`, `packages/content/src/sanctum.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/levelgen/sprooms.ts`
 - `create_monster()`: `packages/content/src/orctown.ts`, `packages/content/src/quest/common.ts`, `packages/content/src/sp_lev.ts`
-- `create_object()`: `packages/content/src/castle.ts`, `packages/content/src/medusa.ts`, `packages/content/src/minesend.ts`, `packages/content/src/orctown.ts`, `packages/content/src/quest/common.ts`, `packages/content/src/sokoprize.ts`, `packages/content/src/sp_lev.ts`, `packages/content/src/tower.ts`
+- `create_object()`: `packages/content/src/achieve.ts`, `packages/content/src/castle.ts`, `packages/content/src/medusa.ts`, `packages/content/src/minesend.ts`, `packages/content/src/orctown.ts`, `packages/content/src/quest/common.ts`, `packages/content/src/sokoprize.ts`, `packages/content/src/sp_lev.ts`, `packages/content/src/tower.ts`
 - `create_room()`: `packages/core/src/levelgen/rooms.ts`, `packages/core/src/levelgen/sprooms.ts`, `packages/core/src/types/mod.ts`
 - `create_subroom()`: `packages/core/src/levelgen/sprooms.ts`, `packages/core/src/types/mod.ts`
 - `create_trap()`: `packages/content/src/sp_lev.ts`

@@ -39,9 +39,10 @@ import { hungerData, lesshungry, makeVomiting } from './hunger';
 import { dropx, invOption, wieldTool } from './itemactions';
 import { mksobj, placeObject, splitStack, stackobj } from './items';
 import { fingersOrGloves, glibTimeout, isGlib, makeGlib } from './glib';
-import { cantwield, isRider, vegetarian } from './mondata';
+import { cantwield, isRider } from './mondata';
 import { reviveCorpseLate } from './rider';
-import { violatedVegetarian } from './luck';
+import { eatingConducts } from './luck';
+import { bumpConduct } from './conduct';
 import { doname, xnameOf } from './objnam';
 import { rndmonnam } from './perception';
 import { P, hasProp, wornIn } from './props';
@@ -276,7 +277,7 @@ function eatTin(ctx: Ctx, tin0: Entity, r: number, alwaysEat: boolean): void {
       variety: { key: variety?.txtKey ?? 'tin.variety.0' },
       mon: `@${mnum}`,
     });
-    if (!vegetarian(mon)) violatedVegetarian(ctx); // eating_conducts()
+    eatingConducts(ctx, mon);
     it.known.spe = true;
     // charge for one at pre-eating cost
     tin = costlyTin(ctx, tin, 'open');
@@ -313,7 +314,8 @@ function eatTin(ctx: Ctx, tin0: Entity, r: number, alwaysEat: boolean): void {
       });
     }
   } else {
-    // spinach
+    // spinach (no vegetarian checks needed)
+    bumpConduct(ctx, 'food');
     const cursed = it.buc === 'cursed';
     if (!cursed) {
       // "Swee'pea" is a character from the Popeye cartoons

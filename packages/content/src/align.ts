@@ -4,6 +4,7 @@
 //
 // The gods are the hero's pantheon: her own role's (`urole.lgod/ngod/cgod`), or for a Priest
 // another role's drawn at new game (`modData.nh.pantheon`), and Moloch for unaligned altars.
+import { bumpConduct } from './conduct';
 import {
   cellIndex,
   getLevel,
@@ -128,14 +129,15 @@ export function altarWrath(ctx: Ctx, x: number, y: number): void {
  * An object lands on an altar in the hero's sight: "There is an amber flash as X hits the
  * altar." (blessed; black for cursed) or "X lands on the altar.", and its curse status becomes
  * known (not for a flash seen while hallucinating; coins lose theirs). Nothing when blind. Call
- * it before the object is placed, so it merges with the stacks it now matches. ref: src/do.c
- * doaltarobj() (no conduct)
+ * it before the object is placed, so it merges with the stacks it now matches. Unless a monster
+ * dropped it, anything but gold breaks her atheist conduct. ref: src/do.c doaltarobj()
  */
-export function doaltarobj(ctx: Ctx, obj: Entity): void {
+export function doaltarobj(ctx: Ctx, obj: Entity, monMoving = false): void {
   const hero = getPlayer(ctx.state);
   const it = obj.c.item;
   if (!it || hasProp(hero, P.BLINDED)) return;
   const coin = ctx.defs.object(obj.def).class === 'coin';
+  if (!coin && !monMoving) bumpConduct(ctx, 'gnostic'); // KMH, conduct
   if (coin) it.buc = 'uncursed'; // coins don't have bless/curse status
   const pl = it.quantity !== 1 ? '_pl' : '';
   const item = ctx.defs.itemName(ctx.state, obj);
@@ -161,5 +163,5 @@ export function monFloorEffects(ctx: Ctx, obj: Entity, pos: PosComponent): void 
   const level = getLevel(ctx.state);
   if (!inBounds(level, pos.x, pos.y) || !isVisible(ctx.state, cellIndex(level, pos.x, pos.y)))
     return;
-  if (aAlign(ctx, pos.x, pos.y) !== null) doaltarobj(ctx, obj);
+  if (aAlign(ctx, pos.x, pos.y) !== null) doaltarobj(ctx, obj, true);
 }

@@ -19,6 +19,7 @@
 // no."), body parts (always feet), the atheism conduct. The choice is one menu of the corpses
 // here and then the carried corpses and Amulets (C asks about each floor corpse, then
 // getobj()).
+import { bumpConduct, conductOf } from './conduct';
 import {
   NORMAL_SPEED,
   getLevel,
@@ -163,7 +164,7 @@ export function sacrificeValue(ctx: Pick<Ctx, 'state' | 'defs'>, obj: Entity): n
 
 /**
  * The corpse's value on this altar: undead are worth a point more to a non-chaotic (and to a
- * chaotic for a wraith: she has surely eaten meat, no conducts); a unicorn of the altar's
+ * chaotic for a wraith when she has eaten meat); a unicorn of the altar's
  * alignment is an insult (-1: "Such an action is an insult to balance!"), one of another on her
  * own god's altar is worth 3 more and 5 alignment ("You feel appropriately neutral."), one of
  * her alignment on another's altar makes her god angry (record -1, value 1), any other is worth
@@ -177,8 +178,10 @@ export function evalOffering(ctx: Ctx, obj: Entity, altaralign: number): number 
   const ptr = ctx.defs.monster(mnum);
   const ualign = uState(ctx.state).alignType;
   if (ptr.flags.includes('undead')) {
-    // not demons--no demon corpses; a chaotic's wraith counts too (unvegetarian: no conducts)
-    if (ualign !== A_CHAOTIC || ptr.id === 'nh:wraith') value += 1;
+    // not demons--no demon corpses; a chaotic's wraith counts too unless she refuses to eat
+    // such things (has kept vegetarian conduct)
+    if (ualign !== A_CHAOTIC || (ptr.id === 'nh:wraith' && conductOf(ctx.state, 'unvegetarian')))
+      value += 1;
   } else if (isUnicorn(ptr)) {
     const unicalign = Math.sign(ptr.alignment);
     if (unicalign === altaralign) {
@@ -640,6 +643,7 @@ const isGiftData = (d: Json): boolean =>
  * (no former pets)
  */
 function offerCorpse(ctx: Ctx, obj: Entity, highaltar: boolean, altaralign: number): number | null {
+  bumpConduct(ctx, 'gnostic'); // KMH, conduct
   // you're handling this corpse, even if it was killed upon the altar
   if (fatalCorpseMistake(ctx, obj) && ctx.state.gameOver) return 0;
   if (riderCorpseRevival(ctx, obj, false)) return 0;

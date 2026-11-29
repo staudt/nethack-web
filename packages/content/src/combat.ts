@@ -1,4 +1,6 @@
 // Melee combat: the hero attacking monsters and monsters attacking the hero.
+import { bumpConduct, conductOf, setConduct } from './conduct';
+import { isWeptool } from './material';
 import { levelDifficulty } from './levdiff';
 import { isVampshifter, monHatesSilver } from './chamstate';
 import { isPool } from './liquid';
@@ -915,6 +917,10 @@ export function knownHitum(
     missum(ctx, targetId, uattk, opts.wouldHaveHit ?? false);
     return true;
   }
+  // KMH, conduct: a hit with a wielded weapon (a blow turned into a miss below does not count)
+  const oldWeaphit = conductOf(ctx.state, 'weaphit');
+  if (weapon && (weapon.def.class === 'weapon' || isWeptool(weapon.def)))
+    bumpConduct(ctx, 'weaphit');
   const twohits = opts.twohits ?? 0;
   const martial = martialBonus(ctx.state);
   const form = heroForm(ctx);
@@ -1013,7 +1019,10 @@ export function knownHitum(
           const t = ctx.state.entities[String(targetId)];
           if (!t?.c.monster || (t.c.hp?.cur ?? 0) < 1) return false; // artifact killed monster
           // perhaps artifact tried to behead a headless monster
-          if (dmg === 0) return artiNoHit(ctx, target, epri, angerGuards, opts.hit);
+          if (dmg === 0) {
+            setConduct(ctx, 'weaphit', oldWeaphit); // a miss does not break conduct
+            return artiNoHit(ctx, target, epri, angerGuards, opts.hit);
+          }
           hittxt = true;
         } else dmg = d.n;
       }
@@ -1215,8 +1224,9 @@ export function knownHitum(
     // ref: src/uhitm.c known_hitum() (the hero's sticky hold is released inside monflee())
     monflee(ctx, targetId, ctx.rng.rn2(3) === 0 ? ctx.rng.rnd(100) : 0, false, true);
   }
-  // ref: known_hitum(): a blow that did no damage counts as a miss; `if (mon->wormno && *mhit)
-  // cutworm(mon, gb.bhitpos.x, gb.bhitpos.y, slice_or_chop)`
+  // ref: known_hitum(): a blow that did no damage counts as a miss (and does not break conduct);
+  // `if (mon->wormno && *mhit) cutworm(mon, gb.bhitpos.x, gb.bhitpos.y, slice_or_chop)`
+  if (dmg <= 0) setConduct(ctx, 'weaphit', oldWeaphit);
   if (dmg > 0) cutwormAt(ctx, targetId, at, sliceOrChop(weapon?.def));
   return true;
 }

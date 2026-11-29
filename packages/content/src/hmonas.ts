@@ -17,7 +17,7 @@ import {
   type MonsterDef,
   type Msg,
 } from '@nh/core';
-import { uState } from './luck';
+import { eatingConducts, uState } from './luck';
 import {
   M_ATTK,
   failedGrab,
@@ -227,8 +227,7 @@ setAfternmv('finish_digestion', finishDigestion);
  * at once (killing it, no corpse, half its nutrition and then helpless while digesting, its
  * corpse's intrinsics at the end), the others pummel, burn, freeze, shock, blind or drain it and
  * expel it again. Engulfing a cockatrice petrifies her. Returns M_ATTK flags (MISS when it was
- * expelled alive). ref: src/uhitm.c gulpum(), start_engulf() (no vampire shapeshifters, Riders
- * or conduct; no swallow animation)
+ * expelled alive). ref: src/uhitm.c gulpum(), start_engulf() (no swallow animation)
  */
 function gulpum(ctx: Ctx, mdef: Entity, mattk: AttackDef): number {
   const form = heroForm(ctx);
@@ -261,6 +260,8 @@ function gulpum(ctx: Ctx, mdef: Entity, mattk: AttackDef): number {
   const fatalGulp =
     (touchPetrifies(pd) && !stoneRes) ||
     (mattk.ad === 'dgst' && pd.id === 'nh:medusa' && !stoneRes);
+  if (mattk.ad === 'dgst' && (!hasProp(hero, P.SLOW_DIGESTION) || fatalGulp || isRider(pd)))
+    eatingConducts(ctx, pd);
   if (fatalGulp) {
     say(ctx, uDigest ? 'uhitm.englut' : 'uhitm.engulf_plain', { mon: monNam(ctx, mdef) });
     instapetrify(ctx, `@killer.ston.${uDigest ? 'swallowing' : 'engulfing'}.${pd.id}`);

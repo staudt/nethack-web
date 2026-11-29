@@ -5,11 +5,13 @@
 // (`check_special_room(TRUE)` on leaving, `check_special_room(FALSE)` on arrival); src/save.c
 // savemon() -> forget_temple_entry(); src/shk.c after_shk_move()
 //
-// Not ported: the special rooms not generated yet (beehives, morgues...), the Minetown
-// achievement, room_discovered() (no overview).
+// Not ported: the special rooms not generated yet (beehives, morgues...), room_discovered() (no
+// overview).
+import { recordAchievement } from './achieve';
 import {
   getPlayer,
   getLevel,
+  inTown,
   insideRoom,
   sortedIds,
   type Ctx,
@@ -54,6 +56,10 @@ export function checkSpecialRoom(ctx: Ctx, newlev: boolean, from?: Pos): void {
       false,
       from,
     );
+  // Minetown: some variants cover the whole level rather than a room with subrooms, so the
+  // town's entry is checked before the early return for not having entered a room
+  if (level.town && level.dungeon === 'nh:mines' && inTown(level, hp.x, hp.y))
+    recordAchievement(ctx, 'town');
   const entered = rooms.filter((r) => !rooms0.includes(r)); // u.uentered
   const shopsEntered = ushops.filter((r) => !ushops0.includes(r)); // u.ushops_entered
   if (entered.length === 0 && shopsEntered.length === 0) return; // no entrance messages

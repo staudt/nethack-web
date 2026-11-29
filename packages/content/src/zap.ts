@@ -28,6 +28,7 @@
 // (statue.ts breakStatue()) or set off a statue trap under them; probing lists what a statue
 // holds. Stone to flesh (stoneflesh.ts) turns stone objects to meat and statues to monsters,
 // cures her stoning and hits her pack when cast at herself (no golems or mimics to affect).
+import { bumpConduct } from './conduct';
 import { setDiluted } from './dilute';
 import { chamOf, isVampshifter, normalShape } from './chamstate';
 import { closeDrawbridge, destroyDrawbridge, openDrawbridge } from './dbridge';
@@ -1084,7 +1085,8 @@ export function bhito(
     case SPE.polymorph:
       if (objUnpolyable(ctx, obj)) break;
       res = 1;
-      // (no polypile conduct; a box's lock context is dropped when the box is gone)
+      bumpConduct(ctx, 'polypiles'); // KMH, conduct
+      // (a box's lock context is dropped when the box is gone)
       if (objShudders(ctx, obj)) {
         if (cansee(ctx, x, y)) learnIt = true;
         const material = doOsshock(ctx, obj, x, y, polyZapped === null);
