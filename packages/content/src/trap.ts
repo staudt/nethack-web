@@ -113,7 +113,7 @@ import { setIcedpool, stopMeltTimer } from './icestate';
 import { nomulNow } from './hunger';
 import { mksobj, placeOnFloor } from './items';
 import { lookHere } from './itemactions';
-import { setFloatDownTrap } from './levitation';
+import { setFloatDownTrap, sinkSpot } from './levitation';
 import { arrivalStairs, migrateToLevel, takeMigrVia, takeMigrWTower } from './migrate';
 import { placeWormTailRandomly, removeWorm, wormArrive } from './worm';
 import { takeWormMigr, wormRec } from './wormstate';
@@ -2111,6 +2111,8 @@ export function teleds(ctx: Ctx, x: number, y: number, opts: { teleport?: boolea
   // spoteffects(TRUE): pooleffects() first (she may crawl out or drown)
   if (poolEffects(ctx, true) || ctx.state.gameOver) return;
   checkSpecialRoom(ctx, false, from);
+  sinkSpot(ctx); // dosinkfall()
+  if (ctx.state.gameOver) return;
   const level = getLevel(ctx.state, p.level);
   const t = trapAt(level, x, y);
   if (t && isPit(t.def)) {

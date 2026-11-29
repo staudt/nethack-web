@@ -52,7 +52,9 @@ import { ceilingKey, hardHelmet } from './read';
 import { levelAtDepth } from './teleport';
 import { isSokoban } from './sokoban';
 import { GEHENNOM_SPECIALS, gehennomSpecial, inEndgame, inWTower } from './levelflags';
-import { floatUp } from './levitation';
+import { floatUp, sinkSpot } from './levitation';
+import { canReachFloor } from './reach';
+import { drinksink, heroOnSink } from './sink';
 import { levitating, setLevAtWill } from './trapstate';
 import { lookHere } from './itemactions';
 import { nomulNow } from './hunger';
@@ -562,6 +564,7 @@ function peffectSickness(ctx: Ctx, p: Entity): Effect {
   msg(ctx, 'potion.tastes_poison');
   if (buc === 'blessed') {
     msg(ctx, 'potion.mildly_stale');
+    // NB: blessed otmp->fromsink is not possible
     if (!roleIs(ctx.state, 'healer')) losehp(ctx, 1, '@killer.potion.mildly_contaminated');
   } else if (roleIs(ctx.state, 'healer')) {
     if (hasProp(h, P.POISON_RES)) msg(ctx, 'potion.biologically_contaminated');
@@ -570,7 +573,10 @@ function peffectSickness(ctx: Ctx, p: Entity): Effect {
     const resists = hasProp(h, P.POISON_RES);
     if (resists) msg(ctx, 'potion.biologically_contaminated');
     const typ = ATTRS[ctx.rng.rn2(ATTRS.length)] as Attr;
-    const killer = resists ? '@killer.potion.mildly_contaminated' : '@killer.potion.contaminated';
+    const tap = fromSink ? '_tap' : ''; // "contaminated tap water", killed by (not by a)
+    const killer = resists
+      ? `@killer.potion.mildly_contaminated${tap}`
+      : `@killer.potion.contaminated${tap}`;
     if (!hasProp(h, P.FIXED_ABIL)) {
       poisontell(ctx, typ, false);
       adjattrib(ctx, typ, resists ? -1 : -(ctx.rng.rn2(4) + 3), false);
@@ -751,7 +757,7 @@ function peffectGainEnergy(ctx: Ctx, p: Entity): Effect {
  * She starts to float (unless she already is: nothing new). Cursed: no coming down at will, and
  * she goes up the stairs she is on or hits her head on the ceiling; blessed: 250..299 more turns,
  * ended at will with `>`; uncursed: 10..149. The timeout's end brings her down.
- * ref: src/potion.c peffect_levitation() (no sinks, air or water levels)
+ * ref: src/potion.c peffect_levitation() (no air or water levels)
  */
 function peffectLevitation(ctx: Ctx, p: Entity): Effect {
   const h = heroEntity(ctx);
@@ -793,6 +799,7 @@ function peffectLevitation(ctx: Ctx, p: Entity): Effect {
     // can descend at will (stop levitating via '>')
     setLevAtWill(ctx, true);
   } else incrItimeout(ctx.state, h, P.LEVITATION, ctx.rng.rn2(140) + 10);
+  sinkSpot(ctx); // if (Levitation && IS_SINK(levl[u.ux][u.uy].typ)) spoteffects(FALSE)
   return nothing ? { unknown: false, nothing: true } : { unknown: false };
 }
 
@@ -960,7 +967,14 @@ export function peffectsSpell(ctx: Ctx, book: DefId, blessed: boolean): void {
  */
 function dopotion(ctx: Ctx, _user: EntityId, itemId: EntityId): void {
   const p = ctx.state.entities[String(itemId)];
-  if (!p?.c.item) return;
+  if (p?.c.item) quaffPotion(ctx, p, true);
+}
+
+/**
+ * dopotion() on `p`; `dknown` false (a sink's potion she did not see: observe_object() only when
+ * neither blind nor hallucinating) keeps its type from being identified.
+ */
+function quaffPotion(ctx: Ctx, p: Entity, dknown: boolean): void {
   const def = ctx.defs.object(p.def);
   const wasKnown = isKnown(ctx.state, ctx.defs, def);
   const eff = peffects(ctx, p);
@@ -970,11 +984,28 @@ function dopotion(ctx: Ctx, _user: EntityId, itemId: EntityId): void {
     unknown = true;
     msg(ctx, hasProp(heroEntity(ctx), P.HALLUC) ? 'potion.normal_feeling' : 'potion.peculiar');
   }
-  if (!wasKnown && !unknown) {
+  if (dknown && !wasKnown && !unknown) {
     discover(ctx, def);
     moreExperienced(ctx, 0, 10); // ref: src/potion.c dodrink()
   }
-  useup(ctx, itemId);
+  useup(ctx, p.id);
+}
+
+/** `otmp->fromsink` while drinksink()'s potion is drunk (its sickness is "tap water"). */
+let fromSink = false;
+
+/**
+ * drinksink() case 4: the faucet's potion is drunk as dopotion() does (`fromsink`), identified
+ * only when she saw it. ref: src/fountain.c drinksink(), src/potion.c dopotion()
+ */
+function quaffSinkPotion(ctx: Ctx, p: Entity): void {
+  const h = heroEntity(ctx);
+  fromSink = true;
+  try {
+    quaffPotion(ctx, p, !hasProp(h, P.BLINDED) && !hasProp(h, P.HALLUC));
+  } finally {
+    fromSink = false;
+  }
 }
 
 /** `use` for every potion in the subset (attached to the defs in index.ts). */
@@ -1026,16 +1057,25 @@ const quaff: ActionDef = {
   labelKey: 'action.nh:quaff',
   handles: 'mod',
   offer(ctx, target): Offer[] {
-    // "Drink from the fountain?" comes before the inventory (ref: dodrink())
-    if (target.kind === 'self')
-      return heroOnFountain(ctx)
-        ? [
-            {
-              action: { type: 'mod', action: QUAFF_ID, args: { fountain: true } },
-              labelKey: 'action.nh:quaff.fountain',
-            },
-          ]
-        : [];
+    // "Drink from the fountain?" and "Drink from the sink?" come before the inventory (ref:
+    // dodrink(): the sink only where she can reach the floor)
+    if (target.kind === 'self') {
+      if (heroOnFountain(ctx))
+        return [
+          {
+            action: { type: 'mod', action: QUAFF_ID, args: { fountain: true } },
+            labelKey: 'action.nh:quaff.fountain',
+          },
+        ];
+      if (heroOnSink(ctx) && canReachFloor(ctx, false))
+        return [
+          {
+            action: { type: 'mod', action: QUAFF_ID, args: { sink: true } },
+            labelKey: 'action.nh:quaff.sink',
+          },
+        ];
+      return [];
+    }
     if (target.kind !== 'item') return [];
     const e = heroItem(ctx, target.id);
     if (!e || ctx.defs.object(e.def).class !== 'potion') return [];
@@ -1046,10 +1086,16 @@ const quaff: ActionDef = {
       },
     ];
   },
-  // ref: src/potion.c dodrink() (no sinks; drinking from a fountain: fountain.ts)
+  // ref: src/potion.c dodrink() (drinking from a fountain: fountain.ts; from a sink: sink.ts)
   perform(ctx, action) {
-    if (action.type === 'mod' && (action.args as { fountain?: unknown } | undefined)?.fountain)
-      return drinkfountain(ctx, QUAFF_ID);
+    const args =
+      action.type === 'mod' ? (action.args as Record<string, unknown> | undefined) : undefined;
+    if (args?.['fountain']) return drinkfountain(ctx, QUAFF_ID);
+    if (args?.['sink']) {
+      if (!heroOnSink(ctx)) return 0;
+      drinksink(ctx, quaffSinkPotion);
+      return NORMAL_SPEED;
+    }
     const e = heroItem(ctx, itemArg(action));
     if (!e) return 0;
     const def = ctx.defs.object(e.def);

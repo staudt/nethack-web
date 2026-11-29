@@ -51,7 +51,7 @@ import {
   stackobj,
   weight,
 } from './items';
-import { T, surfaceKey } from './terrain';
+import { T, surfaceKey, terrainIdAt } from './terrain';
 import { flying, isHole, isPit, levitating, utrap } from './trapstate';
 import { P, hasProp } from './props';
 import { armorOff, armorOn } from './dowear';
@@ -834,6 +834,14 @@ export function setEngulferDigestsFood(fn: DigestsFood): void {
   digestsFood = fn;
 }
 
+type SinkRing = (ctx: Ctx, ring: Entity) => void;
+let sinkRing: SinkRing | null = null;
+
+/** Binds dosinkring() (sink.ts, which sits above this module) at registration. */
+export function setSinkRing(fn: SinkRing): void {
+  sinkRing = fn;
+}
+
 /**
  * Drops one carried stack (not an attached leash). ref: src/do.c drop(), canletgo(), dropx(),
  * doaltarobj(), dropz().
@@ -880,6 +888,15 @@ function dropItem(ctx: Ctx, e: Entity, sell: SellState | null): boolean | SellOf
     if (digestsFood?.(ctx, engulfer, e)) return true;
     delete it.noCharge; // mpickobj()
     addToInventory(ctx, engulfer.id, e.id);
+    return true;
+  }
+  // drop(): a ring over a kitchen sink goes down the drain (sink.ts dosinkring())
+  if (
+    sinkRing &&
+    (defOf(ctx, e).class === 'ring' || e.def === 'nh:meat_ring') &&
+    terrainIdAt(getLevel(ctx.state, pos.level), pos.x, pos.y) === T.sink
+  ) {
+    sinkRing(ctx, e);
     return true;
   }
   // drop(): no "You drop" on an altar; dropx(): doaltarobj() names it instead and sets bknown

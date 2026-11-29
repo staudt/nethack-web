@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-275 NetHack files, 6485 citations.
+275 NetHack files, 6504 citations.
 
 ## dat/Arc-fila.lua
 
@@ -601,7 +601,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/display.h
 
-- (file): `packages/content/src/invis.ts`, `packages/content/src/perception.ts`
+- (file): `packages/content/src/invis.ts`, `packages/content/src/perception.ts`, `packages/content/src/sink.ts`
 - `_canseemon()`: `packages/content/src/invis.ts`
 - `_mon_visible()`: `packages/content/src/invis.ts`, `packages/content/src/perception.ts`
 - `_mon_warning()`: `packages/content/src/perception.ts`
@@ -1002,6 +1002,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `IS_ROOM()`: `packages/content/src/monmove.ts`, `packages/content/src/shknam.ts`, `packages/content/src/shopdamage.ts`, `packages/content/src/vault.ts`
 - `IS_STWALL()`: `packages/content/src/cast.ts`, `packages/content/src/terrain.ts`
 - `IS_WALL()`: `packages/content/src/terrain.ts`, `packages/core/src/levelgen/grid.ts`
+- `S_LPUDDING()`: `packages/content/src/sinkstate.ts`
 - `T_LOOTED()`: `packages/content/src/thronestate.ts`
 - `closed_door()`: `packages/content/src/shapeshift.ts`
 - `levl()`: `packages/core/src/levelgen/grid.ts`
@@ -1424,7 +1425,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/do.c
 
-- (file): `packages/content/src/endgame.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/items.ts`, `packages/content/src/trap.en.ts`
+- (file): `packages/content/src/endgame.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/items.ts`, `packages/content/src/sink.en.ts`, `packages/content/src/trap.en.ts`
 - `assign_graphics()`: `packages/content/src/rogue.ts`, `packages/core/src/types/mod.ts`
 - `boulder_hits_pool()`: `packages/content/src/dbstate.ts`, `packages/content/src/flooreffects.ts`
 - `canletgo()`: `packages/content/src/itemactions.ts`, `packages/content/src/muse.ts`
@@ -1434,6 +1435,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `doddrop()`: `packages/content/src/itemactions.ts`
 - `dodown()`: `packages/content/src/actions.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/levitation.ts`, `packages/content/src/trap.ts`
 - `dodrop()`: `packages/content/src/itemactions.ts`
+- `dosinkring()`: `packages/content/src/sink.ts`
 - `dotrap()`: `packages/content/src/trap.ts`
 - `doup()`: `packages/content/src/actions.ts`
 - `dowipe()`: `packages/content/src/creampie.ts`
@@ -1451,11 +1453,13 @@ whole. A missing function may still be ported under a citation this parser canno
 - `maybe_reset_pick()`: `packages/content/src/lock.ts`
 - `menu_drop()`: `packages/content/src/itemactions.ts`
 - `mnexto()`: `packages/core/src/engine.ts`
+- `polymorph_sink()`: `packages/content/src/sink.ts`
 - `reset_utrap()`: `packages/content/src/trap.ts`
 - `revive_corpse()`: `packages/content/src/revive.ts`, `packages/content/src/zap.en.ts`
 - `revive_mon()`: `packages/content/src/revive.ts`, `packages/content/src/zap.en.ts`
 - `set_wounded_legs()`: `packages/content/src/legs.ts`
 - `stairway_find_from()`: `packages/content/src/ladder.ts`
+- `teleport_sink()`: `packages/content/src/sink.ts`
 - `temperature_change_msg()`: `packages/content/src/temperature.ts`
 - `u_on_newpos()`: `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `u_stuck_cannot_go()`: `packages/content/src/actions.ts`
@@ -1470,7 +1474,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `docall_xname()`: `packages/content/src/call.ts`
 - `docallcmd()`: `packages/content/src/call.ts`
 - `ghostnames()`: `packages/content/src/generation.ts`
-- `hcolor()`: `packages/content/src/dip.ts`
+- `hcolor()`: `packages/content/src/hcolor.ts`
 - `mhim()`: `packages/content/src/read.ts`
 - `mon_nam()`: `packages/content/src/perception.ts`
 - `name_from_player()`: `packages/content/src/call.ts`
@@ -1833,14 +1837,17 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/fountain.ts`
 - `breaksink()`: `packages/content/src/fountain.en.ts`, `packages/content/src/fountain.ts`
 - `dipfountain()`: `packages/content/src/fountain.ts`
+- `dipsink()`: `packages/content/src/sink.en.ts`, `packages/content/src/sink.ts`
 - `dofindgem()`: `packages/content/src/fountain.ts`
 - `dogushforth()`: `packages/content/src/fountain.ts`
 - `dowaternymph()`: `packages/content/src/fountain.ts`
 - `dowatersnakes()`: `packages/content/src/fountain.en.ts`, `packages/content/src/fountain.ts`
 - `drinkfountain()`: `packages/content/src/fountain.en.ts`, `packages/content/src/fountain.ts`
+- `drinksink()`: `packages/content/src/potion.ts`, `packages/content/src/sink.en.ts`, `packages/content/src/sink.ts`
 - `dryup()`: `packages/content/src/fountain.ts`
 - `floating_above()`: `packages/content/src/levitation.ts`, `packages/content/src/trap.en.ts`
 - `gush()`: `packages/content/src/fountain.ts`
+- `sink_backs_up()`: `packages/content/src/sink.en.ts`, `packages/content/src/sink.ts`
 - `wash_hands()`: `packages/content/src/fountain.ts`
 - `watchman_warn_fountain()`: `packages/content/src/watch.ts`
 
@@ -1882,6 +1889,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `domove_swap_with_pet()`: `packages/content/src/actions.ts`
 - `doorless_door()`: `packages/content/src/rogue.ts`, `packages/core/src/movement.ts`, `packages/core/src/types/mod.ts`
 - `dopush()`: `packages/content/src/boulder.en.ts`, `packages/content/src/moverock.ts`
+- `dosinkfall()`: `packages/content/src/sink.ts`
 - `escape_from_sticky_mon()`: `packages/content/src/hackmove.ts`, `packages/content/src/resist.en.ts`
 - `findtravelpath()`: `packages/content/src/travel.ts`
 - `furniture_present()`: `packages/content/src/zoo.ts`
@@ -1914,7 +1922,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `rounddiv()`: `packages/content/src/eat.ts`
 - `runmode_delay_output()`: `packages/app/src/options.ts`
 - `slippery_ice_fumbling()`: `packages/content/src/fumble.ts`
-- `spoteffects()`: `packages/content/src/actions.ts`, `packages/content/src/trap.ts`
+- `spoteffects()`: `packages/content/src/actions.ts`, `packages/content/src/levitation.ts`, `packages/content/src/trap.ts`
 - `squeezeablylightinvent()`: `packages/content/src/moverock.ts`
 - `swim_move_danger()`: `packages/content/src/actions.ts`, `packages/content/src/drown.ts`
 - `test_move()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.en.ts`, `packages/content/src/moverock.ts`, `packages/content/src/run.ts`, `packages/content/src/travel.ts`, `packages/content/src/worm.en.ts`, `packages/core/src/movement.ts`, `packages/core/src/path.ts`

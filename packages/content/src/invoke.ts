@@ -51,7 +51,7 @@ import { lookHere } from './itemactions';
 import { findHell, inEndgame, inHell, inQuest } from './levelflags';
 import { questMonDef } from './questmon';
 import { questStatus } from './queststate';
-import { floatDown, floatUp } from './levitation';
+import { floatDown, floatUp, sinkSpot } from './levitation';
 import { migrateToLevel } from './migrate';
 import { mksobjFull } from './mkobj';
 import { isDemon, isDlord, isDprince } from './mondata';
@@ -175,9 +175,10 @@ function toggleInvoked(ctx: Ctx, obj: Entity | null, prop: string): number {
   }
   if (prop === P.CONFLICT) say(ctx, on ? 'invoke.rabble_rouser' : 'invoke.tension_decrease');
   else if (prop === P.LEVITATION) {
-    // (spoteffects() after float_up() is for sinks: none exist)
-    if (on) floatUp(ctx);
-    else floatDown(ctx, true, true);
+    if (on) {
+      floatUp(ctx);
+      sinkSpot(ctx); // spoteffects(FALSE): for sinks
+    } else floatDown(ctx, true, true);
   } else if (prop === P.INVIS) {
     // (newsym(): the engine redraws her after the action)
     if (heroInvisBlocked(ctx.state) || hasProp(h, P.BLINDED)) {

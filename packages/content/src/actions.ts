@@ -74,6 +74,7 @@ import {
   floatingAbove,
   levitationEndsAtWill,
   resumeLevitation,
+  sinkSpot,
 } from './levitation';
 import { HERE } from './priority';
 import { checkSpecialRoom } from './rooms';
@@ -339,6 +340,8 @@ function swapWithPet(ctx: Ctx, mon: Entity, from: Pos, to: Pos, dir: Dir): numbe
   // ref: src/hack.c spoteffects(): pooleffects() first, then the room, the things, the trap
   if (pooleffects(ctx, true, from) || ctx.state.gameOver) return NORMAL_SPEED;
   checkSpecialRoom(ctx, false, from);
+  sinkSpot(ctx);
+  if (ctx.state.gameOver) return NORMAL_SPEED;
   lookHere(ctx);
   spotTrap(ctx);
   return NORMAL_SPEED;
@@ -766,6 +769,8 @@ function stepTo(ctx: Ctx, level: Level, from: Pos, to: Pos): number {
   // the rest is skipped
   if (pooleffects(ctx, true, from) || ctx.state.gameOver) return NORMAL_SPEED;
   checkSpecialRoom(ctx, false, from); // ref: src/hack.c spoteffects() (before the pickup and trap)
+  sinkSpot(ctx); // ref: spoteffects(): a sink under her while she levitates (dosinkfall())
+  if (ctx.state.gameOver) return NORMAL_SPEED;
   // ref: spoteffects(): "If not a pit, pickup before triggering trap. If pit, trigger trap
   // before pickup."
   const t = trapAt(level, to.x, to.y);

@@ -67,6 +67,7 @@ import { answerWish, askWish, type WishData } from './wish';
 import { delEngrAt } from './engr';
 import { swapWepCursed } from './wield';
 import { exercise } from './exercise';
+import { setSinkBits } from './sinkstate';
 
 /** blessedftn: a magic fountain. */
 export const FTN_MAGIC = 1;
@@ -164,7 +165,7 @@ export function dryup(ctx: Ctx, x: number, y: number, isyou: boolean): void {
 }
 
 /**
- * A sink broken by digging becomes a fountain with its gem already found: "The pipes break!
+ * A sink broken (by digging, quaffing or dipping) becomes a fountain with its gem already found: "The pipes break!
  * Water spurts out!". ref: src/fountain.c breaksink()
  */
 export function breaksink(ctx: Ctx, x: number, y: number): void {
@@ -173,6 +174,7 @@ export function breaksink(ctx: Ctx, x: number, y: number): void {
   const atU = p?.x === x && p.y === y;
   if (atU || isVisible(ctx.state, cellIndex(level, x, y))) say(ctx, 'fountain.pipes_break');
   setTerrain(level, x, y, T.fountain);
+  setSinkBits(ctx, level.id, x, y, 0); // levl[x][y].looted = 0
   setFountainBits(ctx, level.id, x, y, FTN_LOOTED); // SET_FOUNTAIN_LOOTED
 }
 

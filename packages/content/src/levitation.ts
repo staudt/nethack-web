@@ -9,9 +9,10 @@
 // `levitation:invoked` entry, C's W_ARTI: at will too; invoke.ts). A bear trap
 // holds her to the floor (BLevitation): `levitating()` (trapstate.ts) is C's `Levitation`.
 // Coming down over water drops her in (drown(), late-bound through uwater.ts); in the water,
-// floating up takes her out (spoteffects()). Not ported: the air and water levels, lava (m15
-// step 3), sinks (dosinkfall()), the ball and chain, hurtling and the steed (DEVIATIONS.md
-// "Levitation").
+// floating up takes her out (spoteffects()). Over a sink she falls (dosinkfall(), sink.ts, bound
+// at registration by `setSinkFall()`): `sinkSpot()` is spoteffects()'s sink check, called after
+// each move and when she starts to levitate. Not ported: the air and water levels, lava (m15
+// step 3), the ball and chain, hurtling and the steed (DEVIATIONS.md "Levitation").
 //
 // Module graph: float_down() ends in dotrap(), but trap.ts sits above this module (its rust trap
 // reaches jewelry.ts, which calls floatDown(), through erode.ts), so trap.ts hands its trigger in
@@ -48,7 +49,7 @@ import {
 } from './props';
 import { isAirLevel, isWaterLevel } from './levelflags';
 import { isSokoban } from './sokoban';
-import { surfaceKey } from './terrain';
+import { T, surfaceKey, terrainIdAt } from './terrain';
 import { flying, levAtWillFlag, levitating, setLevAtWill, setUtrap, utrap } from './trapstate';
 import { isPool } from './liquid';
 import { drownLate, poolEffects, swimming, uinwater, wwalking } from './uwater';
@@ -66,6 +67,26 @@ let floatDownTrap: ((ctx: Ctx, trap: Trap) => void) | null = null;
 /** Set by trap.ts's registerTraps() (see the header). */
 export function setFloatDownTrap(fn: (ctx: Ctx, trap: Trap) => void): void {
   floatDownTrap = fn;
+}
+
+/** dosinkfall(): sink.ts sits above this module. */
+let sinkFall: ((ctx: Ctx) => void) | null = null;
+
+/** Set by sink.ts's registerSinks(). */
+export function setSinkFall(fn: (ctx: Ctx) => void): void {
+  sinkFall = fn;
+}
+
+/**
+ * spoteffects()'s `if (IS_SINK(levl[u.ux][u.uy].typ) && Levitation) dosinkfall();`: after a
+ * move onto a sink, and wherever C calls spoteffects(FALSE) "for sinks" after float_up() (the
+ * ring, the boots, the potion, an invoked artifact). ref: src/hack.c spoteffects()
+ */
+export function sinkSpot(ctx: Ctx): void {
+  if (!sinkFall || ctx.state.gameOver || !levitating(ctx)) return;
+  const p = hero(ctx).c.pos;
+  if (!p || p.level !== ctx.state.currentLevel) return;
+  if (terrainIdAt(getLevel(ctx.state, p.level), p.x, p.y) === T.sink) sinkFall(ctx);
 }
 
 // can_reach_floor() is in the leaf reach.ts (the engraving code reads it too)
@@ -276,7 +297,14 @@ function levitationDialogue(ctx: Ctx): void {
 
 /** The "Lev" status condition. ref: src/botl.c BL_MASK_LEV */
 export function registerLevitation(api: ModApi): void {
-  setBootsLevitation(floatUp, (ctx) => void floatDown(ctx));
+  // Boots_on(): `float_up(); if (Levitation) spoteffects(FALSE); /* for sink effect */`
+  setBootsLevitation(
+    (ctx) => {
+      floatUp(ctx);
+      sinkSpot(ctx);
+    },
+    (ctx) => void floatDown(ctx),
+  );
   // ref: src/timeout.c nh_timeout(): `case LEVITATION: (void) float_down(I_SPECIAL | TIMEOUT, 0L)`
   setTimeoutExpiry(P.LEVITATION, (ctx) => void floatDown(ctx, true));
   api.on('endOfTurn', (ctx) => {

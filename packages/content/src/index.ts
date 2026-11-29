@@ -79,6 +79,7 @@ import { registerStoning } from './stoning';
 import { registerSliming } from './slime';
 import { registerDigestFood } from './digestfood';
 import { registerLevitation } from './levitation';
+import { registerSinks } from './sink';
 import { registerDrown } from './drown';
 import { registerDowear } from './dowear';
 import { registerAutosearch } from './actions';
@@ -187,6 +188,7 @@ export const vanillaMod: Mod = {
     registerJewelry(api);
     registerTowel(api); // glibr() ahead of the timeouts (its own priority)
     registerLevitation(api);
+    registerSinks(api); // dosinkring() for the drop path, dosinkfall() for levitation
     registerDrown(api);
     registerIce(api);
     registerDowear(api);

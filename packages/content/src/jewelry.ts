@@ -43,7 +43,7 @@ import { bknownOf, removeFromInventory } from './items';
 import { uState } from './luck';
 import { hcolor } from './magic';
 import { discover, isKnown } from './o_init';
-import { floatDown, floatUp, levitating, otherLevitation } from './levitation';
+import { floatDown, floatUp, levitating, otherLevitation, sinkSpot } from './levitation';
 import { CHARGED_RINGS } from './objects';
 import { hasHead, nolimbs } from './mondata';
 import { xnameOf } from './objnam';
@@ -203,7 +203,7 @@ export function ringOn(ctx: Ctx, ring: Entity): void {
       if (!otherLevitation(ctx, ring)) {
         floatUp(ctx);
         learnring(ctx, ring, true);
-        // `if (Levitation) spoteffects(FALSE)` is for sinks (none exist)
+        sinkSpot(ctx); // if (Levitation) spoteffects(FALSE): for sinks
       }
       break;
     case 'nh:ring_of_stealth':

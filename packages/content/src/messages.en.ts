@@ -56,6 +56,7 @@ import { dipMessagesEn } from './dip.en';
 import { towelMessagesEn } from './towel.en';
 import { twoweaponMessagesEn } from './twoweapon.en';
 import { conductMessagesEn } from './conduct.en';
+import { sinkMessagesEn } from './sink.en';
 import { kitToolsMessagesEn } from './kittools.en';
 import { writeMessagesEn } from './write.en';
 import { monabilityMessagesEn } from './monability.en';
@@ -149,6 +150,7 @@ export const messagesEn: Record<string, string> = {
   ...towelMessagesEn,
   ...twoweaponMessagesEn,
   ...conductMessagesEn,
+  ...sinkMessagesEn,
   ...kitToolsMessagesEn,
   ...writeMessagesEn,
   ...monabilityMessagesEn,

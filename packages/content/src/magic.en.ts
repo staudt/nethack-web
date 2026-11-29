@@ -55,6 +55,9 @@ export const magicMessagesEn: Record<string, string> = {
   'potion.shocked_senses': 'You are shocked back to your senses!',
   'killer.potion.contaminated': 'a contaminated potion',
   'killer.potion.mildly_contaminated': 'a mildly contaminated potion',
+  // drinksink()'s potion (fromsink): KILLED_BY, no article
+  'killer.potion.contaminated_tap': 'contaminated tap water',
+  'killer.potion.mildly_contaminated_tap': 'mildly contaminated tap water',
   'potion.tasted_foul': 'Ulch!  That potion tasted foul!',
   'potion.quickness_natural': 'Your quickness feels very natural.',
   'potion.uneasy': 'You have an uneasy feeling.',

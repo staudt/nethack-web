@@ -1,11 +1,11 @@
-// #dip: dipping an object (or her hands) into a fountain, a pool or a potion, and "Dip into"
+// #dip: dipping an object (or her hands) into a fountain, a sink (sink.ts dipsink()), a pool or a potion, and "Dip into"
 // from the potion's side. Holy and unholy water, plain water, alchemy, polymorph, acid, oil (rust
 // and corrosion, filling lamps, lit oil), the unicorn horn and the amethyst.
 // ref: src/potion.c dodip(), dip_into(), dip_ok(), dip_hands_ok(), potion_dip(),
 // H2Opotion_dip(), mixtype(), dip_potion_explosion(), hold_potion(), poof();
 // src/do_wear.c inaccessible_equipment(); src/shk.c alter_cost()
 //
-// Not ported (DEVIATIONS "Dipping"): sinks, steeds, poisoning weapons in sickness (no
+// Not ported (DEVIATIONS "Dipping"): steeds, poisoning weapons in sickness (no
 // `opoisoned`), naming the old potion type after a unicorn horn or amethyst changed it (docall())
 // and trycall(), livelog.
 import { bumpConduct } from './conduct';
@@ -33,7 +33,7 @@ import { explode } from './explode';
 import { figBucChanged } from './figurinestate';
 import { fireDamage } from './flooreffects';
 import { answerFountainWish, dipfountain, heroOnFountain, washHands } from './fountain';
-import { hcolor, type ColorName } from './hcolor';
+import { hcolor, potionDescr, type ColorName } from './hcolor';
 import { losehp } from './hp';
 import { invOption, prinv } from './itemactions';
 import { bknownOf, removeFromInventory, splitStack } from './items';
@@ -51,6 +51,7 @@ import { potionbreathe } from './potionhit';
 import { P, hasExtrinsic, hasIntrinsic, hasProp, timeoutLeft, wornIn } from './props';
 import { fingersOrGloves, glibTimeout, makeGlib } from './glib';
 import { canReachFloor } from './reach';
+import { dipsink, heroOnSink } from './sink';
 import { alterCost, checkUnpaid, costlyAlteration } from './shk';
 import { nearCapacity } from './stats';
 import { heroForm } from './upoly';
@@ -195,20 +196,6 @@ export function mixtype(defs: Registry, o1: DefId, o2: DefId, rng: Pick<Rng, 'rn
 }
 
 /**
- * The description word of a potion type as the hero sees it ("ruby", "clear"; a random colour
- * while hallucinating). ref: hcolor(OBJ_DESCR(objects[otyp]))
- */
-function potionDescr(ctx: Ctx, def: DefId): Msg {
-  if (halluc(ctx)) return hcolor(ctx, 'blue'); // any colour: a hallucinatory one
-  const app = ctx.state.appearances[def];
-  const key =
-    app !== undefined && ctx.defs.isAppearance(app)
-      ? ctx.defs.appearance(app).nameKey
-      : (ctx.defs.object(def).descKey ?? ctx.defs.object(def).nameKey);
-  return { key: `dip.descr.${key}` };
-}
-
-/**
  * The armor covering `obj` that keeps her from reaching it: a suit under a cloak, a shirt under
  * a suit or cloak, a ring under gloves. ref: src/do_wear.c inaccessible_equipment() (any
  * covering, not only a known-cursed one)
@@ -251,9 +238,12 @@ const heroItem = (ctx: Pick<Ctx, 'state'>, id: unknown): Entity | null => {
   return e?.c.item?.carriedBy === ctx.state.playerId ? e : null;
 };
 
-/** The pool or fountain under the hero, as dodip() looks at it (sinks are not ported). */
-function waterHere(ctx: Ctx): { kind: 'fountain' } | { kind: 'pool'; name: string } | null {
+/** The fountain, sink or pool under the hero, as dodip() looks at it. */
+function waterHere(
+  ctx: Ctx,
+): { kind: 'fountain' } | { kind: 'sink' } | { kind: 'pool'; name: string } | null {
   if (heroOnFountain(ctx)) return { kind: 'fountain' };
+  if (heroOnSink(ctx)) return { kind: 'sink' };
   const p = getPlayer(ctx.state).c.pos;
   const level = getLevel(ctx.state);
   if (p && isPool(ctx, level, p.x, p.y))
@@ -321,7 +311,15 @@ function dodip(ctx: Ctx, obj: Entity | 'hands'): number {
         id: 'dip-here',
         kind: 'yn',
         key: 'dip.into_here',
-        params: { item, what: here.kind === 'fountain' ? '@terrain.fountain' : here.name },
+        params: {
+          item,
+          what:
+            here.kind === 'fountain'
+              ? '@terrain.fountain'
+              : here.kind === 'sink'
+                ? '@terrain.sink'
+                : here.name,
+        },
         cancellable: true,
       },
       DIP_ID,
@@ -335,11 +333,15 @@ function dodip(ctx: Ctx, obj: Entity | 'hands'): number {
   return askPotion(ctx, obj);
 }
 
-/** "Yes" to the fountain or pool question. ref: dodip() */
+/** "Yes" to the fountain, sink or pool question. ref: dodip() */
 function dipHere(ctx: Ctx, obj: Entity | 'hands'): number {
   const here = waterHere(ctx);
   if (!here) return 0;
   if (here.kind === 'fountain') return dipfountain(ctx, DIP_ID, obj);
+  if (here.kind === 'sink') {
+    dipsink(ctx, obj);
+    return NORMAL_SPEED;
+  }
   if (hasProp(getPlayer(ctx.state), P.LEVITATION)) {
     floatingAbove(ctx, here.name);
   } else if (obj === 'hands' || obj.c.item?.equipped === 'gloves') {

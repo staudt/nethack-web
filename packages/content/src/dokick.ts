@@ -9,8 +9,8 @@
 // pushed back (no hurtle(), DEVIATIONS.md "Levitation"). Shop goods kicked out of
 // a shop are owed (stolen_value()), and a shop door broken by a kick is damage he wants paid for
 // (add_damage(), pay_for_damage()); kicked gold (costly_gold(): no loan) is not.
-// Thrones: kickThrone() (ref: dokick() IS_THRONE).
-// Also not ported: traps but statue traps, boxes and chests, fountains, graves, trees, sinks,
+// Thrones: kickThrone() (ref: dokick() IS_THRONE); sinks: kickSink() (ref: kick_nondoor() IS_SINK).
+// Also not ported: traps but statue traps, boxes and chests, fountains, graves, trees,
 // iron bars, pools, ice and greased objects, Luck, alignment, the
 // bulky-armor clumsiness and the bad-Dex ATEMP penalty of wounded legs.
 import { isDrawbridgeWall } from './dbstate';
@@ -24,6 +24,12 @@ import { TRAP, dungeonBottom, fallThroughFloor, mintrap } from './trap';
 import { GLASS_GEMS, REAL_GEMS, gemLedger, rndClass } from './gem';
 import { mksobjFull } from './mkobj';
 import { setThroneLooted, throneLooted } from './thronestate';
+import { SINK_LOOT, setSinkBits, sinkBits } from './sinkstate';
+import { sinkBacksUp } from './sink';
+import { polyGender, AMOROUS_DEMON } from './gender';
+import { hcolor } from './hcolor';
+import { makemon } from './generation';
+import { isGone } from './vanquished';
 import {
   DIRS,
   DIR_LIST,
@@ -110,6 +116,8 @@ import { isShade, shadeMiss } from './shade';
 import { exercise } from './exercise';
 
 export const KICK_ID: DefId = 'nh:kick';
+
+const BLACK_PUDDING: DefId = 'nh:black_pudding';
 
 /** The hero's worn boots (uarmf), what a kick's passive response damages. */
 const uarmf = (ctx: Ctx): Entity | null => whichArmor(ctx, ctx.state.playerId, 'boots');
@@ -290,6 +298,52 @@ function kickThrone(ctx: Ctx, x: number, y: number): void {
 }
 
 /**
+ * Kicking a sink: 4 times in 5 "Klunk!  The pipes vibrate noisily."; else, once per sink, 1 time
+ * in 3 a black pudding gushes up from the drain ("A black ooze gushes up from the drain!"), else
+ * once 1 time in 3 the dish washer returns (an amorous demon of her opposite gender, either
+ * when she has none), else 1 time in 3 the sink backs up (sink_backs_up(): its ring once);
+ * otherwise it hurts. Floating, she kicks at empty space. ref: src/dokick.c kick_nondoor()
+ * IS_SINK
+ */
+function kickSink(ctx: Ctx, x: number, y: number): void {
+  const gend = polyGender(ctx.state);
+  if (levitating(ctx)) {
+    kickDumb(ctx);
+    return;
+  }
+  if (ctx.rng.rn2(5)) {
+    say(ctx, 'kick.sink_klunk');
+    exercise(ctx, 'dex', true);
+    return;
+  }
+  const level = getLevel(ctx.state);
+  const bits = (): number => sinkBits(ctx.state, level.id, x, y);
+  const blind = hasProp(hero(ctx), P.BLINDED);
+  if (!(bits() & SINK_LOOT.S_LPUDDING) && !ctx.rng.rn2(3) && !isGone(ctx.state, BLACK_PUDDING)) {
+    if (blind) say(ctx, 'kick.sink_gushing');
+    else say(ctx, 'kick.sink_ooze', { color: hcolor(ctx, 'black') });
+    makemon(ctx, ctx.defs.monster(BLACK_PUDDING), { x, y });
+    exercise(ctx, 'dex', true);
+    setSinkBits(ctx, level.id, x, y, bits() | SINK_LOOT.S_LPUDDING);
+    return;
+  }
+  if (!(bits() & SINK_LOOT.S_LDWASHER) && !ctx.rng.rn2(3) && !isGone(ctx.state, AMOROUS_DEMON)) {
+    // can't resist...
+    say(ctx, blind ? 'kick.sink_something_returns' : 'kick.sink_dish_washer');
+    const male = gend === 1 || (gend === 2 && ctx.rng.rn2(2) !== 0);
+    makemon(ctx, ctx.defs.monster(AMOROUS_DEMON), { x, y }, { female: !male });
+    setSinkBits(ctx, level.id, x, y, bits() | SINK_LOOT.S_LDWASHER);
+    exercise(ctx, 'dex', true);
+    return;
+  }
+  if (!ctx.rng.rn2(3)) {
+    sinkBacksUp(ctx, x, y);
+    return;
+  }
+  kickOuch(ctx, x, y, 'sink');
+}
+
+/**
  * ref: src/dokick.c kick_nondoor(): secret doors and corridors open up with `rn2(30) < avrg`
  * ("Crash!"), an altar angers its god (altar_wrath()), walls and rock hurt, the up stairs hurt
  * and the down stairs are "dumb", and anything else is empty space. Floating, she never opens a
@@ -341,6 +395,10 @@ function kickNondoor(ctx: Ctx, x: number, y: number, avrg: number): void {
     altarWrath(ctx, x, y);
     if (ctx.rng.rn2(3) === 0) kickOuch(ctx, x, y, 'altar');
     else exercise(ctx, 'dex', true);
+    return;
+  }
+  if (id === T.sink) {
+    kickSink(ctx, x, y);
     return;
   }
   const t = terrainAt(ctx, x, y);
@@ -1001,12 +1059,13 @@ const kick: ActionDef = {
     const dy = target.pos.y - pos.y;
     const dir = DIR_LIST.find((k) => DIRS[k].x === dx && DIRS[k].y === dy);
     if (!dir) return [];
-    // a closed (or locked: it looks the same) door the hero knows of
-    if (ctx.query.describe(target.pos).terrain !== T.door_closed) return [];
+    // a closed (or locked: it looks the same) door, or a sink, the hero knows of
+    const known = ctx.query.describe(target.pos).terrain;
+    if (known !== T.door_closed && known !== T.sink) return [];
     return [
       {
         action: { type: 'mod', action: KICK_ID, args: { dir } },
-        labelKey: 'action.nh:kick_door',
+        labelKey: known === T.sink ? 'action.nh:kick_sink' : 'action.nh:kick_door',
       },
     ];
   },

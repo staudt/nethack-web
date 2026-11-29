@@ -8,7 +8,7 @@
 // src/attrib.c uchangealign()
 //
 // Not ported: dragon scales, water (water walking boots do
-// nothing; levitation boots over a sink), steeds and BStealth, flying (float_vs_flight()), the
+// nothing), steeds and BStealth, flying (float_vs_flight()), the
 // Astral Plane's Furies, wielding_corpse() when gloves come off,
 // and see_monsters() (the view is rebuilt after every action, so the helms
 // of telepathy and caution show their monsters then). Levitation boots float through

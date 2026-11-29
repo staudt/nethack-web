@@ -3,6 +3,7 @@ import { showMapSpot } from '../detect';
 import { FTN_LOOTED, FTN_MAGIC, setFountainBits } from '../fountain';
 import { T, setTerrain, terrainIdAt } from '../terrain';
 import { setThroneLooted } from '../thronestate';
+import { SINK_LOOT, setSinkBits } from '../sinkstate';
 import { isPool, waterbodyName } from '../liquid';
 import { poolEffects, setUinwater, uinwater } from '../uwater';
 import { waterDamageChain } from '../water';
@@ -30,7 +31,7 @@ const WATERS: readonly [string, DefId][] = [
 
 /**
  * Wizard mode's terrain wishes, for the terrain that exists: "fountain" ("magic fountain",
- * "blessed fountain", "looted fountain"), "throne" ("looted throne"), "sink", "pool", "moat",
+ * "blessed fountain", "looted fountain"), "throne" ("looted throne"), "sink" ("looted sink"), "pool", "moat",
  * "wall of water" (what lies there gets wet), "lava" and "wall of lava" (she falls in unless
  * floating: pooleffects()), "ice", "altar" ("chaotic", "neutral", "lawful" or "unaligned altar";
  * else unaligned 1 time in 6, otherwise a random one of the three), "grave" or "headstone" (on
@@ -79,6 +80,13 @@ export function wizTerrainWish(ctx: Ctx, buf: string): boolean {
   } else if (bp.endsWith('sink')) {
     made = T.sink;
     setTerrain(level, x, y, made);
+    setSinkBits(
+      ctx,
+      level.id,
+      x,
+      y,
+      looted ? SINK_LOOT.S_LPUDDING | SINK_LOOT.S_LDWASHER | SINK_LOOT.S_LRING : 0,
+    );
     say('wiz.terrain.sink');
   } else if (WATERS.some(([w]) => bp.endsWith(w))) {
     made = (WATERS.find(([w]) => bp.endsWith(w)) as [string, DefId])[1];
