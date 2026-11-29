@@ -29,7 +29,7 @@ describe('the alternate weapon and x', () => {
     const e = s.state.entities[String(s.byLetter('b'))];
     expect(e && isSwapWep(s.state, e)).toBe(true);
     expect(s.text(s.mod('nh:swap_weapon'))).toEqual([
-      'b - an uncursed +0 dagger (weapon in hand).',
+      'b - an uncursed +0 dagger (weapon in right hand).',
       'a - an uncursed +1 spear (alternate weapon; not wielded).',
     ]);
   });
@@ -46,14 +46,14 @@ describe('the alternate weapon and x', () => {
     const s = setup();
     const t0 = s.state.turn;
     expect(s.text(s.mod('nh:swap_weapon'))).toEqual([
-      'b - an uncursed +0 dagger (weapon in hand).',
+      'b - an uncursed +0 dagger (weapon in right hand).',
       'a - an uncursed +1 spear (alternate weapon; not wielded).',
     ]);
     expect(s.state.turn).toBe(t0 + 1);
     expect(itemOf(s.state, s.byLetter('b')).equipped).toBe('weapon');
     expect(itemOf(s.state, s.byLetter('a')).equipped).toBeNull();
     expect(s.text(s.mod('nh:swap_weapon'))).toEqual([
-      'a - an uncursed +1 spear (weapon in hand).',
+      'a - an uncursed +1 spear (weapon in right hand).',
       'b - an uncursed +0 dagger (alternate weapon; not wielded).',
     ]);
     expect(s.state.turn).toBe(t0 + 2);
@@ -77,7 +77,7 @@ describe('the alternate weapon and x', () => {
     ]);
     // and from empty hands the alternate is wielded and no secondary is left
     expect(s.text(s.mod('nh:swap_weapon'))).toEqual([
-      'a - an uncursed +1 spear (weapon in hand).',
+      'a - an uncursed +1 spear (weapon in right hand).',
       'You have no secondary weapon readied.',
     ]);
   });
@@ -128,7 +128,7 @@ describe('the alternate weapon and x', () => {
   test('wielding the alternate weapon swaps (dowield -> doswapweapon)', () => {
     const s = setup();
     expect(s.text(s.mod('nh:wield', { item: s.byLetter('b') }))).toEqual([
-      'b - an uncursed +0 dagger (weapon in hand).',
+      'b - an uncursed +0 dagger (weapon in right hand).',
       'a - an uncursed +1 spear (alternate weapon; not wielded).',
     ]);
   });

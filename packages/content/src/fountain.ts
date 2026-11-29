@@ -65,6 +65,7 @@ import { fingersOrGloves, isGlib, makeGlib } from './glib';
 import { waterDamage, waterDamageChain, type WaterResult } from './water';
 import { answerWish, askWish, type WishData } from './wish';
 import { delEngrAt } from './engr';
+import { swapWepCursed } from './wield';
 
 /** blessedftn: a magic fountain. */
 export const FTN_MAGIC = 1;
@@ -432,6 +433,7 @@ export function drinkfountain(ctx: Ctx, action: DefId): number {
           if (it.buc !== 'cursed' && !ctx.rng.rn2(5)) {
             it.buc = 'cursed';
             figBucChanged(ctx, obj.id); // curse()
+            swapWepCursed(ctx, obj.id); // curse(): a cursed second weapon drops
           }
         }
         break;
@@ -610,6 +612,7 @@ export function dipfountain(ctx: Ctx, action: DefId, obj: Entity | 'hands'): num
       if (!isHands && dipped && ctx.defs.object(obj.def).class !== 'coin') {
         dipped.buc = 'cursed';
         figBucChanged(ctx, obj.id); // curse()
+        swapWepCursed(ctx, obj.id); // curse(): a cursed second weapon drops
       }
       break;
     case 17:

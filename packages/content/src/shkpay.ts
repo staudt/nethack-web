@@ -47,6 +47,7 @@ import {
 import { damageList, shopRoomsAt, type ShopDamage } from './shopdamage';
 import { utrap } from './trapstate';
 import { roleIs } from './urole';
+import { isSwapWep, uTwoweap } from './wield';
 
 export const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -155,8 +156,9 @@ export function shopdig(ctx: Ctx, fall: boolean): void {
   } else say(ctx, 'shk.damage.grabs', { shk: name });
   for (const obj of inventoryOf(ctx.state, ctx.state.playerId)) {
     const it = obj.c.item;
-    // worn or wielded (not the alternate weapon or the quiver) stays
-    if (!it || it.equipped !== null) continue;
+    // worn or wielded (not the alternate weapon, unless it is the second of two, or the quiver)
+    // stays
+    if (!it || it.equipped !== null || (uTwoweap(ctx.state) && isSwapWep(ctx.state, obj))) continue;
     removeFromInventory(ctx, obj.id); // setnotworn(), freeinv()
     subfrombill(ctx, obj, shk);
     addToInventory(ctx, shk, obj.id); // add_to_minv()

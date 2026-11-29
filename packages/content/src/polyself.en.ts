@@ -148,6 +148,7 @@ export const polyselfMessagesEn: Record<string, string> = {
   'polyarm.the': 'the',
   'polyarm.your': 'your',
   'polyarm.sword': 'sword',
+  'polyarm.weapon': 'weapon',
   'monarm.cloak.cloak': 'cloak',
   'monarm.cloak.robe': 'robe',
   'monarm.cloak.wrapping': 'wrapping',

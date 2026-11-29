@@ -489,7 +489,7 @@ export const enhanceAction: ActionDef = {
  * To-hit modifier for fighting with `weapon` (null = bare hands). ref: src/weapon.c
  * weapon_hit_bonus(). Restricted counts as Unskilled. Not a weapon: 0. Bare-handed, a martial
  * artist (`martial`: martial_bonus()) gets twice the bonus: +3 at Basic up to +7 at Grand Master
- * (+1 to +3 for the others). Two-weapon combat and riding are not implemented.
+ * (+1 to +3 for the others). Two-weapon combat: twoWeaponHitBonus(). Riding is not implemented.
  */
 export function weaponHitBonus(level: number, weapon: ObjectDef | null, martial = false): number {
   if (weapon === null) {
@@ -506,6 +506,41 @@ export function weaponHitBonus(level: number, weapon: ObjectDef | null, martial 
       return 3;
     default:
       return -4; // restricted or unskilled
+  }
+}
+
+/**
+ * To-hit modifier for either weapon of two-weapon combat, at `level`: the lower of two-weapon
+ * combat and the weapon's own skill (HeroWeapon.skill). Restricted counts as Unskilled.
+ * ref: src/weapon.c weapon_hit_bonus() P_TWO_WEAPON_COMBAT
+ */
+export function twoWeaponHitBonus(level: number): number {
+  switch (level) {
+    case P_BASIC:
+      return -7;
+    case P_SKILLED:
+      return -5;
+    case P_EXPERT:
+      return -3;
+    default:
+      return -9; // restricted or unskilled
+  }
+}
+
+/**
+ * Damage modifier for either weapon of two-weapon combat, at the lower of the two skills.
+ * ref: src/weapon.c weapon_dam_bonus() P_TWO_WEAPON_COMBAT
+ */
+export function twoWeaponDamBonus(level: number): number {
+  switch (level) {
+    case P_BASIC:
+      return -1;
+    case P_SKILLED:
+      return 0;
+    case P_EXPERT:
+      return 1;
+    default:
+      return -3; // restricted or unskilled
   }
 }
 

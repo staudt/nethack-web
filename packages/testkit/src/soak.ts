@@ -727,6 +727,8 @@ export function soak(mods: readonly Mod[], opts: SoakOptions): SoakResult {
           !isMod(o.action, 'nh:cast') &&
           !isMod(o.action, 'nh:drop_many') &&
           !isMod(o.action, 'nh:swap_weapon') &&
+          // the bot does not fight with two weapons (it would move the golden run)
+          !isMod(o.action, 'nh:twoweapon') &&
           !isMod(o.action, 'nh:enhance') &&
           // praying at random angers the god; fighting the pet just abuses it
           !isMod(o.action, 'nh:pray') &&

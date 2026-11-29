@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-274 NetHack files, 6422 citations.
+275 NetHack files, 6441 citations.
 
 ## dat/Arc-fila.lua
 
@@ -730,7 +730,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/mondata.h
 
-- (file): `packages/content/src/mondata.ts`, `packages/content/src/monmove.ts`, `packages/content/src/musestate.ts`, `packages/content/src/race.ts`
+- (file): `packages/content/src/mondata.ts`, `packages/content/src/monmove.ts`, `packages/content/src/musestate.ts`, `packages/content/src/race.ts`, `packages/content/src/twoweapon.ts`
 - `MZ_TINY()`: `packages/content/src/mthrowu.ts`
 - `NODIAG()`: `packages/content/src/muse.ts`
 - `S_BAT()`: `packages/content/src/monmove.ts`
@@ -749,6 +749,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `completelyrots()`: `packages/content/src/adtyping.ts`, `packages/content/src/golem.ts`
 - `completelyrusts()`: `packages/content/src/adtyping.ts`, `packages/content/src/golem.ts`
 - `corpse_eater()`: `packages/content/src/meat.ts`
+- `could_twoweap()`: `packages/content/src/twoweapon.ts`
 - `digests()`: `packages/content/src/engulfstate.ts`
 - `eggs_in_water()`: `packages/content/src/eggstate.ts`
 - `enfolds()`: `packages/content/src/engulfstate.ts`
@@ -1931,6 +1932,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `sgn()`: `packages/content/src/shk.ts`
 - `upstart()`: `packages/ui/src/i18n.ts`
 
+## src/iactions.c
+
+- `itemactions()`: `packages/content/src/twoweapon.ts`
+
 ## src/insight.c
 
 - `N_times()`: `packages/content/src/end.en.ts`, `packages/content/src/vanquished.ts`
@@ -2279,7 +2284,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `blessorcurse()`: `packages/content/src/items.ts`, `packages/content/src/read.ts`
 - `boxiprobs()`: `packages/content/src/mkobj.ts`
 - `costly_alteration()`: `packages/content/src/shk.ts`
-- `curse()`: `packages/content/src/figurinestate.ts`, `packages/content/src/items.ts`
+- `curse()`: `packages/content/src/figurinestate.ts`, `packages/content/src/items.ts`, `packages/content/src/wield.ts`
 - `fixup_oil()`: `packages/content/src/dilute.ts`
 - `get_obj_location()`: `packages/content/src/light.ts`, `packages/content/src/price.ts`
 - `hellprobs()`: `packages/content/src/mkobj.ts`
@@ -2703,6 +2708,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `wrp()`: `packages/content/src/objnam_read.ts`
 - `wrpsym()`: `packages/content/src/objnam_read.ts`
 - `xname()`: `packages/content/src/figurine.en.ts`, `packages/content/src/items.ts`, `packages/content/src/objects.en.ts`, `packages/content/src/objnam.ts`, `packages/testkit/src/convert/defs.ts`
+- `yname()`: `packages/content/src/twoweapon.ts`
 
 ## src/options.c
 
@@ -2745,7 +2751,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/polyself.c
 
-- (file): `packages/content/src/polyarmor.ts`, `packages/content/src/trapstate.ts`, `packages/testkit/src/invariants.ts`
+- (file): `packages/content/src/trapstate.ts`, `packages/testkit/src/invariants.ts`
 - `break_armor()`: `packages/content/src/polyarmor.ts`
 - `change_sex()`: `packages/content/src/gender.ts`
 - `dobreathe()`: `packages/content/src/monability.ts`
@@ -3678,7 +3684,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/weapon.c
 
-- (file): `packages/content/src/glib.ts`, `packages/content/src/mdig.ts`, `packages/content/src/mongear.en.ts`, `packages/content/src/silver.ts`, `packages/content/src/skills.en.ts`, `packages/content/src/skills.ts`
+- (file): `packages/content/src/combat.ts`, `packages/content/src/glib.ts`, `packages/content/src/mdig.ts`, `packages/content/src/mongear.en.ts`, `packages/content/src/silver.ts`, `packages/content/src/skills.en.ts`, `packages/content/src/skills.ts`
 - `P_NAME()`: `packages/content/src/skills.ts`
 - `abon()`: `packages/content/src/combat.ts`
 - `add_skills_to_menu()`: `packages/content/src/skills.ts`
@@ -3728,15 +3734,21 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/wield.c
 
-- (file): `packages/content/src/artiglow.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/stonetouch.ts`
+- (file): `packages/content/src/artiglow.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/stonetouch.ts`, `packages/content/src/wield.ts`
+- `TWOWEAPOK()`: `packages/content/src/wield.ts`
+- `can_twoweapon()`: `packages/content/src/twoweapon.en.ts`, `packages/content/src/twoweapon.ts`
 - `cant_wield_corpse()`: `packages/content/src/stonetouch.ts`
 - `chwepon()`: `packages/content/src/read.ts`
 - `doswapweapon()`: `packages/content/src/itemactions.ts`, `packages/content/src/wield.ts`
+- `dotwoweapon()`: `packages/content/src/twoweapon.en.ts`, `packages/content/src/twoweapon.ts`
 - `dowield()`: `packages/content/src/itemactions.ts`
+- `drop_uswapwep()`: `packages/content/src/twoweapon.en.ts`, `packages/content/src/twoweapon.ts`
 - `empty_handed()`: `packages/content/src/itemactions.ts`
 - `freehand()`: `packages/content/src/container.ts`
 - `ready_weapon()`: `packages/content/src/itemactions.ts`
+- `set_twoweap()`: `packages/content/src/wield.ts`
 - `setuswapwep()`: `packages/content/src/wield.ts`
+- `untwoweapon()`: `packages/content/src/twoweapon.en.ts`, `packages/content/src/wield.ts`
 - `welded()`: `packages/content/src/dothrow.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/pray.ts`, `packages/content/src/untrap.ts`
 - `weldmsg()`: `packages/content/src/dothrow.ts`, `packages/content/src/itemactions.ts`
 - `wield_tool()`: `packages/content/src/itemactions.ts`
@@ -3813,7 +3825,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mon_adjust_speed()`: `packages/content/src/mstate.ts`
 - `mon_break_armor()`: `packages/content/src/breakarm.ts`
 - `mon_set_minvis()`: `packages/content/src/invis.ts`
-- `setworn()`: `packages/content/src/jewelry.ts`, `packages/content/src/props.ts`
+- `setworn()`: `packages/content/src/jewelry.ts`, `packages/content/src/props.ts`, `packages/content/src/wield.ts`
 - `update_mon_extrinsics()`: `packages/content/src/invis.ts`
 - `w_blocks()`: `packages/content/src/props.ts`
 - `which_armor()`: `packages/content/src/buzz.ts`, `packages/content/src/items.ts`, `packages/content/src/mongear.ts`

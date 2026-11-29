@@ -65,6 +65,8 @@ import { xnameOf } from './objnam';
 import { mungspaces, wishNames } from './objnam_read';
 import { monNam } from './perception';
 import { breakArmor, dropWeapon } from './polyarmor';
+import { heroCouldTwoweap } from './twoweapon';
+import { untwoweapon, uTwoweap } from './wield';
 import { polyObj } from './polyobj';
 import { P, adjabil, hasProp, makeBlinded, ownFormProps, setFormProps, wornIn } from './props';
 import { yourRace } from './race';
@@ -678,6 +680,8 @@ function polyman(ctx: Ctx, key: string, params?: Msg['params']): void {
     setGenoKiller(ctx, null);
     done(ctx, killer, 'genocided');
   }
+  // her own role's form may not fight with two weapons (a Healer's)
+  if (uTwoweap(ctx.state) && !heroCouldTwoweap(ctx)) untwoweapon(ctx);
   if (wasBlind && !hasProp(h, P.BLINDED)) makeBlinded(ctx, 0, true); // reverting from eyeless
 }
 

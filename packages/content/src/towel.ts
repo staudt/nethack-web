@@ -3,8 +3,8 @@
 // ref: src/apply.c use_towel(); src/do_wear.c glibr(); src/allmain.c moveloop_core() (glibr()
 // before nh_timeout()); src/botl.c bl_slippery
 //
-// Not ported: two-weapon combat (no off-hand weapon to slip first), handedness (the hero is
-// right-handed), gulp_blnd_check() (see creampie.ts), body parts of other forms (always "hands",
+// Not ported: handedness (the hero is right-handed: her second weapon is in her left hand),
+// gulp_blnd_check() (see creampie.ts), body parts of other forms (always "hands",
 // "face", "fingers").
 import { NORMAL_SPEED, getPlayer, type Ctx, type Entity, type ModApi, type Msg } from '@nh/core';
 import { addUcreamed, setUcreamed, ucreamed } from './creamed';
@@ -32,6 +32,7 @@ import {
   wornIn,
 } from './props';
 import { heroForm } from './upoly';
+import { setSwapWep, swapWep, uTwoweap } from './wield';
 import { weaponDescr } from './web';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
@@ -138,9 +139,11 @@ export function useTowel(ctx: Ctx, obj: Entity): number {
 
 /**
  * Slippery fingers, once a turn: unless she wears gloves, her uncursed rings slip off and are
- * dropped ("Your ring slips off your finger."); her wielded weapon (not a tethered aklys, not
- * welded) slips from her hand and is dropped. The hero is right-handed, so a welded two-hander
- * only keeps the right ring on. ref: src/do_wear.c glibr()
+ * dropped ("Your ring slips off your finger."); fighting with two weapons, her second weapon slips
+ * from her left hand first ("Your dagger also slips from your left hand."); her wielded weapon
+ * (not a tethered aklys, not welded) slips from her hand and is dropped ("Your other dagger also
+ * slips from your right hand." after a second one of the same kind). The hero is right-handed, so
+ * a welded two-hander only keeps the right ring on. ref: src/do_wear.c glibr()
  */
 export function glibr(ctx: Ctx): void {
   if (ctx.state.gameOver || !isGlib(ctx.state)) return;
@@ -169,15 +172,40 @@ export function glibr(ctx: Ctx): void {
       dropx(ctx, ring);
     }
   }
+  // the secondary weapon doesn't need nearly as much handling as the primary: in two-weapon mode
+  // it is a one-handed weapon or weapon-tool with something else in the other hand
+  let otherwep: string | null = null;
+  let wastwoweap = false;
+  const sw = swapWep(ctx);
+  if (uTwoweap(ctx.state) && sw?.c.item) {
+    otherwep = isSword(ctx.defs.object(sw.def)) ? '@polyarm.sword' : weaponDescr(ctx, sw);
+    const pl = sw.c.item.quantity > 1;
+    say(ctx, `glib.wep_slip${pl ? '_pl' : ''}${xfl ? '_also' : ''}`, {
+      whose: '@towel.your',
+      other: '',
+      what: otherwep,
+      which: '@towel.left',
+      hand: '@towel.hand',
+    });
+    xfl++;
+    wastwoweap = true;
+    setSwapWep(ctx, null); // setuswapwep(NULL) clears u.twoweap
+    dropx(ctx, sw); // canletgo(): not worn, not welded
+  }
   const uwep = worn(ctx, 'weapon');
   if (uwep?.c.item && uwep.def !== 'nh:aklys' && !welded(ctx, uwep)) {
     const def = ctx.defs.object(uwep.def);
     const what = isSword(def) ? '@polyarm.sword' : weaponDescr(ctx, uwep);
+    // nice wording if both weapons are the same type
+    if (otherwep !== what) otherwep = null;
     // wielding several rations: "your food slips", never "foods"
     const pl = uwep.c.item.quantity > 1 && what !== '@web.class.food';
     say(ctx, `glib.wep_slip${pl ? '_pl' : ''}${xfl ? '_also' : ''}`, {
       whose: what.startsWith('@nh:corpse') ? '@towel.the' : '@towel.your',
+      other: otherwep ? '@towel.other' : '',
       what,
+      // the preceding message was about the non-dominant hand
+      which: def.weapon?.bimanual || !wastwoweap ? '' : '@towel.right',
       hand: def.weapon?.bimanual ? '@towel.hands' : '@towel.hand',
     });
     uwep.c.item.equipped = null; // setuwep(NULL)

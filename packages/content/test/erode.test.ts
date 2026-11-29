@@ -62,7 +62,7 @@ describe('erode_obj', () => {
       'Your spear rusts completely!',
       'Your spear looks completely rusted.',
     ]);
-    expect(name(s, sp.id)).toBe('uncursed thoroughly rusty +1 spear (weapon in hand)');
+    expect(name(s, sp.id)).toBe('uncursed thoroughly rusty +1 spear (weapon in right hand)');
   });
 
   test('materials: wood burns and rots but does not rust; corrosion is the second track', () => {
@@ -80,7 +80,7 @@ describe('erode_obj', () => {
     erodeObj(ctx, sp, null, 'corrode');
     erodeObj(ctx, sp, null, 'corrode');
     expect(sp.c.item?.erosion).toEqual({ e1: 1, e2: 2 });
-    expect(name(s, sp.id)).toBe('uncursed rusty very corroded +1 spear (weapon in hand)');
+    expect(name(s, sp.id)).toBe('uncursed rusty very corroded +1 spear (weapon in right hand)');
     // potions and scrolls do not erode
     const potion = ent(s, s.carry('nh:potion_of_water'));
     expect(erodeObj(ctx, potion, null, 'burn')).toBe('nothing');
@@ -92,7 +92,7 @@ describe('erode_obj', () => {
     const ctx = fullCtx(s.state);
     const sp = ent(s, spear(s));
     sp.c.item!.erodeproof = true;
-    expect(name(s, sp.id)).toBe('uncursed +1 spear (weapon in hand)');
+    expect(name(s, sp.id)).toBe('uncursed +1 spear (weapon in right hand)');
     expect(erodeObj(ctx, sp, null, 'rust')).toBe('nothing');
     expect(rknown(s.state, sp.id)).toBe(true);
     expect(erodeObj(ctx, sp, null, 'rust', { verbose: true })).toBe('nothing');
@@ -101,7 +101,7 @@ describe('erode_obj', () => {
       'Your spear is not affected by oxidation.',
     ]);
     expect(sp.c.item?.erosion).toBeUndefined();
-    expect(name(s, sp.id)).toBe('uncursed rustproof +1 spear (weapon in hand)');
+    expect(name(s, sp.id)).toBe('uncursed rustproof +1 spear (weapon in right hand)');
   });
 
   test('a blessed item resists about a quarter of the time (Luck 0)', () => {
@@ -319,11 +319,11 @@ describe('call sites', () => {
     expect(sp.c.item?.erodeproof).toBe(true);
     expect(sp.c.item?.erosion).toBeUndefined();
     expect(sp.c.item?.spe).toBe(1);
-    expect(name(s, sp.id)).toBe('uncursed rustproof +1 spear (weapon in hand)');
+    expect(name(s, sp.id)).toBe('uncursed rustproof +1 spear (weapon in right hand)');
     const cursed = s.carry('nh:scroll_of_enchant_weapon');
     ent(s, cursed).c.item!.buc = 'cursed';
     s.mod('nh:read', { item: cursed });
     expect(sp.c.item?.erodeproof).toBeUndefined();
-    expect(name(s, sp.id)).toBe('uncursed +1 spear (weapon in hand)');
+    expect(name(s, sp.id)).toBe('uncursed +1 spear (weapon in right hand)');
   });
 });

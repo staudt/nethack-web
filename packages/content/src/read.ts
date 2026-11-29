@@ -106,6 +106,7 @@ import { luckOf } from './luck';
 import { answerStudy, continuesStudy, isStudyAsk, studyBook } from './spell';
 import { isReadableWear, readWear } from './shirt';
 import { roleIs } from './urole';
+import { isSwapWep, swapWepCursed, uTwoweap } from './wield';
 
 export const READ_ID: DefId = 'nh:read';
 
@@ -538,12 +539,15 @@ export function removeCurse(ctx: Ctx, buc: Buc, confused: boolean, scroll: Entit
     if (!it || ctx.defs.object(obj.def).class === 'coin') continue; // gold isn't subject to cursing
     // hide the scroll being read from itself
     if (obj.id === scroll?.id && it.quantity === 1) continue;
-    if (buc === 'blessed' || it.equipped !== null || obj.def === 'nh:loadstone') {
+    // (the alternate weapon counts as worn only as the second of two weapons)
+    const wornish = it.equipped !== null || (uTwoweap(ctx.state) && isSwapWep(ctx.state, obj));
+    if (buc === 'blessed' || wornish || obj.def === 'nh:loadstone') {
       if (confused) {
         // ref: src/mkobj.c blessorcurse(obj, 2)
         if (it.buc === 'uncursed' && ctx.rng.rn2(2) === 0) {
           it.buc = ctx.rng.rn2(2) === 0 ? 'cursed' : 'blessed';
           figBucChanged(ctx, obj.id); // curse() or bless()
+          swapWepCursed(ctx, obj.id); // curse(): a cursed second weapon drops
         }
         it.known.buc = false;
       } else if (it.buc === 'cursed') {

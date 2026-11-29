@@ -31,6 +31,7 @@ import { burnAwaySlime } from './slimestate';
 import { uhimKey } from './gender';
 import { poisoned } from './attrib';
 import { acidDamage, destroyItems, erodeArmor, useOne } from './erode';
+import { swapWep, uTwoweap } from './wield';
 import { inAnyShop } from './eshk';
 import { done } from './end';
 import { setUstuck, ustuck } from './hackmove';
@@ -586,8 +587,9 @@ function zhitu(
         dam = ctx.rng.d(nd, 6);
         monstunseesu(ctx, M_SEEN.acid);
       }
-      // (no two-weapon combat)
-      if (!ctx.rng.rn2(6)) acidDamage(ctx, monWep(ctx, h.id));
+      // using two weapons at once makes both of them more vulnerable
+      if (!ctx.rng.rn2(uTwoweap(ctx.state) ? 3 : 6)) acidDamage(ctx, monWep(ctx, h.id));
+      if (uTwoweap(ctx.state) && !ctx.rng.rn2(3)) acidDamage(ctx, swapWep(ctx));
       if (!ctx.rng.rn2(6)) erodeArmor(ctx, h.id, 'corrode');
       break;
   }

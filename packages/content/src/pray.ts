@@ -78,6 +78,7 @@ import {
   setItimeout,
   timeoutLeft,
 } from './props';
+import { swapWep, uTwoweap } from './wield';
 
 export const PRAY_ID: DefId = 'nh:pray';
 const PRAYER_DONE: DefId = 'nh:prayer_done';
@@ -153,7 +154,7 @@ function criticallyLowHp(ctx: Ctx): boolean {
   return hp.cur <= 5 || hp.cur * divisor <= maxhp;
 }
 
-/** ref: src/pray.c worst_cursed_item() (no eyewear or two-weapon) */
+/** ref: src/pray.c worst_cursed_item() (no eyewear) */
 function worstCursedItem(ctx: Ctx): Entity | null {
   const inv = inventoryOf(ctx.state, ctx.state.playerId);
   // if strained or worse, check for loadstone first
@@ -182,6 +183,8 @@ function worstCursedItem(ctx: Ctx): Entity | null {
     cursed('ringL') ??
     cursed('ringR') ??
     w ??
+    // active secondary weapon even though it isn't welded
+    (uTwoweap(ctx.state) && swapWep(ctx)?.c.item?.buc === 'cursed' ? swapWep(ctx) : null) ??
     // all worn items ought to be handled by now
     inv.find((o) => o.c.item?.buc === 'cursed' && (o.def === 'nh:loadstone' || confersLuck(o))) ??
     null

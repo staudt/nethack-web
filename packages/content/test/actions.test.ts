@@ -258,6 +258,12 @@ describe('offers', () => {
         labelKey: 'action.nh:discoveries',
         source: 'nh',
       },
+      // the Valkyrie's spear and dagger (her shield refuses it only when tried: can_twoweapon())
+      {
+        action: { type: 'mod', action: 'nh:twoweapon' },
+        labelKey: 'action.nh:twoweapon',
+        source: 'nh',
+      },
       { action: { type: 'mod', action: 'nh:kick' }, labelKey: 'action.nh:kick', source: 'nh' },
       { action: { type: 'mod', action: 'nh:chat' }, labelKey: 'action.nh:chat', source: 'nh' },
       { action: { type: 'mod', action: 'nh:call' }, labelKey: 'action.nh:call', source: 'nh' },

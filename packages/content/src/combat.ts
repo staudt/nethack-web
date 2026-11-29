@@ -63,6 +63,8 @@ import {
   useSkill as useSkillPoints,
   isBlade,
   isPole,
+  twoWeaponDamBonus,
+  twoWeaponHitBonus,
   weaponDamBonus,
   weaponHitBonus,
 } from './skills';
@@ -130,7 +132,8 @@ import { invisTo } from './apparxy';
 import { couldSeduce } from './steal';
 import { digests, isWhirly } from './engulfstate';
 import { uWipeEngr } from './engr';
-import { swapWep } from './wield';
+import { isSwapWep, swapWep, untwoweapon, uTwoweap } from './wield';
+import { canTwoweapon, yname } from './twoweapon';
 import { deaths } from './vanquished';
 import { specAbon, specDbon } from './artifact';
 import { artifactHitHook as artifactHit } from './artihook';
@@ -253,8 +256,13 @@ function substitutedAttack(ctx: Ctx, magr: Entity, indx: number): AttackDef | un
 export interface HeroWeapon {
   item: Entity;
   def: ObjectDef;
-  /** Skill level (see skills.ts) for the weapon's skill; unused for non-weapons. */
+  /**
+   * Skill level (see skills.ts) for the weapon's skill; unused for non-weapons. Fighting with
+   * two weapons, the lower of it and two-weapon combat (`twoweap`).
+   */
   skill: number;
+  /** One of the two weapons of two-weapon combat: the two-weapon bonuses apply. */
+  twoweap?: true;
 }
 
 export interface HeroCombatStats {
@@ -307,7 +315,9 @@ export function heroToHit(
   if (hero.weaponBonus === false) return tmp;
   if (weapon) {
     tmp += hitval(weapon.item, weapon.def, def);
-    tmp += weaponHitBonus(weapon.skill, weapon.def);
+    tmp += weapon.twoweap
+      ? twoWeaponHitBonus(weapon.skill)
+      : weaponHitBonus(weapon.skill, weapon.def);
   } else tmp += weaponHitBonus(hero.bareSkill ?? P_UNSKILLED, null, hero.martial ?? false);
   return tmp;
 }
@@ -376,11 +386,29 @@ export const noattacks = (def: MonsterDef): boolean =>
 export const uwepOf = (ctx: Ctx): Entity | null =>
   inventoryOf(ctx.state, ctx.state.playerId).find((o) => o.c.item?.equipped === 'weapon') ?? null;
 
-/** The wielded weapon with its skill level, as the to-hit and damage code wants it. */
+/**
+ * The wielded weapon with its skill level, as the to-hit and damage code wants it. Either weapon
+ * of two-weapon combat takes the lower of its own skill and two-weapon combat ("use two weapon
+ * skill only if attacking with one of the wielded weapons"). ref: src/weapon.c
+ * weapon_hit_bonus(), weapon_dam_bonus()
+ */
 export function heroWeapon(ctx: Ctx, wielded: Entity | null): HeroWeapon | null {
   if (!wielded) return null;
   const def = ctx.defs.object(wielded.def);
-  return { item: wielded, def, skill: skillLevel(ctx, def.weapon?.skill ?? '') };
+  const skill = skillLevel(ctx, def.weapon?.skill ?? '');
+  const it = wielded.c.item;
+  if (
+    uTwoweap(ctx.state) &&
+    it?.carriedBy === ctx.state.playerId &&
+    (it.equipped === 'weapon' || isSwapWep(ctx.state, wielded))
+  )
+    return {
+      item: wielded,
+      def,
+      skill: Math.min(skill, skillLevel(ctx, 'two_weapon')),
+      twoweap: true,
+    };
+  return { item: wielded, def, skill };
 }
 
 /** The monster as passive() needs it after the blow (it may be dead and gone by then). */
@@ -560,8 +588,10 @@ export function missum(
  * The hero attacks the monster entity `targetId`; returns the energy cost.
  * ref: src/hack.c domove() -> src/uhitm.c do_attack() -> hitum() (or, polymorphed, hmonas()).
  * A form with passive attacks only cannot attack ("You have no way to attack monsters
- * physically."). Not ported: knockback, two-weapon. (The peaceful confirmation is asked by the
- * callers, see peaceful.ts; `bloodthirst`: Stormbringer attacks a peaceful one unasked.)
+ * physically."). Fighting with two weapons that she no longer can ends it first (a shield, a
+ * cursed second weapon or slippery fingers: can_twoweapon()). Not ported: knockback. (The
+ * peaceful confirmation is asked by the callers, see peaceful.ts; `bloodthirst`: Stormbringer
+ * attacks a peaceful one unasked.)
  */
 export function heroAttack(ctx: Ctx, targetId: EntityId, at?: Pos, bloodthirst = false): number {
   const hero = getPlayer(ctx.state);
@@ -578,6 +608,8 @@ export function heroAttack(ctx: Ctx, targetId: EntityId, at?: Pos, bloodthirst =
   // the hero may faint from it, which cancels the attack. (The HVY_ENCUMBER HP loss is not ported.)
   gethungry(ctx);
   if (hero.c.helpless || ctx.state.gameOver) return NORMAL_SPEED;
+  // ref: do_attack(): a shield, a cursed second weapon or slippery fingers end two-weapon combat
+  if (uTwoweap(ctx.state) && !canTwoweapon(ctx)) untwoweapon(ctx);
   // ref: do_attack(): "andrew@orca: prevent unlimited pick-axe attacks"
   uWipeEngr(ctx, 3);
   // Stormbringer overrode the peaceful confirmation (attack_checks()); known_hitum() says so
@@ -675,21 +707,26 @@ function doublePunch(ctx: Ctx): boolean {
 }
 
 /**
- * The hero's weapon (or bare-handed) attack, then the monster's passive response; skilled
- * unarmed fighting may punch a second time (doublePunch()), unless the first blow killed the
- * monster or moved it, or left her helpless. The second blow's to-hit takes the alternate
- * weapon's hitval() and skill bonus, as C passes uswapwep (no two-weapon combat: the blow itself
- * is bare-handed), and only a hit gets a second passive response.
+ * The hero's weapon (or bare-handed) attack, then the monster's passive response; two-weapon
+ * combat strikes again with the alternate weapon, and skilled unarmed fighting may punch a second
+ * time (doublePunch()), unless the first blow killed the monster or moved it, or left her
+ * helpless. The second blow's to-hit takes the alternate weapon's hitval() and skill bonus, as C
+ * passes uswapwep (a double punch is still bare-handed), and only a hit gets a second passive
+ * response. Cleaver cleaves only when it is not one of two weapons.
  * ref: src/uhitm.c hitum() -> known_hitum() -> hmon(), then passive()
  */
 function hitum(ctx: Ctx, targetId: EntityId, at?: Pos): void {
   const snap = passiveSnap(ctx, targetId);
   const pos = at ?? ctx.state.entities[String(targetId)]?.c.pos;
   const uwep = uwepOf(ctx);
-  // Cleaver attacks three spots, 'mon' and one on either side of 'mon' (no two-weapon combat)
+  const twoweap = uTwoweap(ctx.state);
+  const secondwep = twoweap ? swapWep(ctx) : null;
+  // Cleaver attacks three spots, 'mon' and one on either side of 'mon'; it can't be part of
+  // dual-wielding but we guard against that anyway
   const form0 = heroForm(ctx);
   if (
     uWieldArt(ctx.state, 'nh:cleaver') &&
+    !twoweap &&
     !isSwallowed(ctx) &&
     ustuck(ctx) === null &&
     form0?.id !== 'nh:grid_bug' // !NODIAG(u.umonnum)
@@ -698,7 +735,7 @@ function hitum(ctx: Ctx, targetId: EntityId, at?: Pos): void {
     return;
   }
   // 0: single hit, 1: first of two hits; affects strength bonus and silver rings
-  const twohits = uwep ? 0 : doublePunch(ctx) ? 1 : 0;
+  const twohits = (uwep ? twoweap : doublePunch(ctx)) ? 1 : 0;
   const weapon = heroWeapon(ctx, uwep);
   const roll: RollState = { attknum: 0, armorpenalty: 0 };
   let tmp = findRollToHit(ctx, targetId, 'weapon', weapon, roll);
@@ -716,9 +753,9 @@ function hitum(ctx: Ctx, targetId: EntityId, at?: Pos): void {
   // ref: hitum(): passive(mon, uwep, mhit, malive, AT_WEAP, ...) (a Vorpal Blade hit known_hitum()
   // converted to a miss is one)
   if (snap) passive(ctx, snap, hit.mhit, malive, uwepOf(ctx), 'weapon');
-  // second attack for skilled unarmed combat; won't occur if hero became paralyzed by passive
-  // counter-attack, or if hero was killed by passive counter-attack and got life-saved, or if
-  // monster was killed or knocked to different location
+  // second attack for two-weapon combat or skilled unarmed combat; won't occur if hero became
+  // paralyzed by passive counter-attack, or if hero was killed by passive counter-attack and got
+  // life-saved, or if monster was killed or knocked to different location
   const target = ctx.state.entities[String(targetId)];
   const hero = getPlayer(ctx.state);
   if (
@@ -736,13 +773,16 @@ function hitum(ctx: Ctx, targetId: EntityId, at?: Pos): void {
     tmp = findRollToHit(ctx, targetId, 'weapon', heroWeapon(ctx, swapWep(ctx)), roll);
     dieroll = ctx.rng.rnd(20);
     mhit = tmp > dieroll || isSwallowed(ctx);
-    malive = knownHitum(ctx, targetId, null, mhit, null, at, {
+    const hit2 = { mhit };
+    malive = knownHitum(ctx, targetId, heroWeapon(ctx, secondwep), mhit, null, at, {
       wouldHaveHit: tmp + roll.armorpenalty > dieroll,
       twohits: 2, // second of 2 hits
       dieroll,
+      hit: hit2,
     });
     // second passive counter-attack only occurs if second attack hits
-    if (mhit && snap2) passive(ctx, snap2, mhit, malive, null, 'weapon');
+    if (hit2.mhit && snap2)
+      passive(ctx, snap2, hit2.mhit, malive, secondwep, 'weapon', !!secondwep && !swapWep(ctx));
   }
 }
 
@@ -943,10 +983,15 @@ export function knownHitum(
         weapon.def.weapon.skill === 'knife'
       )
         dmg += Math.min(3, Math.trunc(deaths(ctx.state, target.def) / 6));
-      // special attack actions: a Rogue stabs a fleeing or helpless monster in the back (no
-      // two-weapon combat); Cleaver can hit up to three targets at once so don't let it also
+      // special attack actions: a Rogue stabs a fleeing or helpless monster in the back (not
+      // with two weapons); Cleaver can hit up to three targets at once so don't let it also
       // hit from behind
-      if (!train || targetId === ustuck(ctx) || isArt(weapon.item, 'nh:cleaver')) {
+      if (
+        !train ||
+        targetId === ustuck(ctx) ||
+        uTwoweap(ctx.state) ||
+        isArt(weapon.item, 'nh:cleaver')
+      ) {
         // no special bonuses
       } else if (roleIs(ctx.state, 'rogue') && backstabbable(ctx, target) && !form) {
         ctx.emit({ type: 'msg', key: 'uhitm.backstab', params: { mon: name } });
@@ -1038,9 +1083,17 @@ export function knownHitum(
       dmg += sb;
     }
     if (useSkill) {
-      // ref: hmon_hitmon_dmg_recalc(): a real hit trains the skill (use_skill(wtype, 1))
-      if (train) useSkillPoints(ctx, weapon?.def.weapon?.skill ?? BARE_HANDED, 1);
-      dmg += weaponDamBonus(weapon ? weapon.skill : bareSkill, weapon?.def ?? null, martial);
+      // ref: hmon_hitmon_dmg_recalc(): a real hit trains the skill (use_skill(wtype, 1)), with
+      // `wtype = uwep_skill_type()`: two-weapon combat for either blow while she fights with two
+      if (train) {
+        const wtype = uTwoweap(ctx.state)
+          ? 'two_weapon'
+          : (weapon?.def.weapon?.skill ?? BARE_HANDED);
+        useSkillPoints(ctx, wtype, 1);
+      }
+      dmg += weapon?.twoweap
+        ? twoWeaponDamBonus(weapon.skill)
+        : weaponDamBonus(weapon ? weapon.skill : bareSkill, weapon?.def ?? null, martial);
     }
     if (dmg < 1) dmg = 1;
   }
@@ -1096,8 +1149,9 @@ export function knownHitum(
     return false;
   }
   // ref: src/uhitm.c hmon_hitmon_splitmon(): a pudding that is "alive and healthy enough to
-  // split", hit hand to hand with a wielded iron or metal object (not ammo or a missile), divides
-  // (no two-weapon combat, no mon_moving: the hero is attacking)
+  // split", hit hand to hand with a wielded iron or metal object (not ammo or a missile; either
+  // weapon of two), divides: "The black pudding divides as you hit it with your dagger!" when
+  // she fights with two (no mon_moving: the hero is attacking)
   if (
     (def.id === 'nh:black_pudding' || def.id === 'nh:brown_pudding') &&
     hp.cur > 1 &&
@@ -1109,7 +1163,16 @@ export function knownHitum(
   ) {
     const mclone = cloneMon(ctx, targetId, false);
     if (mclone !== null) {
-      ctx.emit({ type: 'msg', key: 'combat.divides', params: { mon: name } });
+      if (uTwoweap(ctx.state))
+        ctx.emit({
+          type: 'msg',
+          key: 'twoweap.divides_with',
+          params: {
+            mon: name,
+            item: yname(ctx, weapon.item),
+          },
+        });
+      else ctx.emit({ type: 'msg', key: 'combat.divides', params: { mon: name } });
       hittxt = true;
       mintrap(ctx, mclone);
     }

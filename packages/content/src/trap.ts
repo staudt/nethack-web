@@ -166,6 +166,7 @@ import { MZ_HUGE, isClinger, isRider, msize } from './mondata';
 import { heroForm, heroFormId } from './upoly';
 import { somexyspace } from './somexy';
 import { vaultRoom } from './vaultstate';
+import { isSwapWep, swapWep, uTwoweap } from './wield';
 
 /** The vanilla trap ids. */
 export const TRAP = {
@@ -935,7 +936,9 @@ function rustTrapYou(ctx: Ctx, trap: Trap): void {
       say(ctx, 'trap.rust.left_arm');
       if (waterDamage(ctx, whichArmor(ctx, id, 'shield')) !== 'nothing') break;
       const w = uwep(ctx);
-      if (w && ctx.defs.object(w.def).weapon?.bimanual) waterDamage(ctx, w);
+      // the second of two weapons is in her left hand, as is a two-hander
+      if (uTwoweap(ctx.state)) waterDamage(ctx, swapWep(ctx));
+      else if (w && ctx.defs.object(w.def).weapon?.bimanual) waterDamage(ctx, w);
       gloves();
       break;
     }
@@ -1338,7 +1341,8 @@ export function trapToConfirm(ctx: Ctx, to: Pos): Trap | null {
       return (
         !!o &&
         it?.carriedBy === hero.id &&
-        it.equipped !== null &&
+        // (the alternate weapon only as the second of two weapons)
+        (it.equipped !== null || (uTwoweap(ctx.state) && isSwapWep(ctx.state, o))) &&
         isRustprone(ctx.defs.object(o.def))
       );
     });

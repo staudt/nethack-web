@@ -55,6 +55,7 @@ import { nearCapacity } from './stats';
 import { heroForm } from './upoly';
 import { POT_ACID, POT_WATER, waterDamage, type WaterNote } from './water';
 import { holdAnotherObject } from './wish';
+import { swapWepCursed } from './wield';
 
 export const DIP_ID: DefId = 'nh:dip';
 export const DIP_INTO_ID: DefId = 'nh:dip_into';
@@ -443,6 +444,7 @@ export function h2oPotionDip(ctx: Ctx, potion: Entity, targ: Entity, useeit: boo
   }
   it.buc = to;
   figBucChanged(ctx, targ.id);
+  swapWepCursed(ctx, targ.id); // curse(): a cursed second weapon drops
   return true;
 }
 

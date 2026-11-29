@@ -44,7 +44,7 @@ import { subfrombill } from './shk';
 import { teleRestrict } from './teleport';
 import { rlocMon } from './trap';
 import { uInAir } from './trapstate';
-import { setSwapWep, swapWep } from './wield';
+import { setSwapWep, swapWep, uTwoweap } from './wield';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -400,7 +400,9 @@ export function steal(ctx: Ctx, mon: Entity): { stolen: Msg | null; result: numb
     const bimanual = uwep ? ctx.defs.object(uwep.def).weapon?.bimanual === true : false;
     const ostuck =
       swapWep(ctx)?.id === otmp.id
-        ? false // not really worn; curse doesn't matter (no quiver)
+        ? // an alternate weapon is not really worn, curse doesn't matter (no quiver); the second
+          // of two weapons is
+          uTwoweap(ctx.state) && it.buc === 'cursed'
         : (it.buc === 'cursed' && slot !== null) ||
           // nymphs can steal rings from under cursed weapon but animals can't
           (slot === 'ringR' && welded(uwep)) || // RING_ON_PRIMARY

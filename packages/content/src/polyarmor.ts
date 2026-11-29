@@ -34,6 +34,8 @@ import { billUsedUp } from './shk';
 import { removeWornItem } from './steal';
 import { surfaceKey } from './terrain';
 import { heroForm } from './upoly';
+import { heroCouldTwoweap } from './twoweapon';
+import { setSwapWep, swapWep, untwoweapon, uTwoweap } from './wield';
 import { weaponDescr } from './web';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
@@ -165,24 +167,41 @@ export function breakArmor(ctx: Ctx): void {
 /**
  * The form cannot hold its weapon: with `alone` (polymon()), only when it cannot wield ("You find
  * you must drop your dagger!"; a welded one is released and stays in the inventory: "You find you
- * must release your sword!"), and silently with the gloves otherwise. ref: src/polyself.c
- * drop_weapon() (no two-weapon combat)
+ * must release your sword!"; with two weapons both go, "You find you must drop your daggers!" or
+ * "... your weapons!" for two kinds), and silently with the gloves otherwise. A form that can hold
+ * a weapon but not two ends two-weapon combat. ref: src/polyself.c drop_weapon()
  */
 export function dropWeapon(ctx: Ctx, alone: boolean): void {
   const uwep = worn(ctx, 'weapon');
   if (!uwep) return;
   const form = heroForm(ctx);
-  if (alone && !(form && cantwield(form))) return;
+  if (alone && !(form && cantwield(form))) {
+    if (!heroCouldTwoweap(ctx)) untwoweapon(ctx);
+    return;
+  }
+  const twoweap = uTwoweap(ctx.state);
+  const uswapwep = twoweap ? swapWep(ctx) : null;
   const candropwep = !welded(ctx, uwep); // canletgo(uwep, "")
+  // canletgo(uswapwep, ""): the second weapon is never worn or welded
   if (alone) {
     const def = ctx.defs.object(uwep.def);
-    const which = isSword(def) ? '@polyarm.sword' : weaponDescr(ctx, uwep);
-    const pl = (uwep.c.item?.quantity ?? 1) !== 1;
+    let which = isSword(def) ? '@polyarm.sword' : weaponDescr(ctx, uwep);
+    if (uswapwep) {
+      const whichtoo = isSword(ctx.defs.object(uswapwep.def))
+        ? '@polyarm.sword'
+        : weaponDescr(ctx, uswapwep);
+      if (which !== whichtoo) which = '@polyarm.weapon';
+    }
+    const pl = (uwep.c.item?.quantity ?? 1) !== 1 || uswapwep !== null;
     say(ctx, pl ? 'polyarm.must_drop_pl' : 'polyarm.must_drop', {
       what: candropwep ? '@polyarm.drop' : '@polyarm.release',
       whose: which === '@nh:corpse' ? '@polyarm.the' : '@polyarm.your',
       which,
     });
+  }
+  if (uswapwep) {
+    setSwapWep(ctx, null); // uswapwepgone()
+    dropx(ctx, uswapwep);
   }
   const it = uwep.c.item;
   if (it) it.equipped = null; // uwepgone()

@@ -27,6 +27,7 @@ import {
   isRottable,
   isRustprone,
   isWeaponOrWeptool,
+  isWeptool,
 } from './material';
 import { isKnown } from './o_init';
 import { isUnpaid, shopItemCost, unpaidCost } from './price';
@@ -34,7 +35,9 @@ import { CHARGED_RINGS, CHARGED_TOOLS } from './objects';
 import { isDiluted } from './dilute';
 import { vegetarian } from './mondata';
 import { HOMEMADE_TIN, ROTTEN_TIN, SPINACH_TIN, TIN, TINTXT, tinVariety } from './tins';
-import { isSwapWep } from './wield';
+import { isSwapWep, uTwoweap } from './wield';
+
+const AKLYS = 'nh:aklys';
 import { LEASH, leashMon } from './leashstate';
 import { artiOf, bareArtifactName, undiscoveredArtifact } from './artistate';
 
@@ -401,11 +404,29 @@ export function doname(
     params.charges = { key: 'obj.charges', params: { recharged: it.recharged ?? 0, spe: it.spe } };
 
   if (it.equipped === 'weapon') {
-    // ref: doname_base() W_WEP: stacks and non-weapons are "(wielded)", a single weapon is
-    // "(weapon in hand)" / "(weapon in hands)" when bimanual. (No ammo/missiles in our subset.)
-    if (it.quantity !== 1 || !isWeaponOrWeptool(def)) params.worn = { key: 'obj.wielded' };
-    else {
-      params.worn = { key: def.weapon?.bimanual ? 'obj.weapon_in_hands' : 'obj.weapon_in_hand' };
+    // ref: doname_base() W_WEP: stacks, non-weapons, ammo and missiles are "(wielded)" (but the
+    // primary of two weapons is always "(wielded in right hand)"); a single weapon is "(weapon
+    // in right hand)" (the hero is right-handed), "(weapon in hands)" when bimanual, an aklys
+    // "(tethered to right hand)"
+    const twoweapPrimary = it.carriedBy === state.playerId && uTwoweap(state);
+    const role = def.weapon?.role;
+    if (
+      (it.quantity !== 1 ||
+        (def.class === 'weapon' ? role === 'ammo' || role === 'missile' : !isWeptool(def))) &&
+      !twoweapPrimary
+    )
+      params.worn = { key: 'obj.wielded' };
+    else if (def.weapon?.bimanual) {
+      params.worn = { key: def.id === AKLYS ? 'obj.tethered_to_hands' : 'obj.weapon_in_hands' };
+    } else {
+      params.worn = {
+        key:
+          def.id === AKLYS
+            ? 'obj.tethered_to_hand'
+            : twoweapPrimary
+              ? 'obj.wielded_in_right_hand'
+              : 'obj.weapon_in_hand',
+      };
     }
   } else if (it.equipped === 'ringL' || it.equipped === 'ringR') {
     // ref: doname_base() RING_CLASS: "(on left hand)"
@@ -413,8 +434,11 @@ export function doname(
   } else if (it.equipped !== null) {
     params.worn = { key: 'obj.worn' }; // "(being worn)"; no donning/doffing state yet
   } else if (isSwapWep(state, item)) {
-    // ref: doname_base() W_SWAPWEP: "(alternate weapon; not wielded)" (no two-weapon combat)
-    params.worn = { key: `obj.alternate${it.quantity !== 1 ? '.plural' : ''}` };
+    // ref: doname_base() W_SWAPWEP: "(wielded in left hand)" with two weapons, else "(alternate
+    // weapon; not wielded)"
+    params.worn = uTwoweap(state)
+      ? { key: 'obj.wielded_in_left_hand' }
+      : { key: `obj.alternate${it.quantity !== 1 ? '.plural' : ''}` };
   }
   if (!opts.noPrice) params.price = priceSuffix(state, defs, item);
   return { key: 'obj.doname', params };

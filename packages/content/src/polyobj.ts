@@ -49,7 +49,7 @@ import { sokobanGuilt } from './sokoban';
 import { BLANK_PAPER, MAX_SPELL_STUDY, setStudied, studied } from './spell';
 import { STATUE, setHistoric } from './statuestate';
 import { rndClass } from './gem';
-import { setSwapWep, swapWep } from './wield';
+import { setSwapWep, setTwoweap, swapWep, twoweapOf, uTwoweap } from './wield';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -242,9 +242,20 @@ export function polyObj(ctx: Ctx, obj: Entity, id: DefId | null): Entity {
     it.carriedBy = old.carriedBy;
     it.letter = old.letter;
     it.placed = old.placed;
-    if (slot === 'weapon') it.equipped = 'weapon';
-    else if (slot && ctx.defs.object(otmp.def).armor?.slot === slot) it.equipped = slot;
-    if (carried && swapWep(ctx)?.id === obj.id) setSwapWep(ctx, otmp.id);
+    // ref: src/zap.c poly_obj(): a weapon of two-weapon combat keeps it when the new form is
+    // one-handed (the second one even when it is not: was_twoweap && uswapwep)
+    const wasTwoweap = carried && uTwoweap(ctx.state);
+    const newBimanual = ctx.defs.object(otmp.def).weapon?.bimanual === true;
+    const wasBimanual = ctx.defs.object(obj.def).weapon?.bimanual === true;
+    if (slot === 'weapon') {
+      it.equipped = 'weapon';
+      if (wasTwoweap) setTwoweap(ctx, newBimanual ? null : otmp.id);
+    } else if (slot && ctx.defs.object(otmp.def).armor?.slot === slot) it.equipped = slot;
+    if (carried && swapWep(ctx)?.id === obj.id) {
+      const uwepId = twoweapOf(ctx.state);
+      setSwapWep(ctx, wasBimanual || !newBimanual ? otmp.id : null);
+      if (wasTwoweap && swapWep(ctx) && uwepId !== undefined) setTwoweap(ctx, uwepId);
+    }
   } else if (old.containedIn !== undefined) {
     it.containedIn = old.containedIn;
     it.placed = old.placed;

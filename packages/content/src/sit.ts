@@ -6,6 +6,7 @@
 import { getPlayer, inventoryOf, type Ctx } from '@nh/core';
 import { figBucChanged } from './figurinestate';
 import { P, hasProp } from './props';
+import { swapWepCursed } from './wield';
 
 /**
  * "You feel a malignant aura surround you." and up to 6 random items (3 with magic resistance)
@@ -25,5 +26,6 @@ export function rndcurse(ctx: Ctx): void {
     if (!it || it.buc === 'cursed') continue;
     it.buc = it.buc === 'blessed' ? 'uncursed' : 'cursed';
     figBucChanged(ctx, otmp.id); // curse() or unbless()
+    swapWepCursed(ctx, otmp.id); // curse(): a cursed second weapon drops
   }
 }

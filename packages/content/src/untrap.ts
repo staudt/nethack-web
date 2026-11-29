@@ -76,6 +76,7 @@ import { calcCapacity, invWeight, weightCap } from './stats';
 import { T } from './terrain';
 import { TRAP, dataOf, deltrap, dotrap, maketrap } from './trap';
 import { isBlade } from './skills';
+import { swapWep, uTwoweap } from './wield';
 import { isMtrapped, isPit, levitating, setMtrapped, setUtrap, utrap } from './trapstate';
 import { mksobj, weight } from './items';
 import { roleIs } from './urole';
@@ -116,13 +117,15 @@ function monAt(ctx: Ctx, levelId: string, x: number, y: number): Entity | null {
 }
 
 /**
- * The wielded weapon if it is a blade (the secondary weapon would count while dual wielding,
- * which does not exist). ref: src/trap.c untrap_prob(), disarm_holdingtrap()
- * `(uwep && is_blade(uwep)) ? uwep : ...`
+ * The wielded weapon if it is a blade, else the second of two weapons if that one is.
+ * ref: src/trap.c untrap_prob(), disarm_holdingtrap()
+ * `(uwep && is_blade(uwep)) ? uwep : (uswapwep && u.twoweap && is_blade(uswapwep)) ? uswapwep : NULL`
  */
 function bladeWielded(ctx: Ctx): Entity | null {
   const w = inventoryOf(ctx.state, ctx.state.playerId).find((o) => o.c.item?.equipped === 'weapon');
-  return w && isBlade(ctx.defs.object(w.def)) ? w : null;
+  if (w && isBlade(ctx.defs.object(w.def))) return w;
+  const sw = uTwoweap(ctx.state) ? swapWep(ctx) : null;
+  return sw && isBlade(ctx.defs.object(sw.def)) ? sw : null;
 }
 
 /** ref: src/wield.c welded(uwep) && bimanual(uwep) (welded() reveals the curse) */

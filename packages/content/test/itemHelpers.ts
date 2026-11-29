@@ -238,7 +238,7 @@ export function plainKit(state: GameState): void {
   }
 }
 
-/** "a - an uncursed +1 spear (weapon in hand)" for an inventory item. */
+/** "a - an uncursed +1 spear (weapon in right hand)" for an inventory item. */
 export function invLine(state: GameState, e: Entity): string {
   return render({
     key: 'inv.menu_item',

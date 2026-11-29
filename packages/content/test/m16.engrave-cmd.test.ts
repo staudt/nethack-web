@@ -300,7 +300,7 @@ describe('the stylus', () => {
     s.state.entities[String(welded)]!.c.item!.equipped = 'weapon';
     expect(s.text(engraveWith(s, welded).r)).toEqual([
       'Your dagger can only scratch the floor.',
-      'You write in the dust with a cursed dagger (weapon in hand).',
+      'You write in the dust with a cursed dagger (weapon in right hand).',
     ]);
     const d = setup();
     const dull = carry(d, 'nh:dagger', { spe: -3 });

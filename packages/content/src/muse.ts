@@ -199,7 +199,7 @@ import { UNICORN_HORN } from './unicorn';
 import { isGuard } from './vaultstate';
 import { wormMove } from './worm';
 import { bhito, doorlock, learnwand } from './zap';
-import { swapWep } from './wield';
+import { swapWep, uTwoweap } from './wield';
 import { mAt, wormRec } from './wormstate';
 import { isWiz, noOfWizards } from './wizstate';
 
@@ -2239,6 +2239,12 @@ function canletgo(ctx: Ctx, obj: Entity): boolean {
   return true;
 }
 
+/** canletgo(uswapwep, ""): the alternate weapon, when she has one. */
+const canletgoSwap = (ctx: Ctx): boolean => {
+  const sw = swapWep(ctx);
+  return sw !== null && canletgo(ctx, sw);
+};
+
 /**
  * Looks for something the monster can do for itself or against the hero's weapon, when she is
  * (it thinks) within 6 squares (`mux`: where it thinks she is, as findDefensive()): a weak
@@ -2328,7 +2334,7 @@ export function findMisc(ctx: Ctx, id: EntityId, mux?: Pos): MuseChoice<MuseMisc
       dist2(x, y, hp.x, hp.y) <= 2 &&
       // "don't bother if it can't work (this doesn't prevent cursed weapons from being targeted)"
       !uswallow(ctx) &&
-      canletgo(ctx, uwep)
+      (canletgo(ctx, uwep) || (uTwoweap(ctx.state) && canletgoSwap(ctx)))
     )
       choice = { kind: 'bullwhip', obj: obj.id };
     // "Note: peaceful/tame monsters won't make themselves invisible unless you can see them.
@@ -2596,13 +2602,18 @@ export function useMisc(ctx: Ctx, id: EntityId, c: MuseChoice<MuseMisc>): MuseRe
  * hand." "The whip slips free."), and 1 time in 4 the whip slips free anyway; else the weapon is
  * yanked to the floor under the monster, to the floor under her, or snatched into its inventory
  * (a silver-hater drops a silver one at her feet instead). Returns C's 1 (or 0 with nothing to
- * pull). ref: src/muse.c use_misc() MUSE_BULLWHIP (no two-weapon combat, no heavy iron ball)
+ * pull). With two weapons, it goes for the second one 1 time in 2. ref: src/muse.c use_misc()
+ * MUSE_BULLWHIP (no heavy iron ball)
  */
 function useBullwhip(ctx: Ctx, mon: Entity, vismon: boolean): MuseResult {
   let whereTo = ctx.rng.rn2(4);
   const uwep = uwepOf(ctx);
-  // (no two-weapon combat: a weapon that can't be let go falls back to the alternate weapon)
-  const obj = !uwep || !canletgo(ctx, uwep) ? swapWep(ctx) : uwep;
+  const obj =
+    !uwep ||
+    !canletgo(ctx, uwep) ||
+    (uTwoweap(ctx.state) && canletgoSwap(ctx) && ctx.rng.rn2(2) !== 0)
+      ? swapWep(ctx)
+      : uwep;
   if (!obj) return 0; // "shouldn't happen after find_misc()"
   const hp = getPlayer(ctx.state).c.pos;
   if (!hp) return 0;

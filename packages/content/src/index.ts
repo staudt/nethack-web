@@ -72,6 +72,7 @@ import { registerRollingBoulders } from './rollboulder';
 import { registerLandmines } from './landmine';
 import { JEWELRY_ACTIONS, registerJewelry } from './jewelry';
 import { registerTowel } from './towel';
+import { registerTwoweapon } from './twoweapon';
 import { registerStoning } from './stoning';
 import { registerSliming } from './slime';
 import { registerDigestFood } from './digestfood';
@@ -124,6 +125,7 @@ export const vanillaMod: Mod = {
     for (const a of TRAVEL_ACTIONS) api.defineAction(a);
     for (const a of RUN_ACTIONS) api.defineAction(a);
     for (const a of ITEM_ACTIONS) api.defineAction(a);
+    registerTwoweapon(api); // #twoweapon (X)
     for (const a of POTION_ACTIONS) api.defineAction(a);
     for (const a of READ_ACTIONS) api.defineAction(a);
     for (const a of THROW_ACTIONS) api.defineAction(a);
@@ -494,7 +496,8 @@ export {
   SKILL_GROUPS,
   enhanceAction,
 } from './skills';
-export { swapWep, setSwapWep, isSwapWep } from './wield';
+export { swapWep, setSwapWep, isSwapWep, uTwoweap, setTwoweap, untwoweapon } from './wield';
+export { TWOWEAPON_ID, canTwoweapon, couldTwoweap, dropUswapwep } from './twoweapon';
 export { CALL_ACTIONS } from './call';
 export { xnameOf } from './objnam';
 export { readobjnam, wishNames, makesingular, mungspaces, SPE_LIM, WRPSYM } from './objnam_read';

@@ -97,7 +97,7 @@ describe('the Valkyrie kit', () => {
         break;
     }
     expect(inventoryOf(s, s.playerId).map((e) => invLine(s, e))).toEqual([
-      'a - an uncursed +1 spear (weapon in hand)',
+      'a - an uncursed +1 spear (weapon in right hand)',
       'b - an uncursed +0 dagger (alternate weapon; not wielded)',
       'c - an uncursed +3 small shield (being worn)',
       'd - an uncursed food ration',
@@ -410,7 +410,7 @@ describe('drop', () => {
     const first = r.prompt?.options?.[0];
     expect(
       render({ key: first?.key ?? '', ...(first?.params ? { params: first.params } : {}) }),
-    ).toBe('a - an uncursed +1 spear (weapon in hand)');
+    ).toBe('a - an uncursed +1 spear (weapon in right hand)');
     const t0 = s.state.turn;
     const none = s.step({ type: 'answer', promptId: 'drop-menu', value: [] });
     expect(s.msgKeys(none)).toEqual([]);
@@ -463,7 +463,7 @@ describe('wield', () => {
     const r = s.mod('nh:wield', { item: s.byLetter('b') });
     // the dagger is the alternate weapon, so wielding it swaps (wield.c dowield -> doswapweapon)
     expect(s.text(r)).toEqual([
-      'b - an uncursed +0 dagger (weapon in hand).',
+      'b - an uncursed +0 dagger (weapon in right hand).',
       'a - an uncursed +1 spear (alternate weapon; not wielded).',
     ]);
     expect(itemOf(s.state, s.byLetter('a')).equipped).toBeNull();
@@ -497,7 +497,9 @@ describe('wield', () => {
     const s = levelSetup();
     const m = s.carry('nh:long_sword');
     // long swords are one-handed; only bimanual weapons are refused
-    expect(s.text(s.mod('nh:wield', { item: m }))[0]).toMatch(/long sword \(weapon in hand\)\.$/);
+    expect(s.text(s.mod('nh:wield', { item: m }))[0]).toMatch(
+      /long sword \(weapon in right hand\)\.$/,
+    );
   });
 
   test('a cursed weapon welds; nothing else can be wielded or dropped then', () => {

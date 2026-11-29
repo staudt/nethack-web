@@ -17,6 +17,7 @@ import { formHatesSilver } from './silver';
 import { surfaceKey } from './terrain';
 import { levitating } from './trapstate';
 import { ulycn } from './werestate';
+import { isSwapWep, swapWep, uTwoweap } from './wield';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -183,7 +184,8 @@ export const TOGGLED_POWERS: Readonly<Record<string, string>> = {
  */
 function untouchable(ctx: Ctx, obj: Entity, dropUntouchable: boolean): boolean {
   const slot = obj.c.item?.equipped ?? null;
-  const beingworn = slot !== null; // (there is no quiver slot)
+  // (there is no quiver slot; the alternate weapon is in use only as the second of two)
+  const beingworn = slot !== null || (uTwoweap(ctx.state) && isSwapWep(ctx.state, obj));
   const a = artiOf(obj);
   const carryeffect = a !== null && (a.cary !== null || a.cspfx.length > 0);
   const prop = a?.invoke ? TOGGLED_POWERS[a.invoke] : undefined;
@@ -200,21 +202,25 @@ function untouchable(ctx: Ctx, obj: Entity, dropUntouchable: boolean): boolean {
 }
 
 /**
- * Checks everything in use (mostly worn) for touchability: the wielded weapon first, then the
- * rest of the inventory. `dropflag` 0 drops nothing, 1 every untouchable item, 2 the weapon
- * only. A ring coming off under cursed gloves uncurses them (C's "temporary? hack").
- * ref: src/artifact.c retouch_equipment() (no two-weapon combat, steeds or selftouch())
+ * Checks everything in use (mostly worn) for touchability: the second of two weapons, then the
+ * wielded weapon, then the rest of the inventory. `dropflag` 0 drops nothing, 1 every untouchable
+ * item, 2 the weapons only. A ring coming off under cursed gloves uncurses them (C's "temporary?
+ * hack"). ref: src/artifact.c retouch_equipment() (no steeds or selftouch())
  */
 export function retouchEquipment(ctx: Ctx, dropflag: 0 | 1 | 2): void {
   const hero = getPlayer(ctx.state);
   const worn = (slot: string): Entity | undefined =>
     inventoryOf(ctx.state, hero.id).find((o) => o.c.item?.equipped === slot);
   const hadRings = (worn('ringL') ? 1 : 0) + (worn('ringR') ? 1 : 0);
+  // check secondary weapon first, before possibly unwielding primary
+  const uswapwep = uTwoweap(ctx.state) ? swapWep(ctx) : null;
+  if (uswapwep) untouchable(ctx, uswapwep, dropflag > 0);
+  // check primary weapon next so that they're handled together
   const uwep = worn('weapon');
   if (uwep) untouchable(ctx, uwep, dropflag > 0);
   for (const o of inventoryOf(ctx.state, hero.id)) {
     if (ctx.state.gameOver) return;
-    if (o.id === uwep?.id || o.c.item?.carriedBy !== hero.id) continue;
+    if (o.id === uwep?.id || o.id === uswapwep?.id || o.c.item?.carriedBy !== hero.id) continue;
     untouchable(ctx, o, dropflag === 1);
   }
   const gloves = worn('gloves');

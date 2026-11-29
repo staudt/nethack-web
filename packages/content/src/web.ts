@@ -28,6 +28,7 @@ import { acurrstr } from './stats';
 import { T, isObstructedId, terrainIdAt } from './terrain';
 import { xnameOf } from './objnam';
 import { TRAP, cansee, deltrap, maketrap, webmaker } from './trap';
+import { swapWep, uTwoweap } from './wield';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -163,19 +164,30 @@ export function weaponDescr(ctx: Pick<Ctx, 'defs'>, obj: Entity): string {
 
 /**
  * "You can't cut a web with a club!": weapon_descr(); armor and food stand alone; one is "a X",
- * several "Xs". ref: src/hack.c domove_fight_web()
+ * several "Xs". With two weapons, the second is named only when its kind differs ("You can't cut
+ * a web with a club or a mace!"), else the kind is plural ("... with clubs!").
+ * ref: src/hack.c domove_fight_web()
  */
-function cantCutMsg(ctx: Ctx, obj: Entity): Msg {
+function cantCutMsg(ctx: Ctx, obj: Entity, second: Entity | null): Msg {
   const def = ctx.defs.object(obj.def);
   const w = def.weapon;
   const what = weaponDescr(ctx, obj);
+  const scnd = second ? weaponDescr(ctx, second) : null;
+  const onewep = scnd === null || scnd === what;
   // "armor", "food" and "venom" as-is; else an() or makeplural()
+  let uwepstr: Msg;
   if (!w && (def.class === 'armor' || def.class === 'food') && what.startsWith('@web.class.'))
-    return { key: 'web.cant_cut', params: { what } };
-  return {
-    key: (obj.c.item?.quantity ?? 1) === 1 ? 'web.cant_cut_an' : 'web.cant_cut_pl',
-    params: { what },
+    uwepstr = { key: 'web.as_is', params: { what } };
+  else if ((obj.c.item?.quantity ?? 1) === 1 && !(second && onewep))
+    uwepstr = { key: 'web.an', params: { what } };
+  else uwepstr = { key: 'web.plural', params: { what } };
+  if (onewep || !second || scnd === null)
+    return { key: 'web.cant_cut_with', params: { what: uwepstr } };
+  const scndstr: Msg = {
+    key: (second.c.item?.quantity ?? 1) === 1 ? 'web.an' : 'web.plural',
+    params: { what: scnd },
   };
+  return { key: 'web.cant_cut_or', params: { what: uwepstr, what2: scndstr } };
 }
 
 /**
@@ -183,8 +195,9 @@ function cantCutMsg(ctx: Ctx, obj: Entity): Msg {
  * in `45 - 5 * (skill - 2)` scaled by Strength, with a blade she cuts through when `rn2(20)` is
  * at most `acurrstr() - 2 + spe + (skill - 2)`, else "You hack/thrash ineffectually at some of
  * the strands."; any other weapon cannot cut it. A success trains the skill and removes the web.
- * Returns true if the web took the move. ref: src/hack.c domove_fight_web() (no Sting, fire
- * artifacts or dual wielding)
+ * Returns true if the web took the move. With two weapons, the second may be the blade, and
+ * two-weapon combat is the skill. ref: src/hack.c domove_fight_web() (no Sting or fire
+ * artifacts)
  */
 export function fightWeb(ctx: Ctx, level: Level, x: number, y: number): boolean {
   const trap = inBounds(level, x, y) ? trapAt(level, x, y) : undefined;
@@ -192,15 +205,18 @@ export function fightWeb(ctx: Ctx, level: Level, x: number, y: number): boolean 
   const hero = getPlayer(ctx.state);
   const uwep = monWep(ctx, hero.id);
   const wdef = uwep ? ctx.defs.object(uwep.def) : null;
-  // uwep_skill_type(): P_NONE (restricted) for a wielded non-weapon
-  const wtype = uwep ? (wdef?.weapon?.skill ?? null) : BARE_HANDED;
+  const uswapwep = uTwoweap(ctx.state) ? swapWep(ctx) : null;
+  // uwep_skill_type(): two-weapon combat with two; P_NONE (restricted) for a wielded non-weapon
+  const wtype = uswapwep ? 'two_weapon' : uwep ? (wdef?.weapon?.skill ?? null) : BARE_HANDED;
   // minus_2: restricted or unskilled: -1, basic: 0, skilled: 1, expert: 2, master: 3, ...
   const wskillMinus2 = Math.max(wtype === null ? 0 : skillLevel(ctx, wtype), P_UNSKILLED) - 2;
   // higher value is worse for player; for weaponless, adjust the chance to succeed rather than
   // maybe make two tries
   const roll = ctx.rng.rn2(uwep ? 20 : 45 - 5 * wskillMinus2);
-  if (uwep && wdef && !isBlade(wdef)) {
-    const m = cantCutMsg(ctx, uwep);
+  // is_blade() includes daggers but doesn't include axes and slashing polearms; with two weapons
+  // either blade will do
+  if (uwep && wdef && !isBlade(wdef) && (!uswapwep || !isBlade(ctx.defs.object(uswapwep.def)))) {
+    const m = cantCutMsg(ctx, uwep, uswapwep);
     say(ctx, m.key, m.params);
     return true;
   }

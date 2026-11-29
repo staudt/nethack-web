@@ -72,7 +72,7 @@ import {
 import { heroForm } from './upoly';
 import { aAlign, alignGname, alignStr, altarAlign, doaltarobj } from './align';
 import { nomul } from './nomul';
-import { setSwapWep, swapWep } from './wield';
+import { setSwapWep, setTwoweap, swapWep, twoweaponOk, untwoweapon, uTwoweap } from './wield';
 import { fingersOrGloves, glovesSimpleName, isGlib } from './glib';
 import { actualNameKey, descNameKey, xnameOf } from './objnam';
 import { artiAlign, discoveredArtifacts } from './artistate';
@@ -1011,7 +1011,7 @@ function dropLoop(ctx: Ctx, data: DropData): number {
   return (data.n ?? 0) > 0 ? NORMAL_SPEED : 0;
 }
 
-/** The menu entry for an inventory item: "a - a +1 spear (weapon in hand)". */
+/** The menu entry for an inventory item: "a - a +1 spear (weapon in right hand)". */
 export function invOption(ctx: Ctx, e: Entity): PromptOption {
   return {
     value: e.id,
@@ -1175,8 +1175,10 @@ function readyWeapon(ctx: Ctx, wep: Entity | null): number {
   // takes a turn even though it doesn't get wielded
   if (!retouchObject(ctx, wep, false)) return NORMAL_SPEED;
   // a weapon is wielded from here on
+  const wasTwoweap = uTwoweap(ctx.state);
   if (cur?.c.item) cur.c.item.equipped = null;
   wit.equipped = 'weapon';
+  setTwoweap(ctx, null); // setuwep() -> setworn() clears u.twoweap
   if (wit.buc === 'cursed') {
     const bi = def.weapon?.bimanual === true;
     const pl = wit.quantity !== 1;
@@ -1187,6 +1189,15 @@ function readyWeapon(ctx: Ctx, wep: Entity | null): number {
     });
     wit.known.buc = true;
   } else prinv(ctx, wep);
+  if (wasTwoweap) {
+    ctx.emit({
+      type: 'msg',
+      key:
+        twoweaponOk(def) && !def.weapon?.bimanual
+          ? 'twoweap.are_no_longer'
+          : 'twoweap.can_no_longer',
+    });
+  }
   return NORMAL_SPEED;
 }
 
@@ -1194,7 +1205,9 @@ function readyWeapon(ctx: Ctx, wep: Entity | null): number {
  * Swaps the wielded and alternate weapons. ref: src/wield.c doswapweapon(): the alternate slot
  * is emptied, the old alternate is readied, and if that worked the old weapon becomes the
  * alternate and is shown ("You have no secondary weapon readied." when there was none).
- * A welded weapon blocks it. Not ported: two-weapon combat.
+ * A welded weapon blocks it. Emptying the alternate slot ends two-weapon combat silently
+ * (setuswapwep() -> setworn()), so 5.0's closing `if (u.twoweap && !can_twoweapon())` never
+ * applies.
  */
 function swapWeapons(ctx: Ctx): number {
   const oldwep = wielded(ctx);
@@ -1219,8 +1232,10 @@ function swapWeapons(ctx: Ctx): number {
  * Wields a tool in order to use it ("swing" a pick-axe): nothing to do when it already is; refused
  * while the wielded weapon is welded or for a two-handed tool with a shield; the alternate weapon
  * is swapped in; a cursed one welds (ready_weapon()), else "You now wield a pick-axe.". True when
- * it is wielded now (the move is used). A form that can't wield can't hold it. Not ported: worn
- * objects (a tool is never worn here), the quiver, `pushweapon`, two-weapon combat. ref: src/wield.c wield_tool()
+ * it is wielded now (the move is used). A form that can't wield can't hold it. Wielding it ends
+ * two-weapon combat (silently, as setuwep() does; ready_weapon()'s line for a cursed one). Not
+ * ported: worn objects (a tool is never worn here), the quiver, `pushweapon`.
+ * ref: src/wield.c wield_tool()
  */
 export function wieldTool(ctx: Ctx, obj: Entity, verb: 'swing' | 'rub' | 'use'): boolean {
   const cur = wielded(ctx);
@@ -1269,7 +1284,11 @@ export function wieldTool(ctx: Ctx, obj: Entity, verb: 'swing' | 'rub' | 'use'):
     if (cur?.c.item) cur.c.item.equipped = null;
     it.equipped = 'weapon'; // setuwep()
   }
-  return wielded(ctx)?.id === obj.id;
+  if (wielded(ctx)?.id !== obj.id) return false;
+  // applying weapon or tool that gets wielded ends two-weapon combat
+  untwoweapon(ctx);
+  setTwoweap(ctx, null);
+  return true;
 }
 
 const swapWeapon: ActionDef = {
@@ -1289,6 +1308,7 @@ const swapWeapon: ActionDef = {
 
 function unwield(ctx: Ctx, cur: Entity): number {
   if (cur.c.item) cur.c.item.equipped = null;
+  setTwoweap(ctx, null); // setuwep(NULL) -> setworn()
   ctx.emit({ type: 'msg', key: 'wield.you_are', params: { how: { key: handsKey(ctx) } } });
   return NORMAL_SPEED;
 }
@@ -1389,6 +1409,7 @@ function canWear(ctx: Ctx, obj: Entity, noisy: boolean): boolean {
     case 'shield':
       if (wornIn(ctx, 'shield')) return say('wear.already.shield');
       if (uwepDef?.weapon?.bimanual) return say('wear.shield_two_handed', { kind: wk() });
+      if (uTwoweap(ctx.state)) return say('twoweap.wear_shield');
       return true;
     case 'boots':
       if (wornIn(ctx, 'boots')) return say('wear.already.boots');

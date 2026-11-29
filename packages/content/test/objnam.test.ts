@@ -58,7 +58,7 @@ describe('item names (English)', () => {
       it.known = { buc: true, spe: true };
       it.equipped = 'weapon';
     });
-    expect(spear.name()).toBe('an uncursed +1 spear (weapon in hand)');
+    expect(spear.name()).toBe('an uncursed +1 spear (weapon in right hand)');
     const dagger = make('nh:dagger', {}, (it) => (it.known = { buc: true, spe: true }));
     expect(dagger.name()).toBe('an uncursed +0 dagger');
     const shield = make('nh:small_shield', {}, (it) => {
