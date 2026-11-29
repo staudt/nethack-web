@@ -8,7 +8,8 @@ import { monsterIdAt } from './combat';
 import { fireDamageChain } from './flooreffects';
 import { isLava, isMoat, isPool, isPoolOrLava } from './liquid';
 import { minliquid } from './minliquid';
-import { T, setTerrain } from './terrain';
+import { setFeatureTerrain } from './levelfeat';
+import { T } from './terrain';
 import { clearConjoinedPits, setMtrapped, setUtrap, utrap } from './trapstate';
 import { poolEffects } from './uwater';
 import { waterDamageChain } from './water';
@@ -60,7 +61,7 @@ export function liquidFlow(
   typ: DefId,
   fillmsg: string | null,
 ): void {
-  setTerrain(level, x, y, typ);
+  setFeatureTerrain(ctx, level, x, y, typ);
   if (!isPoolOrLava(ctx, level, x, y)) return;
   const lava = isLava(ctx, level, x, y);
   const t = trapAt(level, x, y);

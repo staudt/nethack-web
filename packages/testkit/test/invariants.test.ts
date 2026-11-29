@@ -23,6 +23,18 @@ describe('invariants', () => {
     expect(errs(fresh())).toEqual([]);
   });
 
+  test('the stored fountain and sink counts match the map', () => {
+    const s = fresh(); // a turn passed: dosounds() has read and stored the counts
+    const l = getLevel(s);
+    const stored = (s.modData['nh'] as { levelFeat?: Record<string, unknown> }).levelFeat;
+    expect(stored?.[l.id]).toBeDefined();
+    // a fountain set straight into the map, not through setFeatureTerrain()
+    let pi = l.palette.indexOf('nh:fountain');
+    if (pi === -1) pi = l.palette.push('nh:fountain') - 1;
+    l.cells[l.cells.indexOf(l.palette.indexOf('nh:floor'))] = pi;
+    expect(errs(s).some((e) => e.startsWith(`levelFeat: ${l.id} stores`))).toBe(true);
+  });
+
   test('occupation: valid, or null; never with a prompt or game over', () => {
     const s = fresh();
     s.occupation = {

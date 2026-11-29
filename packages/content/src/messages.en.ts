@@ -58,6 +58,7 @@ import { twoweaponMessagesEn } from './twoweapon.en';
 import { conductMessagesEn } from './conduct.en';
 import { sinkMessagesEn } from './sink.en';
 import { gascloudMessagesEn } from './gascloud.en';
+import { soundsMessagesEn } from './sounds.en';
 import { overviewMessagesEn } from './overview.en';
 import { mnameMessagesEn } from './mname.en';
 import { attributesMessagesEn } from './attributes.en';
@@ -156,6 +157,7 @@ export const messagesEn: Record<string, string> = {
   ...conductMessagesEn,
   ...sinkMessagesEn,
   ...gascloudMessagesEn,
+  ...soundsMessagesEn,
   ...overviewMessagesEn,
   ...mnameMessagesEn,
   ...attributesMessagesEn,

@@ -257,7 +257,7 @@ From m12 (special rooms: the whole `makelevel()` chain, throne rooms and thrones
 
 - ~~**Swamps and pools:** water terrain, swimming and drowning, `minliquid()`, wet items, boulders into water, the eels and piranhas; the swamp's chain roll is drawn and nothing is made.~~ (m15 steps 1-3)
 - **Graves:** ~~the morgue's `!rn2(5)` roll is drawn and nothing is made; `mkgrave()` in ordinary rooms is not rolled; headstones and epitaphs~~ (m16 step 7); buried objects, digging graves up; `paygd()`'s "To Croesus" grave (see "From m16").
-- **Level sounds:** `dosounds()` (courtly conversation, buzzing, the vault's "someone counting money", the morgue's and the barracks' noises) and the `has_*` level flags.
+- ~~**Level sounds:** `dosounds()` (courtly conversation, buzzing, the vault's "someone counting money", the morgue's and the barracks' noises) and the `has_*` level flags.~~ (m26 step 2; left: Deafness, Unaware's "You dream that you hear", `body_part()` of other forms for the morgue's hair)
 - **Themed rooms and ordinary niches:** `make_niches()` (trapdoor niches), the themed rooms and `rnd_rect()`'s interplay with them.
 - ~~**Engravings:** the vault niche's "ad aerarium", Elbereth and the rest.~~ (m16)
 - ~~**Fort Ludios** and `mk_knox_portal()` (not rolled).~~ (m21 steps 4 and 5)

@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-277 NetHack files, 6650 citations.
+277 NetHack files, 6672 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1907,7 +1907,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `cannot_push_msg()`: `packages/content/src/boulder.en.ts`, `packages/content/src/moverock.ts`
 - `check_capacity()`: `packages/content/src/magic.ts`
 - `check_leash()`: `packages/content/src/leashstate.ts`
-- `check_special_room()`: `packages/content/src/mkroom.en.ts`, `packages/content/src/rooms.ts`, `packages/content/src/zoo.ts`
+- `check_special_room()`: `packages/content/src/mkroom.en.ts`, `packages/content/src/rooms.ts`, `packages/content/src/sounds.ts`, `packages/content/src/zoo.ts`
 - `closed_door()`: `packages/content/src/actions.ts`, `packages/core/src/movement.ts`
 - `could_move_onto_boulder()`: `packages/content/src/moverock.ts`
 - `crawl_destination()`: `packages/content/src/drown.ts`
@@ -2242,6 +2242,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `add_subroom()`: `packages/core/src/levelgen/sprooms.ts`
 - `bydoor()`: `packages/content/src/mklev.ts`, `packages/core/src/levelgen/corridors.ts`
 - `cardinal_nextto_room()`: `packages/core/src/levelgen/vault.ts`
+- `count_level_features()`: `packages/content/src/levelfeat.ts`
 - `create_vault()`: `packages/core/src/levelgen/rooms.ts`
 - `do_room_or_subroom()`: `packages/content/src/rogue.ts`, `packages/core/src/levelgen/rooms.ts`, `packages/core/src/levelgen/sprooms.ts`, `packages/core/src/types/mod.ts`
 - `do_vault()`: `packages/core/src/levelgen/vault.ts`, `packages/core/src/types/level.ts`
@@ -2330,7 +2331,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `place_lregion()`: `packages/content/src/castle.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/engine.ts`, `packages/core/src/levelgen/spdef.ts`, `packages/core/src/levelgen/special.ts`
 - `populate_maze()`: `packages/content/src/mazefill.ts`
 - `put_lregion_here()`: `packages/content/src/castle.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/engine.ts`, `packages/core/src/levelgen/special.ts`
-- `set_levltyp()`: `packages/content/src/selection.ts`
+- `set_levltyp()`: `packages/content/src/levelfeat.ts`, `packages/content/src/selection.ts`
 - `set_levltyp_lit()`: `packages/content/src/selection.ts`
 - `setup_waterlevel()`: `packages/content/src/bubbles.ts`
 - `shiny_orc_stuff()`: `packages/content/src/orctown.ts`
@@ -2405,7 +2406,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `morguemon()`: `packages/content/src/roommon.ts`
 - `nexttodoor()`: `packages/content/src/terrain.ts`
 - `pick_room()`: `packages/content/src/mkroom.ts`
-- `search_special()`: `packages/content/src/vaultstate.ts`
+- `search_special()`: `packages/content/src/sounds.ts`, `packages/content/src/vaultstate.ts`
 - `somexy()`: `packages/content/src/somexy.ts`, `packages/core/src/levelgen/mkmap.ts`, `packages/core/src/rooms.ts`
 - `somexyspace()`: `packages/content/src/somexy.ts`
 - `squadmon()`: `packages/content/src/roommon.ts`
@@ -2428,6 +2429,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `egg_type_from_parent()`: `packages/content/src/eggstate.ts`
 - `find_pmmonst()`: `packages/content/src/beejelly.ts`
 - `genus()`: `packages/content/src/questtab.ts`
+- `get_iter_mons()`: `packages/content/src/sounds.ts`
 - `golemeffects()`: `packages/content/src/golem.en.ts`, `packages/content/src/golemfx.ts`
 - `healmon()`: `packages/content/src/golemfx.ts`, `packages/content/src/mstate.ts`, `packages/content/src/uhitm_passive.ts`
 - `hide_monst()`: `packages/content/src/hide.ts`
@@ -3280,6 +3282,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `stolen_value()`: `packages/content/src/shk.ts`
 - `sub_one_frombill()`: `packages/content/src/shk.ts`
 - `subfrombill()`: `packages/content/src/shk.ts`
+- `tended_shop()`: `packages/content/src/sounds.ts`
 - `u_entered_shop()`: `packages/content/src/shk.ts`, `packages/content/src/urooms.ts`
 - `u_left_shop()`: `packages/content/src/shk.ts`
 - `unpaid_cost()`: `packages/content/src/price.ts`
@@ -3316,14 +3319,23 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/sounds.c
 
 - (file): `packages/content/src/dog.en.ts`
+- `beehive_mon_sound()`: `packages/content/src/sounds.ts`
 - `cry_sound()`: `packages/content/src/egg.ts`
 - `dochat()`: `packages/content/src/chat.en.ts`, `packages/content/src/chat.ts`
 - `domonnoise()`: `packages/content/src/chat.en.ts`, `packages/content/src/chat.ts`, `packages/content/src/quest.ts`, `packages/content/src/questmon.ts`
+- `dosounds()`: `packages/content/src/sounds.en.ts`, `packages/content/src/sounds.ts`
 - `dotalk()`: `packages/content/src/chat.ts`
 - `growl()`: `packages/content/src/dog.ts`
 - `growl_sound()`: `packages/content/src/dog.ts`, `packages/content/src/were.ts`
+- `mon_in_room()`: `packages/content/src/sounds.ts`
+- `morgue_mon_sound()`: `packages/content/src/sounds.ts`
+- `oracle_sound()`: `packages/content/src/sounds.ts`
+- `temple_msg()`: `packages/content/src/sounds.ts`
+- `temple_priest_sound()`: `packages/content/src/sounds.ts`
+- `throne_mon_sound()`: `packages/content/src/sounds.ts`
 - `whimper()`: `packages/content/src/dog.ts`
 - `yelp()`: `packages/content/src/dog.ts`
+- `zoo_mon_sound()`: `packages/content/src/sounds.ts`
 
 ## src/sp_lev.c
 
@@ -3341,7 +3353,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dig_corridor()`: `packages/content/src/mklev.ts`, `packages/core/src/levelgen/corridors.ts`, `packages/core/src/levelgen/mkmap.ts`
 - `ensure_way_out()`: `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`
 - `fill_empty_maze()`: `packages/content/src/mazefill.ts`
-- `fill_special_room()`: `packages/content/src/shknam.ts`, `packages/content/src/vault.ts`, `packages/content/src/zoo.ts`
+- `fill_special_room()`: `packages/content/src/shknam.ts`, `packages/content/src/sounds.ts`, `packages/content/src/vault.ts`, `packages/content/src/zoo.ts`
 - `floodfillchk_match_under()`: `packages/content/src/orctown.ts`, `packages/content/src/selection.ts`
 - `generate_way_out_method()`: `packages/core/src/levelgen/special.ts`
 - `get_location()`: `packages/content/src/hellfill.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/levelgen/spdef.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`
@@ -3759,6 +3771,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `gd_move_cleanup()`: `packages/content/src/vault.ts`
 - `gd_mv_monaway()`: `packages/content/src/vault.ts`
 - `gd_pick_corridor_gold()`: `packages/content/src/vault.ts`
+- `gd_sound()`: `packages/content/src/sounds.ts`
 - `grddead()`: `packages/content/src/vault.ts`
 - `hidden_gold()`: `packages/content/src/detectobj.ts`, `packages/content/src/shk.ts`, `packages/content/src/urexp.ts`, `packages/content/src/vault.ts`
 - `in_fcorridor()`: `packages/content/src/vault.ts`

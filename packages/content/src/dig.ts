@@ -30,6 +30,7 @@ import {
   isRaisedSpan,
   setDrawbridgeUnder,
 } from './dbstate';
+import { setFeatureTerrain } from './levelfeat';
 import { fillholetyp, liquidFlow } from './liquidflow';
 import { isLava, isPoolOrLava } from './liquid';
 import { mAt } from './wormstate';
@@ -1336,7 +1337,7 @@ function digCleanup(ctx: Ctx, d: Digging, level: Level, rockit: boolean): false 
       if (mon && !ctx.defs.monster(mon.def).flags.includes('wallwalk')) rlocMon(ctx, mon, false);
     } else if (id === T.floor) return;
     if (dist < 3) level.lit[y * level.width + x] = rockit ? 0 : 1;
-    setTerrain(level, x, y, rockit ? T.stone : T.floor);
+    setFeatureTerrain(ctx, level, x, y, rockit ? T.stone : T.floor); // C sets typ directly
   };
   let [xmin, xmax, ymin, ymax] = [hp.x, hp.x, hp.y, hp.y];
   for (let dist = 1; dist <= 2; dist++) {

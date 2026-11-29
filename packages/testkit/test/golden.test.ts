@@ -33,7 +33,10 @@ const CHANGED_MESSAGE =
 // quest dungeon's draws at new game) and 1 at turn 41; bot seed 3 plays all 400 turns. Bot seed 3
 // died at turn 158 after m25 step 2 (exercise()'s draws and exerchk(); it plays all 400 turns with
 // exercise neutralised, with the old hash); of bot seeds 1..20 only 15 and 19 play all 400 turns,
-// so 15. Re-pick it the same way if a stream shift ends the run early again.
+// so 15. Bot seed 15 died at turn 117 after m26 step 2 (dosounds()'s draws each turn; it plays
+// all 400 turns with the sounds hook unregistered, with the old hash); of bot seeds 1..20 only 4
+// and 14 play all 400 turns, so 4. Re-pick it the same way if a stream shift ends the run early
+// again.
 const MODS = [vanillaMod, soakKitMod];
 
 describe('golden replay', () => {

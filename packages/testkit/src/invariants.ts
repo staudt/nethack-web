@@ -404,6 +404,7 @@ export function checkInvariants(
   checkWorms(state, ids, errs);
   checkPriests(state, errs);
   checkFountains(state, errs);
+  checkLevelFeat(state, errs);
   checkEngravings(state, registry, errs);
   checkGraves(state, errs);
   checkVaults(state, errs);
@@ -928,6 +929,45 @@ function checkFountains(state: GameState, errs: string[]): void {
       if (lv.palette[lv.cells[Number(k)] ?? -1] !== 'nh:fountain')
         errs.push(`fountains: ${lid} cell ${k} is not a fountain`);
     }
+  }
+}
+
+/**
+ * The level's fountain and sink counts (`modData.nh.levelFeat`, `{ [levelId]: { f, s } }`, C's
+ * level.flags.nfountains and nsinks, stored once read): every entry is on an existing level and
+ * matches its map, so every terrain change since went through content's setFeatureTerrain().
+ */
+function checkLevelFeat(state: GameState, errs: string[]): void {
+  const nh = state.modData['nh'];
+  const t =
+    nh && typeof nh === 'object' && !Array.isArray(nh)
+      ? (nh as Record<string, unknown>)['levelFeat']
+      : undefined;
+  if (t === undefined) return;
+  if (!t || typeof t !== 'object' || Array.isArray(t)) {
+    errs.push('modData.nh.levelFeat is not an object');
+    return;
+  }
+  const table = t as Record<string, { f?: unknown; s?: unknown }>;
+  for (const lid of Object.keys(table).sort()) {
+    const lv = state.levels[lid];
+    if (!lv) {
+      errs.push(`levelFeat: level '${lid}' does not exist`);
+      continue;
+    }
+    const fi = lv.palette.indexOf('nh:fountain');
+    const si = lv.palette.indexOf('nh:sink');
+    let f = 0;
+    let s = 0;
+    for (const c of lv.cells) {
+      if (c === fi) f++;
+      else if (c === si) s++;
+    }
+    const e = table[lid];
+    if (e?.f !== f || e.s !== s)
+      errs.push(
+        `levelFeat: ${lid} stores ${String(e?.f)} fountains, ${String(e?.s)} sinks; the map has ${f}, ${s}`,
+      );
   }
 }
 

@@ -49,7 +49,9 @@ describe('soak at fountains', () => {
   // one with and without the new draws, 1 and 2 before m17 step 1
   // m21 step 1 (the Rogue level's and Fort Ludios's layout draws): seed 2 used none in 300 turns;
   // 4 and 11 use one with and without the two entries, 2 and 4 before m21 step 1
-  for (const seed of [4, 11]) {
+  // m26 step 2 (dosounds()'s draws each turn): seed 11 died at turn 11 before a fountain; of 1..20
+  // all but 7, 8, 10 and 11 use one with the draws, and 1..6 do without them too: 4 and 1
+  for (const seed of [4, 1]) {
     test(`seed ${seed}: 300 turns among fountains`, { timeout: 60000 }, () => {
       const r = soak([vanillaMod, fountainStartMod], { seed, turns: 300, checkEvery: 1 });
       console.log(

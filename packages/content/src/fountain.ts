@@ -58,6 +58,7 @@ import { P, hasProp, setIntrinsic, wornIn } from './props';
 import { cantSeeSelf } from './invis';
 import { roleIs } from './urole';
 import { clearArea } from './read';
+import { setFeatureTerrain } from './levelfeat';
 import { T, nexttodoor, setTerrain } from './terrain';
 import { clearConjoinedPits, levitating, setMtrapped } from './trapstate';
 import { dungeonBottom, mintrap } from './trap';
@@ -167,7 +168,7 @@ export function dryup(ctx: Ctx, x: number, y: number, isyou: boolean): void {
     : heroSees(ctx, { level: level.id, x, y }) &&
       !(visibleRegionAt(ctx.state, level.id, x, y)?.damage === 0);
   if (shown) say(ctx, 'fountain.dries_up');
-  setTerrain(level, x, y, T.floor);
+  setFeatureTerrain(ctx, level, x, y, T.floor);
   setFountainBits(ctx, level.id, x, y, 0);
   if (isyou && inTown(level, x, y)) angryGuards(ctx, false);
 }
@@ -181,7 +182,7 @@ export function breaksink(ctx: Ctx, x: number, y: number): void {
   const p = getPlayer(ctx.state).c.pos;
   const atU = p?.x === x && p.y === y;
   if (atU || isVisible(ctx.state, cellIndex(level, x, y))) say(ctx, 'fountain.pipes_break');
-  setTerrain(level, x, y, T.fountain);
+  setFeatureTerrain(ctx, level, x, y, T.fountain);
   setSinkBits(ctx, level.id, x, y, 0); // levl[x][y].looted = 0
   setFountainBits(ctx, level.id, x, y, FTN_LOOTED); // SET_FOUNTAIN_LOOTED
 }
@@ -614,7 +615,7 @@ export function dipfountain(ctx: Ctx, action: DefId, obj: Entity | 'hands'): num
       it.erodeproof = true;
       exercise(ctx, 'wis', true);
     }
-    setTerrain(level, at.x, at.y, T.floor);
+    setFeatureTerrain(ctx, level, at.x, at.y, T.floor);
     setFountainBits(ctx, level.id, at.x, at.y, 0);
     if (inTown(level, at.x, at.y)) angryGuards(ctx, false);
     return NORMAL_SPEED;

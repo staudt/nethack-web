@@ -1,6 +1,7 @@
 import { getLevel, getPlayer, itemsAt, type Ctx, type DefId } from '@nh/core';
 import { showMapSpot } from '../detect';
 import { FTN_LOOTED, FTN_MAGIC, setFountainBits } from '../fountain';
+import { noteFeatureChange } from '../levelfeat';
 import { T, setTerrain, terrainIdAt } from '../terrain';
 import { setThroneLooted } from '../thronestate';
 import { SINK_LOOT, setSinkBits } from '../sinkstate';
@@ -137,6 +138,8 @@ export function wizTerrainWish(ctx: Ctx, buf: string): boolean {
     setTerrain(level, x, y, made);
     say('wiz.terrain.bars');
   } else return false;
+  // set_levltyp(): the level's fountain and sink counts follow
+  noteFeatureChange(ctx, level, oldtyp, terrainIdAt(level, x, y));
   // the replaced terrain's flags go with it (lev->flags is overlaid)
   if (oldtyp === T.fountain && made !== T.fountain) setFountainBits(ctx, level.id, x, y, 0);
   if (oldtyp === T.throne && made !== T.throne) setThroneLooted(ctx, level.id, x, y, false);

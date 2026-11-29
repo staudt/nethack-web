@@ -38,6 +38,7 @@ import { losehp } from './hp';
 import { morehungry, vomit } from './hunger';
 import { dropx, setSinkRing } from './itemactions';
 import { ringOffQuiet } from './jewelry';
+import { setFeatureTerrain } from './levelfeat';
 import { inHell } from './levelflags';
 import { setSinkFall } from './levitation';
 import { useup } from './magic';
@@ -60,7 +61,7 @@ import {
   wornIn,
 } from './props';
 import { SINK_LOOT, heroOnSink, setSinkBits, sinkBits } from './sinkstate';
-import { T, setTerrain, terrainIdAt } from './terrain';
+import { T, terrainIdAt } from './terrain';
 import { setThroneLooted } from './thronestate';
 import { setLevAtWill } from './trapstate';
 import { yname } from './twoweapon';
@@ -255,23 +256,23 @@ export function polymorphSink(ctx: Ctx): void {
     default:
     case 0:
       sym = 'fountain';
-      setTerrain(level, x, y, T.fountain);
+      setFeatureTerrain(ctx, level, x, y, T.fountain);
       setFountainBits(ctx, level.id, x, y, sinklooted ? FTN_LOOTED : 0);
       break;
     case 1:
       sym = 'throne';
-      setTerrain(level, x, y, T.throne);
+      setFeatureTerrain(ctx, level, x, y, T.throne);
       setThroneLooted(ctx, level.id, x, y, sinklooted);
       break;
     case 2: {
       sym = 'altar';
       const algn = (ctx.rng.rn2(3) - 1) as Aligntyp; // -1 (A_Cha) or 0 (A_Neu) or +1 (A_Law)
       const none = inHell(ctx.state, level) && ctx.rng.rn2(3) !== 0;
-      setTerrain(level, x, y, altarOf(none ? A_NONE : algn));
+      setFeatureTerrain(ctx, level, x, y, altarOf(none ? A_NONE : algn));
       break;
     }
     case 3:
-      setTerrain(level, x, y, T.floor);
+      setFeatureTerrain(ctx, level, x, y, T.floor);
       sym = makeGrave(ctx, level, x, y, null) ? 'grave' : null;
       break;
   }
@@ -304,10 +305,10 @@ function teleportSink(ctx: Ctx): boolean {
     ) {
       const alreadylooted = sinkBits(ctx.state, level.id, at.x, at.y);
       // remove old sink
-      setTerrain(level, at.x, at.y, T.floor);
+      setFeatureTerrain(ctx, level, at.x, at.y, T.floor);
       setSinkBits(ctx, level.id, at.x, at.y, 0);
       // create sink at new position
-      setTerrain(level, cx, cy, T.sink);
+      setFeatureTerrain(ctx, level, cx, cy, T.sink);
       setSinkBits(ctx, level.id, cx, cy, alreadylooted ? 1 : 0);
       return true;
     }

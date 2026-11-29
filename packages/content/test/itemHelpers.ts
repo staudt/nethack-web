@@ -149,7 +149,7 @@ export function levelSetup(rows: string[] = ['.....', '..@..', '.....'], seed = 
   const { state } = engine.newGame({ seed });
   quiet(state);
   // the replaced level's hidden vault teleporter, engravings and disturbed graves are gone
-  for (const key of ['vaultTele', 'engr', 'graves'])
+  for (const key of ['vaultTele', 'engr', 'graves', 'levelFeat'])
     delete (state.modData['nh'] as Record<string, unknown>)[key];
   for (const k of Object.keys(state.entities)) {
     const e = state.entities[k];

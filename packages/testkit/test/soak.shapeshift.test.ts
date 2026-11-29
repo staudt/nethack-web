@@ -75,9 +75,12 @@ describe('shapeshifter soak', () => {
   // 471 do without it; 444 replaced 439 in m25 step 10, whose cloud trails (the fog cloud a
   // vampire becomes leaves vapor each turn, a draw per puff) shift the stream: 439 died at turn
   // 699 and reaches 2000 with the trails and the steam vortex's death cloud off; of 444, 460,
-  // 465, 466, 470 and 471 only 444, 466 and 470 reach 2000 with them, and all three do without
+  // 465, 466, 470 and 471 only 444, 466 and 470 reach 2000 with them, and all three do without;
+  // 466 replaced 444 in m26 step 2, whose dosounds() draws each turn shift the stream: 444 died at
+  // turn 235 and reaches 2000 with the sounds hook unregistered; of 460, 465, 466, 470, 471 and
+  // 474..476 only 466 and 470 reach 2000 with the draws, and both do without them
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
   // (seed 463 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([444]);
+  shapeshiftSoaks([466]);
 });

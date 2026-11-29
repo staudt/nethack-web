@@ -40,6 +40,7 @@ import { desecrateAltar } from './pray';
 import { addDamage } from './shopdamage';
 import { cvtSdoorToDoor, inEndgame, inVladsTower, isAstral, isSanctum } from './levelflags';
 import { isSokoban } from './sokoban';
+import { setFeatureTerrain } from './levelfeat';
 import { T, setTerrain, terrainIdAt } from './terrain';
 import { setThroneLooted } from './thronestate';
 import { TRAP, cansee, isPit, maketrap } from './trap';
@@ -90,7 +91,7 @@ function clearFurniture(ctx: Ctx, level: Level, x: number, y: number): void {
     id === T.sink ||
     (id !== undefined && altarAlign(id) !== null)
   )
-    setTerrain(level, x, y, T.floor);
+    setFeatureTerrain(ctx, level, x, y, T.floor);
   else if (id === T.scorr) setTerrain(level, x, y, T.corr);
 }
 

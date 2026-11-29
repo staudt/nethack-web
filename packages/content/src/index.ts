@@ -49,6 +49,7 @@ import { registerZoo } from './zoo';
 import { registerVault } from './vault';
 import { registerHarass } from './harass';
 import { registerBubbles } from './bubbles';
+import { registerSounds } from './sounds';
 import { registerStorms } from './storms';
 import { registerSeduce } from './seduce';
 import { registerDemonTalk } from './demontalk';
@@ -208,6 +209,7 @@ export const vanillaMod: Mod = {
     registerRevive(api);
     setReviveRloc(rlocMon); // a Rider bumps a monster off its corpse (revive_mon())
     setReviveCorpse(reviveCorpse); // a Rider's corpse handled (rider_corpse_revival())
+    registerSounds(api); // dosounds() before do_storms(), as moveloop_core()
     registerStorms(api); // do_storms() before gethungry(), as moveloop_core()
     registerHunger(api);
     registerExercise(api); // exerchk() after gethungry(), before invault() by priority
