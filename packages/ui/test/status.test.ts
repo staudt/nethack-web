@@ -110,13 +110,15 @@ describe('statusLines line 2', () => {
         'nh:hill_orc': 'hill orc',
       })[k] ?? k;
     const s = { rank: 'rank.valkyrie.1', align: 'status.align.neutral', str: 17, dex: 14 };
-    const [l1] = statusLines(s, t, () => true, 'brunhilde');
+    // the name is core's `name` field (the character's), never a status word
+    const [l1, l2] = statusLines({ ...s, name: 'brunhilde' }, t, () => true);
     expect(l1.map((f) => f.text)).toEqual(['Brunhilde the Stripling', 'St:17', 'Dx:14', 'Neutral']);
+    expect(l2).toEqual([]);
     // no name: the rank alone; polymorphed: the form's name in capitalised words
     expect(statusLines(s, t)[0][0]?.text).toBe('Stripling');
-    expect(statusLines({ ...s, rank: 'nh:hill_orc', hd: 1 }, t, () => true, 'b')[0][0]?.text).toBe(
-      'B the Hill Orc',
-    );
+    expect(
+      statusLines({ ...s, name: 'b', rank: 'nh:hill_orc', hd: 1 }, t, () => true)[0][0]?.text,
+    ).toBe('B the Hill Orc');
   });
 
   test('mild states have no critical class; absent fields are omitted', () => {

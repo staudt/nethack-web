@@ -154,11 +154,12 @@ import { randomEngraving } from './rndengr';
 import { isMtrapped, levitating, setMtrapped, setUtrap, utrap } from './trapstate';
 import { fixPetrification, isStoned } from './stonestate';
 import { merged } from './items';
-import { checkUnpaid, costlyAlteration } from './shk';
+import { checkUnpaid, costlyAlteration, plname } from './shk';
 import { payForDamage } from './shkpay';
 import { SHOP_DOOR_COST, addDamage, addShopDamage } from './shopdamage';
 import { askWish, answerWish, type WishData } from './wish';
 import { luckOf } from './luck';
+import { alignStr } from './align';
 import { abon, acurrClamp, addAbon, rawAttr, setRawAttr, type Attr } from './attrib';
 import { BLANK_PAPER } from './spell';
 import { done } from './end';
@@ -547,15 +548,37 @@ export function mstatusline(ctx: Ctx, mon: Entity): void {
   say(ctx, st.key, st.params);
 }
 
-/** ref: src/insight.c ustatusline() (short form) */
+/**
+ * "Status of Brunhilde (piously lawful): Level 1  HP 16(16)  AC 6."
+ * ref: src/insight.c ustatusline() (short form), piousness() with showneg FALSE
+ */
 export function ustatusline(ctx: Ctx): void {
   const h = hero(ctx);
+  const { alignRecord: rec, alignType } = uState(ctx.state);
+  const pio =
+    rec >= 20
+      ? 'piously'
+      : rec > 13
+        ? 'devoutly'
+        : rec > 8
+          ? 'fervently'
+          : rec > 3
+            ? 'stridently'
+            : rec === 3
+              ? 'plain'
+              : rec > 0
+                ? 'haltingly'
+                : rec === 0
+                  ? 'nominally'
+                  : 'insufficiently';
   const flags: string[] = [];
   if (utrap(ctx)) flags.push('trapped');
   if (timeoutLeft(ctx.state, h, P.FAST) > 0) flags.push('very_fast');
   else if (hasProp(h, P.FAST)) flags.push('fast');
   if (heroInvisible(ctx.state)) flags.push('invisible');
   say(ctx, 'zap.probe.you', {
+    name: plname(ctx),
+    pious: { key: `zap.probe.pious.${pio}`, params: { align: alignStr(alignType) } },
     lvl: h.c.experience?.level ?? 1,
     hp: h.c.hp?.cur ?? 0,
     hpmax: h.c.hp?.max ?? 0,

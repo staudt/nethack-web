@@ -67,6 +67,7 @@ export const scrollMessagesEn: Record<string, string> = {
 
   // amnesia
   'scroll.amnesia.mundane': 'Your mind releases itself from mundane concerns.',
+  'scroll.amnesia.maud': 'As your mind turns inward on itself, you forget everything else.',
   'scroll.amnesia.maud_who': 'Who was that Maud person anyway?',
   'scroll.amnesia.maud_thinking': 'Thinking of Maud you forget everything else.',
 

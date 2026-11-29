@@ -165,9 +165,10 @@ export const messagesEn: Record<string, string> = {
   ...endMessagesEn,
   ...roleMessagesEn,
   // ref: src/allmain.c welcome() ("Hello Brunhilde, welcome to NetHack!  You are a neutral human
-  // Valkyrie."; no name: it is a device option); `who` is core's welcomeParams()
-  welcome: 'Hello, welcome to NetHack! You are a {align} {who}.',
-  'welcome.back': 'Hello, welcome back to NetHack! You are {who|an}.',
+  // Valkyrie."); `name` and `who` are core's welcomeParams() (the role's name when the game has no
+  // player name)
+  welcome: 'Hello {name}, welcome to NetHack! You are a {align} {who}.',
+  'welcome.back': 'Hello {name}, the {who}, welcome back to NetHack!',
   'welcome.who': '{race} {role}',
   'welcome.who.gender': '{gender} {race} {role}',
   'door.opens': 'The door opens.',

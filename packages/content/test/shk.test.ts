@@ -532,6 +532,14 @@ describe('entering a shop', () => {
     expect(e.visitct).toBe(2);
   });
 
+  test("the player's name in the greeting (plname; the role's in a game without one)", () => {
+    const { s, move } = izchak();
+    getPlayer(s.state).c.player!.name = 'Brunhilde';
+    expect(said(move('w'))).toEqual([
+      '"Velkommen, Brunhilde!  Welcome to Izchak\'s lighting store!"',
+    ]);
+  });
+
   test('angry, surcharged and robbed keepers; a new customer pacifies an angry one', () => {
     const cases: [Partial<typeof base>, string][] = [];
     const base = { peaceful: true, surcharge: false, robbed: 0 };

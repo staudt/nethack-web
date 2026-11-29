@@ -21,6 +21,7 @@ import { rankOf } from './botl';
 import { heroFemale } from './gender';
 import { alignGname, alignGtitle } from './gods';
 import { uState, ualignBase } from './luck';
+import { plname } from './plname';
 import { P, hasProp } from './props';
 import { questGender, questRole } from './questmon';
 import { MIN_QUEST_LEVEL } from './questtab';
@@ -58,9 +59,8 @@ function theName(ctx: Pick<Ctx, 'defs'>, id: DefId): string | Msg {
 
 /**
  * The quest texts' params, one per `%` code of convert_arg() (`qp` for `%p`, ...) and the
- * pronouns of `%d`, `%l`, `%n`, `%o` (qtext_pronoun()). Her name is her role's (the port has no
- * player name, DEVIATIONS, as shk.ts plname()); the artifact's names are its row's English, as
- * objnam.ts names artifacts. ref: src/questpgr.c convert_arg(), qtext_pronoun()
+ * pronouns of `%d`, `%l`, `%n`, `%o` (qtext_pronoun()). `%p` is her name (plname(): her role's in
+ * a game without one); the artifact's names are its row's English, as objnam.ts names artifacts. ref: src/questpgr.c convert_arg(), qtext_pronoun()
  */
 export function questParams(ctx: Pick<Ctx, 'state' | 'defs'>): Params {
   const { state } = ctx;
@@ -73,7 +73,7 @@ export function questParams(ctx: Pick<Ctx, 'state' | 'defs'>): Params {
   const arti = artifactRow(questArtifactId(state)).name.replace(/^the /i, 'the ');
   const of = arti.indexOf(' of ');
   const p: Params = {
-    qp: `@${roleNameKey(role, female)}`,
+    qp: plname(ctx),
     qc: `@${roleNameKey(role, female)}`,
     qr: `@${rankOf(state, ulevel, female)}`,
     qR: `@${rankOf(state, MIN_QUEST_LEVEL, female)}`,

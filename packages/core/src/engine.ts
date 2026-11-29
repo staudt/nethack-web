@@ -51,9 +51,10 @@ export interface NewGameOptions {
   width?: number;
   height?: number;
   /**
-   * The hero's role, race, gender and alignment. What is left out takes the defaults: the first
-   * registered role that goes with the rest, then its first race, gender and alignment that make
-   * a whole character (`resolveCharacter()`). An unknown id or a forbidden combination throws.
+   * The hero's role, race, gender and alignment, and the player's name. What is left out takes
+   * the defaults: the first registered role that goes with the rest, then its first race, gender
+   * and alignment that make a whole character, and no name (`resolveCharacter()`). An unknown id,
+   * a forbidden combination or a bad name throws.
    */
   character?: Partial<Character>;
 }

@@ -82,6 +82,9 @@ import {
   type Egd,
 } from './vaultstate';
 import { deaths } from './vanquished';
+import { A_LAWFUL } from './aligntyp';
+import { adjalign, uState } from './luck';
+import { heroName } from './plname';
 import { uswallow } from './engulfstate';
 import { mpickobj } from './steal';
 import { delEngrAt, makeEngrAt, wipeEngrAt } from './engr';
@@ -1027,9 +1030,11 @@ function answerName(ctx: Ctx, value: Json, data: Json): number {
   const egd = egdOf(ctx.state, d.guard);
   const g = monOf(ctx, d.guard);
   if (!egd || !g) return 0;
-  // a lawful hero who gives a name other than her own lies (adjalign(-1)): the port has no
-  // player name (DEVIATIONS.md "Vaults"), and strncmpi() with an empty name always matches
+  // a lawful hero who gives a name other than her own lies (trailing text is ignored, in case she
+  // adds her rank); in a game without a name strncmpi() over no characters always matches
   const lc = buf.toLowerCase();
+  const own = heroName(ctx.state)?.toLowerCase() ?? '';
+  if (uState(ctx.state).alignType === A_LAWFUL && !lc.startsWith(own)) adjalign(ctx, -1); // Liar!
   if (lc === 'croesus' || lc === 'kroisos' || lc === 'creosote') {
     if (!deaths(ctx.state, CROESUS)) {
       say(ctx, 'vault.sorry_disturbed');

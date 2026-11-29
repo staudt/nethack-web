@@ -88,6 +88,8 @@ function startNew(wizardMode = params.wizard, gameSeed?: number): void {
   started = false;
   lastScore = null;
   useMods(newGameMods(wizardMode));
+  // the player's name (C's plname): the device's; "wizard" in wizard mode, as set_playmode()
+  const name = wizardMode ? 'wizard' : options.name;
   void remote
     .choices()
     .then((cs) =>
@@ -96,7 +98,7 @@ function startNew(wizardMode = params.wizard, gameSeed?: number): void {
           showText: (title, entries, onClose) => ui.showText(title, entries, onClose),
           t: modText,
           rn2: (n) => Math.floor(Math.random() * n),
-          name: options.name,
+          name,
         },
         cs,
         characterPrefs(cs),
@@ -110,7 +112,12 @@ function startNew(wizardMode = params.wizard, gameSeed?: number): void {
         }
         started = true;
         seed = gameSeed ?? randomSeed();
-        remote.newGame(seed, size.w, size.h, character);
+        remote.newGame(
+          seed,
+          size.w,
+          size.h,
+          name !== undefined ? { ...character, name } : character,
+        );
       },
       (e: unknown) => ui.notify('ui.error', { message: String(e) }),
     );
@@ -297,7 +304,6 @@ const ui = createUi({
   ...runPrefixes,
   ...lookOptions,
   onNewGame: () => void clearSave().then(showTitle),
-  playerName: () => options.name,
   // ref: src/end.c really_done(): `if (!wizard) topten()`
   onGameOver: (s) => {
     const entry = {

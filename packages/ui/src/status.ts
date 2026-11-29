@@ -42,7 +42,6 @@ const ENC_CLASS: Record<string, string> = {
   overloaded: 'nh-hp-crit',
 };
 
-/** Fields with their own display above. */
 /** Fields with their own place on the bottom lines (or the tombstone); never status words. */
 const HANDLED: ReadonlySet<string> = new Set([
   'str',
@@ -75,6 +74,7 @@ const HANDLED: ReadonlySet<string> = new Set([
   'align',
   'role',
   'goodbye',
+  'name',
 ]);
 
 /** do_statusline1()'s capitalisation of a polymorphed hero's form: every word's first letter. */
@@ -83,21 +83,22 @@ const capWords = (s: string): string =>
 
 /**
  * The two NetHack bottom lines; missing fields are omitted. The first starts with "Name the
- * Rank" (just the rank without a name; a polymorphed hero's form, `hd` set, in capitalised
- * words) and ends with the alignment word. ref: src/botl.c do_statusline1(), do_statusline2()
+ * Rank" (the player's name from core's `name` field, capitalised; just the rank without a name;
+ * a polymorphed hero's form, `hd` set, in capitalised words) and ends with the alignment word.
+ * ref: src/botl.c do_statusline1(), do_statusline2()
  */
 export function statusLines(
   s: Status,
   t: (key: string) => string = (k) => uiMessagesEn[k] ?? k,
   has: (key: string) => boolean = (k) => k in uiMessagesEn,
-  name?: string,
 ): [StatusField[], StatusField[]] {
   const l1: StatusField[] = [];
   const l2: StatusField[] = [];
   const rank = s['rank'];
   if (typeof rank === 'string') {
     const title = num(s, 'hd') !== undefined ? capWords(t(rank)) : t(rank);
-    const who = name ? name.charAt(0).toUpperCase() + name.slice(1) : '';
+    const name = s['name'];
+    const who = typeof name === 'string' ? name.charAt(0).toUpperCase() + name.slice(1) : '';
     l1.push({ text: who ? `${who} the ${title}` : title, cls: 'nh-status-title' });
   }
   const str = num(s, 'str');

@@ -2,7 +2,7 @@
 // for what a new game leaves out, and the menus' data. Generic over whatever roles and races the
 // loaded mods define. ref: src/role.c ok_role(), ok_race(), ok_gend(), ok_align()
 import type { DefId, Params } from './types/common';
-import type { Alignment, Character, Gender } from './types/entity';
+import { PL_NAME_MAX, type Alignment, type Character, type Gender } from './types/entity';
 import type { RaceDef, Registry, RoleDef } from './types/mod';
 import type { CharacterChoices } from './types/protocol';
 
@@ -91,12 +91,27 @@ const describe = (c: Partial<Character>): string =>
     .join(' ');
 
 /**
+ * Whether `name` can be the player's name: 1 to {@link PL_NAME_MAX} characters, not starting
+ * with '@', '=' or '{' (a message param starting with one of those is a key, a proper name or a
+ * message, so the name could not be shown as typed).
+ */
+export const okName = (name: unknown): name is string =>
+  typeof name === 'string' &&
+  name.length > 0 &&
+  name.length <= PL_NAME_MAX &&
+  !['@', '=', '{'].includes(name.charAt(0));
+
+/**
  * Fills in what `c` leaves out and checks the result. The defaults (plan m22 Q6): the first
  * registered role that can go with the rest, then that role's first race, gender and alignment
- * (in its own lists) that make a whole character. Throws for an unknown id or a forbidden
- * combination.
+ * (in its own lists) that make a whole character. The name is kept as given (none when left
+ * out: C has no default name, its askname() is the app's). Throws for an unknown id, a
+ * forbidden combination or a name {@link okName} refuses.
  */
 export function resolveCharacter(registry: Registry, c: Partial<Character> = {}): Character {
+  if (c.name !== undefined && !okName(c.name))
+    throw new Error(`Bad player name '${String(c.name)}'`);
+  const named = c.name !== undefined ? { name: c.name } : {};
   if (c.role !== undefined) registry.role(c.role);
   if (c.race !== undefined) registry.race(c.race);
   if (c.gender !== undefined && !GENDERS.includes(c.gender))
@@ -110,7 +125,7 @@ export function resolveCharacter(registry: Registry, c: Partial<Character> = {})
       for (const gender of c.gender !== undefined ? [c.gender] : r.genders)
         for (const align of c.align !== undefined ? [c.align] : r.aligns) {
           const full: Character = { role: r.id, race, gender, align };
-          if (okCharacter(registry, full)) return full;
+          if (okCharacter(registry, full)) return { ...full, ...named };
         }
   }
   throw new Error(`No character can be a ${describe(c)}`);
@@ -151,7 +166,9 @@ const ALIGN_KEYS: Record<Alignment, string> = {
  * mods' catalogs define; and `who`, the character as allmain.c welcome() words it: `welcome.who`
  * ("{race} {role}"), or `welcome.who.gender` ("{gender} {race} {role}") for a new game whose role
  * allows both genders and has no female name. A restored game shows no gender (C shows it only
- * when she has changed sex, which the game mods' state knows, not core). ref: src/allmain.c welcome()
+ * when she has changed sex, which the game mods' state knows, not core). Since m25 step 3b also
+ * `name`, her name as a proper name ('=Brunhilde'), or the role's name when the game has none
+ * (as the game mods' `plname()`). ref: src/allmain.c welcome()
  */
 export function welcomeParams(registry: Registry, c: Character, newGame = true): Params {
   const role = registry.role(c.role);
@@ -161,6 +178,7 @@ export function welcomeParams(registry: Registry, c: Character, newGame = true):
   const showGender =
     newGame && role.nameKeyFemale === undefined && GENDERS.every((g) => role.genders.includes(g));
   return {
+    name: c.name !== undefined ? `=${c.name}` : name,
     role: name,
     race,
     gender,

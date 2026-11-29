@@ -27,6 +27,7 @@ import { domonnoise } from '../src/chat';
 import { defs, levelSetup } from './itemHelpers';
 import { countKill } from '../src/vanquished';
 import { monWep } from '../src/mongear';
+import { uState } from '../src/luck';
 
 const probe: { fn: (ctx: Ctx) => void } = { fn: () => undefined };
 const probeMod: Mod = {
@@ -196,6 +197,33 @@ describe('the answer', () => {
     const t = setup(0);
     untilGuard(t);
     expect(keys(answer(t, 'Ricardo'))).toEqual(['vault.dont_know_you', 'vault.please_follow']);
+  });
+
+  test('a lawful hero who gives another name than her own lies (adjalign(-1)); her rank may follow', () => {
+    const record = (s: S): number => uState(s.state).alignRecord;
+    const as = (name: string | null, alignType: number): S => {
+      const s = setup();
+      const player = getPlayer(s.state).c.player!;
+      if (name === null) delete player.name;
+      else player.name = name;
+      const nh = s.state.modData['nh'] as Record<string, Record<string, unknown>>;
+      nh['u'] = { ...nh['u'], alignType, alignRecord: 5 };
+      untilGuard(s);
+      return s;
+    };
+    const honest = as('Brunhilde', 1);
+    answer(honest, 'brunhilde the Stripling');
+    expect(record(honest)).toBe(5);
+    const liar = as('Brunhilde', 1);
+    answer(liar, 'Ricardo');
+    expect(record(liar)).toBe(4);
+    // only the lawful lie; with no name every answer is hers (strncmpi() over no characters)
+    const neutral = as('Brunhilde', 0);
+    answer(neutral, 'Ricardo');
+    expect(record(neutral)).toBe(5);
+    const nameless = as(null, 1);
+    answer(nameless, 'Ricardo');
+    expect(record(nameless)).toBe(5);
   });
 
   test('gold in a bag is hidden gold', () => {

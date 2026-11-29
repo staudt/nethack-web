@@ -23,8 +23,6 @@ export interface EndDeps {
   has(key: string): boolean;
   /** Opens a sheet (replacing any open one). */
   open(spec: MenuSpec): OpenMenu;
-  /** The stone's and the summary's name; the role's name when absent or empty. */
-  playerName?: (() => string | undefined) | undefined;
   /** Default 'ask'. */
   disclose?: Disclose | undefined;
   year: number;
@@ -117,9 +115,16 @@ export function deathText(d: Pick<EndDeps, 't' | 'has'>, s: Status): string {
   return d.t(d.has(key) ? key : 'ui.rip.killed_by', { killer });
 }
 
-/** The name on the stone and in "Goodbye". */
+/**
+ * The name on the stone, in "Goodbye" and on the score list: the player's (core's `name`
+ * field, the character's), else the role's name. ref: src/rip.c, src/end.c, src/topten.c plname
+ */
 const nameOf = (d: EndDeps, s: Status): string =>
-  d.playerName?.() || (s['role'] ? d.t(String(s['role'])) : '');
+  typeof s['name'] === 'string' && s['name'] !== ''
+    ? s['name']
+    : s['role']
+      ? d.t(String(s['role']))
+      : '';
 
 /** really_done()'s closing text. ref: src/end.c really_done() "Goodbye %s the %s..." */
 export function goodbyeLines(d: Pick<EndDeps, 't' | 'has'>, s: Status, name: string): string[] {

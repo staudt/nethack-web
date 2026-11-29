@@ -30,7 +30,17 @@ export interface Character {
   race: DefId;
   gender: Gender;
   align: Alignment;
+  /**
+   * The player's name (C's `plname`), from the app's name option; absent when the game was
+   * started without one (tests, the soak bot), where the game mods use the role's name. At most
+   * {@link PL_NAME_MAX} characters and not starting with '@', '=' or '{' (message params give
+   * those a meaning). ref: include/decl.h plname[PL_NSIZ]
+   */
+  name?: string;
 }
+
+/** The longest player name. ref: include/global.h PL_NSIZ (32, with the terminating NUL) */
+export const PL_NAME_MAX = 31;
 
 /**
  * The hero's starting character, fixed for the game (C's flags.init* and

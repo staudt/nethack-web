@@ -115,6 +115,7 @@ describe('host', () => {
         type: 'msg',
         key: 'welcome.back',
         params: {
+          name: '@role.tester',
           role: '@role.tester',
           race: '@race.human.adj',
           gender: '@gender.female',
@@ -165,6 +166,7 @@ describe('host', () => {
       type: 'msg',
       key: 'welcome',
       params: {
+        name: '@role.tester',
         role: '@role.tester',
         race: '@race.human.adj',
         gender: '@gender.male',

@@ -12,7 +12,10 @@ export interface Replay {
   width: number;
   height: number;
   mods: ModRef[];
-  /** The character the game started with (always concrete: random picks are resolved first). */
+  /**
+   * The character the game started with (always concrete: random picks are resolved first),
+   * with the player's name when it had one.
+   */
   character: Character;
   actions: PlayerAction[];
 }
@@ -54,6 +57,7 @@ export type ToCore =
   /**
    * Starts a game. `character` fields left out take the defaults (the first registered role, then
    * the first race, gender and alignment the others allow); a forbidden combination is an error.
+   * Its `name` is the player's (the app's name option; none when left out).
    */
   | { t: 'new'; seed: number; width: number; height: number; character?: Partial<Character> }
   /** Asks for the character menus' data; answered by `choices` with the same id, game or not. */

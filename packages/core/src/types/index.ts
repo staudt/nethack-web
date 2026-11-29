@@ -1,6 +1,6 @@
 export type * from './common';
 export type * from './entity';
-export { NORMAL_SPEED } from './entity';
+export { NORMAL_SPEED, PL_NAME_MAX } from './entity';
 export type * from './level';
 export type * from './action';
 export type * from './event';

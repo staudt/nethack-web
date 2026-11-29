@@ -59,6 +59,7 @@ import {
   type Eshk,
 } from './eshk';
 import { heroFemale } from './gender';
+import { plname } from './plname';
 import { polydRace } from './race';
 import { heroForm } from './upoly';
 import { mnextoPos } from './generation';
@@ -87,7 +88,6 @@ import { SHTYPES, saleable, shopType } from './shtypes';
 import { emptyShops, setEmptyShops, setURooms, uRooms } from './urooms';
 import { angryGuards, pacifyGuards } from './watch';
 import { roleIs, urole } from './urole';
-import { roleNameKey } from './roletab';
 import { exercise } from './exercise';
 
 const MATTOCK = 'nh:dwarvish_mattock';
@@ -128,14 +128,8 @@ export function hello(ctx: Pick<Ctx, 'state'>, toShk = true): string {
   }
 }
 
-/**
- * The hero's name as a message param: the role's name (the female one when she is female, as the
- * status line's `nh:role`), since the port has no player name (DEVIATIONS). ref: svp.plname
- */
-export function plname(ctx: Pick<Ctx, 'state' | 'defs'>): string {
-  if (!getPlayer(ctx.state).c.player) return '@shk.customer';
-  return `@${roleNameKey(urole(ctx.state), heroFemale(ctx.state))}`;
-}
+/** The hero's name as a message param (plname.ts, a leaf). ref: svp.plname */
+export { plname };
 
 /** The shop's name as a message param ("lighting store"). ref: shtypes[].name */
 export function shopNameParam(level: Level, room: number): string {

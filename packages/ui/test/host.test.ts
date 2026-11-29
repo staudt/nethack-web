@@ -642,15 +642,15 @@ describe('status bar, tombstone, tap to act', () => {
     expect(n.rip()).toContain('jackal');
   });
 
-  test('end: an empty player name falls back to the role', () => {
-    const m = mkEnd({ playerName: () => undefined });
+  test('end: no player name falls back to the role', () => {
+    const m = mkEnd();
     m.ui.update(over(), [], null);
     expect(m.texts()[0]).toBe('Goodbye Valkyrie the Valkyrie...');
   });
 
-  test('end: Enter answers Yes; the player name goes on the stone and in Goodbye', () => {
-    const m = mkEnd({ playerName: () => 'Brunhilde' });
-    m.ui.update(over({ gold: 1, hpmax: 1, endTurn: 1 }), LISTS.slice(2), null);
+  test("end: Enter answers Yes; the character's name goes on the stone and in Goodbye", () => {
+    const m = mkEnd();
+    m.ui.update(over({ name: 'Brunhilde', gold: 1, hpmax: 1, endTurn: 1 }), LISTS.slice(2), null);
     key('Enter');
     expect(m.title()).toBe('Final attributes:');
     key('Escape');
@@ -766,11 +766,17 @@ describe('status bar, tombstone, tap to act', () => {
     const m = mkEnd({
       onGameOver,
       endEntries: () => [{ labelKey: 'app.scores', run }],
-      playerName: () => 'Brunhilde',
     });
     m.ui.api.addMessages('en', { 'app.scores': 'High scores' });
     m.ui.update(
-      over({ score: 12, plcode: 'Val-Hum-Fem-Neu', maxDepth: 4, hp: -3, endGold: 30 }),
+      over({
+        name: 'Brunhilde',
+        score: 12,
+        plcode: 'Val-Hum-Fem-Neu',
+        maxDepth: 4,
+        hp: -3,
+        endGold: 30,
+      }),
       LISTS.slice(2),
       null,
     );

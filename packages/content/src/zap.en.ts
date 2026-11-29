@@ -115,7 +115,16 @@ export const zapMessagesEn: Record<string, string> = {
 
   // probing: probe_monster(), mstatusline(), ustatusline(), bhito()
   'zap.probe.status': 'Status of {mon|the}: Level {lvl}  HP {hp}({hpmax})  AC {ac}{flags}.',
-  'zap.probe.you': 'Status of yourself: Level {lvl}  HP {hp}({hpmax})  AC {ac}{flags}.',
+  // ref: src/insight.c ustatusline(), piousness(FALSE, align_str(u.ualign.type))
+  'zap.probe.you': 'Status of {name} ({pious}): Level {lvl}  HP {hp}({hpmax})  AC {ac}{flags}.',
+  'zap.probe.pious.piously': 'piously {align}',
+  'zap.probe.pious.devoutly': 'devoutly {align}',
+  'zap.probe.pious.fervently': 'fervently {align}',
+  'zap.probe.pious.stridently': 'stridently {align}',
+  'zap.probe.pious.plain': '{align}',
+  'zap.probe.pious.haltingly': 'haltingly {align}',
+  'zap.probe.pious.nominally': 'nominally {align}',
+  'zap.probe.pious.insufficiently': 'insufficiently {align}',
   'zap.probe.flag.tame': ', tame{rest}',
   'zap.probe.flag.peaceful': ', peaceful{rest}',
   'zap.probe.flag.trapped': ', trapped{rest}',

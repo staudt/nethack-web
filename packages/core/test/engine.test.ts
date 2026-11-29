@@ -41,6 +41,7 @@ describe('newGame', () => {
       type: 'msg',
       key: 'welcome',
       params: {
+        name: '@role.hero', // no player name: the role's
         role: '@role.hero',
         race: '@race.human.adj',
         gender: '@gender.female',

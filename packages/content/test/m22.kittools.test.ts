@@ -152,9 +152,12 @@ describe('the stethoscope', () => {
   test('herself, nothing, a secret door, a mimic, a corpse underfoot', () => {
     const s = make();
     const st = carry(s, 'nh:stethoscope');
-    expect(applyDir(s, st, 'self').some((t) => t.startsWith('Status of yourself: Level 1'))).toBe(
-      true,
-    );
+    // ustatusline(): plname (the role's name in a game without one) and piousness()
+    expect(
+      applyDir(s, st, 'self').some((t) =>
+        t.startsWith('Status of Valkyrie (nominally neutral): Level 1'),
+      ),
+    ).toBe(true);
     s.step({ type: 'wait' });
     expect(applyDir(s, st, 'w')).toContain('You hear nothing special.');
     s.step({ type: 'wait' });

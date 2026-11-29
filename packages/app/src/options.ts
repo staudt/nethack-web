@@ -1,13 +1,14 @@
 // The device's options: the player's name, the run speed, what the end of the game discloses
-// and the new game's character (role, race, gender, alignment). Client-side only, never in
-// GameState or saves (ref: src/options.c; doc/Guidebook `name`, `runmode`, `disclose`, `role`,
+// and the new game's character (role, race, gender, alignment). Client-side; the name and the
+// character go into a new game (core's Character, kept in its save), the options themselves never
+// (ref: src/options.c; doc/Guidebook `name`, `runmode`, `disclose`, `role`,
 // `race`, `gender`, `align`). The movement keys (`nh.keys`, keys.ts) and the zoom (`nh.zoom`,
 // the UI's) keep their own storage keys.
 //
 // Storage: localStorage `nh.options` = { version: 1, name?, runmode?, disclose?, role?, race?,
 // gender?, align? }. Reading never throws: missing, broken or unknown data reads as the defaults,
 // field by field.
-import type { Alignment, CharacterChoices, Gender } from '@nh/core';
+import { PL_NAME_MAX, type Alignment, type CharacterChoices, type Gender } from '@nh/core';
 import type { Disclose, KeyLayout, MenuEntry } from '@nh/ui';
 
 /** C's runmode values (flags.runmode RUN_TPORT, RUN_LEAP, RUN_STEP, RUN_CRAWL). */
@@ -29,8 +30,8 @@ export const CHARACTER_OPTIONS = ['role', 'race', 'gender', 'align'] as const;
 export type CharacterOption = (typeof CHARACTER_OPTIONS)[number];
 
 export const OPTIONS_KEY = 'nh.options';
-/** C's PL_NSIZ - 1. */
-export const NAME_MAX = 31;
+/** C's PL_NSIZ - 1 (core's PL_NAME_MAX). */
+export const NAME_MAX = PL_NAME_MAX;
 export const RUNMODES: readonly RunMode[] = ['teleport', 'run', 'walk', 'crawl'];
 export const DISCLOSES: readonly Disclose[] = ['ask', 'all', 'none'];
 /** Today's pace; C's default is 'run'. */
@@ -44,9 +45,16 @@ const isGender = (v: unknown): v is Gender | 'random' =>
 const isAlign = (v: unknown): v is Alignment | 'random' =>
   v === -1 || v === 0 || v === 1 || v === 'random';
 
-/** A name as stored: trimmed, at most {@link NAME_MAX} characters; blank is no name. */
+/**
+ * A name as stored: trimmed, at most {@link NAME_MAX} characters, without leading '@', '=' or
+ * '{' (core's okName(): message params reserve them); blank is no name.
+ */
 export function cleanName(text: string): string | undefined {
-  const n = text.trim().slice(0, NAME_MAX).trim();
+  const n = text
+    .replace(/^[\s@={]+/, '')
+    .trim()
+    .slice(0, NAME_MAX)
+    .trim();
   return n === '' ? undefined : n;
 }
 

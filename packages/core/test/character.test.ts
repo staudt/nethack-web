@@ -6,6 +6,7 @@ import {
   okCharacter,
   okGend,
   okRace,
+  okName,
   okRole,
   resolveCharacter,
   welcomeParams,
@@ -13,6 +14,7 @@ import {
 import { createEngine } from '../src/engine';
 import { loadMods } from '../src/registry';
 import { getPlayer } from '../src/state';
+import { buildSnapshot } from '../src/view';
 import type { Mod } from '../src/types/mod';
 import { terrainMod } from './helpers/fakeMods';
 
@@ -187,6 +189,22 @@ describe('resolveCharacter()', () => {
       'No character can be a neutral ch:dwarf ch:valk',
     );
   });
+
+  test("the player's name is kept as given; none by default; a bad one throws", () => {
+    expect(resolveCharacter(reg, { name: 'Brunhilde' })).toEqual({
+      role: 'ch:valk',
+      race: 'ch:human',
+      gender: 'female',
+      align: 0,
+      name: 'Brunhilde',
+    });
+    expect(resolveCharacter(reg, {})).not.toHaveProperty('name');
+    // PL_NSIZ: 31 characters; '@', '=' and '{' would make it a message key, a name or a message
+    expect(okName('x'.repeat(31))).toBe(true);
+    for (const bad of ['', 'x'.repeat(32), '@role.valk', '=x', '{"key":"x"}', 3])
+      expect(okName(bad)).toBe(false);
+    expect(() => resolveCharacter(reg, { name: '@x' })).toThrow("Bad player name '@x'");
+  });
 });
 
 describe('characterChoices() and welcomeParams()', () => {
@@ -210,6 +228,8 @@ describe('characterChoices() and welcomeParams()', () => {
   test('the female name when she is female and the role has one', () => {
     const c = { role: 'ch:barb', race: 'ch:orc', gender: 'female', align: -1 } as const;
     expect(welcomeParams(reg, c)).toEqual({
+      // no player name: the role's name stands in
+      name: '@role.barb.f',
       role: '@role.barb.f',
       race: '@race.orc.adj',
       gender: '@gender.female',
@@ -218,6 +238,8 @@ describe('characterChoices() and welcomeParams()', () => {
       who: { key: 'welcome.who', params: { race: '@race.orc.adj', role: '@role.barb.f' } },
     });
     expect(welcomeParams(reg, { ...c, gender: 'male' }).role).toBe('@role.barb');
+    // her name is a proper name ("Hello Brunhilde, ...")
+    expect(welcomeParams(reg, { ...c, name: 'Brunhilde' }).name).toBe('=Brunhilde');
   });
 
   test('the gender word only for a new game whose role allows both and has no female name', () => {
@@ -270,5 +292,15 @@ describe('newGame() with a character', () => {
     expect(() => e.newGame({ seed: 3, character: { role: 'ch:none', race: 'ch:orc' } })).toThrow(
       'No character can be a ch:orc ch:none',
     );
+  });
+
+  test("the player's name: on the hero and in the status (core's `name` field), only when given", () => {
+    const e = createEngine([terrainMod([]), charMod]);
+    const named = e.newGame({ seed: 3, character: { name: 'Brunhilde' } }).state;
+    expect(getPlayer(named).c.player?.name).toBe('Brunhilde');
+    expect(buildSnapshot(e.registry, named).status['name']).toBe('Brunhilde');
+    const plain = e.newGame({ seed: 3 }).state;
+    expect(getPlayer(plain).c.player).not.toHaveProperty('name');
+    expect(buildSnapshot(e.registry, plain).status).not.toHaveProperty('name');
   });
 });

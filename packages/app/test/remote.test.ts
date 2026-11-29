@@ -88,12 +88,18 @@ test('choices before any game, then a new game with a character (m22 step 8)', a
   ]);
   const views: ViewMessage[] = [];
   r.onView((m) => views.push(m));
-  r.newGame(3, 80, 21, { role: 'nh:role_wizard', race: 'nh:race_elf', gender: 'male' });
+  r.newGame(3, 80, 21, {
+    role: 'nh:role_wizard',
+    race: 'nh:race_elf',
+    gender: 'male',
+    name: 'Merlin',
+  });
   await Promise.resolve();
   expect(views[0]?.events[0]).toEqual({
     type: 'msg',
     key: 'welcome',
     params: {
+      name: '=Merlin',
       role: '@role.wizard',
       race: '@race.elf.adj',
       gender: '@gender.male',
@@ -104,13 +110,20 @@ test('choices before any game, then a new game with a character (m22 step 8)', a
       },
     },
   });
-  const file = JSON.parse(await r.save()) as { replay: { character: unknown } };
-  expect(file.replay.character).toEqual({
+  // the name travels in the protocol `new` to the replay header and the hero (the save)
+  const file = JSON.parse(await r.save()) as {
+    replay: { character: unknown };
+    state: { playerId: number; entities: Record<string, { c: { player?: unknown } }> };
+  };
+  const character = {
     role: 'nh:role_wizard',
     race: 'nh:race_elf',
     gender: 'male',
     align: -1,
-  });
+    name: 'Merlin',
+  };
+  expect(file.replay.character).toEqual(character);
+  expect(file.state.entities[String(file.state.playerId)]?.c.player).toEqual(character);
 });
 
 test('an older save is refused with a clear error (m22 Q5: old saves are wiped)', async () => {

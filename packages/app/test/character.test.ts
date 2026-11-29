@@ -386,23 +386,29 @@ describe('the welcome', () => {
     text(engine.newGame({ seed: 1, character: c }).events[0]);
 
   test('a new game: alignment, gender only when the role has both and no female name, race, role', () => {
-    expect(first({})).toBe('Hello, welcome to NetHack! You are a neutral human Valkyrie.');
-    expect(first({ role: id('archeologist'), gender: 'female', align: 1 })).toBe(
-      'Hello, welcome to NetHack! You are a lawful female human Archeologist.',
+    expect(first({ name: 'Brunhilde' })).toBe(
+      'Hello Brunhilde, welcome to NetHack! You are a neutral human Valkyrie.',
     );
-    expect(first({ role: id('wizard'), race: race('elf'), gender: 'male' })).toBe(
-      'Hello, welcome to NetHack! You are a chaotic male elven Wizard.',
+    expect(first({ role: id('archeologist'), gender: 'female', align: 1, name: 'Indy' })).toBe(
+      'Hello Indy, welcome to NetHack! You are a lawful female human Archeologist.',
     );
+    expect(first({ role: id('wizard'), race: race('elf'), gender: 'male', name: 'x' })).toBe(
+      'Hello x, welcome to NetHack! You are a chaotic male elven Wizard.',
+    );
+    // a game without a name greets the role, as plname() names her
     expect(first({ role: id('priest'), race: race('elf'), gender: 'female' })).toBe(
-      'Hello, welcome to NetHack! You are a chaotic elven Priestess.',
+      'Hello Priestess, welcome to NetHack! You are a chaotic elven Priestess.',
     );
   });
 
   test('a restored game', () => {
     const c = { role: id('wizard'), race: race('elf'), gender: 'male', align: -1 } as const;
-    expect(
-      text({ type: 'msg', key: 'welcome.back', params: welcomeParams(registry, c, false) }),
-    ).toBe('Hello, welcome back to NetHack! You are an elven Wizard.');
+    const back = (ch: Character): string =>
+      text({ type: 'msg', key: 'welcome.back', params: welcomeParams(registry, ch, false) });
+    expect(back({ ...c, name: 'Merlin' })).toBe(
+      'Hello Merlin, the elven Wizard, welcome back to NetHack!',
+    );
+    expect(back(c)).toBe('Hello Wizard, the elven Wizard, welcome back to NetHack!');
   });
 
   test('the worker game with the wizard mod starts with the chosen character', () => {
@@ -413,11 +419,17 @@ describe('the welcome', () => {
       seed: 2,
       width: 80,
       height: 21,
-      character: { role: id('samurai'), race: race('human'), gender: 'female', align: 1 },
+      character: {
+        role: id('samurai'),
+        race: race('human'),
+        gender: 'female',
+        align: 1,
+        name: 'Tomoe',
+      },
     });
     const v = out[0];
     expect(v?.t === 'view' && text(v.events[0])).toBe(
-      'Hello, welcome to NetHack! You are a lawful female human Samurai.',
+      'Hello Tomoe, welcome to NetHack! You are a lawful female human Samurai.',
     );
   });
 });

@@ -71,6 +71,7 @@ import { SPE_LIM } from './objnam_read';
 import { isKnown } from './o_init';
 import { xnameOf } from './objnam';
 import { setmangry } from './peaceful';
+import { heroName } from './plname';
 import { canSpotMon } from './perception';
 import { P, hasProp, makeConfused, makeStunned, timeoutLeft } from './props';
 import { askPosition, positionAnswer } from './getpos';
@@ -577,7 +578,8 @@ export function seffectTaming(ctx: Ctx, src: ScrollSource, confused: boolean): S
  * The scroll of amnesia: forgets spells (not when blessed: forget(0)) and some weapon skills
  * (rnd(5) unblessed, rnd(3) blessed), then "Who was that Maud person anyway?" or "Thinking of
  * Maud you forget everything else." (hallucinating, "Your mind releases itself from mundane
- * concerns."). ref: src/read.c seffect_amnesia(), forget() (no ball and chain; monsters'
+ * concerns."; a player named Maud, "As your mind turns inward on itself, you forget everything
+ * else."). ref: src/read.c seffect_amnesia(), forget() (no ball and chain; monsters'
  * meverseen does not exist)
  */
 export function seffectAmnesia(ctx: Ctx, scroll: Entity): SeffectResult {
@@ -586,6 +588,7 @@ export function seffectAmnesia(ctx: Ctx, scroll: Entity): SeffectResult {
   if (!blessed) losespells(ctx);
   drainWeaponSkill(ctx, ctx.rng.rnd(!blessed ? 5 : 3));
   if (hasProp(hero(ctx), P.HALLUC)) say(ctx, 'scroll.amnesia.mundane');
+  else if (heroName(ctx.state)?.toLowerCase().startsWith('maud')) say(ctx, 'scroll.amnesia.maud');
   else if (ctx.rng.rn2(2)) say(ctx, 'scroll.amnesia.maud_who');
   else say(ctx, 'scroll.amnesia.maud_thinking');
   exercise(ctx, 'wis', false);

@@ -1,6 +1,6 @@
 // The title screen: what the app shows when there is no game to resume (a new device, after a
 // finished game, after New game). Play asks "Who are you?" the first time; the name is a device
-// option, never game state. ref: src/allmain.c newgame(); src/role.c the name prompt (askname)
+// option that each new game takes as its character's name. ref: src/allmain.c newgame(); src/role.c the name prompt (askname)
 import type { MenuEntry } from '@nh/ui';
 import { NAME_MAX, cleanName, type ClientOptions } from './options';
 

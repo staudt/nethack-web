@@ -68,6 +68,7 @@ export {
   okGend,
   okRace,
   okRole,
+  okName,
   resolveCharacter,
   welcomeParams,
 } from './character';

@@ -136,8 +136,6 @@ export interface UiOptions {
   prefixes?: Record<string, (dir: Dir) => PlayerAction>;
   /** Object ids the look cursor's `o`/`O` skip (NetHack skips boulders and rocks). */
   lookSkipObjects?: readonly string[];
-  /** The player's name for the tombstone and "Goodbye"; the role's name when absent or empty. */
-  playerName?: () => string | undefined;
   /** The finished game, once per game over (the app records the score). */
   onGameOver?: (s: EndSummary) => void;
   /** Extra buttons on the end sheet ("High scores"); `back` shows the end sheet again. */
@@ -450,12 +448,7 @@ export function createUi(opts: UiOptions): Ui {
     offers.map((o) => ({ label: t(o.labelKey, o.params), run: () => game.act(o.action) }));
 
   const renderStatus = (s: ViewUpdate['status']): void => {
-    const lines = statusLines(
-      s,
-      t,
-      (k) => hasMessage(catalogs, locale, k),
-      opts.playerName?.(),
-    ).map((fields) => {
+    const lines = statusLines(s, t, (k) => hasMessage(catalogs, locale, k)).map((fields) => {
       const div = doc.createElement('div');
       div.className = 'nh-status-line';
       for (const f of fields) {
@@ -482,7 +475,6 @@ export function createUi(opts: UiOptions): Ui {
         t,
         has: (k) => hasMessage(catalogs, locale, k),
         open: (spec) => showSheet((onClose) => openMenu(root, { ...spec, onClose })),
-        playerName: opts.playerName,
         disclose,
         year: new Date().getFullYear(),
         onNewGame: newGame,

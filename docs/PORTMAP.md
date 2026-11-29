@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-275 NetHack files, 6477 citations.
+275 NetHack files, 6485 citations.
 
 ## dat/Arc-fila.lua
 
@@ -571,6 +571,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/decl.h
 
+- (file): `packages/content/src/plname.ts`, `packages/core/src/types/entity.ts`
 - `xdir()`: `packages/content/src/breakwand.ts`
 - `ydir()`: `packages/content/src/breakwand.ts`
 
@@ -649,7 +650,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/artistate.ts`, `packages/content/src/engr.ts`, `packages/content/src/engrave.ts`, `packages/content/src/engrread.ts`, `packages/content/src/hero.ts`, `packages/content/src/skills.ts`, `packages/content/src/untrap.ts`, `packages/content/src/vanquished.ts`, `packages/content/src/wish.ts`, `packages/content/src/wizard/genesis.ts`, `packages/content/src/write.ts`, `packages/core/src/levelgen/grid.ts`, `packages/core/src/levelgen/rooms.ts`, `packages/testkit/src/convert/questlua.ts`
 - `LARGEST_INT()`: `packages/content/src/hero.ts`, `packages/content/src/seduce.ts`
-- `PL_NSIZ()`: `packages/content/src/vault.ts`
+- `PL_NSIZ()`: `packages/content/src/vault.ts`, `packages/core/src/types/entity.ts`
 
 ## include/hack.h
 
@@ -1269,7 +1270,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `bl_strngl()`: `packages/content/src/jewelry.ts`
 - `bot2()`: `packages/content/src/hero.ts`, `packages/ui/src/status.ts`
 - `describe_level()`: `packages/content/src/gehennom.ts`, `packages/ui/src/status.ts`
-- `do_statusline1()`: `packages/content/src/botl.ts`, `packages/content/src/role.en.ts`, `packages/ui/src/status.ts`
+- `do_statusline1()`: `packages/content/src/botl.ts`, `packages/content/src/role.en.ts`, `packages/core/src/view.ts`, `packages/ui/src/status.ts`
 - `do_statusline2()`: `packages/ui/src/status.ts`
 - `get_strength_str()`: `packages/ui/src/status.ts`
 - `rank()`: `packages/content/src/botl.ts`
@@ -1964,14 +1965,14 @@ whole. A missing function may still be ported under a citation this parser canno
 - `num_extinct()`: `packages/content/src/vanquished.ts`
 - `num_genocides()`: `packages/content/src/vanquished.ts`
 - `num_gone()`: `packages/content/src/vanquished.ts`
-- `piousness()`: `packages/content/src/enlightenment.ts`
+- `piousness()`: `packages/content/src/enlightenment.ts`, `packages/content/src/zap.en.ts`
 - `record_achievement()`: `packages/content/src/achieve.ts`
 - `remove_achievement()`: `packages/content/src/achieve.ts`
 - `show_achievements()`: `packages/content/src/conduct.en.ts`, `packages/content/src/doconduct.ts`
 - `show_conduct()`: `packages/content/src/conduct.en.ts`, `packages/content/src/doconduct.ts`
 - `sokoban_in_play()`: `packages/content/src/achieve.ts`
 - `status_enlightenment()`: `packages/content/src/enlightenment.en.ts`, `packages/content/src/enlightenment.ts`
-- `ustatusline()`: `packages/content/src/zap.ts`
+- `ustatusline()`: `packages/content/src/zap.en.ts`, `packages/content/src/zap.ts`
 - `vanqsort_cmp()`: `packages/content/src/vanquished.ts`
 
 ## src/invent.c
@@ -3035,6 +3036,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/rip.c
 
+- (file): `packages/ui/src/gameover.ts`
 - `center()`: `packages/ui/src/status.ts`
 - `genl_outrip()`: `packages/ui/src/gameover.ts`, `packages/ui/src/status.ts`
 - `rip_txt()`: `packages/ui/src/status.ts`

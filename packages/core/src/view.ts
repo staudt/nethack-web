@@ -22,6 +22,9 @@ import { sortedIds } from './util';
 function statusOf(registry: Registry, state: GameState, depth: number): Status {
   const c = getPlayer(state).c;
   const status: Status = { dlvl: depth, turn: state.turn };
+  // "Brunhilde the Stripling" and the stone: the player's name, as typed (the ui capitalises it
+  // as do_statusline1() does). ref: src/botl.c do_statusline1() plname
+  if (c.player?.name !== undefined) status['name'] = c.player.name;
   if (c.hp) Object.assign(status, { hp: c.hp.cur, hpmax: c.hp.max });
   if (c.experience) Object.assign(status, { xl: c.experience.level, xp: c.experience.points });
   if (c.attributes) Object.assign(status, c.attributes);

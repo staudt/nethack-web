@@ -141,6 +141,7 @@ describe('a new game as any role and race', () => {
       type: 'msg',
       key: 'welcome',
       params: {
+        name: '@role.caveman.f',
         role: '@role.caveman.f',
         race: '@race.human.adj',
         gender: '@gender.female',
