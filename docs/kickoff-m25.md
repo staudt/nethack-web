@@ -28,7 +28,7 @@ Milestone 25 is **breadth: the leftovers a NetHack player misses most**. Ten ste
 
 ## Out of scope
 
-Level sounds, the missing foods and kicking trees, kicking boxes, fountains, graves and iron bars, gems and the touchstone, the Oracle's consultations, the hero's name in the game (`Character.name`, still parked for the user), the level-generation leftovers (niches and the like); flame and freeze sphere (DEFERRED in 5.0); pet names at birth and the `dogname`/`pettype` options; monster genders; livelog and `#chronicle`; bones; the role-play options (reroll, blind, deaf, pauper, nudist conducts); punishment; regions other than gas clouds. They stay in ROADMAP.
+Level sounds, the missing foods and kicking trees, kicking boxes, fountains, graves and iron bars, gems and the touchstone, the Oracle's consultations, the level-generation leftovers (niches and the like); flame and freeze sphere (DEFERRED in 5.0); pet names at birth and the `dogname`/`pettype` options; monster genders; livelog and `#chronicle`; bones; the role-play options (reroll, blind, deaf, pauper, nudist conducts); punishment; regions other than gas clouds. They stay in ROADMAP.
 
 ## Exit criteria
 
@@ -49,4 +49,4 @@ Level sounds, the missing foods and kicking trees, kicking boxes, fountains, gra
 
 ## Status
 
-Not started. Branch `m25` off the m24 tip after m24b (steps 8-10) lands. An older branch `m25` (3cf20b3, the superseded 2026-11-21 plan) must be renamed or removed first.
+**m25a done** (steps 1-7, branch `m25`): step 1 two-weapon combat (b2d3d40), step 2 attribute exercise (64dea9c), step 3 conducts and achievements with `SAVE_VERSION` 12 (2e97c55), step 3b the player's name in core's `Character` (f2d8ea8, the user's 2026-11-29 decision), step 4 sinks (b0b29d6), step 5 the dungeon overview and `#annotate` (c94a9bd), step 6 monster names and `#attributes` (8fcfbce), step 7 chain lightning, the timed monster detection, the `+` sort and reorder, and the m25a docs (the commit after 8fcfbce). Golden `1454e883a51bac11da3c3955fb92` (706 actions, bot seed 15). Phone checks in TESTPLAN "25a breadth leftovers"; what is left out in ROADMAP "From m25". **m25b** (steps 8-10: the core `PerceptionDef.overlays`/`xray` hooks, gas clouds, the other clouds) is unblocked by the user's approval of plan Q1 and comes next.

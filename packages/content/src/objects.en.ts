@@ -1252,6 +1252,8 @@ export const objectMessagesEn: Record<string, string> = {
   'nh:spellbook_of_jumping.plural': 'spellbooks of jumping',
   'nh:spellbook_of_stone_to_flesh': 'spellbook of stone to flesh',
   'nh:spellbook_of_stone_to_flesh.plural': 'spellbooks of stone to flesh',
+  'nh:spellbook_of_chain_lightning': 'spellbook of chain lightning',
+  'nh:spellbook_of_chain_lightning.plural': 'spellbooks of chain lightning',
   'nh:spellbook_of_blank_paper': 'spellbook of blank paper',
   'nh:spellbook_of_blank_paper.plural': 'spellbooks of blank paper',
   'nh:book_of_the_dead': 'Book of the Dead',

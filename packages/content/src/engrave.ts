@@ -261,9 +261,9 @@ function uCanEngrave(ctx: Ctx): boolean {
     if (isLava(ctx, level, x, y) || isPool(ctx, level, x, y) || typ === T.fountain) {
       say(ctx, 'engr.cant_write_on', { surface: surfaceKey(ctx, level, x, y) });
       return false;
-    } else if (typ === T.cloud) {
-      // airlevel or inside bubble on waterlevel (no air here)
-      say(ctx, 'engr.cant_write_cloud');
+    } else if (typ === T.cloud || typ === T.air) {
+      // IS_AIR(): airlevel or inside bubble on waterlevel
+      say(ctx, typ === T.cloud ? 'engr.cant_write_cloud' : 'engr.cant_write_air');
       return false;
     } else if (typ === undefined || isObstructedId(typ) || typ === T.iron_bars) {
       // !ACCESSIBLE(): stone, tree, wall, secret corridor, bars

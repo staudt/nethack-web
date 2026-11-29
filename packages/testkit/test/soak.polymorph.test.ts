@@ -123,8 +123,10 @@ describe('polymorph soak', () => {
   // last 400 turns with the rows, and both do without them; 786 and 794 replaced 779 and 791 in m25
   // step 2, whose exercise() draws shift the stream: 779 died at turn 57 and 791 at turn 43, both
   // lasting 400 turns with exercise neutralised; of 776..810, 776, 778, 786, 794, 795 and 802 last
-  // 400 turns both with and without it)
-  for (const seed of [786, 794]) {
+  // 400 turns both with and without it; 795 replaced 794 in m25 step 7, whose chain lightning
+  // row shifts the stream: 794 died at turn 116 and lasts 400 turns with the row withheld; 776,
+  // 778, 795, 796 and 802 last 400 turns both ways)
+  for (const seed of [786, 795]) {
     test(`seed ${seed}: 400 turns of polymorphing monsters and objects`, { timeout: 60000 }, () => {
       changed = 0;
       wallwalk = wallwalkRecord();

@@ -81,6 +81,7 @@ export const enlightenmentMessagesEn: Record<string, string> = {
   'enl.see_invisible_perm': 'You would see invisible if not blind.',
   'enl.telepathic': 'telepathic',
   'enl.warned': 'warned',
+  'enl.detect_monsters': 'sensing the presence of monsters',
   'enl.searching': 'automatic searching',
   'enl.clairvoyant': 'clairvoyant',
   'enl.could_be_clairvoyant': 'You could be clairvoyant if not for your cornuthaum.',

@@ -318,7 +318,8 @@ describe('cream pies', () => {
 
   test('her pie at a monster: "The cream pie splashes over the jackal\'s face!" and it is blinded', () => {
     let hits = 0;
-    for (let seed = 1; seed <= 20; seed++) {
+    // (40 seeds: a to-hit roll each, so well over 5 hit whatever the stream)
+    for (let seed = 1; seed <= 40; seed++) {
       const r = room(seed, BIG);
       const j = mon(r.state, 'nh:jackal', 10, 7);
       j.c.monster!.asleep = true;

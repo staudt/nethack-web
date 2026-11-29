@@ -99,6 +99,8 @@ export const P = {
   BLND_RES: 'blnd_res',
   /** BBlinded: worn Eyes of the Overworld override blindness. ref: src/do_wear.c Blindf_on() */
   BLIND_BLOCKED: 'blind_blocked',
+  /** Monster detection for a while (timed only: a blessed potion, the spell at Skilled) */
+  DETECT_MONSTERS: 'detect_monsters',
 } as const;
 
 /** The Eyes of the Overworld. ref: include/artilist.h */

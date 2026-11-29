@@ -9,6 +9,7 @@ export const engraveMessagesEn: Record<string, string> = {
   'engr.jonah': 'What would you write?  "Jonah was here"?',
   'engr.cant_write_on': "You can't write on the {surface}!",
   'engr.cant_write_cloud': "You can't write in cloud vapor!",
+  'engr.cant_write_air': "You can't write in thin air!",
   'engr.cant_write_here': "You can't write here.",
   'engr.cant_hold': "You can't even hold anything!",
   'engr.pit_bottom': 'bottom of the pit',

@@ -183,6 +183,8 @@ describe('refusals', () => {
       [T.lava, "You can't write on the lava!"],
       [T.fountain, "You can't write on the fountain!"],
       [T.cloud, "You can't write in cloud vapor!"],
+      // a bubble of the Plane of Water, the Plane of Air (m25 step 7)
+      [T.air, "You can't write in thin air!"],
       [T.tree, "You can't write here."],
     ];
     for (const [id, line] of cases) {

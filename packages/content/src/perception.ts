@@ -83,6 +83,17 @@ export function warnOfMonSenses(state: Readonly<GameState>, defs: Registry, mon:
   return warnOfMonFlags(state).some((f) => flags.includes(f));
 }
 
+/**
+ * Timed monster detection (a blessed potion, the spell at Skilled): every monster of her level is
+ * sensed while it lasts. ref: include/display.h sensemon() (`Detect_monsters`), src/display.c
+ * newsym() (`!worm_tail && Detect_monsters`)
+ */
+export function detectSenses(state: Readonly<GameState>, defs: Registry, mon: Entity): boolean {
+  if (!defs.isMonster(mon.def) || !heroHas(state, P.DETECT_MONSTERS)) return false;
+  const hp = getPlayer(state).c.pos;
+  return !!hp && mon.c.pos?.level === hp.level;
+}
+
 /** ref: include/hack.h BOLT_LIM */
 const BOLT_LIM = 8;
 
@@ -241,8 +252,8 @@ export function registerPerception(api: ModApi): void {
     hides: (state, _defs, mon) => isUndetected({ state }, mon.id),
   });
   // mimicry: a disguised mimic is drawn, described and remembered as what it pretends to be,
-  // unless she senses it (telepathy); hallucinating she sees a random object (furniture stays
-  // furniture, a monster disguise is a random monster)
+  // unless she senses it (telepathy, timed monster detection); hallucinating she sees a random
+  // object (furniture stays furniture, a monster disguise is a random monster)
   // ref: src/display.c display_monster() (the mimic case), map_object(), what_mon()
   for (const a of MIMIC_APPEARANCES) api.defineAppearance(a);
   api.definePerception({
@@ -251,7 +262,8 @@ export function registerPerception(api: ModApi): void {
       if (!defs.isMonster(e.def)) return null;
       const ap = mappearance({ state }, e.id);
       const shown = ap ? mimicShownAs(state, defs, e) : null;
-      if (!ap || shown === null || telepathSenses(state, defs, e)) return null;
+      if (!ap || shown === null || telepathSenses(state, defs, e) || detectSenses(state, defs, e))
+        return null;
       if (!heroHas(state, P.HALLUC) || ap.type === 'furniture') return shown;
       const pool = ap.type === 'monster' ? defs.monsters : defs.objects;
       return pool[mix(state.seed, state.turn, e.id) % pool.length]?.id ?? shown;
@@ -266,7 +278,8 @@ export function registerPerception(api: ModApi): void {
       !isWormTail(mon) &&
       (telepathSenses(state, defs, mon) ||
         infraSees(state, defs, mon) ||
-        warnOfMonSenses(state, defs, mon)),
+        warnOfMonSenses(state, defs, mon) ||
+        detectSenses(state, defs, mon)),
     shownAs(state, defs, e) {
       if (!heroHas(state, P.HALLUC)) return null;
       // ref: random_monster() / random_object(): any monster or object glyph; a statue is seen

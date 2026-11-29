@@ -82,6 +82,7 @@ export const magicMessagesEn: Record<string, string> = {
   'potion.smooth': 'That was smooth!',
   // ref: src/detect.c monster_detect() (a cursed source)
   'detect.sense_you': 'Monsters sense the presence of you.',
+  'detect.lonely': 'You feel lonely.',
   'detect.something': 'something',
   'detect.food': 'food',
   'detect.objects': 'objects',

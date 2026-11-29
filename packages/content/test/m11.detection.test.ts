@@ -117,14 +117,15 @@ describe('the new rows', () => {
       'nh:spellbook_of_create_familiar',
     ])
       expect(defs.isObject(id as DefId)).toBe(true);
-    expect(defs.isObject('nh:spellbook_of_chain_lightning' as DefId)).toBe(false);
+    // m25 step 7: chain lightning, the last of objects.h's books
+    expect(defs.isObject('nh:spellbook_of_chain_lightning' as DefId)).toBe(true);
     const books = defs.objects.filter(
       (o) =>
         o.class === 'spellbook' &&
         o.id !== 'nh:spellbook_of_blank_paper' &&
         o.id !== 'nh:book_of_the_dead', // (m17: no spell)
     );
-    expect(books).toHaveLength(40);
+    expect(books).toHaveLength(41);
     for (const b of books) {
       expect(SPELL_INFO[b.id]).toBeDefined();
       expect(CAST_BOOKS).toContain(b.id);

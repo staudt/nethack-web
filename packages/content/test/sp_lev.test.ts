@@ -101,7 +101,11 @@ describe('LevelDef contents', () => {
       const gs = ids.filter((d) => defs.monster(d).glyph.ch === 'G');
       expect(gs).toHaveLength(3);
       expect(ids).not.toContain('nh:homunculus');
-      expect(monsters).toHaveLength(dwarves + 3);
+      // nothing else but a stalker that was next to her on DL1 and followed her down (keepdogs():
+      // since m25 step 7, seed 12's kobold zombie)
+      const others = ids.filter((d) => d !== 'nh:dwarf' && defs.monster(d).glyph.ch !== 'G');
+      expect(others.every((d) => defs.monster(d).flags.includes('stalk'))).toBe(true);
+      expect(monsters).toHaveLength(dwarves + 3 + others.length);
       const gems = items.filter((i) => i && defs.object(i.def).class === 'gem');
       expect(gems).toHaveLength(3);
       expect(items.filter((i) => i?.def === 'nh:large_box')).toHaveLength(1);

@@ -165,21 +165,114 @@ describe('the Spells menu', () => {
     );
     expect(s.text(s.mod('nh:spells'))).toEqual(["You don't know any spells right now."]);
     read(s, book(s, FORCE_BOLT, 'blessed'));
+    // one spell: a plain list (nothing to swap with)
+    const one = s.mod('nh:spells').events.find((e) => e.type === 'list');
+    if (one?.type !== 'list') throw new Error('no list');
+    expect(one.items.map((m) => render(m)).slice(1)).toHaveLength(1);
     read(s, book(s, 'nh:spellbook_of_cure_blindness', 'blessed'));
     knownSpells(s.ctx)[1]!.retention = 9000;
     s.hero.c.attributes!.wis = 12;
     const turn = s.state.turn;
-    const r = s.mod('nh:spells');
+    s.mod('nh:spells');
     expect(s.state.turn).toBe(turn);
-    const list = r.events.find((e) => e.type === 'list');
-    if (list?.type !== 'list') throw new Error('no list');
-    expect(render({ key: list.titleKey })).toBe('Currently known spells');
-    const lines = list.items.map((m) => render(m));
-    expect(lines.slice(1)).toEqual([
+    const p = s.state.pendingPrompt?.prompt;
+    expect(p?.id).toBe('spells-view');
+    expect(render({ key: p!.key })).toBe('Currently known spells');
+    expect(p!.options!.map((o) => render({ key: o.key, params: o.params ?? {} }))).toEqual([
       // Wis 12, XL 1: (66 + 15) * 10 / 15 - 10 = 44% success; a few turns later; unskilled: 25% steps
       'a - force bolt (level 1, attack) 56% fail, 76%-100%',
       // level 2: 66 - isqrt(4700) < 0, so 0% success
       'b - cure blindness (level 2, healing) 100% fail, 26%-50%',
+      '[sort spells]',
     ]);
+    engine.step(s.state, { type: 'answer', promptId: 'spells-view', value: null });
+    expect(s.state.pendingPrompt).toBeNull();
+  });
+});
+
+describe('sorting and reordering the known spells (+)', () => {
+  /** Learns the books in this order (letters a, b, c, ...). */
+  function knowing(books: string[]): Setup {
+    const s = levelSetup();
+    for (const b of books) read(s, book(s, b, 'blessed'));
+    expect(learned(s)).toEqual(books);
+    return s;
+  }
+  const answer = (s: Setup, value: unknown): void => {
+    const id = s.state.pendingPrompt?.prompt.id;
+    if (!id) throw new Error('no prompt');
+    engine.step(s.state, { type: 'answer', promptId: id, value: value as never });
+  };
+  /** The letters of the view menu's spell rows, in display order. */
+  const letters = (s: Setup): string[] =>
+    (s.state.pendingPrompt?.prompt.options ?? [])
+      .filter((o) => typeof o.value === 'number')
+      .map((o) => o.letter ?? '');
+  const BOOKS = [PROTECTION, FORCE_BOLT, SLEEP, 'nh:spellbook_of_cure_blindness'];
+
+  test('"[sort spells]" offers the nine choices; a sort changes the display, not the letters', () => {
+    const s = knowing(BOOKS);
+    s.mod('nh:spells');
+    expect(letters(s)).toEqual(['a', 'b', 'c', 'd']);
+    answer(s, 'sort');
+    const p = s.state.pendingPrompt?.prompt;
+    expect(p?.id).toBe('spells-sort');
+    expect(render({ key: p!.key })).toBe('View known spells list sorted');
+    expect(p!.options!.map((o) => o.letter).join('')).toBe('abcdefghz');
+    expect(render({ key: p!.options![8]!.key })).toBe(
+      'reassign casting letters to retain current order',
+    );
+    // alphabetically: cure blindness, force bolt, protection, sleep
+    answer(s, 1);
+    expect(s.state.pendingPrompt?.prompt.id).toBe('spells-view');
+    expect(letters(s)).toEqual(['d', 'b', 'a', 'c']);
+    // by level, high to low (protection 1, force bolt 1, sleep 3, cure blindness 2), then by name
+    answer(s, 'sort');
+    answer(s, 3);
+    expect(letters(s)).toEqual(['c', 'd', 'b', 'a']);
+    // by skill group (attack, healing, enchantment, cleric), alphabetized within each group
+    answer(s, 'sort');
+    answer(s, 4);
+    expect(letters(s)).toEqual(['b', 'd', 'c', 'a']);
+    // the casting letters are unchanged; closing the menu forgets the sort
+    expect(learned(s)).toEqual(BOOKS);
+    answer(s, null);
+    expect(s.state.pendingPrompt).toBeNull();
+    s.mod('nh:spells');
+    expect(letters(s)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  test('"reassign casting letters" makes the sorted order the casting order', () => {
+    const s = knowing(BOOKS);
+    s.mod('nh:spells');
+    answer(s, 'sort');
+    answer(s, 1); // alphabetically
+    answer(s, 'sort');
+    answer(s, 8);
+    expect(learned(s)).toEqual(['nh:spellbook_of_cure_blindness', FORCE_BOLT, PROTECTION, SLEEP]);
+    expect(letters(s)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  test('picking a spell swaps its letter with another; picking it again closes the menu', () => {
+    const s = knowing(BOOKS);
+    s.mod('nh:spells');
+    answer(s, 0); // a: protection
+    const p = s.state.pendingPrompt?.prompt;
+    expect(p?.id).toBe('spells-swap');
+    expect(render({ key: p!.key, params: p!.params ?? {} })).toBe(
+      "Reordering spells; swap 'a' with",
+    );
+    answer(s, 2); // c: sleep
+    expect(learned(s)).toEqual([SLEEP, FORCE_BOLT, PROTECTION, 'nh:spellbook_of_cure_blindness']);
+    expect(s.state.pendingPrompt?.prompt.id).toBe('spells-view');
+    // dismissing the swap question goes back to the list, swapping nothing
+    answer(s, 1);
+    answer(s, null);
+    expect(s.state.pendingPrompt?.prompt.id).toBe('spells-view');
+    // the same spell again: no swap, the menu closes
+    answer(s, 1);
+    answer(s, 1);
+    expect(s.state.pendingPrompt).toBeNull();
+    expect(learned(s)).toEqual([SLEEP, FORCE_BOLT, PROTECTION, 'nh:spellbook_of_cure_blindness']);
   });
 });

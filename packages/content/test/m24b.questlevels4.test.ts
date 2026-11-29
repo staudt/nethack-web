@@ -349,7 +349,13 @@ describe("the Samurai's levels", () => {
         expect(o.c.item?.erodeproof).toBe(true);
         expect(o.c.item?.buc).not.toBe('cursed');
       }
-      expect(home.rooms.filter((r) => r.type === 'nh:court')).toHaveLength(1);
+      // (a throne room she arrives in is an ordinary room at once, as entering it makes it:
+      // check_special_room(); since m25 step 7 seed 2 lands her there)
+      const hp = getPlayer(state).c.pos!;
+      const inside = home.rooms.some(
+        (r) => !r.type && hp.x >= r.lx && hp.x <= r.hx && hp.y >= r.ly && hp.y <= r.hy,
+      );
+      expect(home.rooms.filter((r) => r.type === 'nh:court')).toHaveLength(inside ? 0 : 1);
       // pager.c: the two moat squares are ponds here, a moat elsewhere
       for (const [x, y] of [
         [14, 14],
@@ -482,8 +488,17 @@ describe("the Tourist's levels", () => {
       const goal = goTo(state, QUEST, levels(state));
       const ctx = { state, defs };
       const demons = monsOn(state, goal).filter((m) => m.def === 'nh:incubus');
+      // on its spot, or next to it when a random monster made earlier stood there (des.monster()
+      // then places it beside: since m25 step 7, seed 1's giant spider)
       const female = (x: number, y: number): boolean | undefined => {
-        const d = demons.find((m) => same(m.c.pos!, at(TOU_GOAL, goal, x, y)));
+        const p = at(TOU_GOAL, goal, x, y);
+        const near = (m: Entity, r: number) =>
+          Math.max(Math.abs(m.c.pos!.x - p.x), Math.abs(m.c.pos!.y - p.y)) <= r;
+        const d =
+          demons.find((m) => near(m, 0)) ??
+          (monsOn(state, goal).some((m) => near(m, 0))
+            ? demons.find((m) => near(m, 1))
+            : undefined);
         return d && monFemale(ctx, d);
       };
       expect([female(2, 8), female(8, 8)]).toEqual([true, true]);

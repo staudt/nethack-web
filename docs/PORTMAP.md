@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-275 NetHack files, 6563 citations.
+275 NetHack files, 6585 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1332,8 +1332,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `c_obj_colors()`: `packages/content/src/chesttrap.ts`
 - `dirs_ord()`: `packages/content/src/hackmove.ts`, `packages/content/src/travel.ts`
 - `x_maze_max()`: `packages/core/src/levelgen/spdef.ts`
-- `xdir()`: `packages/content/src/priest.ts`, `packages/content/src/trapstate.ts`
-- `ydir()`: `packages/content/src/priest.ts`, `packages/content/src/trapstate.ts`
+- `xdir()`: `packages/content/src/cast.ts`, `packages/content/src/priest.ts`, `packages/content/src/trapstate.ts`
+- `ydir()`: `packages/content/src/cast.ts`, `packages/content/src/priest.ts`, `packages/content/src/trapstate.ts`
 
 ## src/detect.c
 
@@ -1354,7 +1354,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `level_detects()`: `packages/content/src/crystalball.ts`
 - `level_distance()`: `packages/content/src/crystalball.ts`
 - `mfind0()`: `packages/content/src/actions.ts`
-- `monster_detect()`: `packages/content/src/cast.ts`, `packages/content/src/detect.ts`, `packages/content/src/magic.en.ts`
+- `monster_detect()`: `packages/content/src/cast.ts`, `packages/content/src/detect.ts`, `packages/content/src/magic.en.ts`, `packages/content/src/potion.ts`
 - `o_in()`: `packages/content/src/detectobj.ts`
 - `o_material()`: `packages/content/src/detectobj.ts`
 - `object_detect()`: `packages/content/src/detectobj.ts`
@@ -2489,7 +2489,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `wake_msg()`: `packages/content/src/mimic.ts`, `packages/content/src/monmove.ts`
 - `wake_nearby()`: `packages/content/src/apply.ts`, `packages/content/src/btrapped.ts`, `packages/content/src/trap.ts`
 - `wake_nearto_core()`: `packages/content/src/apply.ts`, `packages/content/src/noise.ts`
-- `wakeup()`: `packages/content/src/actions.ts`, `packages/content/src/mimic.ts`, `packages/content/src/peaceful.ts`
+- `wakeup()`: `packages/content/src/actions.ts`, `packages/content/src/cast.ts`, `packages/content/src/mimic.ts`, `packages/content/src/peaceful.ts`
 - `xkilled()`: `packages/content/src/buzz.ts`, `packages/content/src/combat.ts`, `packages/content/src/corpses.ts`, `packages/content/src/dog.en.ts`, `packages/content/src/earthquake.ts`, `packages/content/src/hmon.ts`, `packages/content/src/luck.ts`, `packages/content/src/mondeath.ts`, `packages/content/src/muse.ts`, `packages/content/src/peaceful.ts`, `packages/content/src/rollboulder.ts`, `packages/content/src/stoning.ts`
 
 ## src/mondata.c
@@ -2876,7 +2876,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `peffect_healing()`: `packages/content/src/potion.ts`
 - `peffect_invisibility()`: `packages/content/src/potion.ts`
 - `peffect_levitation()`: `packages/content/src/potion.ts`
-- `peffect_monster_detection()`: `packages/content/src/potion.ts`
+- `peffect_monster_detection()`: `packages/content/src/cast.ts`, `packages/content/src/detect.ts`, `packages/content/src/potion.ts`
 - `peffect_object_detection()`: `packages/content/src/potion.ts`
 - `peffect_oil()`: `packages/content/src/potion.ts`
 - `peffect_paralysis()`: `packages/content/src/magic.en.ts`, `packages/content/src/potion.ts`
@@ -3375,17 +3375,20 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/spell.c
 
 - (file): `packages/content/src/spell.ts`, `packages/content/src/spellcalc.ts`, `packages/content/src/write.ts`
+- `CHAIN_LIGHTNING_LIMIT()`: `packages/content/src/cast.ts`
+- `CHAIN_LIGHTNING_TYP()`: `packages/content/src/cast.ts`
 - `age_spells()`: `packages/content/src/spell.ts`
 - `book_disappears()`: `packages/content/src/spell.ts`
 - `can_center_spell_location()`: `packages/content/src/cast.ts`
+- `cast_chain_lightning()`: `packages/content/src/cast.ts`, `packages/content/src/objects.ts`, `packages/content/src/spell.en.ts`
 - `cast_protection()`: `packages/content/src/cast.ts`, `packages/content/src/spell.en.ts`
 - `confused_book()`: `packages/content/src/spell.ts`
 - `cursed_book()`: `packages/content/src/spell.ts`
 - `deadbook()`: `packages/content/src/deadbook.ts`, `packages/content/src/spell.en.ts`
 - `deadbook_pacify_undead()`: `packages/content/src/deadbook.ts`
 - `docast()`: `packages/content/src/cast.ts`, `packages/content/src/spell.en.ts`
-- `dospellmenu()`: `packages/content/src/cast.ts`, `packages/content/src/spell.ts`
-- `dovspell()`: `packages/content/src/spell.ts`
+- `dospellmenu()`: `packages/content/src/cast.ts`, `packages/content/src/spell.en.ts`, `packages/content/src/spell.ts`
+- `dovspell()`: `packages/content/src/spell.en.ts`, `packages/content/src/spell.ts`
 - `dowizcast()`: `packages/content/src/wizard/cast.ts`
 - `force_learn_spell()`: `packages/content/src/spell.ts`
 - `getdir()`: `packages/content/src/cast.ts`
@@ -3394,16 +3397,21 @@ whole. A missing function may still be ported under a citation this parser canno
 - `learn()`: `packages/content/src/spell.en.ts`, `packages/content/src/spell.ts`
 - `losespells()`: `packages/content/src/spell.ts`
 - `percent_success()`: `packages/content/src/spellcalc.ts`
+- `propagate_chain_lightning()`: `packages/content/src/cast.ts`
 - `rejectcasting()`: `packages/content/src/cast.ts`, `packages/content/src/spell.en.ts`
 - `skill_based_spellbook_id()`: `packages/content/src/kit.ts`
+- `sortspells()`: `packages/content/src/spell.ts`
 - `spell_aim_step()`: `packages/content/src/cast.ts`
 - `spell_backfire()`: `packages/content/src/cast.ts`
+- `spell_cmp()`: `packages/content/src/spell.ts`
 - `spell_skilltype()`: `packages/content/src/spellcalc.ts`
 - `spelleffects()`: `packages/content/src/cast.ts`, `packages/content/src/jump.ts`, `packages/content/src/wizard/cast.ts`
 - `spelleffects_check()`: `packages/content/src/cast.ts`, `packages/content/src/spell.en.ts`
 - `spellet()`: `packages/content/src/spell.ts`
 - `spellretention()`: `packages/content/src/spell.ts`
+- `spellsortmenu()`: `packages/content/src/spell.en.ts`, `packages/content/src/spell.ts`
 - `spelltypemnemonic()`: `packages/content/src/spell.en.ts`, `packages/content/src/spellcalc.ts`
+- `spl_sort_types()`: `packages/content/src/spell.ts`
 - `study_book()`: `packages/content/src/spell.en.ts`, `packages/content/src/spell.ts`
 - `throwspell()`: `packages/content/src/cast.ts`
 

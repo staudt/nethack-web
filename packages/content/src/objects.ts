@@ -5088,7 +5088,7 @@ export const OBJECTS: readonly ObjectDef[] = [
   },
 
   // ---- spellbooks (weight 50, cost level * 100; appearances are shuffled, so no descKey;
-  // every book but chain lightning, the novel and the Book of the Dead, plus blank paper) ----
+  // every book but the novel and the Book of the Dead, plus blank paper) ----
   // ref: objects.h SPELL("dig", "parchment", P_MATTER_SPELL, 20, 6, 5, 1, RAY, HI_LEATHER, SPE_DIG)
   {
     id: 'nh:spellbook_of_dig',
@@ -5546,6 +5546,22 @@ export const OBJECTS: readonly ObjectDef[] = [
   spellbook('jumping', 20, 3, 1, true, WHITE),
   // ref: objects.h SPELL("stone to flesh", "thick", P_HEALING_SPELL, 15, 1, 3, 1, IMMEDIATE, HI_PAPER, SPE_STONE_TO_FLESH)
   spellbook('stone_to_flesh', 15, 1, 3, true, WHITE),
+  // m25 step 7: by the converter. ref: src/spell.c cast_chain_lightning() (cast.ts)
+  // ref: objects.h SPELL("chain lightning", "checkered", P_ATTACK_SPELL, 25, 4, 2, 1, NODIR, CLR_GRAY, SPE_CHAIN_LIGHTNING)
+  {
+    id: 'nh:spellbook_of_chain_lightning',
+    nameKey: 'nh:spellbook_of_chain_lightning',
+    class: 'spellbook',
+    glyph: { ch: '+', fg: GRAY },
+    prob: 25,
+    weight: 50,
+    cost: 200,
+    material: 'paper',
+    merge: false,
+    magic: true,
+    delay: 4,
+    spellbook: { level: 2 },
+  },
   // ref: objects.h SPELL("blank paper", "plain", P_NONE, 18, 0, 0, 0, 0, HI_PAPER, SPE_BLANK_PAPER)
   spellbook('blank_paper', 18, 0, 0, false, WHITE, 'plain_spellbook'),
   // m17: unique, never random (prob 0); only wizard1.lua makes it. Read: spell.ts deadbook().

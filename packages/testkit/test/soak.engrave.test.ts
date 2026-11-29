@@ -11,8 +11,10 @@ import { soak } from '../src/index';
 describe('soak with engravings', () => {
   // seeds whose bot writes and stands on an Elbereth within its run (seed 3 dies at turn 78;
   // seed 2 stopped standing on one when the bot began eating tins in m19 step 5: 7 does both
-  // with and without tins)
-  for (const seed of [1, 7, 3, 4, 5, 6]) {
+  // with and without tins; 8 replaced 6 in m25 step 7, whose chain lightning row shifts the
+  // stream: 6 no longer stands on an Elbereth and does with the row withheld; 8, 9, 10 and 13 pass
+  // both ways)
+  for (const seed of [1, 7, 3, 4, 5, 8]) {
     test(`seed ${seed}: 300 turns`, { timeout: 60000 }, () => {
       const r = soak([vanillaMod], { seed, turns: 300, checkEvery: 1 });
       console.log(

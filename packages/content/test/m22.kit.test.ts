@@ -386,7 +386,10 @@ describe('each role, human', () => {
     expect(isKnown(k.s, defs, 'nh:spellbook_of_magic_missile')).toBe(true);
     expect(isKnown(k.s, defs, 'nh:spellbook_of_light')).toBe(true);
     expect(isKnown(k.s, defs, 'nh:spellbook_of_cone_of_cold')).toBe(false);
-    expect(isKnown(k.s, defs, 'nh:spellbook_of_clairvoyance')).toBe(false);
+    // (a divination book of level 3: known only when it is her random second book)
+    expect(isKnown(k.s, defs, 'nh:spellbook_of_clairvoyance')).toBe(
+      spells.includes('nh:spellbook_of_clairvoyance'),
+    );
   });
 });
 

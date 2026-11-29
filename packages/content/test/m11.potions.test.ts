@@ -391,7 +391,8 @@ describe('enlightenment and monster detection', () => {
 
   test('on an empty level: "You feel threatened.", used up and not identified', () => {
     const m = make();
-    const out = quaff(m, 'monster_detection', 'blessed');
+    // (a blessed one detects for a while: "You feel lonely.", m25 step 7)
+    const out = quaff(m, 'monster_detection', 'uncursed');
     expect(out.length).toBe(1);
     expect([
       'You feel threatened.',

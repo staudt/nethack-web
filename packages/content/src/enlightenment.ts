@@ -263,6 +263,7 @@ export function attributesEnlightenment(ctx: Ctx): Msg[] {
   if (heroClairvoyant(ctx.state)) are('clairvoyant');
   else if (has(P.CLAIRVOYANT)) line('enl.could_be_clairvoyant'); // blocked by a cornuthaum
   if (has(P.INFRAVISION)) have('infravision');
+  if (has(P.DETECT_MONSTERS)) are('detect_monsters'); // (no wizard-mode timeout)
   // appearance and behavior
   if (has(P.ADORNED)) {
     const adorn = ringBonus(ctx.state, 'nh:ring_of_adornment');

@@ -19,8 +19,7 @@ export interface SpellInfo {
 }
 
 /**
- * ref: include/objects.h SPELL() for every book but chain lightning (not ported), in objects.h
- * order
+ * ref: include/objects.h SPELL() for every book, in objects.h order
  */
 export const SPELL_INFO: Readonly<Record<DefId, SpellInfo>> = {
   'nh:spellbook_of_dig': { skill: 'matter_spell', dir: 'ray' },
@@ -63,6 +62,7 @@ export const SPELL_INFO: Readonly<Record<DefId, SpellInfo>> = {
   'nh:spellbook_of_protection': { skill: 'cleric_spell', dir: 'nodir' },
   'nh:spellbook_of_jumping': { skill: 'escape_spell', dir: 'immediate' },
   'nh:spellbook_of_stone_to_flesh': { skill: 'healing_spell', dir: 'immediate' },
+  'nh:spellbook_of_chain_lightning': { skill: 'attack_spell', dir: 'nodir' },
 };
 
 /**

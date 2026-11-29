@@ -2,7 +2,7 @@
 // The Book of the Dead is read blind too, never too hard and never torn; its effect is
 // deadbook.ts's.
 // ref: src/spell.c study_book(), learn(), cursed_book(), confused_book(), age_spells(),
-// dovspell(), spellretention(); src/read.c doread() (the spellbook branch) (aggravate() is in
+// dovspell(), spellsortmenu(), sortspells(), spellretention(); src/read.c doread() (the spellbook branch) (aggravate() is in
 // mstate.ts); src/sit.c take_gold(); src/allmain.c stop_occupation()
 import { bumpConduct } from './conduct';
 import {
@@ -19,6 +19,7 @@ import {
   type ModApi,
   type Msg,
   type ObjectDef,
+  type PromptOption,
 } from '@nh/core';
 import { monsterNearby } from './eat';
 import { erodeObj } from './erode';
@@ -592,8 +593,161 @@ export function spellEntry(ctx: Ctx, s: KnownSpell, i: number): Msg {
 }
 
 /**
- * `+`: lists the known spells with their level, school, failure rate and retention. Viewing only
- * (no reordering). ref: src/spell.c dovspell(), dospellmenu(SPELLMENU_VIEW)
+ * The sort choices of the `+` menu, in C's order; the last one is a menu choice rather than a
+ * sort: it makes the current display order the casting order. ref: src/spell.c spl_sort_types,
+ * spl_sortchoices[]
+ */
+const SORTBY_LETTER = 0;
+const SORTBY_ALPHA = 1;
+const SORTBY_LVL_LO = 2;
+const SORTBY_LVL_HI = 3;
+const SORTBY_SKL_AL = 4;
+const SORTBY_SKL_LO = 5;
+const SORTBY_SKL_HI = 6;
+const SORTBY_CURRENT = 7;
+const SORTRETAINORDER = 8;
+const NUM_SPELL_SORTBY = 9;
+
+/** The spell schools in skills.h order (P_ATTACK_SPELL .. P_MATTER_SPELL), for the sorts. */
+const SCHOOL_ORDER: readonly string[] = [
+  'attack_spell',
+  'healing_spell',
+  'divination_spell',
+  'enchantment_spell',
+  'cleric_spell',
+  'escape_spell',
+  'matter_spell',
+];
+
+/** The `+` menu's state between its questions (C's gs.spl_sortmode and gs.spl_orderindx). */
+interface SpellView {
+  mode: number;
+  /** spl_orderindx[]: display position -> spl_book index; null while in casting order. */
+  order: number[] | null;
+  /** Which question is asked: the list, the sort choices or the reorder. */
+  step?: 'view' | 'sort' | 'swap';
+  /** The spl_book index being swapped (the reorder question). */
+  swap?: number;
+}
+
+/** OBJ_NAME(): the book's internal spell name, from its id ("nh:spellbook_of_cone_of_cold"). */
+const objName = (id: DefId): string => id.replace(/^.*?:(spellbook_of_)?/, '').replace(/_/g, ' ');
+
+/** ref: src/spell.c spell_cmp() (C's strcmpi tie-breaker on the internal names) */
+function spellCmp(
+  ctx: Ctx,
+  mode: number,
+  spells: readonly KnownSpell[],
+  i1: number,
+  i2: number,
+): number {
+  const s1 = spells[i1];
+  const s2 = spells[i2];
+  if (!s1 || !s2) return i1 - i2;
+  const levl1 = levelOf(ctx.defs.object(s1.id));
+  const levl2 = levelOf(ctx.defs.object(s2.id));
+  const skil1 = SCHOOL_ORDER.indexOf(spellSkill(s1.id, ctx.state));
+  const skil2 = SCHOOL_ORDER.indexOf(spellSkill(s2.id, ctx.state));
+  switch (mode) {
+    case SORTBY_LETTER:
+      return i1 - i2;
+    case SORTBY_ALPHA:
+      break;
+    case SORTBY_LVL_LO:
+      if (levl1 !== levl2) return levl1 - levl2;
+      break;
+    case SORTBY_LVL_HI:
+      if (levl1 !== levl2) return levl2 - levl1;
+      break;
+    case SORTBY_SKL_AL:
+      if (skil1 !== skil2) return skil1 - skil2;
+      break;
+    case SORTBY_SKL_LO:
+      if (skil1 !== skil2) return skil1 - skil2;
+      if (levl1 !== levl2) return levl1 - levl2;
+      break;
+    case SORTBY_SKL_HI:
+      if (skil1 !== skil2) return skil1 - skil2;
+      if (levl1 !== levl2) return levl2 - levl1;
+      break;
+    default:
+      return 0; // keep current order
+  }
+  // tie-breaker for most sorts--alphabetical by spell name
+  const n1 = objName(s1.id);
+  const n2 = objName(s2.id);
+  return n1 < n2 ? -1 : n1 > n2 ? 1 : 0;
+}
+
+/**
+ * Sorts the display order of the `+` list by the chosen mode, or (SORTRETAINORDER) sorts the
+ * spells themselves so that the current display order becomes the casting letters.
+ * ref: src/spell.c sortspells()
+ */
+function sortspells(ctx: Ctx, view: SpellView): void {
+  if (view.mode === SORTBY_CURRENT) return;
+  const spells = spellData(ctx).spells ?? [];
+  const n = spells.length;
+  if (n < 2) return; // not enough entries to need sorting
+  if (!view.order) {
+    // we haven't done any sorting yet; list is in casting order
+    if (view.mode === SORTBY_LETTER || view.mode === SORTRETAINORDER) return;
+    view.order = spells.map((_s, i) => i);
+  }
+  if (view.mode === SORTRETAINORDER) {
+    const order = view.order;
+    const book = order.map((i) => spells[i]).filter((x): x is KnownSpell => x !== undefined);
+    spells.splice(0, n, ...book);
+    view.order = spells.map((_s, i) => i);
+    view.mode = SORTBY_LETTER; // reset
+    return;
+  }
+  // usual case, sort the index rather than the spells themselves
+  const mode = view.mode;
+  view.order = [...view.order].sort((a, b) => spellCmp(ctx, mode, spells, a, b));
+}
+
+/** The rows of the spell list in display order, each with its spl_book index as its value. */
+function spellRows(ctx: Ctx, view: SpellView): PromptOption[] {
+  const spells = knownSpells(ctx);
+  const order = view.order ?? spells.map((_s, i) => i);
+  return order.flatMap((splnum) => {
+    const sp = spells[splnum];
+    if (!sp) return [];
+    const row = spellEntry(ctx, sp, splnum);
+    return [{ value: splnum, key: row.key, params: row.params ?? {}, letter: spellet(splnum) }];
+  });
+}
+
+const SPELL_VIEW = 'spells-view';
+const SPELL_SORT = 'spells-sort';
+const SPELL_SWAP = 'spells-swap';
+
+/**
+ * The view menu: the known spells and "[sort spells]"; picking a spell starts a swap.
+ * ref: src/spell.c dospellmenu(SPELLMENU_VIEW)
+ */
+function askSpellView(ctx: Ctx, view: SpellView): void {
+  ctx.ask(
+    {
+      id: SPELL_VIEW,
+      kind: 'menu',
+      key: 'spell.known_title',
+      cancellable: true,
+      options: [...spellRows(ctx, view), { value: 'sort', key: 'spell.sort_entry', letter: '+' }],
+    },
+    SPELLS_ID,
+    { step: 'view', mode: view.mode, order: view.order } as unknown as Json,
+  );
+}
+
+/**
+ * `+`: the known spells with their level, school, failure rate and retention. With two or more,
+ * a menu: "[sort spells]" asks how to sort the list (by casting letter, alphabetically, by level,
+ * by school, or "reassign casting letters to retain current order"), and a spell picked asks which
+ * spell to swap its letter with (picking it again ends; dismissing goes back to the list). The
+ * sort lasts until the menu is closed. With one spell, a plain list. Takes no time.
+ * ref: src/spell.c dovspell(), dospellmenu(SPELLMENU_VIEW), spellsortmenu(), sortspells()
  */
 const spellsAction: ActionDef = {
   id: SPELLS_ID,
@@ -609,10 +763,81 @@ const spellsAction: ActionDef = {
       say(ctx, 'spell.none');
       return 0;
     }
-    const items: Msg[] = [{ key: 'spell.header' }];
-    spells.forEach((s, i) => items.push(spellEntry(ctx, s, i)));
-    ctx.emit({ type: 'list', titleKey: 'spell.known_title', items });
+    if (spells.length === 1) {
+      // only one spell => nothing to swap with (PICK_NONE)
+      const items: Msg[] = [{ key: 'spell.header' }];
+      spells.forEach((s, i) => items.push(spellEntry(ctx, s, i)));
+      ctx.emit({ type: 'list', titleKey: 'spell.known_title', items });
+      return 0;
+    }
+    askSpellView(ctx, { mode: SORTBY_LETTER, order: null });
     return 0;
+  },
+  answer(ctx, value, data) {
+    const d = (data ?? {}) as unknown as SpellView;
+    const view: SpellView = { mode: d.mode ?? SORTBY_LETTER, order: d.order ?? null };
+    const n = knownSpells(ctx).length;
+    if (d.step === 'sort') {
+      // spellsortmenu(): a choice sorts, a dismissal leaves the order as it was
+      if (typeof value === 'number' && value >= 0 && value < NUM_SPELL_SORTBY) {
+        view.mode = value;
+        sortspells(ctx, view);
+      }
+      askSpellView(ctx, view);
+      return 0;
+    }
+    if (d.step === 'swap') {
+      const splnum = d.swap ?? -1;
+      // the preselected spell again: she chose not to swap it (the menu closes)
+      if (value === splnum) return 0;
+      if (typeof value === 'number' && value >= 0 && value < n && splnum >= 0 && splnum < n) {
+        const spells = spellData(ctx).spells ?? [];
+        const a = spells[splnum];
+        const b = spells[value];
+        if (a && b) {
+          spells[splnum] = b;
+          spells[value] = a;
+        }
+      }
+      // (a dismissal: still swapping, but not this spell)
+      askSpellView(ctx, view);
+      return 0;
+    }
+    // the view menu
+    if (value === 'sort') {
+      ctx.ask(
+        {
+          id: SPELL_SORT,
+          kind: 'menu',
+          key: 'spell.sort_title',
+          cancellable: true,
+          options: Array.from({ length: NUM_SPELL_SORTBY }, (_x, i) => ({
+            value: i,
+            key: `spell.sort.${i}`,
+            // (assumes fewer than 26 sort choices)
+            letter: i === SORTRETAINORDER ? 'z' : String.fromCharCode(97 + i),
+          })),
+        },
+        SPELLS_ID,
+        { step: 'sort', mode: view.mode, order: view.order } as unknown as Json,
+      );
+      return 0;
+    }
+    if (typeof value === 'number' && value >= 0 && value < n) {
+      ctx.ask(
+        {
+          id: SPELL_SWAP,
+          kind: 'menu',
+          key: 'spell.swap_title',
+          params: { letter: spellet(value) },
+          cancellable: true,
+          options: spellRows(ctx, view),
+        },
+        SPELLS_ID,
+        { step: 'swap', mode: view.mode, order: view.order, swap: value } as unknown as Json,
+      );
+    }
+    return 0; // dismissed: the sort is forgotten (gs.spl_sortmode = SORTBY_LETTER)
   },
 };
 

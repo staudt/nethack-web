@@ -56,7 +56,8 @@ const ROOM = ['---------', '|.......|', '|.@.....|', '|.......|', '---------'];
 describe('the starting kitten', () => {
   test('the Valkyrie starts with a tame kitten or little dog next to her (makedog)', () => {
     const kinds = new Set<string>();
-    for (const seed of [1, 2, 3, 4, 5]) {
+    // (seeds 1..8: some pick each kind; m25 step 7's spellbook row shifted the stream)
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const { state } = engine.newGame({ seed });
       const ps = pets(state);
       expect(ps).toHaveLength(1);

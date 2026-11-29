@@ -3,11 +3,12 @@
 // spell_backfire(), spelleffects(), throwspell(), spell_aim_step(),
 // can_center_spell_location(), cast_protection(); src/timeout.c nh_timeout() (spell
 // protection); src/apply.c jump() (the spell of jumping, jump.ts); src/detect.c
-// monster_detect(); src/dog.c make_familiar() (dog.ts)
+// monster_detect(); src/dog.c make_familiar() (dog.ts); src/spell.c cast_chain_lightning(),
+// propagate_chain_lightning()
 //
 // The spells that duplicate wands go through zap.ts weffectsFrom() with a spell source, those
 // that duplicate scrolls through read.ts seffectsSpell(), those that duplicate potions through
-// potion.ts peffectsSpell(); detection is detectobj.ts. Chain lightning is not ported (ROADMAP).
+// potion.ts peffectsSpell(); detection is detectobj.ts.
 import {
   NORMAL_SPEED,
   cellRules,
@@ -20,10 +21,17 @@ import {
   type Json,
   type ModApi,
   type Msg,
+  type RayStep,
 } from '@nh/core';
 import { uHave } from './uhave';
+import { defended } from './artidef';
+import { RAY_COLOR, killedByHero, zhitm } from './buzz';
+import { isUndetected, setUndetected } from './hidestate';
+import { canseemon, mapInvisible } from './invis';
+import { mappearance, seemimic } from './mimicstate';
+import { resists } from './mresist';
+import { mAt } from './wormstate';
 import { monsterIdAt } from './combat';
-import { monsterDetect } from './detect';
 import { doVicinityMapSpell } from './detectobj';
 import { makeFamiliar } from './dog';
 import { isSwallowed } from './engulfstate';
@@ -36,8 +44,8 @@ import { isSick, morehungry } from './hunger';
 import { uState } from './luck';
 import { checkCapacity, strangeFeeling } from './magic';
 import { heroSees } from './mongear';
-import { canSpotMon } from './perception';
-import { healup, peffectsSpell } from './potion';
+import { canSpotMon, monNam } from './perception';
+import { healup, monsterDetection, peffectsSpell } from './potion';
 import { freehand } from './pray';
 import {
   P,
@@ -112,6 +120,7 @@ export const CAST_BOOKS: readonly DefId[] = Object.freeze([
   'nh:spellbook_of_protection',
   'nh:spellbook_of_jumping',
   'nh:spellbook_of_stone_to_flesh',
+  'nh:spellbook_of_chain_lightning',
 ]);
 
 const isCastBook = (book: DefId): boolean => CAST_BOOKS.includes(book);
@@ -204,6 +213,8 @@ function effectOf(ctx: Ctx, book: DefId): ((ctx: Ctx) => void) | 'direction' | '
       return castProtection;
     case 'nh:spellbook_of_jumping':
       return 'jump';
+    case 'nh:spellbook_of_chain_lightning':
+      return castChainLightning;
     default:
       return () => undefined;
   }
@@ -577,16 +588,157 @@ function castAtDirection(ctx: Ctx, value: Json, cd: CastDirection): number {
 // the effects
 
 /**
- * Detect monsters, as the spell's object would: on a level without monsters, "You feel
- * threatened." (a beginner's strange feeling). ref: src/detect.c monster_detect()
+ * Detect monsters, as the spell's object would (blessed at Skilled: timed detection): on a level
+ * without monsters, "You feel threatened." (a beginner's strange feeling).
+ * ref: src/potion.c peffect_monster_detection(); src/detect.c monster_detect()
  */
 function castMonsterDetect(ctx: Ctx): void {
-  if (!monsterDetect(ctx)) {
-    exercise(ctx, 'wis', true); // peffect_monster_detection()
-    return;
-  }
+  const book: DefId = 'nh:spellbook_of_detect_monsters';
+  if (!monsterDetection(ctx, skilled(ctx, book) ? 'blessed' : 'uncursed', true).consumed) return;
   const halluc = hasProp(hero(ctx), P.HALLUC);
   strangeFeeling(ctx, null, halluc ? 'cast.heebie_jeebies' : 'spell.threatened');
+}
+
+// ---------------------------------------------------------------------------------------------
+// chain lightning
+
+/**
+ * The most squares chain lightning covers. ref: src/spell.c CHAIN_LIGHTNING_LIMIT
+ */
+const CHAIN_LIGHTNING_LIMIT = 100;
+/** ref: src/decl.c xdir[], ydir[] (W, NW, N, NE, E, SE, S, SW) */
+const XDIR = [-1, -1, 0, 1, 1, 1, 0, -1] as const;
+const YDIR = [0, -1, -1, -1, 0, 1, 1, 1] as const;
+const N_DIRS = 8;
+
+/** One zap of the chain: its direction (0..7), square and the squares it can still go. */
+interface ChainZap {
+  dir: number;
+  x: number;
+  y: number;
+  strength: number;
+}
+
+/**
+ * Chain lightning covers only open space: room squares, corridors and furniture, pools, moats,
+ * lava, raised drawbridges and doorways without a closed door; not walls, stone, trees, iron bars,
+ * the Plane of Water's water or lava walls. ref: src/spell.c CHAIN_LIGHTNING_TYP(),
+ * CHAIN_LIGHTNING_POS()
+ */
+function chainLightningPos(ctx: Ctx, x: number, y: number): boolean {
+  const level = getLevel(ctx.state);
+  if (x < 0 || y < 0 || x >= level.width || y >= level.height) return false;
+  const id = level.palette[level.cells[y * level.width + x] ?? 0];
+  if (id === undefined || id === T.water || id === T.lavawall) return false;
+  const t = ctx.defs.terrain(id);
+  return t.passable && t.door !== 'closed' && t.door !== 'locked';
+}
+
+/**
+ * Moves a zap one square on and queues it, unless the square is not open, the chain has covered
+ * its limit, a peaceful monster stands there (the spell steers around it), the zap is spent with
+ * no monster to hit, or the square was reached already. A monster that does not resist shock
+ * gives the zap its full strength again; one that resists stops it there (after the hit, to show
+ * the shield). ref: src/spell.c propagate_chain_lightning()
+ */
+function propagateChainLightning(ctx: Ctx, queue: ChainZap[], z: ChainZap, path: RayStep[]): void {
+  const zap = { ...z, x: z.x + (XDIR[z.dir] ?? 0), y: z.y + (YDIR[z.dir] ?? 0) };
+  if (queue.length >= CHAIN_LIGHTNING_LIMIT) return; // zap has covered too many squares
+  if (!chainLightningPos(ctx, zap.x, zap.y)) return; // zap can't go to this square
+  const mon = mAt(ctx.state, ctx.state.currentLevel, zap.x, zap.y);
+  if (mon?.c.monster?.peaceful) return; // chain lightning avoids peaceful and tame monsters
+  if (mon) zap.strength = !resists(ctx, mon, 'elec') && !defended(ctx, mon.id, 'elec') ? 3 : 0;
+  // unless it hits a monster, the last square of a zap isn't drawn and can't propagate further
+  if (!mon && !zap.strength) return;
+  // the same square can't be chained to twice
+  if (queue.some((q) => q.x === zap.x && q.y === zap.y)) return;
+  queue.push(zap);
+  // tmp_at(): drawn where she can see it
+  if (heroSees(ctx, { level: ctx.state.currentLevel, x: zap.x, y: zap.y }))
+    path.push({ x: zap.x, y: zap.y, dx: XDIR[zap.dir] ?? 0, dy: YDIR[zap.dir] ?? 0 });
+}
+
+/**
+ * wakeup(mon, FALSE) with context.forcefight: "The newt wakes up." when she sees it asleep, it
+ * wakes without being angered, a mimic is exposed and a hider unhides. ref: src/mon.c wakeup()
+ */
+function chainWakeup(ctx: Ctx, mon: Entity): void {
+  const m = mon.c.monster;
+  if (!m) return;
+  if (m.asleep && canseemon(ctx, mon)) say(ctx, 'mon.wakes_up_calm', { mon: monNam(ctx, mon) });
+  m.asleep = false;
+  const ap = mappearance(ctx, mon.id);
+  if (ap) {
+    // a disguised Wizard doesn't have to lose his disguise
+    if (ap.type !== 'monster') seemimic(ctx, mon.id);
+  } else if (isUndetected(ctx, mon.id)) setUndetected(ctx, mon.id, false);
+}
+
+/**
+ * Chain lightning: from her square the lightning goes out in all eight directions, two squares
+ * each; it covers only open squares and passes around peaceful monsters. Each hostile monster
+ * reached takes 2d6 shock damage (zhitm(): the spell's damage bonus, halved when it resists) and
+ * gives the zap its full strength back, so it chains on (each further step past a monster costs a
+ * point of energy); a monster that resists shock stops the zap. "You shock the newt!", "The newt
+ * resists." when it took no damage and she sees it, "You kill the newt!"; an unseen monster hit is
+ * remembered as `I`. Swallowed, nothing happens (C's TODO). The squares she sees it cross are one
+ * ray event, in the order they are reached. ref: src/spell.c cast_chain_lightning()
+ * (hallucination's random beam colour is not drawn)
+ */
+function castChainLightning(ctx: Ctx): void {
+  if (isSwallowed(ctx)) return; // TODO in C: damage the engulfer
+  const p = hero(ctx).c.pos;
+  if (!p) return;
+  const queue: ChainZap[] = [];
+  const path: RayStep[] = [];
+  // start by propagating in all directions from the caster
+  for (let dir = 0; dir < N_DIRS; dir++)
+    propagateChainLightning(ctx, queue, { dir, x: p.x, y: p.y, strength: 2 }, path);
+  let head = 0;
+  while (head < queue.length) {
+    const delayTail = queue.length;
+    while (head < delayTail) {
+      const q = queue[head++];
+      if (!q) break;
+      const zap = { ...q };
+      // damage any monster that was hit
+      const mon = mAt(ctx.state, ctx.state.currentLevel, zap.x, zap.y);
+      if (mon?.c.monster) {
+        const mp = mon.c.pos;
+        const notonhead = !mp || mp.x !== zap.x || mp.y !== zap.y;
+        const dmg = zhitm(ctx, mon, 'lightning', 2, true, true);
+        if (dmg) {
+          // the hero senses her spell hitting monsters: she steers it away from peacefuls
+          if ((mon.c.hp?.cur ?? 0) < 1) killedByHero(ctx, mon);
+          else {
+            say(ctx, 'cast.chain.shock', { mon: monNam(ctx, mon), ex: dmg <= 4 ? '.' : '!' });
+            // if a long worm, only map 'I' for its head
+            if (!canseemon(ctx, mon) && !notonhead) mapInvisible(ctx, zap.x, zap.y);
+          }
+        } else if (canseemon(ctx, mon)) {
+          say(ctx, 'cast.chain.resists', { mon: monNam(ctx, mon) });
+        }
+        if (ctx.state.entities[String(mon.id)]?.c.monster) chainWakeup(ctx, mon);
+      }
+      // each zap propagates forwards with 1 less strength, and diagonally with 0 strength (so
+      // the diagonal zaps aren't drawn and don't spread unless they hit a monster); after a
+      // monster the diagonals have as much strength as the forwards zap
+      if (!zap.strength) continue; // a shock-resistant monster stopped it
+      zap.strength--;
+      propagateChainLightning(ctx, queue, zap, path);
+      if (zap.strength < 2) zap.strength = 0;
+      else {
+        // propagating past monsters increases the energy cost a bit
+        const uen = pwOf(ctx.state).uen;
+        if (uen > 0) setPw(ctx, { uen: uen - 1 });
+      }
+      zap.dir = (zap.dir + 7) % N_DIRS; // DIR_LEFT()
+      propagateChainLightning(ctx, queue, zap, path);
+      zap.dir = (zap.dir + 2) % N_DIRS; // DIR_RIGHT2()
+      propagateChainLightning(ctx, queue, zap, path);
+    }
+  }
+  if (path.length > 0) ctx.emit({ type: 'ray', kind: 'lightning', fg: RAY_COLOR.lightning, path });
 }
 
 /**

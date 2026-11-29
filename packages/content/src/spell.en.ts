@@ -64,6 +64,19 @@ export const spellMessagesEn: Record<string, string> = {
   'spell.none': "You don't know any spells right now.",
   'spell.known_title': 'Currently known spells',
   'spell.header': 'Name                 Level Category     Fail Retention',
+  // ref: src/spell.c dospellmenu(), spellsortmenu(), dovspell()
+  'spell.sort_entry': '[sort spells]',
+  'spell.sort_title': 'View known spells list sorted',
+  'spell.sort.0': 'by casting letter',
+  'spell.sort.1': 'alphabetically',
+  'spell.sort.2': 'by level, low to high',
+  'spell.sort.3': 'by level, high to low',
+  'spell.sort.4': 'by skill group, alphabetized within each group',
+  'spell.sort.5': 'by skill group, low to high level within group',
+  'spell.sort.6': 'by skill group, high to low level within group',
+  'spell.sort.7': 'maintain current ordering',
+  'spell.sort.8': 'reassign casting letters to retain current order',
+  'spell.swap_title': "Reordering spells; swap '{letter}' with",
   'spell.entry': '{letter} - {spell} (level {level}, {school}) {fail}% fail, {retention}',
   // ref: src/spell.c spelltypemnemonic()
   'spell.school.attack': 'attack',
@@ -117,6 +130,7 @@ export const spellMessagesEn: Record<string, string> = {
   'spell.name.nh:spellbook_of_protection': 'protection',
   'spell.name.nh:spellbook_of_jumping': 'jumping',
   'spell.name.nh:spellbook_of_stone_to_flesh': 'stone to flesh',
+  'spell.name.nh:spellbook_of_chain_lightning': 'chain lightning',
 
   // ref: src/spell.c docast(), rejectcasting(), spelleffects_check(), cast_protection();
   // src/timeout.c nh_timeout(); src/detect.c monster_detect()
@@ -161,6 +175,9 @@ export const spellMessagesEn: Record<string, string> = {
   'cast.pointy_hat': 'You sense a pointy hat on top of your head.',
   'cast.sense_monsters': 'You sense the presence of monsters.',
   'cast.heebie_jeebies': 'You get the heebie jeebies.',
+  // ref: src/spell.c cast_chain_lightning()
+  'cast.chain.shock': 'You shock {mon|the}{ex}',
+  'cast.chain.resists': '{mon|The} resists.',
   'cast.haze_denser': 'The {color} haze around you becomes more dense.',
   'cast.haze_begin': 'The {atmosphere} around you begins to shimmer with {color|an} haze.',
   'cast.atmosphere.air': 'air',

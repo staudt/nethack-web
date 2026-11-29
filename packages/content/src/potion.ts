@@ -36,7 +36,7 @@ import { A_CHAOTIC, A_LAWFUL } from './aligntyp';
 import { heroEntity, strangeFeeling, useup } from './magic';
 import { abase, adjattrib, amax, poisontell, restoreAttr, type Attr } from './attrib';
 import { doEnlightenmentEffect } from './enlightenment';
-import { monsterDetect } from './detect';
+import { blessedMonsterDetect, monsterDetect } from './detect';
 import { objectDetect } from './detectobj';
 import { losehp } from './hp';
 import { rndexp } from './hero';
@@ -78,8 +78,6 @@ import { cantSeeSelf, heroInvisBlocked, heroInvisible, selfInvisMessage } from '
 import { aggravate } from './mstate';
 import { roleIs } from './urole';
 import { exercise } from './exercise';
-import { isSwallowed } from './engulfstate';
-import { uinwater } from './uwater';
 
 /**
  * ref: src/potion.c healup(): heals `nhp` and, if that goes past the maximum, raises the maximum
@@ -535,21 +533,44 @@ function peffectParalysis(ctx: Ctx, p: Entity): Effect {
 }
 
 /**
- * Detect monsters (a blessed potion acts as an uncursed one: there is no timed Detect_monsters
- * yet, DEVIATIONS); a cursed one wakes them. On a level without monsters: "You feel threatened."
- * and the potion is used up unidentified. ref: src/potion.c peffect_monster_detection(),
- * src/detect.c monster_detect()
+ * Detect monsters: blessed, monsters are sensed for a while (detect.ts blessedMonsterDetect(); "You
+ * feel lonely." with none), unless she is swallowed or underwater; else the one-shot detection,
+ * where a cursed one wakes them. On a level without monsters: "You feel threatened." and the
+ * potion is used up unidentified.
+ * ref: src/potion.c peffect_monster_detection(); src/detect.c monster_detect()
  */
 function peffectMonsterDetection(ctx: Ctx, p: Entity): Effect {
-  if (monsterDetect(ctx, p.c.item?.buc === 'cursed')) {
+  const r = monsterDetection(ctx, p.c.item?.buc ?? 'uncursed', false);
+  if (r.consumed) {
     const halluc = hasProp(heroEntity(ctx), P.HALLUC);
     strangeFeeling(ctx, p.id, halluc ? 'cast.heebie_jeebies' : 'spell.threatened');
     return { unknown: true, consumed: true };
   }
-  // C's blessed potion (timed detection) returns before the exercise unless she is swallowed or
-  // underwater
-  if (p.c.item?.buc !== 'blessed' || isSwallowed(ctx) || uinwater(ctx)) exercise(ctx, 'wis', true);
-  return { unknown: false };
+  return r.nothing ? { unknown: r.unkn, nothing: true } : { unknown: r.unkn };
+}
+
+/**
+ * peffect_monster_detection() for a potion or the spell (`spell`, the pseudo object blessed at
+ * Skilled): `consumed` when the one-shot detection found no monster (the caller gives the strange
+ * feeling); `nothing` and `unkn` as potion_nothing and potion_unkn.
+ * ref: src/potion.c peffect_monster_detection()
+ */
+export function monsterDetection(
+  ctx: Ctx,
+  buc: string,
+  spell: boolean,
+): { consumed: boolean; nothing: boolean; unkn: boolean } {
+  let nothing = false;
+  let unkn = false;
+  if (buc === 'blessed') {
+    const r = blessedMonsterDetect(ctx, spell);
+    if (!r.fallThrough) return { consumed: false, nothing: r.nothing, unkn: r.unkn };
+    nothing = r.nothing;
+    unkn = r.unkn;
+  }
+  if (monsterDetect(ctx, buc === 'cursed')) return { consumed: true, nothing, unkn };
+  exercise(ctx, 'wis', true);
+  return { consumed: false, nothing, unkn };
 }
 
 /**

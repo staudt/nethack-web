@@ -1,6 +1,8 @@
 // Mapping the hero's memory from the real map: magic mapping's per-cell step and the periodic
-// clairvoyance a temple donation gives. ref: src/detect.c show_map_spot(), do_vicinity_map();
-// src/allmain.c moveloop_core() (`seer_turn`)
+// clairvoyance a temple donation gives; monster detection, one-shot or timed.
+// ref: src/detect.c show_map_spot(), do_vicinity_map(), monster_detect()
+// ref: src/allmain.c moveloop_core() (`seer_turn`)
+// ref: src/potion.c peffect_monster_detection()
 //
 // Only terrain is mapped: the hero's memory holds no objects or monsters apart from what the
 // view already shows, so clairvoyance reveals no objects and no "remembered, unseen" monsters,
@@ -20,8 +22,18 @@ import {
 } from '@nh/core';
 import { BOULDER, boulderCells } from './boulder';
 import { nhData } from './items';
+import { isSwallowed } from './engulfstate';
+import { REMEMBERED_UNSEEN } from './invis';
 import { isFrozen, unfreezeMonst } from './mstate';
-import { P, clairvoyanceBlocked, heroClairvoyant, heroHas } from './props';
+import {
+  P,
+  clairvoyanceBlocked,
+  heroClairvoyant,
+  heroHas,
+  incrItimeout,
+  timeoutLeft,
+} from './props';
+import { uinwater } from './uwater';
 import { T, setTerrain } from './terrain';
 import { roomDiscovered } from './mapseen';
 import { specialRoomsAt } from './urooms';
@@ -144,4 +156,47 @@ export function monsterDetect(ctx: Ctx, cursed = false, mclass: string | null = 
   ctx.emit({ type: 'msg', key: 'cast.sense_monsters' });
   if (woken) ctx.emit({ type: 'msg', key: 'detect.sense_you' });
   return false;
+}
+
+/**
+ * The blessed branch of peffect_monster_detection() (a blessed potion, or the spell cast at
+ * Skilled): monsters are sensed for a while (Detect_monsters, the `senses` perception), 1 turn more
+ * once 300 or more are left, else rn1(40, 21) for the spell and rn2(100) + 100 for the potion; every
+ * remembered unseen `I` of the level is forgotten; "You feel lonely." when the level has no
+ * monster. `nothing`: she was already detecting monsters (potion_nothing); `unkn`: no monster
+ * (potion_unkn). `fallThrough`: swallowed or underwater, the caller goes on with the one-shot
+ * detection (the timeout is kept). The end of the timeout is a plain redraw (nh_timeout()'s
+ * see_monsters(), which the view does every turn). ref: src/potion.c peffect_monster_detection()
+ */
+export function blessedMonsterDetect(
+  ctx: Ctx,
+  spell: boolean,
+): { nothing: boolean; unkn: boolean; fallThrough: boolean } {
+  const h = getPlayer(ctx.state);
+  const nothing = heroHas(ctx.state, P.DETECT_MONSTERS);
+  // after a while, repeated uses become less effective
+  const i =
+    timeoutLeft(ctx.state, h, P.DETECT_MONSTERS) >= 300
+      ? 1
+      : spell
+        ? ctx.rng.rn2(40) + 21
+        : ctx.rng.rn2(100) + 100;
+  incrItimeout(ctx.state, h, P.DETECT_MONSTERS, i);
+  const level = getLevel(ctx.state);
+  const memory = ctx.state.monsterMemory[level.id];
+  if (memory)
+    for (const k of Object.keys(memory).sort())
+      if (memory[k] === REMEMBERED_UNSEEN) delete memory[k]; // unmap_object()
+  let unkn = true;
+  for (const id of sortedIds(ctx.state)) {
+    const e = ctx.state.entities[String(id)];
+    if (e?.c.monster && id !== ctx.state.playerId && e.c.pos?.level === level.id) {
+      unkn = false; // MON_AT()
+      break;
+    }
+  }
+  // if swallowed or underwater, fall through to uncursed case
+  if (isSwallowed(ctx) || uinwater(ctx)) return { nothing, unkn, fallThrough: true };
+  if (unkn) ctx.emit({ type: 'msg', key: 'detect.lonely' });
+  return { nothing, unkn, fallThrough: false };
 }
