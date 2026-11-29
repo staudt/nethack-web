@@ -75,6 +75,9 @@ import {
 import { cantSeeSelf, heroInvisBlocked, heroInvisible, selfInvisMessage } from './invis';
 import { aggravate } from './mstate';
 import { roleIs } from './urole';
+import { exercise } from './exercise';
+import { isSwallowed } from './engulfstate';
+import { uinwater } from './uwater';
 
 /**
  * ref: src/potion.c healup(): heals `nhp` and, if that goes past the maximum, raises the maximum
@@ -176,7 +179,8 @@ function peffectBlindness(ctx: Ctx, p: Entity): Effect {
 
 /**
  * ref: src/potion.c peffect_hallucination(). Not ported: Halluc_resistance (no Grayswandir) and
- * the enlightenment ("You perceive yourself..."), whose 1 in 3 / 1 in 6 roll is still made.
+ * the enlightenment ("You perceive yourself..."), whose 1 in 3 / 1 in 6 roll (and its
+ * exercise) is still made.
  */
 function peffectHallucination(ctx: Ctx, p: Entity): Effect {
   const hero = heroEntity(ctx);
@@ -184,12 +188,12 @@ function peffectHallucination(ctx: Ctx, p: Entity): Effect {
   const nothing = hasProp(hero, P.HALLUC);
   const incr = ctx.rng.rn2(200) + 600 - 300 * bcsign(buc); // rn1(200, 600 - 300 * bcsign)
   makeHallucinated(ctx, timeoutLeft(ctx.state, hero, P.HALLUC) + incr, true);
-  if (buc === 'blessed') ctx.rng.rn2(3);
-  else if (buc !== 'cursed') ctx.rng.rn2(6);
+  if ((buc === 'blessed' && !ctx.rng.rn2(3)) || (buc !== 'cursed' && !ctx.rng.rn2(6)))
+    exercise(ctx, 'wis', true);
   return { unknown: false, nothing };
 }
 
-/** ref: src/potion.c peffect_booze() (no exercise); watered down, it does not heal */
+/** ref: src/potion.c peffect_booze(); watered down, it does not heal */
 function peffectBooze(ctx: Ctx, p: Entity): Effect {
   const hero = heroEntity(ctx);
   const buc = p.c.item?.buc ?? 'uncursed';
@@ -205,6 +209,7 @@ function peffectBooze(ctx: Ctx, p: Entity): Effect {
   }
   if (!diluted) healup(ctx, 1, 0, false, false); // the whiskey makes us feel better
   addNutrition(ctx, 10 * (2 + bcsign(buc)));
+  exercise(ctx, 'wis', false);
   if (buc === 'cursed') {
     msg(ctx, 'potion.pass_out');
     nomulNow(ctx, ctx.rng.rnd(15), 'helpless.passed_out', { key: 'potion.awake_headache' });
@@ -236,6 +241,7 @@ function peffectHealing(ctx: Ctx, p: Entity): Effect {
     buc === 'blessed',
     buc !== 'cursed',
   );
+  exercise(ctx, 'con', true);
   return { unknown: false };
 }
 
@@ -250,6 +256,8 @@ function peffectExtraHealing(ctx: Ctx, p: Entity): Effect {
     buc !== 'cursed',
     true,
   );
+  exercise(ctx, 'con', true);
+  exercise(ctx, 'str', true);
   return { unknown: false };
 }
 
@@ -268,6 +276,8 @@ function peffectFullHealing(ctx: Ctx, p: Entity): Effect {
     setUlevelmax(ctx, ulevelmax(ctx, xp.level) - 1, xp.level);
     pluslvl(ctx, h.id, false);
   }
+  exercise(ctx, 'str', true);
+  exercise(ctx, 'con', true);
   return { unknown: false };
 }
 
@@ -341,7 +351,7 @@ function peffectSeeInvisible(ctx: Ctx, p: Entity): Effect {
  * or a chaotic hero ("This burns like acid!", curing lycanthropy) and gives anyone else awe (curing
  * sickness and lycanthropy: "You feel purified."); unholy water heals the former ("You feel quite
  * proud of yourself."), burns a lawful hero and fills a neutral one with dread, and turns a
- * lycanthrope in her own form into the beast. ref: src/potion.c peffect_water() (no exercise)
+ * lycanthrope in her own form into the beast. ref: src/potion.c peffect_water()
  */
 function peffectWater(ctx: Ctx, p: Entity): Effect {
   const buc = p.c.item?.buc ?? 'uncursed';
@@ -356,6 +366,7 @@ function peffectWater(ctx: Ctx, p: Entity): Effect {
   if ((form !== null && hatesBlessings(form)) || ualign === A_CHAOTIC) {
     if (buc === 'blessed') {
       msg(ctx, 'potion.water_burns');
+      exercise(ctx, 'con', false);
       const lycn = ulycn(ctx.state);
       if (lycn !== null) {
         ctx.emit({ type: 'msg', key: 'potion.water_affinity', params: { mon: `@${lycn}` } });
@@ -367,10 +378,13 @@ function peffectWater(ctx: Ctx, p: Entity): Effect {
       msg(ctx, 'potion.water_proud');
       healup(ctx, ctx.rng.d(2, 6), 0, false, false);
       if (ulycn(ctx.state) !== null && !upolyd(ctx.state)) youWere(ctx);
+      exercise(ctx, 'con', true);
     }
   } else if (buc === 'blessed') {
     msg(ctx, 'potion.water_holy');
     cureSick(ctx);
+    exercise(ctx, 'wis', true);
+    exercise(ctx, 'con', true);
     if (ulycn(ctx.state) !== null) youUnwere(ctx, true); // "Purified"
   } else {
     if (ualign === A_LAWFUL) {
@@ -378,6 +392,7 @@ function peffectWater(ctx: Ctx, p: Entity): Effect {
       losehp(ctx, ctx.rng.d(2, 6), '@killer.potion.unholy_water');
     } else msg(ctx, 'potion.water_unholy');
     if (ulycn(ctx.state) !== null && !upolyd(ctx.state)) youWere(ctx);
+    exercise(ctx, 'con', false);
   }
   return { unknown: true };
 }
@@ -480,6 +495,7 @@ function peffectEnlightenment(ctx: Ctx, p: Entity): Effect {
   const buc = p.c.item?.buc ?? 'uncursed';
   if (buc === 'cursed') {
     msg(ctx, 'potion.uneasy_dots');
+    exercise(ctx, 'wis', false);
     return { unknown: true };
   }
   if (buc === 'blessed') {
@@ -511,6 +527,7 @@ function peffectParalysis(ctx: Ctx, p: Entity): Effect {
     }
     const turns = ctx.rng.rn2(10) + 25 - 12 * bcsign(p.c.item?.buc ?? 'uncursed');
     nomulNow(ctx, turns, 'helpless.frozen_potion', { key: 'eat.can_move_again' });
+    exercise(ctx, 'dex', false);
   }
   return { unknown: false };
 }
@@ -527,6 +544,9 @@ function peffectMonsterDetection(ctx: Ctx, p: Entity): Effect {
     strangeFeeling(ctx, p.id, halluc ? 'cast.heebie_jeebies' : 'spell.threatened');
     return { unknown: true, consumed: true };
   }
+  // C's blessed potion (timed detection) returns before the exercise unless she is swallowed or
+  // underwater
+  if (p.c.item?.buc !== 'blessed' || isSwallowed(ctx) || uinwater(ctx)) exercise(ctx, 'wis', true);
   return { unknown: false };
 }
 
@@ -558,6 +578,7 @@ function peffectSickness(ctx: Ctx, p: Entity): Effect {
     if (!resists) losehp(ctx, ctx.rng.rnd(10) + (buc === 'cursed' ? 5 : 0), killer);
     // rnd loss is so that unblessed poorer than blessed
     else losehp(ctx, 1 + ctx.rng.rn2(2), killer);
+    if (!ctx.state.gameOver) exercise(ctx, 'con', false);
   }
   if (ctx.state.gameOver) return { unknown: false };
   if (hasProp(heroEntity(ctx), P.HALLUC)) {
@@ -615,13 +636,14 @@ function peffectSpeed(ctx: Ctx, p: Entity): Effect {
 /**
  * She is very fast for `duration` more turns: "You are suddenly moving much faster." (just
  * "faster" when already Fast), "Your legs get new energy." when already very fast (a timed Fast
- * or speed boots). ref: src/potion.c speed_up() (no exercise)
+ * or speed boots). ref: src/potion.c speed_up()
  */
 export function speedUp(ctx: Ctx, duration: number): void {
   const h = heroEntity(ctx);
   const veryFast = timeoutLeft(ctx.state, h, P.FAST) > 0 || hasExtrinsic(h, P.FAST);
   if (!veryFast) msg(ctx, hasProp(h, P.FAST) ? 'zap.speed.faster' : 'zap.speed.much_faster');
   else msg(ctx, 'zap.speed.legs');
+  exercise(ctx, 'dex', true);
   incrItimeout(ctx.state, h, P.FAST, duration);
 }
 
@@ -705,7 +727,7 @@ function peffectGainLevel(ctx: Ctx, p: Entity): Effect {
 
 /**
  * Energy: d(3/2/1, 6) to the maximum (taken away when cursed: "You feel lackluster."), three
- * times that to the current. ref: src/potion.c peffect_gain_energy() (no exercise)
+ * times that to the current. ref: src/potion.c peffect_gain_energy()
  */
 function peffectGainEnergy(ctx: Ctx, p: Entity): Effect {
   const buc = p.c.item?.buc ?? 'uncursed';
@@ -721,6 +743,7 @@ function peffectGainEnergy(ctx: Ctx, p: Entity): Effect {
   if (uen > uenmax) uen = uenmax;
   else if (uen <= 0) uen = 0;
   setPw(ctx, { uen, uenmax, uenpeak });
+  exercise(ctx, 'wis', true);
   return { unknown: false };
 }
 
@@ -775,8 +798,7 @@ function peffectLevitation(ctx: Ctx, p: Entity): Effect {
 
 /**
  * "This burns!" (a little when blessed, a lot when cursed) unless acid resistant ("This tastes
- * sour."); it cures stoning. ref: src/potion.c peffect_acid() (no Half_physical_damage, no
- * exercise)
+ * sour."); it cures stoning. ref: src/potion.c peffect_acid() (no Half_physical_damage)
  */
 function peffectAcid(ctx: Ctx, p: Entity): Effect {
   const h = heroEntity(ctx);
@@ -795,6 +817,7 @@ function peffectAcid(ctx: Ctx, p: Entity): Effect {
     );
     const dmg = ctx.rng.d(buc === 'cursed' ? 2 : 1, buc === 'blessed' ? 4 : 8);
     losehp(ctx, dmg, '@killer.potion.acid');
+    if (!ctx.state.gameOver) exercise(ctx, 'con', false);
   }
   if (!ctx.state.gameOver && isStoned(ctx.state)) fixPetrification(ctx);
   return { unknown: true }; // holy/unholy water can burn like acid too
@@ -803,15 +826,18 @@ function peffectAcid(ctx: Ctx, p: Entity): Effect {
 /**
  * A burning potion of oil burns her face ("Ahh, a refreshing drink." for a form that likes
  * fire) and the slime on her; an unlit one tastes of castor oil when cursed, else "That was
- * smooth!". ref: src/potion.c peffect_oil() (no exercise)
+ * smooth!". ref: src/potion.c peffect_oil()
  */
 function peffectOil(ctx: Ctx, p: Entity): Effect {
   const h = heroEntity(ctx);
   const it = p.c.item;
+  let goodForYou = false;
   if (it?.lit) {
     const form = heroForm(ctx);
-    if (form && likesFire(form)) msg(ctx, 'potion.refreshing');
-    else {
+    if (form && likesFire(form)) {
+      msg(ctx, 'potion.refreshing');
+      goodForYou = true;
+    } else {
       msg(ctx, 'potion.burn_face');
       // fire damage
       const vulnerable = !hasProp(h, P.FIRE_RES) || hasProp(h, P.COLD_RES);
@@ -822,6 +848,7 @@ function peffectOil(ctx: Ctx, p: Entity): Effect {
     burnAwaySlime(ctx);
   } else if (it?.buc === 'cursed') msg(ctx, 'potion.castor_oil');
   else msg(ctx, 'potion.smooth');
+  exercise(ctx, 'wis', goodForYou);
   return { unknown: false };
 }
 
@@ -866,6 +893,7 @@ function peffects(ctx: Ctx, p: Entity): Effect {
       // ref: peffect_object_detection(): nothing found, the potion goes with a strange feeling
       if (objectDetect(ctx, { buc: p.c.item?.buc ?? 'uncursed', cls: 'potion', item: p.id }))
         return { unknown: true, consumed: true };
+      exercise(ctx, 'wis', true);
       return { unknown: false };
     case 'nh:potion_of_sickness':
       return peffectSickness(ctx, p);
@@ -897,7 +925,8 @@ function peffects(ctx: Ctx, p: Entity): Effect {
 export function peffectsSpell(ctx: Ctx, book: DefId, blessed: boolean): void {
   const buc = blessed ? 'blessed' : 'uncursed';
   if (book === 'nh:spellbook_of_detect_treasure') {
-    objectDetect(ctx, { buc, cls: 'spellbook', item: null });
+    // peffect_object_detection()
+    if (!objectDetect(ctx, { buc, cls: 'spellbook', item: null })) exercise(ctx, 'wis', true);
     return;
   }
   const pseudo = {

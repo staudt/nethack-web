@@ -302,7 +302,7 @@ const heroBlind = (state: Readonly<GameState>): boolean => hasProp(getPlayer(sta
  * invisibility hides her and is learned. ref: src/do_wear.c Cloak_on() (the other cloaks of the
  * port do nothing here)
  */
-export function cloakOn(ctx: Pick<Ctx, 'state' | 'defs' | 'emit'>, obj: Entity): void {
+export function cloakOn(ctx: Pick<Ctx, 'state' | 'defs' | 'emit' | 'rng'>, obj: Entity): void {
   updateWornProps(ctx.state, ctx.defs, ctx.state.playerId);
   const say = (key: string): void => ctx.emit({ type: 'msg', key });
   const see = seeInvisible(ctx.state);
@@ -320,7 +320,7 @@ export function cloakOn(ctx: Pick<Ctx, 'state' | 'defs' | 'emit'>, obj: Entity):
 /**
  * The hero's cloak has come off (no longer worn). ref: src/do_wear.c Cloak_off()
  */
-export function cloakOff(ctx: Pick<Ctx, 'state' | 'defs' | 'emit'>, obj: Entity): void {
+export function cloakOff(ctx: Pick<Ctx, 'state' | 'defs' | 'emit' | 'rng'>, obj: Entity): void {
   updateWornProps(ctx.state, ctx.defs, ctx.state.playerId);
   const say = (key: string): void => ctx.emit({ type: 'msg', key });
   const see = seeInvisible(ctx.state);

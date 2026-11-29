@@ -339,7 +339,7 @@ export function registerStatues(api: ModApi): void {
   api.on('endOfTurn', (ctx) => pruneHistoric(ctx));
   setTrapEffect(TRAP.statue, {
     // ref: src/trap.c trapeffect_statue_trap(): the hero sets it off at her feet
-    you: (ctx, trap) => void activateStatueTrap(ctx, heroLevel(ctx), trap, false),
+    you: (ctx, trap) => activateStatueTrap(ctx, heroLevel(ctx), trap, false) !== null,
     // monsters don't trigger statue traps
     mon: () => 'finished',
     made: (ctx, levelId, trap, inMklev) => mkTrapStatue(ctx, levelId, trap.x, trap.y, inMklev),

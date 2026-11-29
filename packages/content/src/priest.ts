@@ -4,8 +4,7 @@
 // src/sp_lev.c create_altar() (`croom_is_temple`)
 //
 // The priest's table and the questions about it are in epri.ts; his movement (pri_move(),
-// move_special()) is in monmove.ts. Not ported: conflict, the exercise of Wisdom, mapseen's
-// temple annotation.
+// move_special()) is in monmove.ts. Not ported: conflict, mapseen's temple annotation.
 import {
   DIRS,
   DIR_LIST,
@@ -60,6 +59,7 @@ import { nomul } from './nomul';
 import { isFleeing } from './monflee';
 import { canSpotMon, monNam } from './perception';
 import { monLearnsTraps } from './trapstate';
+import { exercise } from './exercise';
 
 /** ref: include/hack.h BOLT_LIM */
 const BOLT_LIM = 8;
@@ -271,7 +271,6 @@ const GHOD_LINES = ['priest.ghod.roars_anger', 'priest.ghod.voice_booms', 'pries
  * lightning (6d6, a monster spell) from the altar, or when she is not lined up with it, from the
  * temple's far wall in her row or column (the one across from her doorway). Nothing when she is
  * not in a temple, the priest's shrine is gone, or no line works. ref: src/priest.c ghod_hitsu()
- * (no exercise of Wisdom)
  */
 export function ghodHitsu(ctx: Ctx, epri: Epri): void {
   const hp = getPlayer(ctx.state).c.pos;
@@ -333,6 +332,7 @@ export function ghodHitsu(ctx: Ctx, epri: Epri): void {
   // bolt of lightning cast by unspecified monster
   const dir = dirOf(Math.sign(hp.x - x), Math.sign(hp.y - y));
   if (dir) buzzFrom(ctx, 'lightning', 6, { x, y }, dir, { by: 'spell' });
+  exercise(ctx, 'wis', false);
 }
 
 /**
@@ -493,7 +493,7 @@ const CRANKY = ['priest.cranky.words', 'priest.cranky.talk', 'priest.cranky.no_l
 /**
  * The hero chats with a priest. Returns the donation he asks for when she carries gold (the
  * caller asks how much and passes the answer to priestDonate()), null when the talk is over.
- * ref: src/priest.c priest_talk() (no conduct, no exercise of Wisdom, no roaming priests: an
+ * ref: src/priest.c priest_talk() (no conduct, no roaming priests: an
  * aligned cleric without a temple of his own is cranky)
  */
 export function priestTalk(ctx: Ctx, id: EntityId): PriestOffer | null {
@@ -548,6 +548,7 @@ export function priestTalk(ctx: Ctx, id: EntityId): PriestOffer | null {
         say(ctx, pmoney === 1 ? 'priest.ale_one' : 'priest.ale_two', { mon });
         money2u(ctx, id, pmoney > 1 ? 2 : 1);
       } else say(ctx, 'priest.poverty', { mon });
+      exercise(ctx, 'wis', true);
     } else say(ctx, 'priest.not_interested', { mon });
     return null;
   }
@@ -586,7 +587,10 @@ export function priestDonate(ctx: Ctx, id: EntityId, answer: Json, ask: PriestOf
     if (left > offer * 2) {
       say(ctx, 'priest.cheapskate');
       if (epri) epri.cheapskate++;
-    } else say(ctx, 'priest.thank_contribution'); // (exercise(A_WIS) not ported)
+    } else {
+      say(ctx, 'priest.thank_contribution');
+      exercise(ctx, 'wis', true); // give player some token
+    }
   } else if (offer < suggested * quan * 2) {
     say(ctx, 'priest.pious');
     if (left < offer * 2 && coaligned && uState(ctx.state).alignRecord <= ALGN_SINNED)

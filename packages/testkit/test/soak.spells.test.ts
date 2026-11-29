@@ -26,7 +26,11 @@ const spellKitMod: Mod = {
 describe('spells soak', () => {
   let cast = 0;
   let aimed = 0;
-  // seeds re-picked when the game stream changes: 329 and 335 replaced 320 and 329 in m24 step 3
+  // seeds re-picked when the game stream changes: 323 and 325 replaced 329 and 335 in m25 step 2
+  // (the exercise() draws: 329 died at turn 345 and 335 at turn 49, aiming none; both pass with
+  // exercise neutralised; of 320..345, 323, 325, 332, 336, 337, 340, 341 and 345 aim with it, and
+  // the pair passes without it too);
+  // 329 and 335 replaced 320 and 329 in m24 step 3
   // (the quest dungeon's draws at new game: of 320 and 329..338, 335, 337 and 338 aim with them
   // and 329 without; the pair aims both ways, each once); 320 and 329 replaced 306 and 327 in m22 step 3
   // (the starting kit and pet rolls: of 300..345, 305, 309, 311, 320, 329, 331, 335, 337, 338 and
@@ -40,7 +44,7 @@ describe('spells soak', () => {
   // step 1's Gehennom layout draws (311 aims with and without them, 301 without); 305 aimed no directional spell after m15
   // step 9's dungeon rolls (309 aims with and without them); 302 aimed none after m12 step 6's
   // vault roll (nor did 303, 304 or 306)
-  for (const seed of [329, 335]) {
+  for (const seed of [323, 325]) {
     test(`seed ${seed}: 600 turns knowing every spell`, { timeout: 60000 }, () => {
       const r = soak([vanillaMod, spellKitMod], { seed, turns: 600, checkEvery: 5 });
       console.log(

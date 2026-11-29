@@ -259,7 +259,9 @@ describe('cream pies', () => {
   test('#wipe is offered while creamed and wipes 4 turns of goop a turn', () => {
     let seed = 1;
     let r = kopThrows(seed);
-    while (ucreamed(r.state) < 9) r = kopThrows(++seed);
+    // goop of 1 more than a multiple of 5 (the turn's countdown plus 4 wiped) runs out with the
+    // blindness's own timeout ("You can see again.", as C's nh_timeout()) before the last wipe
+    while (ucreamed(r.state) < 9 || ucreamed(r.state) % 5 === 1) r = kopThrows(++seed);
     for (const e of kopsOn(r.state)) delete r.state.entities[String(e.id)];
     const offers = engine.query(r.state).actionsFor({ kind: 'self' });
     expect(offers.some((o) => o.action.type === 'mod' && o.action.action === 'nh:wipe')).toBe(true);

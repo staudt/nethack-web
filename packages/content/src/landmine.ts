@@ -11,13 +11,14 @@
 // reaches it here: a floating hero passes over, and no forced trap reaches a floating hero),
 // steeds, doors and drawbridges under the mine (traps lie only on plain floor), the water and
 // air levels, pools filling the pit (fillholetyp()), the sleeping hero's "The explosion awakens
-// you!", Dex exercise, deafness, digging down on a land mine.
+// you!", deafness, digging down on a land mine.
 import { maybeHalfPhys } from './props';
 import { fillholetyp, liquidFlow } from './liquidflow';
 import { getPlayer, trapAt, type Ctx, type Entity, type Msg, type Trap } from '@nh/core';
 import { fillPit } from './flooreffects';
 import { losehp } from './hp';
 import { setWoundedLegs } from './legs';
+import { exercise } from './exercise';
 import { setLandminePush } from './moverock';
 import { wakeNearto } from './noise';
 import { monNam } from './perception';
@@ -96,6 +97,7 @@ function landmineYou(ctx: Ctx, trap: Trap): void {
   // set_wounded_legs(LEFT_SIDE, ...), set_wounded_legs(RIGHT_SIDE, ...): one leg is tracked
   setWoundedLegs(ctx, ctx.rng.rn2(35) + 41);
   setWoundedLegs(ctx, ctx.rng.rn2(35) + 41);
+  exercise(ctx, 'dex', false);
   toPit(trap); // before losehp(), so bones would not keep the land mine
   losehp(ctx, maybeHalfPhys(ctx.state, damage), '@killer.trap.landmine');
   blowUpLandmine(ctx, trap);

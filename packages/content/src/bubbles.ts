@@ -44,6 +44,7 @@ import { nearCapacity } from './stats';
 import { goodposMon } from './teleport';
 import { T, setTerrain, terrainIdAt } from './terrain';
 import { swimming, uinwater } from './uwater';
+import { exercise } from './exercise';
 
 /** One bubble (or cloud): its top-left corner, its drift and its shape (BUBBLE_SHAPES index). */
 export interface Bubble {
@@ -472,11 +473,13 @@ export function maybeAdjustHeroBubble(ctx: Ctx, dx: number, dy: number): void {
 /**
  * The Plane of Air disturbs her steps 3 times in 4 unless she levitates or flies: "You tumble in
  * place.", "You can't control your movements very well." or "It's hard to walk in thin air."; the
- * move is lost (and takes its time). ref: src/hack.c air_turbulence() (no exercise)
+ * move is lost (and takes its time). ref: src/hack.c air_turbulence()
  */
 export function airTurbulence(ctx: Ctx): boolean {
   if (isAirLevel(ctx.state) && ctx.rng.rn2(4) && !levitating(ctx) && !flying(ctx)) {
-    say(ctx, `bubbles.air_turbulence_${ctx.rng.rn2(3)}`);
+    const n = ctx.rng.rn2(3);
+    say(ctx, `bubbles.air_turbulence_${n}`);
+    if (n !== 1) exercise(ctx, 'dex', n === 2);
     ctx.interrupt(); // nomul(0)
     return true;
   }

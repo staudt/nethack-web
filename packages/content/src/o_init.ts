@@ -8,6 +8,7 @@ import {
   type ObjectDef,
   type Registry,
 } from '@nh/core';
+import { exercise } from './exercise';
 
 /**
  * Rings and amulets have shuffled appearances (ring colors and descriptions move together; a
@@ -171,13 +172,25 @@ export function isKnown(
   return d.descKey === undefined && state.appearances[d.id] === undefined;
 }
 
-/** Marks the object type as identified, keeping `discovered` sorted. ref: src/o_init.c discover_object() */
-export function discover(ctx: Pick<Ctx, 'state'>, def: ObjectDef | DefId): void {
+/**
+ * Marks the object type as identified, keeping `discovered` sorted: makeknown(), which exercises
+ * Wisdom when the type was not known yet (`credit` false: discover_object()'s credit_hero off,
+ * as for the starting inventory). ref: src/o_init.c discover_object(); include/hack.h makeknown()
+ */
+export function discover(
+  ctx: Pick<Ctx, 'state' | 'defs' | 'rng'>,
+  def: ObjectDef | DefId,
+  credit = true,
+): void {
   const id = typeof def === 'string' ? def : def.id;
   const list = ctx.state.discovered;
   if (list.includes(id)) return;
+  // a type without a description is known from the start (oc_name_known)
+  const wasKnown = isKnown(ctx.state, ctx.defs, def);
   list.push(id);
   list.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  // (Wisdom never rechecks the encumbrance: exercise() needs only the state and the RNG here)
+  if (credit && !wasKnown) exercise(ctx as Ctx, 'wis', true);
 }
 
 /** Registers the appearance shuffle, which runs first in newGame so later hooks see appearances. */

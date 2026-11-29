@@ -470,6 +470,7 @@ describe('force bolt', () => {
         castText(s);
         // the rolls of the beam: its range, the to-hit roll and the damage
         const c = ctxFor(structuredClone(s.state));
+        c.rng.rn2(19); // weffects(): exercise(A_WIS, TRUE)
         c.rng.rn2(8);
         const toHit = c.rng.rnd(20);
         const dmg = c.rng.d(2, 12);
@@ -606,6 +607,7 @@ describe('healing', () => {
     s.state.entities[String(m)]!.c.monster!.peaceful = true;
     castText(s);
     const c = ctxFor(structuredClone(s.state));
+    c.rng.rn2(19); // weffects(): exercise(A_WIS, TRUE)
     c.rng.rn2(8);
     const amt = c.rng.d(6, 4);
     expect(s.text(aim(s, 'e'))).toContain('The jackal looks better.');

@@ -69,6 +69,7 @@ import { fullyIdentify } from './read';
 import { AMULET_OF_YENDOR, isUniqueRelic } from './uhave';
 import { losehp } from './hp';
 import { heroForm } from './upoly';
+import { exercise } from './exercise';
 import { polydRace, yourRace } from './race';
 import { raceIs, roleIs, urace, urole } from './urole';
 import { stuckInWeb } from './web';
@@ -525,6 +526,7 @@ export function thitmonst(
   hmonThrownHit(ctx, mon, dmg, missile, shot, silverHit ? obj : null, hittxt);
   // ref: thitmonst(): `if (hmon(...)) { if (mon->wormno) cutworm(mon, bhitpos, chopper); }`
   if (ctx.state.entities[String(monId)]?.c.monster) cutwormAt(ctx, monId, at, chopper);
+  exercise(ctx, 'dex', true);
   if (applied) return false; // the polearm stays in her hands
   // projectiles other than magic stones sometimes disappear when thrown
   if (shouldMulchMissile(ctx, obj, false)) {

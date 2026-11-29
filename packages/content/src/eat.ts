@@ -80,6 +80,7 @@ import { HERE } from './priority';
 import { costlySpot, isShopType, uShops } from './eshk';
 import { addtobill, billUsedUp, costlyAlteration, stolenValue } from './shk';
 import { OPENTIN_ID, TIN, openingTin, setTinCtx, tinCtx } from './tins';
+import { exercise } from './exercise';
 
 /** tin.ts's start_tin(): it sits above this module (it eats through cprefx()/cpostfx()). */
 type StartTin = (ctx: Ctx, tin: Entity) => void;
@@ -281,6 +282,7 @@ function choke(ctx: Ctx, food: Entity | null): void {
     adjalign(ctx, -1); // gluttony is unchivalrous
     say(ctx, 'eat.glutton');
   }
+  exercise(ctx, 'con', false);
   // Breathless: the amulet of magical breathing (no breathless forms)
   const hunger = hasProp(h, P.HUNGER);
   if (hasProp(h, P.MAGICAL_BREATHING) || hunger || (!isStrangled(h) && ctx.rng.rn2(20) === 0)) {
@@ -680,8 +682,8 @@ export function cprefxMon(ctx: Ctx, mon: MonsterDef, useUpTin?: () => void): voi
   } else if (isRider(mon)) {
     say(ctx, 'eat.rider_fatal');
     done(ctx, `!@killer.rider.ate_body|=@${mon.id}`);
-    // life-saving needed to reach here (no exercise()); revive an actual corpse (a tin's
-    // contents cannot rise)
+    // life-saving needed to reach here; revive an actual corpse (a tin's contents cannot rise)
+    if (!ctx.state.gameOver) exercise(ctx, 'wis', false);
     const v = victualOf(ctx);
     const piece = v ? ctx.state.entities[String(v.piece)] : undefined;
     if (piece?.def === 'nh:corpse' && reviveCorpseLate(ctx, piece)) hungerData(ctx).victual = null;

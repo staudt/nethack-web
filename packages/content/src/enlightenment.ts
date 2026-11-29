@@ -15,6 +15,7 @@ import { isSlimed } from './slimestate';
 import { resistsDrliHero } from './exper';
 import { ulycn } from './werestate';
 import { heroFormId } from './upoly';
+import { exercise } from './exercise';
 import { getPlayer, type Ctx, type Msg, sortedEntities } from '@nh/core';
 import { alignGname } from './align';
 import {
@@ -310,11 +311,12 @@ export function enlightenment(ctx: Ctx): Msg[] {
 }
 
 /**
- * "You feel self-knowledgeable...", the window, "The feeling subsides." (exercise() is not
- * ported). ref: src/zap.c do_enlightenment_effect()
+ * "You feel self-knowledgeable...", the window, "The feeling subsides.".
+ * ref: src/zap.c do_enlightenment_effect()
  */
 export function doEnlightenmentEffect(ctx: Ctx): void {
   ctx.emit({ type: 'msg', key: 'enl.self_knowledgeable' });
   ctx.emit({ type: 'list', titleKey: 'enl.title', items: enlightenment(ctx) });
   ctx.emit({ type: 'msg', key: 'enl.subsides' });
+  exercise(ctx, 'wis', true);
 }

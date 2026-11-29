@@ -5,7 +5,7 @@
 // autokey(); src/allmain.c interrupt_occupation / stop_occupation()
 //
 // Not ported (see DEVIATIONS.md): the Master Key of Thievery's trap finding, shop doors,
-// levitation, pits, polymorphed forms without hands, Dex exercise (no exercise system yet).
+// levitation, pits, polymorphed forms without hands.
 import { mAt } from './wormstate';
 import { apAsThing } from './mimicstate';
 import { stumbleOnDoorMimic } from './mimic';
@@ -47,6 +47,7 @@ import { bTrapped, blowDoor } from './btrapped';
 import { SHOP_DOOR_COST } from './shopdamage';
 import { chestTrap } from './chesttrap';
 import { roleIs } from './urole';
+import { exercise } from './exercise';
 
 export { KEY, PICKLOCK_ID };
 
@@ -161,6 +162,7 @@ function picklock(ctx: Ctx): boolean {
 
   if (x.usedtime++ >= 50) {
     say(ctx, 'lock.give_up', { action: lockAction(ctx, x) });
+    exercise(ctx, 'dex', true); // even if you don't succeed
     x.usedtime = 0;
     return false;
   }
@@ -173,7 +175,7 @@ function picklock(ctx: Ctx): boolean {
     const t = lv ? terrainAt(ctx, lv, x.door.x, x.door.y) : null;
     if (lv && doorTrapped(ctx, lv.id, x.door.x, x.door.y)) {
       blowDoor(ctx, lv, x.door.x, x.door.y, SHOP_DOOR_COST);
-      bTrapped(ctx, 'door'); // FINGER
+      bTrapped(ctx, 'door', true); // FINGER
     } else if (lv)
       setTerrain(lv, x.door.x, x.door.y, t?.door === 'locked' ? T.door_closed : T.door_locked);
   } else if (x.box !== undefined) {
@@ -186,6 +188,7 @@ function picklock(ctx: Ctx): boolean {
       if (isBoxTrapped(ctx.state, box.id)) chestTrap(ctx, box, 'finger', false);
     }
   }
+  exercise(ctx, 'dex', true);
   return false;
 }
 

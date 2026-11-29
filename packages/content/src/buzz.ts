@@ -54,6 +54,7 @@ import { payForDamage, type DmgStr } from './shkpay';
 import { SHOP_DOOR_COST, addDamage } from './shopdamage';
 import { spellDamageBonus, spellHitBonus } from './spellcalc';
 import { roleIs } from './urole';
+import { exercise } from './exercise';
 import { uHave } from './uhave';
 import { isQuestArtifact } from './artistate';
 import { findAc, findMac } from './stats';
@@ -478,6 +479,7 @@ function zhitu(
         monstseesu(ctx, M_SEEN.magr);
       } else {
         dam = ctx.rng.d(nd, 6);
+        exercise(ctx, 'str', false);
         monstunseesu(ctx, M_SEEN.magr);
       }
       break;
@@ -569,6 +571,7 @@ function zhitu(
         ugolemeffects(ctx, 'elec', orig);
       } else {
         dam = orig;
+        exercise(ctx, 'con', false);
         monstunseesu(ctx, M_SEEN.elec);
       }
       if (!ctx.rng.rn2(3)) destroyItems(ctx, h.id, 'elec', orig);
@@ -585,6 +588,7 @@ function zhitu(
       } else {
         say(ctx, 'zap.u.acid_burns');
         dam = ctx.rng.d(nd, 6);
+        exercise(ctx, 'str', false);
         monstunseesu(ctx, M_SEEN.acid);
       }
       // using two weapons at once makes both of them more vulnerable

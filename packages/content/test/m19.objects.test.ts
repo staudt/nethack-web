@@ -278,7 +278,7 @@ describe('names', () => {
   });
 
   test('a diluted potion, a moist or wet towel, partly used candles', () => {
-    discover({ state: s }, 'nh:potion_of_oil');
+    discover(ctx, 'nh:potion_of_oil');
     const oil = make('nh:potion_of_oil', (e) => setDiluted(e.c.item!, true));
     expect(nameOf(s, oil)).toBe('diluted potion of oil');
     setDiluted(ent(s, oil).c.item!, false);
@@ -310,7 +310,7 @@ describe('names', () => {
     expect(nameOf(s, marker)).toBe('magic marker (1:50)');
     // a horn of plenty known to be empty, its charges unknown
     const horn = make('nh:horn_of_plenty');
-    discover({ state: s }, 'nh:horn_of_plenty');
+    discover(ctx, 'nh:horn_of_plenty');
     setObjKnown(ctx, 'cknown', horn, true);
     expect(nameOf(s, horn)).toBe('empty horn of plenty');
     // undiscovered ones go by their description

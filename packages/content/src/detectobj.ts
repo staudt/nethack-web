@@ -44,6 +44,7 @@ import { STATUE, statueAppearanceId } from './statuestate';
 import { isSdoorId, setTerrain } from './terrain';
 import { cvtSdoorToDoor } from './levelflags';
 import { heroFormId } from './upoly';
+import { exercise } from './exercise';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -265,6 +266,7 @@ export function goldDetect(ctx: Ctx, sobj: Detector): { nothing: boolean; known:
       }
   }
   say(ctx, 'detect.gold.greedy');
+  exercise(ctx, 'wis', true);
   return { nothing: false, known };
 }
 
@@ -353,6 +355,7 @@ export function foodDetect(ctx: Ctx, sobj: Detector): { nothing: boolean; known:
     say(ctx, d.uedibility ? 'detect.food.continues_smell' : 'detect.food.starts_smell', { what });
     d.uedibility = true;
   } else say(ctx, 'detect.food.tingles_smell', { what });
+  exercise(ctx, 'wis', true);
   return { nothing: false, known: true };
 }
 
@@ -569,6 +572,7 @@ export function doMapping(ctx: Ctx, confused: boolean): void {
   const level = getLevel(ctx.state);
   for (let x = 1; x < level.width; x++)
     for (let y = 0; y < level.height; y++) showMapSpot(ctx, level, x, y, confused);
+  exercise(ctx, 'wis', true);
 }
 
 /**

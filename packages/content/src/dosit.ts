@@ -41,6 +41,7 @@ import { answerThrone, throneSitEffect } from './throne';
 import { dotrap } from './trap';
 import { flying, isHole, isPit, levitating, setUtrap, utrap } from './trapstate';
 import { heroForm } from './upoly';
+import { exercise } from './exercise';
 import { isIce, isLava, isPool } from './liquid';
 import { likesLavaId, uinwater } from './uwater';
 import { waterDamage } from './water';
@@ -184,6 +185,7 @@ export function dosit(ctx: Ctx): number {
     sitOnObject(ctx, top, form);
   } else if (trap || ut) {
     if (ut) {
+      exercise(ctx, 'wis', false); // you're getting stuck longer
       if (ut.type === 'beartrap') {
         say(ctx, 'sit.bear_trap'); // you're getting stuck longer
         setUtrap(ctx, ut.n + 1, ut.type);
@@ -191,6 +193,7 @@ export function dosit(ctx: Ctx): number {
         if (trap?.def === 'nh:spiked_pit') {
           say(ctx, 'sit.spike');
           losehp(ctx, 1, 'killer.sitting_spike');
+          exercise(ctx, 'str', false);
         } else say(ctx, 'sit.in_pit');
         if (!ctx.state.gameOver) setUtrap(ctx, (utrap(ctx)?.n ?? ut.n) + ctx.rng.rn2(5), 'pit');
       } else {

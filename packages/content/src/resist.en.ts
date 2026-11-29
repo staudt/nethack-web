@@ -52,6 +52,15 @@ export const resistMessagesEn: Record<string, string> = {
   'attr.minus.dex': 'You feel {very}clumsy!',
   'attr.minus.con': 'You feel {very}fragile!',
   'attr.minus.cha': 'You feel {very}repulsive!',
+  // exerchk(). ref: src/attrib.c exertext[]
+  'exercise.gain.str': 'You must have been exercising diligently.',
+  'exercise.loss.str': "You haven't been exercising properly.",
+  'exercise.gain.wis': 'You must have been very observant.',
+  'exercise.loss.wis': "You haven't been paying attention.",
+  'exercise.gain.dex': 'You must have been working on your reflexes.',
+  'exercise.loss.dex': "You haven't been working on reflexes lately.",
+  'exercise.gain.con': 'You must have been leading a healthy life-style.',
+  'exercise.loss.con': "You haven't been watching your health.",
   // adjattrib() with msgflg 0 when the current value stays
   'attr.word.already': 'already',
   'attr.word.currently': 'currently',

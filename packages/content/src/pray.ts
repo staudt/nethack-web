@@ -65,6 +65,7 @@ import { rndcurse } from './sit';
 import { gcrownu, giveSpell } from './crown';
 import { xnameOf } from './objnam';
 import { glovesSimpleName, isGlib, makeGlib } from './glib';
+import { exercise } from './exercise';
 import {
   P,
   hasIntrinsic,
@@ -871,6 +872,7 @@ function prayerDone(ctx: Ctx, data: PrayerData): void {
     const p = h.c.pos;
     if (p) wakeNearto(ctx, p.x, p.y, (h.c.experience?.level ?? 1) * 20); // wake_nearby(FALSE)
     adjalign(ctx, -2);
+    exercise(ctx, 'wis', false);
     if (!inHell(ctx.state)) {
       // hero's god[dess] seems to be keeping his/her head down
       say(ctx, 'pray.nothing_else'); // not actually true...

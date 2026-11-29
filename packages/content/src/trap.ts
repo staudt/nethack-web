@@ -167,6 +167,7 @@ import { heroForm, heroFormId } from './upoly';
 import { somexyspace } from './somexy';
 import { vaultRoom } from './vaultstate';
 import { isSwapWep, swapWep, uTwoweap } from './wield';
+import { exercise } from './exercise';
 
 /** The vanilla trap ids. */
 export const TRAP = {
@@ -272,7 +273,8 @@ export const floorTrigger = (def: DefId): boolean =>
  * maketrap() makes one (the statue trap's statue); `inMklev` is C's gi.in_mklev.
  */
 export interface TrapEffect {
-  you(ctx: Ctx, trap: Trap): void;
+  /** The hero sets it off; the statue trap answers whether a statue came to life. */
+  you(ctx: Ctx, trap: Trap): void | boolean;
   mon(ctx: Ctx, mon: Entity, trap: Trap): TrapResult;
   made?(ctx: Ctx, levelId: string, trap: Trap, inMklev: boolean): void;
 }
@@ -669,6 +671,7 @@ function rockTrapYou(ctx: Ctx, levelId: string, trap: Trap): void {
   }
   dropAt(ctx, otmp, levelId, trap.x, trap.y);
   losehp(ctx, maybeHalfPhys(ctx.state, dmg), '@killer.trap.falling_rock');
+  exercise(ctx, 'str', false);
 }
 
 const noteOf = (ctx: Ctx, level: Level, trap: Trap): Msg => {
@@ -708,6 +711,7 @@ function bearTrapYou(ctx: Ctx, trap: Trap): void {
     setWoundedLegs(ctx, ctx.rng.rn2(10) + 10); // rn1(10, 10)
     losehp(ctx, maybeHalfPhys(ctx.state, dmg), '@killer.trap.bear_trap');
   }
+  exercise(ctx, 'dex', false);
 }
 
 /**
@@ -739,7 +743,7 @@ function pitApproach(
  * damage, `rnd(4)` on spikes), else "You stumble over debris." (`rnd(3)`, `rnd(6)` on spikes).
  * In Sokoban the air currents were the message; elsewhere a floating hero is not caught (only a
  * forced trap gets this far). ref: src/trap.c trapeffect_pit() for the hero: no Flying,
- * clinging, steed or `m` prefix; no exercise or selftouch()
+ * clinging, steed or `m` prefix; no selftouch()
  */
 function pitYou(
   ctx: Ctx,
@@ -807,6 +811,8 @@ function pitYou(
       ctx.rng.rnd(adj ? 3 : 6),
       plunged ? '@killer.trap.plunged_pit' : '@killer.trap.pit',
     );
+  exercise(ctx, 'str', false);
+  exercise(ctx, 'dex', false);
 }
 
 /**
@@ -2768,10 +2774,12 @@ export function findTrapAt(
   if (!t || t.seen || rnl8() !== 0) return null;
   ctx.interrupt(); // nomul(0)
   if (t.def === TRAP.statue) {
-    lateEffects[t.def]?.you(ctx, t);
+    // activate_statue_trap() is TRUE when a statue came to life
+    if (lateEffects[t.def]?.you(ctx, t) === true) exercise(ctx, 'wis', true);
     return 'statue';
   }
   t.seen = true;
+  exercise(ctx, 'wis', true); // find_trap()
   say(ctx, 'trap.found', { trap: trapName(t) });
   return 'found';
 }

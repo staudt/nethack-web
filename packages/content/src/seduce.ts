@@ -4,7 +4,7 @@
 // the whole of doseduce() is one prompt chain. ref: src/mhitu.c doseduce(), mayberem()
 //
 // Not ported: Deaf (she is never deaf here), stop_donning() (wearing and taking off take effect
-// at once in this port), exercise(), Half_physical_damage (no source), ld()'s leap-day line
+// at once in this port), Half_physical_damage (no source), ld()'s leap-day line
 // ("Well, then you owe me ... gloves!": no calendar in the core), the cloak/suit/helm simple
 // names (armor_simple_name()'s "cloak", "suit", "helm").
 import {
@@ -40,6 +40,7 @@ import { teleRestrict } from './teleport';
 import { rlocMon } from './trap';
 import { pwOf, setPw } from './uenergy';
 import { heroFormId, ownHp, upolyd } from './upoly';
+import { exercise } from './exercise';
 
 /** The action whose answer() goes on with the seduction after each question (offered nowhere). */
 export const SEDUCE_ID: DefId = 'nh:seduce';
@@ -394,24 +395,31 @@ function badNight(ctx: Ctx, mon: Entity): void {
       say(ctx, 'seduce.drained');
       const pw = pwOf(ctx.state);
       setPw(ctx, { uen: 0, uenmax: Math.max(0, pw.uenmax - ctx.rng.rnd(10)) });
+      exercise(ctx, 'con', false);
       break;
     }
     case 1:
       say(ctx, 'seduce.dumps');
       adjattrib(ctx, 'con', -1, true);
+      exercise(ctx, 'con', false);
       break;
     case 2:
       say(ctx, 'seduce.dulled');
       adjattrib(ctx, 'wis', -1, true);
+      exercise(ctx, 'wis', false);
       break;
     case 3:
       if (!resistsDrliHero(ctx)) {
         say(ctx, 'seduce.out_of_shape');
         losexp(ctx, '@killer.overexertion');
       } else say(ctx, 'seduce.curious');
+      exercise(ctx, 'con', false);
+      exercise(ctx, 'dex', false);
+      exercise(ctx, 'wis', false);
       break;
     default:
       say(ctx, 'seduce.exhausted');
+      exercise(ctx, 'str', false);
       losehp(ctx, ctx.rng.rn2(10) + 6, '@killer.exhaustion'); // rn1(10, 6)
       break;
   }
@@ -424,6 +432,7 @@ function goodNight(ctx: Ctx, mon: Entity): void {
   switch (ctx.rng.rn2(5)) {
     case 0: {
       say(ctx, 'seduce.full_potential');
+      exercise(ctx, 'con', true);
       const pw = pwOf(ctx.state);
       const uenmax = pw.uenmax + ctx.rng.rnd(5);
       setPw(ctx, { uen: uenmax, uenmax, uenpeak: Math.max(pw.uenpeak, uenmax) });
@@ -432,14 +441,17 @@ function goodNight(ctx: Ctx, mon: Entity): void {
     case 1:
       say(ctx, 'seduce.again');
       adjattrib(ctx, 'con', 1, true);
+      exercise(ctx, 'con', true);
       break;
     case 2:
       say(ctx, 'seduce.remember', { mon: noitMonNam(ctx, mon) });
       adjattrib(ctx, 'wis', 1, true);
+      exercise(ctx, 'wis', true);
       break;
     case 3:
       say(ctx, 'seduce.educational');
       pluslvl(ctx, ctx.state.playerId, false);
+      exercise(ctx, 'wis', true);
       break;
     default: {
       say(ctx, 'seduce.restored');
@@ -447,6 +459,7 @@ function goodNight(ctx: Ctx, mon: Entity): void {
       if (own) own.cur = own.max; // u.uhp = u.uhpmax
       const hp = getPlayer(ctx.state).c.hp;
       if (upolyd(ctx.state) && hp) hp.cur = hp.max; // u.mh = u.mhmax
+      exercise(ctx, 'str', true);
       break;
     }
   }

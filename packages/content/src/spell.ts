@@ -33,6 +33,7 @@ import { P, hasProp, makeBlinded, makeConfused, timeoutLeft, wornIn } from './pr
 import { P_BASIC, P_EXPERT, P_SKILLED, P_UNSKILLED, skillLevel } from './skills';
 import { percentSuccess, spellSchoolKey, spellSkill } from './spellcalc';
 import { roleIs } from './urole';
+import { exercise } from './exercise';
 
 export const LEARN_ID: DefId = 'nh:learn';
 export const SPELLS_ID: DefId = 'nh:spells';
@@ -78,7 +79,7 @@ const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
  * Amnesia for spells: anywhere from none to all of the known spells (the worse of two rolls when
  * confused, maybe fewer with good luck) have their retention set to zero; each spell is as likely
  * to go, and they stay in the list. A book being studied is forgotten too.
- * ref: src/spell.c losespells() (no exercise())
+ * ref: src/spell.c losespells()
  */
 export function losespells(ctx: Ctx): void {
   // in case reading has been interrupted earlier, discard context
@@ -101,6 +102,7 @@ export function losespells(ctx: Ctx): void {
     if (ctx.rng.rn2(n - i) < nzap) {
       const s = spells[i];
       if (s) s.retention = 0; // lose access to spell [i]
+      exercise(ctx, 'wis', false); // and abuse wisdom
       --nzap;
     }
   }
@@ -464,6 +466,7 @@ function learn(ctx: Ctx): { busy: boolean; extra: number } {
     sp.delay++; // not if (delay++), so at end delay == 0
     return { busy: true, extra: 0 };
   }
+  exercise(ctx, 'wis', true); // you're studying.
   if (book.def === BOOK_OF_THE_DEAD) {
     deadbook(ctx, book);
     sp.book = null;
@@ -488,6 +491,7 @@ function learn(ctx: Ctx): { busy: boolean; extra: number } {
       say(ctx, s.retention ? 'spell.keener' : 'spell.restored', { spell: quoted });
       s.retention = KEEN + 1; // incrnknow(i, 1)
       setStudied(ctx, book.id, studied(ctx, book.id) + 1);
+      exercise(ctx, 'wis', true); // extra study
     }
   } else if (studied(ctx, book.id) >= MAX_SPELL_STUDY) {
     say(ctx, 'spell.too_faint_once');

@@ -6,10 +6,10 @@
 // wish all make graves the same way. A grave's `disturbed` bit (C's `levl[x][y].disturbed`, which
 // overlays the location's flags) is content state: `modData.nh.graves[levelId]` lists the cell
 // indices of the disturbed graves, sorted.
-// Not ported: buried objects and corpses (no burial), the bell, digging graves up (ROADMAP),
-// exercise(A_WIS, FALSE) on disturbing one (no exercise).
+// Not ported: buried objects and corpses (no burial), the bell, digging graves up (ROADMAP).
 import { cellIndex, getLevel, trapAt, type Ctx, type Json, type Level } from '@nh/core';
 import { delEngrAt, makeEngrAt } from './engr';
+import { exercise } from './exercise';
 import { makemon } from './generation';
 import { getRndText } from './rumors';
 import { T, setTerrain, terrainIdAt } from './terrain';
@@ -96,5 +96,5 @@ export function disturbGrave(ctx: Ctx, x: number, y: number): void {
   ctx.emit({ type: 'msg', key: 'engr.disturb_undead' });
   setGraveDisturbed(ctx, level, x, y, true);
   makemon(ctx, ctx.defs.monster('nh:ghoul'), { x, y }, { level: level.id, adjacentOk: true });
-  // exercise(A_WIS, FALSE): no exercise
+  exercise(ctx, 'wis', false);
 }

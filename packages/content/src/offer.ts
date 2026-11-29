@@ -15,7 +15,7 @@
 // Astral Plane it is an escape in celestial disgrace, to her own god her ascension.
 //
 // Not ported (DEVIATIONS.md "Sacrifice"): the Riders' revival, former pets' corpses (a corpse
-// does not remember its monster), the conducts and livelog, Wisdom exercise, Deafness ("Oh,
+// does not remember its monster), the conducts and livelog, Deafness ("Oh,
 // no."), body parts (always feet), the atheism conduct. The choice is one menu of the corpses
 // here and then the carried corpses and Amulets (C asks about each floor corpse, then
 // getobj()).
@@ -108,6 +108,7 @@ import { heroData } from './artifact';
 import { findpriest, pCoaligned, epriOf, templeOccupied } from './epri';
 import { uRooms } from './urooms';
 import { wizardMode } from './knoxstate';
+import { exercise } from './exercise';
 
 export const OFFER_ID: DefId = 'nh:offer';
 
@@ -217,6 +218,7 @@ function consumeOffering(ctx: Ctx, obj: Entity): void {
       how: `@offer.consumed.${ualign === A_LAWFUL ? 'light' : ualign === A_NEUTRAL ? 'smoke' : 'flame'}`,
     });
   useup(ctx, obj);
+  exercise(ctx, 'wis', true);
 }
 
 /** The Amulet offered on a low altar. ref: src/pray.c offer_too_soon() */
@@ -364,6 +366,7 @@ function offerDifferentAlignmentAltar(ctx: Ctx, obj: Entity, altaralign: number)
   };
   if (ctx.rng.rn2(8 + ulevel(ctx)) > 5) {
     say(ctx, 'offer.power_increase', { god: uGname(ctx.state) });
+    exercise(ctx, 'wis', true);
     changeLuck(ctx, 1);
     const p = hero(ctx).c.pos;
     // the shrine flag stays (Level.shrines is by position)
@@ -384,6 +387,7 @@ function offerDifferentAlignmentAltar(ctx: Ctx, obj: Entity, altaralign: number)
   } else {
     say(ctx, 'offer.power_decrease', { god: uGname(ctx.state) });
     changeLuck(ctx, -1);
+    exercise(ctx, 'wis', false);
     minionRolls(7, 8); // rnd(record) > (7 * ALIGNLIM) / 8
   }
 }
@@ -416,8 +420,13 @@ function sacrificeYourRace(ctx: Ctx, obj: Entity, highaltar: boolean, altaralign
   const ualign = uState(ctx.state).alignType;
   let extra = 0;
   const form = heroData(ctx);
-  if (form && isDemon(form)) say(ctx, 'offer.satisfying');
-  else if (ualign !== A_CHAOTIC) say(ctx, 'offer.infamous');
+  if (form && isDemon(form)) {
+    say(ctx, 'offer.satisfying');
+    exercise(ctx, 'wis', true);
+  } else if (ualign !== A_CHAOTIC) {
+    say(ctx, 'offer.infamous');
+    exercise(ctx, 'wis', false);
+  }
   const p = hero(ctx).c.pos;
   if (highaltar && (altaralign !== A_CHAOTIC || ualign !== A_CHAOTIC)) {
     desecrateAltar(ctx, highaltar, altaralign);
@@ -578,6 +587,7 @@ function giveArtifact(ctx: Ctx, maxGift: number): boolean {
     ugifts: (uState(ctx.state).ugifts ?? 0) + 1,
     ublesscnt: rnz(ctx, 300 + 50 * nartifacts),
   });
+  exercise(ctx, 'wis', true);
   // make sure we can use this weapon
   const def = ctx.defs.object(obj.def);
   if (def.weapon && (def.class === 'weapon' || def.class === 'tool' || def.class === 'gem'))

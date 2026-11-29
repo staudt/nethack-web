@@ -12,6 +12,7 @@ import { addShopDamage } from './shopdamage';
 import { wakeNearto } from './noise';
 import { P, makeStunned, timeoutLeft } from './props';
 import { T, setTerrain } from './terrain';
+import { exercise } from './exercise';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -45,14 +46,17 @@ export function blowDoor(ctx: Ctx, level: Level, x: number, y: number, shopCost?
 /**
  * "KABOOM!!  The door was booby-trapped!": `rnd(5 + (lvl < 5 ? lvl : 2 + lvl / 2))` damage
  * ("killed by an explosion") and as many more turns of stun. The caller has already made the door
- * a doorway (D_NODOOR) and forgotten its trap. No exercise. ref: src/trap.c b_trapped()
+ * a doorway (D_NODOOR) and forgotten its trap. `bodypart`: a finger or foot set it off (C's
+ * FINGER, FOOT; NO_PART when false), which abuses Con too. ref: src/trap.c b_trapped()
  */
-export function bTrapped(ctx: Ctx, item: 'door' | 'secret_door' | 'tin'): void {
+export function bTrapped(ctx: Ctx, item: 'door' | 'secret_door' | 'tin', bodypart = false): void {
   const lvl = levelDifficulty(ctx);
   const dmg = ctx.rng.rnd(5 + (lvl < 5 ? lvl : 2 + Math.trunc(lvl / 2)));
   say(ctx, 'btrap.kaboom', { item: { key: `btrap.item.${item}` } });
   wakeNearby(ctx);
   losehp(ctx, dmg, '@killer.explosion');
+  exercise(ctx, 'str', false);
+  if (bodypart) exercise(ctx, 'con', false);
   if (ctx.state.gameOver) return;
   const hero = getPlayer(ctx.state);
   makeStunned(ctx, timeoutLeft(ctx.state, hero, P.STUNNED) + dmg, true);

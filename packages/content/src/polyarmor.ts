@@ -7,7 +7,7 @@
 // ref: src/polyself.c break_armor(), drop_weapon(), dropp()
 //
 // Not ported: dragon scales and mail (none exist), the alchemy smock, cancel_don() (armor is on
-// at once here), lit armor, two-weapon combat, exercise; dropped items in a shop are not offered
+// at once here), lit armor, two-weapon combat; dropped items in a shop are not offered
 // for sale (no sellobj()).
 import { getLevel, getPlayer, type Ctx, type Entity, type Msg } from '@nh/core';
 import { cloakName } from './breakarm';
@@ -37,6 +37,7 @@ import { heroForm } from './upoly';
 import { heroCouldTwoweap } from './twoweapon';
 import { setSwapWep, swapWep, untwoweapon, uTwoweap } from './wield';
 import { weaponDescr } from './web';
+import { exercise } from './exercise';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -85,6 +86,7 @@ export function breakArmor(ctx: Ctx): void {
   if (breakarm(uptr)) {
     if ((otmp = worn(ctx, 'body'))) {
       say(ctx, 'polyarm.break_out');
+      exercise(ctx, 'str', false);
       destroyWorn(ctx, otmp);
     }
     // a mummy wrapping adapts to small and very big sizes

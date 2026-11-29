@@ -107,6 +107,7 @@ import { answerStudy, continuesStudy, isStudyAsk, studyBook } from './spell';
 import { isReadableWear, readWear } from './shirt';
 import { roleIs } from './urole';
 import { isSwapWep, swapWepCursed, uTwoweap } from './wield';
+import { exercise } from './exercise';
 
 export const READ_ID: DefId = 'nh:read';
 
@@ -142,12 +143,13 @@ function learnscrolltyp(ctx: Ctx, def: ObjectDef): void {
 
 /**
  * Type, BUC, enchantment and container knowledge, silently. ref: src/invent.c
- * fully_identify_obj(); src/end.c really_done()'s loop does the same per object.
+ * fully_identify_obj(); src/end.c really_done()'s loop does the same per object (`credit` false:
+ * no exercise for the final disclosure).
  */
-export function fullyIdentify(ctx: Ctx, e: Entity): void {
+export function fullyIdentify(ctx: Ctx, e: Entity, credit = true): void {
   const it = e.c.item;
   if (!it) return;
-  discover(ctx, e.def);
+  discover(ctx, e.def, credit);
   if (it.artifact !== undefined) discoverArtifact(ctx, it.artifact);
   it.known.buc = true;
   it.known.spe = true;
@@ -301,6 +303,7 @@ function chwepon(ctx: Ctx, scroll: Entity, amount: number): boolean {
   const def = uwep ? ctx.defs.object(uwep.def) : null;
   if (!uwep || !it || !def || !isWeaponOrWeptool(def)) {
     strangeFeeling(ctx, scroll.id, amount >= 0 ? 'enchant.hands_twitch' : 'enchant.hands_itch');
+    exercise(ctx, 'dex', amount >= 0);
     return false;
   }
   const sdef = ctx.defs.object(scroll.def);
@@ -435,6 +438,8 @@ function seffectEnchantArmor(ctx: Ctx, scroll: Entity, wasKnown: boolean): boole
   const otmp = someArmor(ctx);
   if (!otmp?.c.item) {
     strangeFeeling(ctx, scroll.id, 'enchant.skin');
+    exercise(ctx, 'con', !scursed);
+    exercise(ctx, 'str', !scursed);
     return true;
   }
   if (hasProp(heroEntity(ctx), P.CONFUSION)) {
@@ -871,6 +876,7 @@ function readScroll(ctx: Ctx, _user: EntityId, itemId: EntityId): void {
     if (confused) msg(ctx, hasProp(hero, P.HALLUC) ? 'read.trippy' : 'read.confused');
   }
 
+  if (def.magic) exercise(ctx, 'wis', true); // just for trying
   let known = false; // gk.known
   let used = false; // the scroll has already been used up
   const apply = (r: SeffectResult): void => {
@@ -1019,6 +1025,7 @@ function magicMapping(ctx: Ctx, cursed: boolean, confused: boolean): void {
 export function seffectsSpell(ctx: Ctx, book: DefId, blessed: boolean): void {
   const buc: Buc = blessed ? 'blessed' : 'uncursed';
   const confused = hasProp(heroEntity(ctx), P.CONFUSION);
+  if (ctx.defs.object(book).magic) exercise(ctx, 'wis', true); // seffects(): just for trying
   switch (book) {
     case 'nh:spellbook_of_remove_curse':
       removeCurse(ctx, buc, confused, null);

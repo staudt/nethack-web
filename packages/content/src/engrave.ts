@@ -370,7 +370,7 @@ function sfxWand(ctx: Ctx, wand: Entity, s: SfxState, h: Here, frosted: boolean)
       if (oep) {
         if (!isBlind) {
           s.type = null; // random
-          const r = randomEngraving(ctx);
+          const r = randomEngraving(ctx, ctx);
           s.buf = r.text;
           s.ebuf = r.pristine;
         } else {

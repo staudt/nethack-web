@@ -40,6 +40,7 @@ import { TRAP, rlocTo } from './trap';
 import { mnextoPos } from './generation';
 import { isRiderCorpse, reviveCorpseLate } from './rider';
 import { goodposMon } from './teleport';
+import { exercise } from './exercise';
 import { isMtrapped, isPit, levitating } from './trapstate';
 
 /**
@@ -145,7 +146,7 @@ function cannotPush(ctx: Ctx): 'moved' | 'blocked' {
  * Moves the boulder from (sx, sy) to (rx, ry), with "With great effort you move the boulder."
  * unless the hero has kept pushing this same boulder: the message comes for a different boulder
  * than the last one pushed, or after 2 turns without pushing it. ref: src/hack.c dopush()
- * (no steed, no exercise, no shop billing)
+ * (no steed, no shop billing; easypush only applies while polymorphed, when exercise() does nothing)
  */
 function dopush(
   ctx: Ctx,
@@ -160,6 +161,7 @@ function dopush(
   if (nh.bldrpush?.oid !== otmp.id) nh.bldrpush = { oid: otmp.id, time: moves + 1 };
   const givemesg = moves > nh.bldrpush.time + 2 || moves < nh.bldrpush.time;
   if (givemesg) ctx.emit({ type: 'msg', key: 'boulder.push', params: { what } });
+  exercise(ctx, 'str', true);
   nh.bldrpush.time = moves;
   // ref: dopush() movobj(): "Move the boulder *after* the message." (an `I` there goes first)
   unmapInvisible(ctx, r.x, r.y);

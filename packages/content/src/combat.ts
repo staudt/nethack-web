@@ -117,6 +117,7 @@ import {
 } from './silver';
 import { adjLev } from './generation';
 import { heroForm, upolyd } from './upoly';
+import { exercise } from './exercise';
 import { polydRace } from './race';
 import { dmgval, dmgvalSized, shadeGlare } from './dmgval';
 import { isShade, shadeAware, shadeMiss } from './shade';
@@ -610,6 +611,7 @@ export function heroAttack(ctx: Ctx, targetId: EntityId, at?: Pos, bloodthirst =
   if (hero.c.helpless || ctx.state.gameOver) return NORMAL_SPEED;
   // ref: do_attack(): a shield, a cursed second weapon or slippery fingers end two-weapon combat
   if (uTwoweap(ctx.state) && !canTwoweapon(ctx)) untwoweapon(ctx);
+  exercise(ctx, 'str', true); // you're exercising muscles
   // ref: do_attack(): "andrew@orca: prevent unlimited pick-axe attacks"
   uWipeEngr(ctx, 3);
   // Stormbringer overrode the peaceful confirmation (attack_checks()); known_hitum() says so
@@ -742,6 +744,7 @@ function hitum(ctx: Ctx, targetId: EntityId, at?: Pos): void {
   let dieroll = ctx.rng.rnd(20);
   // `mhit = (tmp > dieroll || u.uswallow)`: from inside, she always hits
   let mhit = tmp > dieroll || isSwallowed(ctx);
+  if (tmp > dieroll) exercise(ctx, 'dex', true);
   const lifesaved = hasProp(getPlayer(ctx.state), P.LIFESAVED);
   const hit = { mhit };
   let malive = knownHitum(ctx, targetId, weapon, mhit, null, at, {
@@ -1341,7 +1344,10 @@ export function hitmu(
     });
   // ref: src/uhitm.c mhitm_ad_phys(): `if (!mhm->damage) return;`, then "The silver sears your
   // flesh!" after the hit message
-  if (weaponHit && dmg && isSilver(ctx, mwep) && heroHatesSilver(ctx)) silverSearsYou(ctx);
+  if (weaponHit && dmg && isSilver(ctx, mwep) && heroHatesSilver(ctx)) {
+    silverSearsYou(ctx);
+    exercise(ctx, 'con', false);
+  }
   // ref: src/uhitm.c mhitm_adtyping(): the damage type's effect (resistances, sleep, poison, ...)
   const mhm = newMhm(dmg);
   mhitmAdtyping(ctx, mon.id, atk, ctx.state.playerId, mhm);

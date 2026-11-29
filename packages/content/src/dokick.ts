@@ -11,7 +11,7 @@
 // (add_damage(), pay_for_damage()); kicked gold (costly_gold(): no loan) is not.
 // Thrones: kickThrone() (ref: dokick() IS_THRONE).
 // Also not ported: traps but statue traps, boxes and chests, fountains, graves, trees, sinks,
-// iron bars, pools, ice and greased objects, the exercise of attributes, Luck, alignment, the
+// iron bars, pools, ice and greased objects, Luck, alignment, the
 // bulky-armor clumsiness and the bad-Dex ATEMP penalty of wounded legs.
 import { isDrawbridgeWall } from './dbstate';
 import { flooreffects } from './flooreffects';
@@ -107,6 +107,7 @@ import { changeLuck, luckOf } from './luck';
 import { heroForm, heroFormId } from './upoly';
 import { uWipeEngr } from './engr';
 import { isShade, shadeMiss } from './shade';
+import { exercise } from './exercise';
 
 export const KICK_ID: DefId = 'nh:kick';
 
@@ -152,6 +153,8 @@ const killerFor = (what: string): string => `@killer.kick.${what}`;
  */
 function kickOuch(ctx: Ctx, x: number, y: number, what: string): void {
   say(ctx, 'kick.ouch');
+  exercise(ctx, 'dex', false);
+  exercise(ctx, 'str', false);
   const level = getLevel(ctx.state);
   if (inBounds(level, x, y)) {
     if (isDrawbridgeWall(ctx, level, x, y) !== null) {
@@ -170,10 +173,12 @@ function kickOuch(ctx: Ctx, x: number, y: number, what: string): void {
  * You strain a muscle." and the leg is hurt for 5 + d5 turns.
  */
 function kickDumb(ctx: Ctx): void {
+  exercise(ctx, 'dex', false);
   if (attr(ctx).dex >= 16 || ctx.rng.rn2(3) !== 0) {
     say(ctx, 'kick.empty_space');
   } else {
     say(ctx, 'kick.dumb_move');
+    exercise(ctx, 'str', false);
     setWoundedLegs(ctx, 5 + ctx.rng.rnd(5));
   }
 }
@@ -208,18 +213,21 @@ function kickDoor(ctx: Ctx, x: number, y: number, avrg: number): void {
     kickOuch(ctx, x, y, 'door');
     return;
   }
+  exercise(ctx, 'dex', true);
   if (rnl(ctx.rng, 35, luckOf(ctx.state)) < avrg) {
     const level = getLevel(ctx.state);
     const shopdoor = inAnyShop(level, x, y);
     // break the door
     if (doorTrapped(ctx, level.id, x, y)) {
       say(ctx, 'kick.kick_the_door'); // flags.verbose
+      exercise(ctx, 'str', false);
       blowDoor(ctx, level, x, y);
-      bTrapped(ctx, 'door');
+      bTrapped(ctx, 'door', true); // FOOT
       if (ctx.state.gameOver) return;
     } else {
       if (attr(ctx).str > 18 && ctx.rng.rn2(5) === 0 && !shopdoor) say(ctx, 'kick.door_shatters');
       else say(ctx, 'kick.door_crashes');
+      exercise(ctx, 'str', true);
       setTerrain(level, x, y, T.doorway);
       ctx.emit({ type: 'doorOpened', pos: { x, y } });
     }
@@ -229,6 +237,7 @@ function kickDoor(ctx: Ctx, x: number, y: number, avrg: number): void {
     }
     watchmanThiefArrest(ctx, x, y); // in town
   } else {
+    exercise(ctx, 'str', true);
     say(ctx, ctx.rng.rn2(3) === 0 ? 'kick.door_thwack' : 'kick.door_whammm');
     watchmanDoorDamage(ctx, x, y); // in town
   }
@@ -239,8 +248,8 @@ function kickDoor(ctx: Ctx, x: number, y: number, avrg: number): void {
  * destroy the throne.") leaving `rnd(200)` gold; with good Luck 1 time in 3 (not looted) it gives
  * `rn1(201, 300)` gold and `min(Luck + 1, 6)` gems or glass ("You kick loose some ornamental
  * coins and gems!") and is looted from then on; else 1 time in 4 the floor opens under her (above
- * a dungeon's last level), otherwise it hurts. Floating, she kicks at empty space. No Dex
- * exercise. ref: src/dokick.c dokick() IS_THRONE
+ * a dungeon's last level), otherwise it hurts. Floating, she kicks at empty space.
+ * ref: src/dokick.c dokick() IS_THRONE
  */
 function kickThrone(ctx: Ctx, x: number, y: number): void {
   if (levitating(ctx)) {
@@ -257,6 +266,7 @@ function kickThrone(ctx: Ctx, x: number, y: number): void {
     setTerrain(level, x, y, T.floor);
     mkgold(ctx, ctx.rng.rnd(200), at);
     say(ctx, blind ? 'kick.throne_destroyed_blind' : 'kick.throne_destroyed');
+    exercise(ctx, 'dex', true);
     return;
   }
   if (luck > 0 && !ctx.rng.rn2(3) && !looted) {
@@ -299,10 +309,11 @@ function kickNondoor(ctx: Ctx, x: number, y: number, avrg: number): void {
       const vertical = id === T.sdoor_v || id === T.sdoor_locked_v;
       const trapped = !rogue && doorTrapped(ctx, level.id, x, y);
       say(ctx, locked && !trapped ? 'kick.uncovers_door' : 'kick.kicks_open_door');
+      exercise(ctx, 'dex', true);
       if (rogue) setTerrain(level, x, y, cvtSdoorToDoor(level, id));
       else if (trapped) {
         blowDoor(ctx, level, x, y);
-        bTrapped(ctx, 'door');
+        bTrapped(ctx, 'door', true); // FOOT
       } else
         setTerrain(level, x, y, locked ? T.door_locked : vertical ? T.door_open_v : T.door_open_h);
     } else kickOuch(ctx, x, y, 'wall');
@@ -311,6 +322,7 @@ function kickNondoor(ctx: Ctx, x: number, y: number, avrg: number): void {
   if (id === T.scorr) {
     if (!levitating(ctx) && ctx.rng.rn2(30) < avrg) {
       say(ctx, 'kick.kicks_open_passage');
+      exercise(ctx, 'dex', true);
       setTerrain(level, x, y, T.corr);
     } else kickOuch(ctx, x, y, 'rock');
     return;
@@ -325,10 +337,10 @@ function kickNondoor(ctx: Ctx, x: number, y: number, avrg: number): void {
       return;
     }
     // ref: kick_nondoor() IS_ALTAR: "You kick the altar.", altar_wrath(), 1 in 3 it hurts
-    // (the Dex exercise otherwise is not ported)
     say(ctx, hasProp(hero(ctx), P.BLINDED) ? 'kick.something' : 'kick.altar');
     altarWrath(ctx, x, y);
     if (ctx.rng.rn2(3) === 0) kickOuch(ctx, x, y, 'altar');
+    else exercise(ctx, 'dex', true);
     return;
   }
   const t = terrainAt(ctx, x, y);
@@ -632,6 +644,8 @@ function kickdmg(ctx: Ctx, monId: EntityId, clumsy: boolean, dir: { x: number; y
       if (dmg > 1) kickSkill = true; // P_MARTIAL_ARTS
       dmg += ctx.rng.rn2(Math.trunc(a.dex / 2) + 1);
     }
+    // a good kick exercises your dex
+    exercise(ctx, 'dex', true);
   }
   // boots: `dmg += uarmf->spe`
   const boots = inventoryOf(ctx.state, ctx.state.playerId).find(
@@ -731,6 +745,7 @@ function kickMonster(ctx: Ctx, monId: EntityId, x: number, y: number): void {
     !def.flags.includes('fly')
   ) {
     say(ctx, 'kick.miss_wildly');
+    exercise(ctx, 'dex', false);
     passiveMiss();
     return;
   }

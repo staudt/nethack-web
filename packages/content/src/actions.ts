@@ -94,6 +94,7 @@ import { heroForm } from './upoly';
 import { pooleffects, swimMoveDanger } from './drown';
 import { VIBRATING_SQUARE, invocationMessage } from './invocation';
 import { askGehennomGate, enterGehennomGate } from './gehennom';
+import { exercise } from './exercise';
 
 /** The `_float`/`_fly` suffix of a u_locomotion() message, '' when she steps. */
 const uLoco = (ctx: Ctx): string => {
@@ -142,7 +143,7 @@ function openDoor(ctx: Ctx, level: Level, at: Pos): void {
   ctx.emit({ type: 'msg', key: 'door.opens' });
   if (trapped) {
     blowDoor(ctx, level, at.x, at.y, SHOP_DOOR_COST);
-    bTrapped(ctx, 'door');
+    bTrapped(ctx, 'door', true); // FINGER
   }
 }
 
@@ -974,7 +975,7 @@ const search: ActionDef = {
  * comes out): "You feel an unseen monster!" and the `I` when she still can't spot it, else "You
  * find a rock piercer." (unless she senses it). 1 when found (the search ends there), -1 when the
  * `I` already marks it (the square is skipped), 0 otherwise; a disguised mimic is always found
- * ("You find a giant mimic."). ref: src/detect.c mfind0() (no eels or warning; no Wis exercise)
+ * ("You find a giant mimic."). ref: src/detect.c mfind0() (no eels or warning)
  */
 function mfind0(ctx: Ctx, mon: Entity, x: number, y: number): number {
   let found: boolean;
@@ -993,6 +994,7 @@ function mfind0(ctx: Ctx, mon: Entity, x: number, y: number): number {
   const spot = canSpotMon(ctx, mon);
   // "Found invisible monster in square which already has 'I' in it."
   if (!spot && markedUnseen(ctx, x, y)) return -1;
+  exercise(ctx, 'wis', true);
   if (!spot) {
     mapInvisible(ctx, x, y);
     ctx.emit({ type: 'msg', key: 'search.unseen_monster' });
@@ -1041,10 +1043,12 @@ function dosearch0(ctx: Ctx, aflag: boolean): void {
         // ref: cvt_sdoor_to_door(): the door keeps its doormask (closed or locked); on the Rogue
         // level a doorway
         setTerrain(level, x, y, cvtSdoorToDoor(level, id));
+        exercise(ctx, 'wis', true);
         ctx.emit({ type: 'msg', key: 'search.found_door' });
       } else if (id === T.scorr) {
         if (rnl(ctx.rng, 7 - fund, luckOf(ctx.state)) !== 0) continue;
         setTerrain(level, x, y, T.corr);
+        exercise(ctx, 'wis', true);
         ctx.emit({ type: 'msg', key: 'search.found_passage' });
       } else {
         // ref: dosearch0(): an explicit search finds an unseen monster (mfind0()), or forgets an

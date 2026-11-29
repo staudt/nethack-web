@@ -178,6 +178,7 @@ import {
 } from './invis';
 import { undestroyableTrap } from './invocation';
 import { roleIs } from './urole';
+import { exercise } from './exercise';
 import { uHave } from './uhave';
 import { gainExperience } from './hero';
 
@@ -1213,6 +1214,7 @@ export function bhito(
         }
         if (canSpotMon(ctx, r.mon)) say(ctx, 'zap.mon_appears', { mon: monNam(ctx, r.mon) });
       }
+      if (learnIt) exercise(ctx, 'wis', true);
       break;
     }
     default:
@@ -1523,7 +1525,7 @@ function zapMapEngraving(ctx: Ctx, src: ZapSource, level: Level, x: number, y: n
     case WAN.polymorph:
     case SPE.polymorph: {
       delEngrAt(ctx, level, x, y);
-      const r = randomEngraving(ctx);
+      const r = randomEngraving(ctx, ctx);
       makeEngrAt(ctx, level, x, y, r.text, r.pristine, ctx.state.turn, null);
       break;
     }
@@ -1954,10 +1956,13 @@ export function zapyourself(ctx: Ctx, src: ZapSource, ordinary = true): number {
     case SPE.forceBolt:
       learnIt = true;
       if (antimagic(ctx)) say(ctx, 'zap.boing');
-      else if (ordinary) {
-        say(ctx, 'zap.self.bash');
-        damage = ctx.rng.d(2, 12);
-      } else damage = ctx.rng.d(1 + speOf(src), 6);
+      else {
+        if (ordinary) {
+          say(ctx, 'zap.self.bash');
+          damage = ctx.rng.d(2, 12);
+        } else damage = ctx.rng.d(1 + speOf(src), 6);
+        exercise(ctx, 'str', false);
+      }
       break;
     case WAN.lightning: {
       learnIt = true;
@@ -1965,6 +1970,7 @@ export function zapyourself(ctx: Ctx, src: ZapSource, ordinary = true): number {
       if (!hasProp(h, P.SHOCK_RES)) {
         say(ctx, 'zap.self.shock');
         damage = orig;
+        exercise(ctx, 'con', false);
       } else {
         say(ctx, 'zap.self.unharmed');
         ugolemeffects(ctx, 'elec', orig);
@@ -2219,6 +2225,8 @@ export function weffectsFrom(ctx: Ctx, src: ZapSource, dir: ZapDir | null): void
     src.kind === 'wand'
       ? (ctx.defs.object(otyp).wand?.dir ?? 'nodir')
       : (SPELL_INFO[otyp]?.dir ?? 'nodir');
+  // weffects()'s exercise; dozap() and spelleffects() call zapyourself() instead for 'self'
+  if (kind === 'nodir' || dir !== 'self') exercise(ctx, 'wis', true);
   if (kind === 'nodir' || dir === null) {
     zapnodir(ctx, src);
     return;
@@ -2391,6 +2399,7 @@ const zap: ActionDef = {
       say(ctx, 'zap.nothing_happens');
     } else if (wand.c.item?.buc === 'cursed' && !ctx.rng.rn2(WAND_BACKFIRE_CHANCE)) {
       backfire(ctx, wand); // the wand blows up in your face!
+      exercise(ctx, 'str', false);
       return NORMAL_SPEED;
     } else if (needDir) {
       // getdir(): the charge is already spent

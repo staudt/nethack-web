@@ -6,9 +6,9 @@
 // The state lives in `modData.nh.fountains[levelId][cellIndex]` as bits (C keeps them in the
 // location: `blessedftn` and the `looted` flags). An entry is dropped when its bits are 0.
 // Not ported (DEVIATIONS "Quaffing"): the enlightenment screen, hallucinated snake and liquid
-// names, exercise.
+// names.
 // Dipping into a fountain (the #dip action is dip.ts's; DEVIATIONS "Dipping"): the Lady of the
-// Lake makes Excalibur for a lawful hero (m20 step 2); no exercise, no livelog.
+// Lake makes Excalibur for a lawful hero (m20 step 2); no livelog.
 import {
   NORMAL_SPEED,
   cellIndex,
@@ -66,6 +66,7 @@ import { waterDamage, waterDamageChain, type WaterResult } from './water';
 import { answerWish, askWish, type WishData } from './wish';
 import { delEngrAt } from './engr';
 import { swapWepCursed } from './wield';
+import { exercise } from './exercise';
 
 /** blessedftn: a magic fountain. */
 export const FTN_MAGIC = 1;
@@ -343,6 +344,7 @@ function dofindgem(ctx: Ctx, at: Pos): void {
     at.y,
     fountainBits(ctx.state, level.id, at.x, at.y) | FTN_LOOTED,
   );
+  exercise(ctx, 'wis', true); // a discovery!
 }
 
 /** ref: include/attrib.h A_STR..A_CHA */
@@ -379,6 +381,7 @@ export function drinkfountain(ctx: Ctx, action: DefId): number {
       if (++i >= ATTRS.length) i = 0;
     }
     say(ctx, 'fountain.wisp');
+    exercise(ctx, 'wis', true);
     setFountainBits(ctx, level.id, at.x, at.y, bits & ~FTN_MAGIC);
     return NORMAL_SPEED;
   }
@@ -395,6 +398,7 @@ export function drinkfountain(ctx: Ctx, action: DefId): number {
     switch (fate) {
       case 19: // self-knowledge
         say(ctx, 'fountain.self_knowledgeable');
+        exercise(ctx, 'wis', true);
         say(ctx, 'fountain.feeling_subsides');
         break;
       case 20: // foul water
@@ -415,6 +419,7 @@ export function drinkfountain(ctx: Ctx, action: DefId): number {
           const dmg = ctx.rng.rnd(10);
           losestr(ctx, strloss, '@killer.contaminated_water');
           if (!ctx.state.gameOver) losehp(ctx, dmg, '@killer.contaminated_water');
+          if (!ctx.state.gameOver) exercise(ctx, 'con', false);
         }
         break;
       case 22: // fountain of snakes!
@@ -427,6 +432,7 @@ export function drinkfountain(ctx: Ctx, action: DefId): number {
         // maybe curse some items; more severe than rndcurse()
         say(ctx, 'fountain.no_good');
         morehungry(ctx, ctx.rng.rn2(20) + 11);
+        exercise(ctx, 'con', false);
         for (const obj of inventoryOf(ctx.state, ctx.state.playerId)) {
           const it = obj.c.item;
           if (!it || ctx.defs.object(obj.def).class === 'coin') continue;
@@ -450,9 +456,11 @@ export function drinkfountain(ctx: Ctx, action: DefId): number {
           say(ctx, 'fountain.it_disappears');
         }
         setIntrinsic(getPlayer(ctx.state), P.SEE_INVIS, true); // HSee_invisible |= FROMOUTSIDE
+        exercise(ctx, 'wis', true);
         break;
       case 26: // see monsters
         if (monsterDetect(ctx)) say(ctx, 'fountain.tastes_like_nothing');
+        exercise(ctx, 'wis', true);
         break;
       case 27: // find a gem in the sparkling waters
         if (!(bits & FTN_LOOTED)) dofindgem(ctx, at);
@@ -541,6 +549,7 @@ function takeBath(ctx: Ctx, at: Pos): void {
     at.y,
     fountainBits(ctx.state, level.id, at.x, at.y) & ~FTN_LOOTED,
   );
+  exercise(ctx, 'wis', false);
 }
 
 const LONG_SWORD: DefId = 'nh:long_sword';
@@ -583,6 +592,7 @@ export function dipfountain(ctx: Ctx, action: DefId, obj: Entity | 'hands'): num
       it.buc = 'cursed';
       if (it.spe > -6 && !ctx.rng.rn2(3)) it.spe--;
       delete it.erodeproof;
+      exercise(ctx, 'wis', false);
     } else {
       // The lady of the lake acts! - Eric Backus; be *REAL* nice
       say(ctx, 'fountain.lady_blesses');
@@ -592,6 +602,7 @@ export function dipfountain(ctx: Ctx, action: DefId, obj: Entity | 'hands'): num
       it.buc = 'blessed';
       delete it.erosion;
       it.erodeproof = true;
+      exercise(ctx, 'wis', true);
     }
     setTerrain(level, at.x, at.y, T.floor);
     setFountainBits(ctx, level.id, at.x, at.y, 0);
@@ -661,6 +672,7 @@ export function dipfountain(ctx: Ctx, action: DefId, obj: Entity | 'hands'): num
       const n = dungeonBottom(ctx.state, level) - level.dlevel + 1;
       mkgold(ctx, ctx.rng.rnd(n * 2) + 5, { level: level.id, x: at.x, y: at.y });
       if (!blind(ctx)) say(ctx, 'fountain.coins');
+      exercise(ctx, 'wis', true);
       break;
     }
     default:

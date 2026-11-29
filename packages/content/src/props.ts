@@ -31,6 +31,7 @@ import { RACES_TAB, adjabilRace } from './racetab';
 import { ROLES_TAB } from './roletab';
 import { addWeaponSkill, loseWeaponSkill } from './skills';
 import { roleIs, urace, urole } from './urole';
+import { exercise } from './exercise';
 
 /** Property names used by the vanilla mod (ref: include/prop.h enum prop_types). */
 export const P = {
@@ -479,11 +480,12 @@ export function ringBonus(state: Readonly<GameState>, ring: string, id = state.p
 }
 
 /** ref: src/mhitu.c u_slow_down(): HFast = 0 (no speed boots, so always "You slow down.") */
-export function uSlowDown(ctx: Pick<Ctx, 'state' | 'emit'>): void {
+export function uSlowDown(ctx: Ctx): void {
   const h = getPlayer(ctx.state);
   setIntrinsic(h, P.FAST, false);
   setItimeout(ctx.state, h, P.FAST, 0);
   ctx.emit({ type: 'msg', key: 'zap.slow_down' });
+  exercise(ctx, 'dex', false);
 }
 
 /**

@@ -7,9 +7,9 @@
 // actions, so the vanishing roll comes before them; the move is spent with their answer.
 // Not ported (DEVIATIONS "Thrones"): Vlad's tower's special throne (special_throne_effect()),
 // wizard mode's "Throne sit effect (1..13)" and "Analyze throne?" questions (content has no
-// wizard flag: the random path always), exercise(), the
-// voice's SetVoice().
+// wizard flag: the random path always), the voice's SetVoice().
 import { levelDifficulty } from './levdiff';
+import { exercise } from './exercise';
 import { setUcreamed } from './creamed';
 import {
   NORMAL_SPEED,
@@ -133,6 +133,7 @@ export function throneEffect(ctx: Ctx, action: DefId, effect: number, at: Throne
       const res = hasProp(h, P.SHOCK_RES);
       say(ctx, res ? 'throne.shock_resisted' : 'throne.shock');
       losehp(ctx, res ? ctx.rng.rnd(6) : ctx.rng.rnd(30), '@killer.electric_chair');
+      exercise(ctx, 'con', false);
       break;
     }
     case 4:

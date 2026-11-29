@@ -65,7 +65,7 @@ const letterOf = (e: Entity): string => e.c.item?.letter ?? '';
  */
 function identifyAll(ctx: Ctx, list: readonly Entity[]): void {
   for (const e of list) {
-    fullyIdentify(ctx, e);
+    fullyIdentify(ctx, e, false); // discover_object(.., credit_hero FALSE)
     if (ctx.defs.object(e.def).container) {
       setCknown(ctx, e.id, true);
       setLknown(ctx, e.id, true);

@@ -10,6 +10,7 @@ import { done } from './end';
 import { losehp } from './hp';
 import { isRider } from './mondata';
 import { rehumanize, upolyd } from './upoly';
+import { exercise } from './exercise';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -65,11 +66,12 @@ export const isRiderCorpse = (obj: Readonly<Entity> | null | undefined): boolean
 /**
  * Handling a Rider's corpse makes it revive: "At your touch, the corpse suddenly moves..."
  * ("At your attempted acquisition, ..." from afar). False when it is no Rider's corpse.
- * ref: src/pickup.c rider_corpse_revival() (no exercise())
+ * ref: src/pickup.c rider_corpse_revival()
  */
 export function riderCorpseRevival(ctx: Ctx, obj: Entity | null, remotely: boolean): boolean {
   if (!obj || !isRiderCorpse(obj)) return false;
   say(ctx, remotely ? 'revive.rider_acquisition' : 'revive.rider_touch');
   reviveCorpseLate(ctx, obj);
+  exercise(ctx, 'wis', false);
   return true;
 }

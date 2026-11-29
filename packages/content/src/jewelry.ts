@@ -65,6 +65,7 @@ import {
 import { rescham, restartcham } from './chamstate';
 import { setSwapWep, swapWep } from './wield';
 import { TOWEL, glovesSimpleName, isGlib } from './glib';
+import { exercise } from './exercise';
 
 export const PUTON_ID: DefId = 'nh:puton';
 export const REMOVE_ID: DefId = 'nh:remove';
@@ -714,6 +715,7 @@ function jewelryTimeouts(ctx: Ctx): void {
         stopOccupation(ctx);
       }
     }
+    exercise(ctx, 'str', false);
     if (i === 1) {
       setItimeout(ctx.state, h, P.STRANGLED, 0);
       done(ctx, '@killer.strangulation');

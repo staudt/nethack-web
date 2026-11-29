@@ -7,11 +7,12 @@
 // p_glow1(), p_glow2(), wand_explode(), disintegrate_cursed_armor(); src/do_wear.c some_armor(),
 // disintegrate_arm(), destroy_arm(), count_worn_armor(); src/makemon.c create_critters()
 //
-// Not ported (see DEVIATIONS.md "Scrolls"): attribute exercise, shop charges for altered
+// Not ported (see DEVIATIONS.md "Scrolls"): shop charges for altered
 // objects (costly_alteration()), being underwater, the steed, the "Maud" name check, the
 // rechargeable tools that do not exist (can of grease, bag of tricks: "a feeling of loss"), selftouch() for
 // gloves lost while wielding a cockatrice corpse, artifacts.
 import { setDestroyArm } from './mcastu';
+import { exercise } from './exercise';
 import {
   NORMAL_SPEED,
   cellIndex,
@@ -266,6 +267,8 @@ export function seffectDestroyArmor(
   if (confused) {
     if (!otmp) {
       strangeFeeling(ctx, scroll.id, 'scroll.bones_itch');
+      exercise(ctx, 'str', false);
+      exercise(ctx, 'con', false);
       return { used: true };
     }
     const it = otmp.c.item;
@@ -301,6 +304,8 @@ export function seffectDestroyArmor(
   if (buc === 'blessed' && disintegrateCursedArmor(ctx)) return { known: true };
   if (!destroyArm(ctx)) {
     strangeFeeling(ctx, scroll.id, 'scroll.skin_itches');
+    exercise(ctx, 'str', false);
+    exercise(ctx, 'con', false);
     return { used: true };
   }
   return { known: true };
@@ -583,6 +588,7 @@ export function seffectAmnesia(ctx: Ctx, scroll: Entity): SeffectResult {
   if (hasProp(hero(ctx), P.HALLUC)) say(ctx, 'scroll.amnesia.mundane');
   else if (ctx.rng.rn2(2)) say(ctx, 'scroll.amnesia.maud_who');
   else say(ctx, 'scroll.amnesia.maud_thinking');
+  exercise(ctx, 'wis', false);
   return { known: true };
 }
 
@@ -940,6 +946,8 @@ export function wandExplode(ctx: Ctx, obj: Entity, chg: number): void {
   say(ctx, expl, { item: xnameOf(ctx.state, ctx.defs, obj) });
   useup(ctx, obj.id);
   losehp(ctx, dmg, '@killer.exploding_wand');
+  // obscure side-effect
+  if (!ctx.state.gameOver) exercise(ctx, 'str', false);
 }
 
 /**

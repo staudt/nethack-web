@@ -389,6 +389,8 @@ describe('the hero on Air and Water', () => {
     const t = run(state, (ctx) => setIntrinsic(getPlayer(ctx.state), P.LEVITATION, true));
     expect(t).toEqual([]);
     for (let i = 0; i < 10; i++) {
+      // a monster generated meanwhile must not stand in her way
+      for (const m of monsOn(state, level)) delete state.entities[String(m.id)];
       const p = getPlayer(state).c.pos!;
       setTerrain(level, p.x + 1, p.y, T.air);
       const x = p.x;

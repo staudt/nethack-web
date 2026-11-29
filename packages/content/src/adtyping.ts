@@ -106,6 +106,7 @@ import { losexp, resistsDrliHero } from './exper';
 import { isHumanForm, isWere, setUlycn, ulycn } from './werestate';
 import { wereChange } from './were';
 import { heroForm, heroFormId, rehumanize } from './upoly';
+import { exercise } from './exercise';
 import { completelyburns, completelyrots, completelyrusts } from './golem';
 import { golemeffects } from './golemfx';
 import {
@@ -681,7 +682,7 @@ function adPhys(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: Mhm, 
           mhm.hitflags |= M_ATTK.HIT;
         }
       } else if (ustuck(ctx) === magr.id) {
-        // exercise(A_STR, FALSE): no exercise
+        exercise(ctx, 'str', false);
         say(ctx, magr.def === 'nh:rope_golem' ? 'mhitu.being_choked' : 'mhitu.being_crushed');
       }
     }
@@ -916,7 +917,10 @@ function adAcid(ctx: Ctx, magr: Entity, _atk: AttackDef, mdef: Entity, mhm: Mhm,
       if (hasProp(mdef, P.ACID_RES)) {
         say(ctx, 'mhitu.acid_harmless');
         mhm.damage = 0;
-      } else say(ctx, 'mhitu.acid_burns');
+      } else {
+        say(ctx, 'mhitu.acid_burns');
+        exercise(ctx, 'str', false);
+      }
     } else mhm.damage = 0;
     return;
   }
@@ -1050,6 +1054,7 @@ function adPlys(ctx: Ctx, magr: Entity, _atk: AttackDef, mdef: Entity, mhm: Mhm,
       else {
         say(ctx, 'mhitu.frozen_by', { mon: monNam(ctx, magr) });
         nomulNow(ctx, ctx.rng.rnd(10), 'helpless.paralyzed', { key: 'eat.can_move_again' });
+        exercise(ctx, 'dex', false);
       }
     }
     return;
@@ -1534,7 +1539,8 @@ function adLegs(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: Mhm, 
       }
     } else say(ctx, 'adtyp.pricks', params);
     setWoundedLegs(ctx, ctx.rng.rnd(60 - acurr(ctx, 'dex')), side);
-    // exercise(A_STR, FALSE), exercise(A_DEX, FALSE): no exercise
+    exercise(ctx, 'str', false);
+    exercise(ctx, 'dex', false);
   }
 }
 
@@ -1574,11 +1580,12 @@ function adDise(
 /**
  * Famine's touch: "Famine reaches out, and your body shrivels." and 40..79 more hunger unless
  * she has fainted, plus the normal damage; a monster that does not eat is not harmed.
- * ref: src/uhitm.c mhitm_ad_famn() (no exercise())
+ * ref: src/uhitm.c mhitm_ad_famn()
  */
 const adFamn: Handler = (ctx, magr, _atk, mdef, mhm) => {
   if (!isU(ctx, magr) && mdef.id === ctx.state.playerId) {
     say(ctx, 'rider.body_shrivels', { mon: monNam(ctx, magr) });
+    exercise(ctx, 'con', false);
     if (getPlayer(ctx.state).c.hunger?.state !== 'fainted') morehungry(ctx, ctx.rng.rn2(40) + 40); // rn1(40, 40)
     return; // plus the normal damage
   }
@@ -1662,7 +1669,7 @@ function adSgld(ctx: Ctx, magr: Entity, _atk: AttackDef, mdef: Entity, mhm: Mhm,
         if (hp) placeOnFloor(ctx, mongold.id, hp.level, hp.x, hp.y);
       }
     }
-    // (exercise(A_DEX, TRUE): no exercise)
+    exercise(ctx, 'dex', true);
     mhm.damage = 0;
     return;
   }
@@ -1998,7 +2005,7 @@ const adDrli: Handler = (ctx, magr, _atk, mdef, mhm, env) => {
  * catches lycanthropy: "You feel feverish." (u.ulycn is the biter's form). Against a monster it
  * is a plain hit. Protection from shape changers and a wielded Werebane keep her from catching
  * it; then she checks what she holds again (retouch_equipment(): silver, Werebane).
- * ref: src/uhitm.c mhitm_ad_were() (no exercise())
+ * ref: src/uhitm.c mhitm_ad_were()
  */
 const adWere: Handler = (ctx, magr, atk, mdef, mhm, env) => {
   if (isU(ctx, magr)) {
@@ -2017,6 +2024,7 @@ const adWere: Handler = (ctx, magr, atk, mdef, mhm, env) => {
       !mgcAtkNegated(ctx, magr, true)
     ) {
       say(ctx, 'were.feverish');
+      exercise(ctx, 'con', false);
       setUlycn(ctx, magr.def as DefId);
       retouchEquipment(ctx, 2);
     }
@@ -2122,7 +2130,7 @@ function mongone(ctx: Ctx, mon: Entity): void {
  * those the nurse is gone for good, else 1 time in 33 she teleports away and flees. A Healer
  * who isn't cooperating hears "Doc, I can't help you unless you cooperate." every fifth turn and
  * takes no damage; anyone else just gets hit, as by a cancelled nurse. Against a monster it is
- * a plain hit. ref: src/uhitm.c mhitm_ad_heal() (no exercise(): its rolls are kept)
+ * a plain hit. ref: src/uhitm.c mhitm_ad_heal()
  */
 const adHeal: Handler = (ctx, magr, atk, mdef, mhm, env) => {
   if (isU(ctx, magr) || mdef.id !== ctx.state.playerId) {
@@ -2162,8 +2170,8 @@ const adHeal: Handler = (ctx, magr, atk, mdef, mhm, env) => {
       }
       if (hp.cur > hp.max) hp.cur = hp.max;
     }
-    ctx.rng.rn2(3); // exercise(A_STR, TRUE)
-    ctx.rng.rn2(3); // exercise(A_CON, TRUE)
+    if (!ctx.rng.rn2(3)) exercise(ctx, 'str', true);
+    if (!ctx.rng.rn2(3)) exercise(ctx, 'con', true);
     if (hungerData(ctx).sick) makeSick(ctx, 0, '', false);
     if (goaway) {
       mongone(ctx, magr);
@@ -2253,6 +2261,7 @@ function eatBrains(ctx: Ctx, magr: Entity, mdef: Entity, visflag: boolean, mhm: 
       say(ctx, 'rider.ingesting_fatal');
       done(ctx, `!@killer.rider.ate_brain|=@${pd.id}`);
       // life-saving needed to reach here; Rider takes extra damage
+      if (!ctx.state.gameOver) exercise(ctx, 'wis', false);
       if (mhm) mhm.damage += xtraDmg;
       return M_ATTK.HIT;
     }
@@ -2265,6 +2274,7 @@ function eatBrains(ctx: Ctx, magr: Entity, mdef: Entity, visflag: boolean, mhm: 
         Math.min(abase(ctx.state, 'int') + ctx.rng.rnd(4), amax(ctx.state, 'int')),
       );
     }
+    exercise(ctx, 'wis', true);
     if (mhm) mhm.damage += xtraDmg;
   } else if (mdef.id === ctx.state.playerId) {
     // no such thing as mindless players
@@ -2284,6 +2294,7 @@ function eatBrains(ctx: Ctx, magr: Entity, mdef: Entity, visflag: boolean, mhm: 
       say(ctx, 'drin.scarecrow');
     }
     giveNutrit = true; // in case a conflicted pet is doing this
+    exercise(ctx, 'wis', false);
     // caller handles Int and memory loss
   } else {
     if (pd?.flags.includes('mindless')) {

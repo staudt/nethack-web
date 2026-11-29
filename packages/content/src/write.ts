@@ -11,7 +11,7 @@
 // The port has no oc_encountered: a label counts as seen when the type is discovered or called,
 // one is carried (or in a carried container), or one is remembered on a level's map
 // (DEVIATIONS "Magic markers").
-// Not ported: the novel (no such object), mail, the literate conduct, exercise(), dknown
+// Not ported: the novel (no such object), mail, the literate conduct, dknown
 // (objects are always seen up close: a blind hero's paper is never "unknown", see DEVIATIONS
 // "Blindness").
 import {
@@ -43,6 +43,7 @@ import { mungspaces } from './objnam_read';
 import { xnameOf } from './objnam';
 import { discover, isKnown } from './o_init';
 import { P, heroHas } from './props';
+import { exercise } from './exercise';
 import { plname, checkUnpaid } from './shk';
 import { KEEN, knownSpells } from './spell';
 import { heroForm } from './upoly';
@@ -193,6 +194,7 @@ function choosePaper(ctx: Ctx, pen: Entity, paper: Entity, handler: DefId): numb
   }
   if (!isBlank(paper)) {
     say(ctx, 'write.not_blank', { type });
+    exercise(ctx, 'wis', false);
     return NORMAL_SPEED;
   }
   discover(ctx, SCR_BLANK_PAPER); // makeknown(SCR_BLANK_PAPER)
@@ -399,6 +401,7 @@ function writeType(ctx: Ctx, pen: Entity, paper: Entity, value: Json): number {
   const half = Math.trunc(basecost / 2);
   const actualcost = ctx.rng.rn2(half) + half; // rn1(basecost / 2, basecost / 2)
   const curseval = bcsign(pen) + bcsign(paper);
+  exercise(ctx, 'wis', true);
   // dry out marker
   if (pit.spe < actualcost) {
     pit.spe = 0;

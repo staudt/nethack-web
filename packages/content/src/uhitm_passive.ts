@@ -26,6 +26,7 @@ import { xnameOf } from './objnam';
 import { done } from './end';
 import { attkProtection } from './stonestate';
 import { uPolyStoneGolem } from './upoly';
+import { exercise } from './exercise';
 
 /** The attacked monster as it was before the blow (it may be dead and removed afterwards). */
 export interface PassiveTarget {
@@ -140,6 +141,7 @@ export function passive(
       if (ctx.rng.rn2(30) === 0) erodeArmor(ctx, hero.id, 'corrode');
     }
     if (mhit) hitObj('corrode');
+    exercise(ctx, 'str', false);
     if (ctx.state.gameOver) return;
   } else if (atk.ad === 'ston') {
     // a bare-handed blow without gloves, a kick without boots, a bite... touches the cockatrice
@@ -200,6 +202,7 @@ export function passive(
         }
         say(ctx, 'passive.frozen', { mon: shown });
         nomulNow(ctx, tmp, 'helpless.frozen', { key: 'eat.can_move_again' });
+        exercise(ctx, 'dex', false);
       }
       break;
     case 'cold': // brown mold or blue jelly

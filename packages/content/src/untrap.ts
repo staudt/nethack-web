@@ -10,8 +10,8 @@
 // Not ported (see DEVIATIONS.md): Sting and fire artifacts on webs (left out of m20), oil and
 // grease for squeaky boards (no can of grease; the potion of oil, m19, is not offered), mimics
 // (they exist since m13, the untrap checks for them are not ported), cockatrices, steeds,
-// polymorphed forms, Fumbling, selling or burying the object of a trap she set (she sets none),
-// exercise. A shop door she blows up is scheduled for repair, free (C: "probably ought to charge
+// polymorphed forms, Fumbling, selling or burying the object of a trap she set (she sets none).
+// A shop door she blows up is scheduled for repair, free (C: "probably ought to charge
 // for this").
 import { levelDifficulty } from './levdiff';
 import { hasMagicKey } from './artifact';
@@ -81,6 +81,7 @@ import { isMtrapped, isPit, levitating, setMtrapped, setUtrap, utrap } from './t
 import { mksobj, weight } from './items';
 import { roleIs } from './urole';
 import { uHave } from './uhave';
+import { exercise } from './exercise';
 
 export const UNTRAP_ID: DefId = 'nh:untrap';
 
@@ -237,6 +238,7 @@ function moveIntoTrap(ctx: Ctx, level: Level, t: Trap): void {
   const now = ctx.state.levels[here.level];
   const t2 = now ? trapAt(now, here.x, here.y) : undefined;
   if (t2) t2.seen = true;
+  exercise(ctx, 'wis', false);
 }
 
 /**
@@ -539,6 +541,7 @@ function disarmBox(ctx: Ctx, box: Entity, force: boolean, confused: boolean): vo
       setBoxTknown(ctx, box.id, true);
       gainExperience(ctx, ctx.state.playerId, 8); // more_experienced(8, 0), newexplevel()
     }
+    exercise(ctx, 'dex', true);
   } else {
     say(ctx, 'untrap.box_not_trapped', { box: xnameOf(ctx.state, ctx.defs, box) });
     setBoxTknown(ctx, box.id, true); // known not trapped
@@ -568,6 +571,7 @@ function untrapBox(ctx: Ctx, box: Entity, o: UntrapOpts, confused: boolean): num
       box: xnameOf(ctx.state, ctx.defs, box),
     });
     setBoxTknown(ctx, box.id, true);
+    if (!confused) exercise(ctx, 'wis', true);
     ask(
       ctx,
       { id: 'untrap-disarm', kind: 'yn', key: 'untrap.disarm_q', cancellable: true },
@@ -620,6 +624,7 @@ function untrapDoor(
     (!force && confused && !ctx.rng.rn2(3))
   ) {
     say(ctx, 'untrap.find_trap_door');
+    exercise(ctx, 'wis', true);
     ask(
       ctx,
       { id: 'untrap-door', kind: 'yn', key: 'untrap.disarm_q', cancellable: true },
@@ -641,6 +646,7 @@ function disarmDoor(ctx: Ctx, x: number, y: number, force: boolean): number {
   const level = getLevel(ctx.state, heroPos(ctx).level);
   if (doorTrapped(ctx, level.id, x, y)) {
     const ch = 15 + (roleIs(ctx.state, 'rogue') ? ulevel(ctx) * 3 : ulevel(ctx));
+    exercise(ctx, 'dex', true);
     if (
       !force &&
       (confusedNow(ctx) ||
@@ -651,7 +657,7 @@ function disarmDoor(ctx: Ctx, x: number, y: number, force: boolean): number {
     ) {
       say(ctx, 'untrap.set_it_off');
       blowDoor(ctx, level, x, y, 0); // D_NODOOR (probably ought to charge for this damage...)
-      bTrapped(ctx, 'door'); // FINGER
+      bTrapped(ctx, 'door', true); // FINGER
     } else {
       say(ctx, 'untrap.disarm_it');
       setDoorTrapped(ctx, level.id, x, y, false);

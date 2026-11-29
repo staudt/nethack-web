@@ -63,9 +63,12 @@ describe('shapeshifter soak', () => {
   // m24 step 3, whose quest dungeon draws at new game shift the stream: 316 died at turn 170 and
   // 319 at turn 1781; of 301, 313, 325, 329 and 330..420, 332, 343, 344, 352, 353, 367, 370, 379,
   // 381, 383, 388 and more above 390 reach 2000 with the quest, and of those checked only 379 and
-  // 381 do without it)
+  // 381 do without it); 432 and 434 replaced 379 and 381 in m25 step 2, whose exercise() draws
+  // shift the stream: 379 died at turn 881 and 381 at turn 175, both reaching 2000 with exercise
+  // neutralised; of 382..461 only 432, 434, 435, 439, 442, 444, 445 and 460 reach 2000 with it,
+  // and 432 and 434 do without it too
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 381 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([379]);
+  // (seed 434 runs in soak.shapeshift2.test.ts, on another worker)
+  shapeshiftSoaks([432]);
 });

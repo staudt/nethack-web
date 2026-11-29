@@ -11,6 +11,7 @@ import {
 } from '@nh/core';
 import { uHave } from './uhave';
 import { nhData } from './items';
+import { exercise } from './exercise';
 import { SICK_ALL, SICK_NONVOMITABLE, SICK_VOMITABLE, hungerData, type Sick } from './uhunger';
 import { done } from './end';
 import { uState } from './luck';
@@ -336,6 +337,7 @@ export function makeSick(
       if (talk) ctx.emit({ type: 'msg', key: 'sick.cured' });
     }
   }
+  if (hd.sick) exercise(ctx, 'con', false);
 }
 
 /** u.usick_type of a sickness (a missing field is food poisoning). */
@@ -354,6 +356,7 @@ function sicknessTimeout(ctx: Ctx): void {
   if (i > 0 && i <= 3 && j % 2 !== 0) {
     ctx.emit({ type: 'msg', key: `sick.text.${3 - i}` });
   }
+  exercise(ctx, 'con', false);
   sick.remaining -= 1;
   if (sick.remaining > 0) return;
   // hero might be able to bounce back from food poisoning, but not other forms of illness
@@ -362,6 +365,7 @@ function sicknessTimeout(ctx: Ctx): void {
   if ((sickType(sick) & SICK_NONVOMITABLE) === 0 && ctx.rng.rn2(100) < con) {
     ctx.emit({ type: 'msg', key: 'sick.recovered' });
     hd.sick = null;
+    exercise(ctx, 'con', false);
     // adjattrib(A_CON, -1, 1): sustain ability keeps it
     adjattrib(ctx, 'con', -1, false);
     return;
@@ -405,6 +409,7 @@ function vomitingTimeout(ctx: Ctx): void {
     default:
       break;
   }
+  exercise(ctx, 'con', false);
   hd.vomiting -= 1;
 }
 

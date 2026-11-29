@@ -45,6 +45,7 @@ import { monNam } from './perception';
 import { canseemon, monVisible } from './invis';
 import { monReflects } from './musestate';
 import { rehumanize, uPolyStoneGolem, upolyd } from './upoly';
+import { exercise } from './exercise';
 import {
   P,
   hasProp,
@@ -423,6 +424,7 @@ export function gulpmu(ctx: Ctx, mon: Entity, atk: AttackDef): number {
               sw.tim === 2 ? 'engulf.thoroughly' : sw.tim === 1 ? 'engulf.utterly' : 'engulf.plain',
           },
         });
+        exercise(ctx, 'str', false);
       }
       break;
     case 'phys':
@@ -431,13 +433,19 @@ export function gulpmu(ctx: Ctx, mon: Entity, atk: AttackDef): number {
         const breathless = hasProp(hero, P.MAGICAL_BREATHING);
         say(ctx, breathless ? 'engulf.moisture_mild' : 'engulf.moisture');
         if (breathless) tmp = 0;
-      } else say(ctx, enfolds(pa) ? 'engulf.squashed' : 'engulf.pummeled');
+      } else {
+        say(ctx, enfolds(pa) ? 'engulf.squashed' : 'engulf.pummeled');
+        exercise(ctx, 'str', false);
+      }
       break;
     case 'acid':
       if (hasProp(hero, P.ACID_RES)) {
         say(ctx, 'engulf.harmless_goo');
         tmp = 0;
-      } else say(ctx, hasProp(hero, P.HALLUC) ? 'engulf.slimed' : 'engulf.slime_burns');
+      } else {
+        say(ctx, hasProp(hero, P.HALLUC) ? 'engulf.slimed' : 'engulf.slime_burns');
+        exercise(ctx, 'str', false);
+      }
       break;
     case 'blnd':
       if (canBlnd(ctx, mon, hero, atk.at)) {

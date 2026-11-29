@@ -7,7 +7,7 @@
 //
 // Not ported (DEVIATIONS "Dipping"): sinks, steeds, poisoning weapons in sickness (no
 // `opoisoned`), naming the old potion type after a unicorn horn or amethyst changed it (docall())
-// and trycall(), exercise, livelog and the polypile conduct.
+// and trycall(), livelog and the polypile conduct.
 import {
   NORMAL_SPEED,
   getLevel,
@@ -56,6 +56,7 @@ import { heroForm } from './upoly';
 import { POT_ACID, POT_WATER, waterDamage, type WaterNote } from './water';
 import { holdAnotherObject } from './wish';
 import { swapWepCursed } from './wield';
+import { exercise } from './exercise';
 
 export const DIP_ID: DefId = 'nh:dip';
 export const DIP_INTO_ID: DefId = 'nh:dip_into';
@@ -466,6 +467,7 @@ function dipPotionExplosion(ctx: Ctx, obj: Entity, dmg: number): boolean {
     say(ctx, 'dip.boom');
     const p = getPlayer(ctx.state).c.pos;
     if (p) wakeNearto(ctx, p.x, p.y, (BOLT_LIM + 1) * (BOLT_LIM + 1));
+    exercise(ctx, 'str', false);
     const form = heroForm(ctx);
     const breathless = form?.flags.includes('breathless') === true;
     const haseyes = form?.flags.includes('noeyes') !== true;
@@ -570,6 +572,7 @@ function oilDip(ctx: Ctx, obj: Entity, potion: Entity): number | null {
   const it = obj.c.item!;
   const pit = potion.c.item!;
   const def = ctx.defs.object(obj.def);
+  let wisx = false;
   if (pit.lit) {
     // burning
     const p = getPlayer(ctx.state).c.pos;
@@ -598,8 +601,10 @@ function oilDip(ctx: Ctx, obj: Entity, potion: Entity): number | null {
       const n2 = Math.max(e2 - 1, 0) as 0 | 1 | 2;
       if (n1 || n2) it.erosion = { e1: n1, e2: n2 };
       else delete it.erosion;
+      wisx = true;
     }
   }
+  exercise(ctx, 'wis', wisx);
   discover(ctx, potion.def); // makeknown() (every object is dknown)
   useup(ctx, potion.id);
   return NORMAL_SPEED;
@@ -614,6 +619,7 @@ function fillLamp(ctx: Ctx, obj: Entity, potion: Entity): number {
     useup(ctx, potion.id);
     const p = getPlayer(ctx.state).c.pos;
     if (p) explode(ctx, p.x, p.y, { spell: 'fire', by: 'hero' }, ctx.rng.d(6, 6), 'fiery');
+    exercise(ctx, 'wis', false);
     return NORMAL_SPEED;
   }
   // adding oil to an empty magic lamp renders it into an oil lamp
@@ -634,6 +640,7 @@ function fillLamp(ctx: Ctx, obj: Entity, potion: Entity): number {
       1500,
     );
     useup(ctx, potion.id);
+    exercise(ctx, 'wis', true);
   }
   discover(ctx, POT_OIL); // (every object is dknown)
   it.spe = 1;

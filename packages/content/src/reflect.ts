@@ -12,7 +12,7 @@ import { P, hasExtrinsic, hasFromForm } from './props';
  * body armor, her form's scales. ref: src/muse.c ureflects()
  */
 export function ureflects(
-  ctx: Pick<Ctx, 'state' | 'defs' | 'emit'>,
+  ctx: Pick<Ctx, 'state' | 'defs' | 'emit' | 'rng'>,
   key: string | null,
   params: Msg['params'] = {},
 ): boolean {

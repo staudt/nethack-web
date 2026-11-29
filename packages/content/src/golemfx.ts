@@ -5,6 +5,7 @@ import { cellIndex, isVisible, type Ctx, type Entity } from '@nh/core';
 import { monAdjustSpeed, mspeed } from './mstate';
 import { monNam } from './perception';
 import { heroFormId } from './upoly';
+import { exercise } from './exercise';
 
 /** The elemental damage types golemeffects() looks at. */
 export type GolemAd = 'fire' | 'cold' | 'elec';
@@ -50,7 +51,7 @@ export function golemeffects(ctx: Ctx, mon: Entity, damtype: GolemAd, dam: numbe
 /**
  * The hero as a flesh golem is healed by lightning, as an iron golem by fire ("Strangely, you
  * feel better than before."); no slowing (her speed has no monster-style slow).
- * ref: src/polyself.c ugolemeffects() (no exercise())
+ * ref: src/polyself.c ugolemeffects()
  */
 export function ugolemeffects(ctx: Ctx, damtype: string, dam: number): void {
   const form = heroFormId(ctx.state);
@@ -62,5 +63,6 @@ export function ugolemeffects(ctx: Ctx, damtype: string, dam: number): void {
   if (heal && mh && mh.cur < mh.max) {
     mh.cur = Math.min(mh.cur + heal, mh.max);
     say(ctx, 'golem.feel_better');
+    exercise(ctx, 'str', true);
   }
 }

@@ -30,8 +30,10 @@ const CHANGED_MESSAGE =
 // at turn 48 on the second of two starting food rations (mksobj()'s pair, now kept); bot seed 4
 // died at turn 150 after m23 step 2 (the two new dungeons' draws at new game) and bot seed 1 at
 // turn 86; bot seed 2 plays all 400 turns. Bot seed 2 died at turn 86 after m24 step 3 (the
-// quest dungeon's draws at new game) and 1 at turn 41; bot seed 3 plays all 400 turns. Re-pick it
-// the same way if a stream shift ends the run early again.
+// quest dungeon's draws at new game) and 1 at turn 41; bot seed 3 plays all 400 turns. Bot seed 3
+// died at turn 158 after m25 step 2 (exercise()'s draws and exerchk(); it plays all 400 turns with
+// exercise neutralised, with the old hash); of bot seeds 1..20 only 15 and 19 play all 400 turns,
+// so 15. Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 
 describe('golden replay', () => {

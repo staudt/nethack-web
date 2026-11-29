@@ -88,6 +88,7 @@ import { emptyShops, setEmptyShops, setURooms, uRooms } from './urooms';
 import { angryGuards, pacifyGuards } from './watch';
 import { roleIs, urole } from './urole';
 import { roleNameKey } from './roletab';
+import { exercise } from './exercise';
 
 const MATTOCK = 'nh:dwarvish_mattock';
 const PICK_AXE = 'nh:pick_axe';
@@ -1438,12 +1439,14 @@ export function checkUnpaid(ctx: Ctx, obj: Entity, altusage = false): void {
   if (tmp === 0) return;
   const hey = ctx.rng.rn2(3) === 0 ? '@shk.hey' : '';
   const ahem = ctx.rng.rn2(3) === 0 ? '@shk.ahem' : '';
-  if (!helpless(ctx, shk))
+  if (!helpless(ctx, shk)) {
     ctx.emit({
       type: 'msg',
       key: 'shk.usage_fee',
       params: { hey, ahem, n: tmp, zm: zorkmids(tmp) },
     });
+    exercise(ctx, 'wis', true); // you just got info
+  }
   e.debit += tmp;
 }
 

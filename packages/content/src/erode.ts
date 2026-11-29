@@ -40,6 +40,7 @@ import { ringGone } from './jewelry';
 import { armorOff, isArmorSlot } from './dowear';
 import { updateMonInvis } from './invis';
 import { CHARGED_RINGS } from './objects';
+import { exercise } from './exercise';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -495,6 +496,7 @@ function maybeDestroyItem(ctx: Ctx, carrier: Entity, obj: Entity, ad: DestroyTyp
     else {
       const name = DSTR[dindx] ?? 'boil';
       losehp(ctx, dmg, `@killer.destroy.${name}${cnt === 1 ? '' : '_pl'}`);
+      exercise(ctx, 'str', false);
     }
   }
   return dmg;

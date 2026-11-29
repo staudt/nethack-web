@@ -14,7 +14,7 @@
 // src/monmove.c onscary() (its <0,0> auditory case); src/hacklib.c mungspaces(), highc()
 //
 // Not ported (see DEVIATIONS.md "Instruments"): Deafness (the leather drum's deafening row does
-// not deafen; no "You feel ... vibrations" lines), being underwater, attribute exercise,
+// not deafen; no "You feel ... vibrations" lines), being underwater,
 // Hero_playnotes() (sound), achievements, vault guards, and the scare exemptions for the Wizard,
 // minions, Angels and the Riders (none exist here).
 import {
@@ -61,6 +61,7 @@ import { xnameOf } from './objnam';
 import { canSpotMon, monNam } from './perception';
 import { P, hasProp, isStrangled } from './props';
 import { heroForm } from './upoly';
+import { exercise } from './exercise';
 
 export const BUGLE: DefId = 'nh:bugle';
 
@@ -405,6 +406,7 @@ function doImprovisation(ctx: Ctx, instr: Entity, handler: DefId): number {
       consumeObjCharge(ctx, instr);
       say(ctx, `music.magic_flute${halluc ? '_piped' : ''}${same ? '_familiar' : ''}`);
       putMonstersToSleep(ctx, ulevel * 5);
+      exercise(ctx, 'dex', true);
       break;
     case INSTR.woodenFlute: {
       // may charm snakes (the roll is made either way: C's `do_spec &=`)
@@ -412,6 +414,7 @@ function doImprovisation(ctx: Ctx, instr: Entity, handler: DefId): number {
       doSpec = doSpec && skilled;
       say(ctx, `music.flute_${doSpec ? 'trills' : 'toots'}${same ? '_familiar' : ''}`, { item });
       if (doSpec) charmSnakes(ctx, ulevel * 3);
+      exercise(ctx, 'dex', true);
       break;
     }
     case INSTR.fireHorn: // idem wand of fire
@@ -426,15 +429,18 @@ function doImprovisation(ctx: Ctx, instr: Entity, handler: DefId): number {
     case INSTR.tooledHorn: // awaken or scare monsters
       say(ctx, same ? 'music.tooled_horn_familiar' : 'music.tooled_horn');
       awakenMonsters(ctx, ulevel * 30);
+      exercise(ctx, 'wis', false);
       break;
     case INSTR.bugle: // awaken & attract soldiers
       say(ctx, same ? 'music.bugle_familiar' : 'music.bugle', { item });
       awakenSoldiers(ctx);
+      exercise(ctx, 'wis', false);
       break;
     case INSTR.magicHarp: // charm monsters
       consumeObjCharge(ctx, instr);
       say(ctx, same ? 'music.magic_harp_familiar' : 'music.magic_harp', { item });
       charmMonsters(ctx, Math.trunc((ulevel - 1) / 3) + 1);
+      exercise(ctx, 'dex', true);
       break;
     case INSTR.woodenHarp: {
       // may calm nymphs
@@ -452,6 +458,7 @@ function doImprovisation(ctx: Ctx, instr: Entity, handler: DefId): number {
         { item },
       );
       if (doSpec) calmNymphs(ctx, ulevel * 3);
+      exercise(ctx, 'dex', true);
       break;
     }
     case INSTR.drumOfEarthquake: {
@@ -471,6 +478,7 @@ function doImprovisation(ctx: Ctx, instr: Entity, handler: DefId): number {
       if (!mundane) {
         // "You beat a deafening row!" (Deafness is not ported)
         say(ctx, same ? 'music.deafening_row_familiar' : 'music.deafening_row');
+        exercise(ctx, 'wis', false);
       } else {
         const verb = ctx.rng.rn2(2) ? 'butcher' : ctx.rng.rn2(2) ? 'manage' : 'pull_off';
         const beat = BEATS[ctx.rng.rn2(BEATS.length)] ?? 'train';
@@ -662,7 +670,7 @@ function playTune(ctx: Ctx, instr: Entity, buf: string): number {
   const level = getLevel(ctx.state);
   const hp = getPlayer(ctx.state).c.pos;
   if (level.def !== CASTLE || !hp) return NORMAL_SPEED;
-  // (exercise(A_WIS, TRUE) "just for trying" is not ported)
+  exercise(ctx, 'wis', true); // just for trying
   const tune = castleTune(ctx);
   if (tune !== '' && buf === tune) {
     // search for the drawbridge

@@ -575,3 +575,9 @@ The m24 exit check, quickly, with `?wizard=1` (one or two roles a session is eno
 
 - [ ] (1) For any role (`?wizard=1&new=1&role=<code>`): **Wizard: dungeon overview** shows "Portal to The Quest: N"; **Wizard: level teleport** to DL N: her leader's call; **Wizard: map the level** shows the magic portal; stepping on it gives Home 1 and its first sheet.
 - [ ] (2) **Wizard: level change** to 14, **#chat** with the leader: "assignquest"; down to the goal (**Wizard: level teleport** within the quest), kill the nemesis (wish a `wand of death`): the Bell of Opening drops; pick the artifact up ("gotit"); back on Home 1 **#chat**: "offeredit".
+
+## 25a breadth leftovers
+
+Everything by tap with `?wizard=1`, phone in portrait. m25 fills in the leftovers a player misses most; what is left out is in ROADMAP "From m25".
+
+- [ ] (2) Attribute exercise (step 2). Start a game (`?wizard=1&new=1`) and note Str, Dex, Con and Wis. Play on past turn 600 (fight, **Search** often, stay fed): around turn 600, and every 800 to 1000 turns after, an exercised attribute may rise with two lines, e.g. "You feel tough!" then "You must have been leading a healthy life-style." (fed: Con; fighting: Str and Dex; searching, praying, reading: Wis). The other way: stay Satiated, or carry a heavy load (**Wizard: wish** `20 iron chains` until Stressed), past the next check: "You feel clumsy!" then "You haven't been working on reflexes lately.". While polymorphed (**Wizard: polymorph self**) only Wisdom changes. No check while she is asleep or paralyzed; it comes on the first free turn.

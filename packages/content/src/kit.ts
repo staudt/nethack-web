@@ -114,7 +114,7 @@ function trquan(ctx: Ctx, trop: TrObj | undefined): number {
 export function knowsObject(ctx: Ctx, id: DefId): void {
   if (!ctx.defs.isObject(id)) return;
   const def = ctx.defs.object(id);
-  if (!isKnown(ctx.state, ctx.defs, def)) discover(ctx, def);
+  if (!isKnown(ctx.state, ctx.defs, def)) discover(ctx, def, false);
 }
 
 /**

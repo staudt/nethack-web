@@ -5,7 +5,7 @@
 // ref: src/trap.c chest_trap()
 //
 // Not ported (see DEVIATIONS.md): gas cloud regions (the 1 in 3 noxious cloud is breathed at once
-// as the poison gas instead), the ball and chain, polymorphed forms, Half_physical_damage, exercise.
+// as the poison gas instead), the ball and chain, polymorphed forms, Half_physical_damage.
 import {
   contents,
   getPlayer,
@@ -22,6 +22,7 @@ import { destroyItems } from './erode';
 import { eshkOf, insideShop, shopKeeper, uShops, costlySpot } from './eshk';
 import { hcolor } from './hcolor';
 import { losehp } from './hp';
+import { exercise } from './exercise';
 import { nomulNow } from './hunger';
 import { luckOf } from './luck';
 import { dofiretrap } from './magictrap';
@@ -82,9 +83,11 @@ export function chestTrap(ctx: Ctx, box: Entity, part: BodyPart, disarm: boolean
         false,
         true,
       );
+      exercise(ctx, 'con', false);
     } else if (n >= 13) {
       say(ctx, 'ctrap.needle', { part: { key: `ctrap.part.${part}` } });
       poisoned(ctx, { key: 'ctrap.needle_poisoned' }, 'con', '@killer.poisoned_needle', 10);
+      exercise(ctx, 'con', false);
     } else if (n >= 9) {
       dofiretrap(ctx, box);
     } else if (n >= 6) {
@@ -101,6 +104,7 @@ export function chestTrap(ctx: Ctx, box: Entity, part: BodyPart, disarm: boolean
       if (!hasProp(hero, P.FREE_ACTION)) {
         say(ctx, 'ctrap.frozen');
         nomulNow(ctx, ctx.rng.d(5, 6), 'helpless.frozen_trap', { key: 'eat.can_move_again' });
+        exercise(ctx, 'dex', false);
       } else say(ctx, 'ctrap.stiffen');
     } else {
       const blind = hasProp(hero, P.BLINDED);
@@ -160,6 +164,7 @@ function boxExplodes(
   }
   wakeNearby(ctx);
   losehp(ctx, ctx.rng.d(6, 6), killer);
+  exercise(ctx, 'str', false);
   if (costly && loss && !ctx.state.gameOver) {
     if (insider) say(ctx, 'ctrap.owe', { n: loss, zm: zorkmids(loss) });
     else {

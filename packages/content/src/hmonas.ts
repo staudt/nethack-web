@@ -42,6 +42,7 @@ import {
 } from './combat';
 import { passive, type PassiveTarget } from './uhitm_passive';
 import { heroForm, rehumanize, upolyd } from './upoly';
+import { exercise } from './exercise';
 import { cantwield, isDemon, isRider } from './mondata';
 import { done } from './end';
 import { tamedog } from './dog';
@@ -99,7 +100,7 @@ const VERB: Partial<Record<AttackDef['at'], string>> = {
 /**
  * A demon form's hit sends in a demon pet: "Some hell-p has arrived!", 1 time in 6 a minor demon
  * of her alignment (ndemon(): often none), else one of her own form, tamed next to her.
- * ref: src/uhitm.c demonpet() (no exercise())
+ * ref: src/uhitm.c demonpet()
  */
 function demonpet(ctx: Ctx, form: MonsterDef): void {
   say(ctx, 'minion.hell_p');
@@ -107,6 +108,7 @@ function demonpet(ctx: Ctx, form: MonsterDef): void {
   const at = getPlayer(ctx.state).c.pos;
   const id = at ? makemon(ctx, i ?? form, at, { adjacentOk: true }) : null;
   if (id !== null) tamedog(ctx, id, null, false, () => undefined);
+  exercise(ctx, 'wis', true);
 }
 
 /**
@@ -225,8 +227,8 @@ setAfternmv('finish_digestion', finishDigestion);
  * at once (killing it, no corpse, half its nutrition and then helpless while digesting, its
  * corpse's intrinsics at the end), the others pummel, burn, freeze, shock, blind or drain it and
  * expel it again. Engulfing a cockatrice petrifies her. Returns M_ATTK flags (MISS when it was
- * expelled alive). ref: src/uhitm.c gulpum(), start_engulf() (no vampire shapeshifters, Riders,
- * conduct or exercise; no swallow animation)
+ * expelled alive). ref: src/uhitm.c gulpum(), start_engulf() (no vampire shapeshifters, Riders
+ * or conduct; no swallow animation)
  */
 function gulpum(ctx: Ctx, mdef: Entity, mattk: AttackDef): number {
   const form = heroForm(ctx);
@@ -302,7 +304,7 @@ function gulpum(ctx: Ctx, mdef: Entity, mattk: AttackDef): number {
       // a green slime (no corpse: the "isn't sitting well" line replaces nothing shown)
       if (pd.id === 'nh:green_slime') {
         if (!hasProp(hero, P.UNCHANGING)) makeSlimed(ctx, 5, null);
-      } // (else exercise(A_CON, TRUE): no exercise)
+      } else exercise(ctx, 'con', true);
       return M_ATTK.DEF_DIED;
     }
     case 'phys':

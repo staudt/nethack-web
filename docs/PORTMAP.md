@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-275 NetHack files, 6441 citations.
+275 NetHack files, 6453 citations.
 
 ## dat/Arc-fila.lua
 
@@ -551,6 +551,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/attrib.ts`, `packages/content/src/combat.ts`, `packages/content/src/roletab.ts`, `packages/core/src/types/entity.ts`
 - `ABASE()`: `packages/content/src/attrstate.ts`
+- `AEXE()`: `packages/content/src/exercise.ts`
 - `AMAX()`: `packages/content/src/attrstate.ts`
 - `ATTRMAX()`: `packages/content/src/attrstate.ts`
 - `ATTRMIN()`: `packages/content/src/attrstate.ts`
@@ -692,6 +693,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `WAND_BACKFIRE_CHANCE()`: `packages/content/src/engrave.ts`, `packages/content/src/muse.ts`, `packages/content/src/zap.ts`
 - `invlet_basic()`: `packages/content/src/wish.ts`
 - `isok()`: `packages/core/src/levelgen/grid.ts`, `packages/core/src/levelgen/mkmap.ts`
+- `makeknown()`: `packages/content/src/o_init.ts`
 - `nonrotting_food()`: `packages/content/src/eat.ts`
 - `um_dist()`: `packages/content/src/vault.ts`
 - `xdir()`: `packages/content/src/worm.ts`
@@ -1059,7 +1061,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/you.h
 
-- (file): `packages/content/src/engulfstate.ts`, `packages/content/src/gem.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/luck.ts`, `packages/content/src/queststate.ts`, `packages/content/src/questtab.ts`, `packages/content/src/racetab.ts`, `packages/content/src/roletab.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/uenergy.ts`, `packages/content/src/uhave.ts`, `packages/content/src/upoly.ts`, `packages/content/src/urooms.ts`, `packages/content/src/werestate.ts`
+- (file): `packages/content/src/engulfstate.ts`, `packages/content/src/exercise.ts`, `packages/content/src/gem.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/luck.ts`, `packages/content/src/queststate.ts`, `packages/content/src/questtab.ts`, `packages/content/src/racetab.ts`, `packages/content/src/roletab.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/uenergy.ts`, `packages/content/src/uhave.ts`, `packages/content/src/upoly.ts`, `packages/content/src/urooms.ts`, `packages/content/src/werestate.ts`
 - `AC_MAX()`: `packages/content/src/stats.ts`
 - `Race_if()`: `packages/content/src/urole.ts`
 - `Role_if()`: `packages/content/src/urole.ts`
@@ -1081,10 +1083,11 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/fumble.ts`, `packages/content/src/harass.ts`, `packages/content/src/perception.ts`
 - `age_spells()`: `packages/content/src/spell.ts`
+- `exerchk()`: `packages/content/src/exerchk.ts`
 - `interrupt_occupation()`: `packages/content/src/eat.ts`
 - `makedog()`: `packages/core/src/types/mod.ts`
 - `maybe_generate_rnd_mon()`: `packages/content/src/generation.ts`
-- `moveloop_core()`: `packages/content/src/actions.ts`, `packages/content/src/detect.ts`, `packages/content/src/dig.ts`, `packages/content/src/drown.ts`, `packages/content/src/eat.ts`, `packages/content/src/engr.ts`, `packages/content/src/engrave.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/lock.ts`, `packages/content/src/polyself.ts`, `packages/content/src/pray.ts`, `packages/content/src/spell.ts`, `packages/content/src/storms.ts`, `packages/content/src/towel.ts`, `packages/content/src/trap.ts`, `packages/content/src/vault.ts`, `packages/content/src/wish.ts`, `packages/content/src/zap.en.ts`, `packages/core/src/turn.ts`
+- `moveloop_core()`: `packages/content/src/actions.ts`, `packages/content/src/detect.ts`, `packages/content/src/dig.ts`, `packages/content/src/drown.ts`, `packages/content/src/eat.ts`, `packages/content/src/engr.ts`, `packages/content/src/engrave.ts`, `packages/content/src/exerchk.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/lock.ts`, `packages/content/src/polyself.ts`, `packages/content/src/pray.ts`, `packages/content/src/spell.ts`, `packages/content/src/storms.ts`, `packages/content/src/towel.ts`, `packages/content/src/trap.ts`, `packages/content/src/vault.ts`, `packages/content/src/wish.ts`, `packages/content/src/zap.en.ts`, `packages/core/src/turn.ts`
 - `newgame()`: `packages/app/src/title.ts`, `packages/content/src/gehennom.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `regen_hp()`: `packages/content/src/hero.ts`
 - `regen_pw()`: `packages/content/src/hero.ts`
@@ -1221,15 +1224,19 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/attrib.c
 
-- (file): `packages/content/src/props.ts`, `packages/content/src/racetab.ts`, `packages/content/src/resist.en.ts`, `packages/content/src/role.en.ts`, `packages/content/src/roletab.ts`
+- (file): `packages/content/src/attrstate.ts`, `packages/content/src/exercise.ts`, `packages/content/src/props.ts`, `packages/content/src/racetab.ts`, `packages/content/src/resist.en.ts`, `packages/content/src/role.en.ts`, `packages/content/src/roletab.ts`
 - `acurr()`: `packages/content/src/attrstate.ts`
 - `acurrstr()`: `packages/content/src/stats.ts`
 - `adjabil()`: `packages/content/src/props.ts`, `packages/content/src/roletab.ts`
 - `adjalign()`: `packages/content/src/luck.ts`
-- `adjattrib()`: `packages/content/src/attrib.ts`, `packages/content/src/attrstate.ts`, `packages/content/src/hero.ts`
+- `adjattrib()`: `packages/content/src/attrib.ts`, `packages/content/src/hero.ts`
 - `arc_abil()`: `packages/content/src/roletab.ts`
 - `change_luck()`: `packages/content/src/luck.ts`
 - `dwa_abil()`: `packages/content/src/racetab.ts`
+- `exerchk()`: `packages/content/src/exerchk.ts`
+- `exercise()`: `packages/content/src/exercise.ts`
+- `exerper()`: `packages/content/src/exerchk.ts`
+- `exertext()`: `packages/content/src/resist.en.ts`
 - `extremeattr()`: `packages/content/src/jewelry.ts`
 - `gainstr()`: `packages/content/src/attrib.ts`
 - `init_attr()`: `packages/content/src/hero.ts`

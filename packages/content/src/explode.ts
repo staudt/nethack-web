@@ -7,7 +7,7 @@
 // Not ported (see DEVIATIONS.md): engulfing (the hero inside an engulfer), steeds, polymorphed
 // heroes (grabbing, ugolemeffects()), golems (golemeffects(), completelyburns()), shields shown
 // on resisting targets, hallucinated names, Deafness, Invulnerable, Half_physical_damage,
-// exercise(), hallucinated monster explosion names.
+// hallucinated monster explosion names.
 // A shop door the blast destroys is the hero's damage to pay for (pay_for_damage()): every
 // explosion here is hers (C's type >= 0).
 import { isVampshifter } from './chamstate';
@@ -51,6 +51,7 @@ import { canSpotMon, monNam } from './perception';
 import { setmangry, wakeup } from './peaceful';
 import { P, hasProp } from './props';
 import { rehumanize, upolyd } from './upoly';
+import { exercise } from './exercise';
 import { payForDamage } from './shkpay';
 import { urole } from './urole';
 
@@ -394,6 +395,7 @@ export function explode(
       done(ctx, killer);
       if (ctx.state.gameOver) return;
     }
+    exercise(ctx, 'str', false);
   }
 
   if (shopdamage.damaged && adtyp !== 'phys') payForDamage(ctx, rayDmgstr(AD_RAY[adtyp]), false);

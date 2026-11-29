@@ -31,6 +31,7 @@ import { uPolyStoneGolem } from './upoly';
 import { openingTin, popeye } from './tins';
 import { polyWhenStoned } from './golem';
 import { isGenocided } from './vanquished';
+import { exercise } from './exercise';
 
 export { instapetrify, fatalCorpseMistake, cantWieldCorpse, bareCorpseTouch } from './stonetouch';
 
@@ -146,7 +147,7 @@ export function doStoneU(ctx: Ctx, mon: Entity): boolean {
  * unable to move for the last turns, and at the end done(STONING) with the delayed killer.
  * Runs ahead of props.ts's countdown (as the strangulation timer does): the C timeout value
  * before the decrement is our turns left + 1. ref: src/timeout.c stoned_dialogue(), nh_timeout()
- * (no deafness; `exercise(A_DEX, FALSE)` is not ported)
+ * (no deafness)
  */
 function stoningTimeout(ctx: Ctx): void {
   if (ctx.state.gameOver || uState(ctx.state).uinvulnerable || !isStoned(ctx.state)) return;
@@ -180,6 +181,7 @@ function stoningTimeout(ctx: Ctx): void {
     default:
       break;
   }
+  exercise(ctx, 'dex', false);
   if (i === 1) {
     // ref: nh_timeout(): the delayed killer, else "killed by petrification"
     const killer = stonedKiller(ctx.state) ?? '!@killer.petrification';

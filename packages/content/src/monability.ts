@@ -45,6 +45,7 @@ import { heroForm } from './upoly';
 import { wereSummon } from './were';
 import { isWere } from './werestate';
 import { ZAP_DIRECTIONS, zapDirOf } from './zap';
+import { exercise } from './exercise';
 
 export const MONSTER_ID: DefId = 'nh:monster';
 
@@ -327,7 +328,7 @@ function dosummon(ctx: Ctx, form: MonsterDef): number {
   }
   setPw(ctx, { uen: pw.uen - 10 });
   say(ctx, 'monability.call_brethren');
-  // (no exercise)
+  exercise(ctx, 'wis', true);
   const tame = (c: Ctx, id: EntityId): void => {
     tamedog(c, id, null, false, () => undefined);
   };

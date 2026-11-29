@@ -7,7 +7,7 @@
 // A leaf (state, rng, the level's terrain and reach.ts): everything that writes, wipes or deletes
 // an engraving imports it; reading it is engrread.ts, the `E` command engrave.ts.
 // Not kept: `eread`, `erevealed` and the remembered text (engravings are not drawn on the map;
-// DEVIATIONS.md "Engravings"); `exercise(A_WIS, TRUE)` for a typed "Elbereth" (no exercise).
+// DEVIATIONS.md "Engravings").
 import {
   cellIndex,
   getPlayer,
@@ -19,6 +19,7 @@ import {
 } from '@nh/core';
 import { isIce } from './liquid';
 import { canReachFloor } from './reach';
+import { exercise } from './exercise';
 
 /** ref: include/engrave.h DUST .. HEADSTONE (ENGR_BLOOD is 'blood') */
 export type EngrType = 'dust' | 'engrave' | 'burn' | 'mark' | 'blood' | 'headstone';
@@ -132,8 +133,8 @@ export function moveEngr(
 /**
  * Writes `s` at (x, y), replacing what was there. `pristine` is the unworn text when `s` is
  * already worn (random engravings); `type` null picks a random one (`rnd(N_ENGRAVE - 1)`). An
- * "Elbereth" made with the level guards the objects on it (`in_mklev`).
- * ref: src/engrave.c make_engr_at()
+ * "Elbereth" made with the level guards the objects on it (`in_mklev`); one the hero makes
+ * exercises Wisdom. ref: src/engrave.c make_engr_at()
  */
 export function makeEngrAt(
   ctx: Pick<Ctx, 'state' | 'rng'>,
@@ -147,10 +148,14 @@ export function makeEngrAt(
   opts?: { inMklev?: boolean },
 ): Engr {
   delEngrAt(ctx, level, x, y);
+  // engraving "Elbereth": if done when making a level, it creates an old-style Elbereth that
+  // deters monsters when any objects are present; otherwise (done by the player), exercises
+  // wisdom
+  // (exercising Wisdom reads and draws only: the state and the RNG are enough)
+  if (s === 'Elbereth' && !opts?.inMklev) exercise(ctx as Ctx, 'wis', true);
   const e: Engr = {
     text: s,
     pristine: pristine ?? s,
-    // exercise(A_WIS, TRUE) for one the hero writes is not ported (no exercise)
     type: type ?? (RANDOM_ENGR_TYPES[ctx.rng.rnd(RANDOM_ENGR_TYPES.length) - 1] as EngrType),
     time,
   };

@@ -6,7 +6,7 @@
 //
 // Not ported (see DEVIATIONS.md): forcing doors (C does not either), the shop's charge for a
 // broken lock (costly_alteration(COST_BRKLCK)), potionbreathe() of a shattered potion, the
-// hallucinatory bottle names, exercise.
+// hallucinatory bottle names.
 import {
   NORMAL_SPEED,
   contents,
@@ -36,6 +36,7 @@ import { SKILL_GROUPS, isBlade } from './skills';
 import { surfaceKey } from './terrain';
 import { levitating } from './trapstate';
 import { breatheVapors } from './potionhit';
+import { exercise } from './exercise';
 
 export const FORCE_ID: DefId = 'nh:force';
 export const FORCELOCK_ID: DefId = 'nh:forcelock';
@@ -100,6 +101,8 @@ function forcelock(ctx: Ctx): boolean {
   const w = uwep(ctx);
   if (x.usedtime++ >= 50 || !w) {
     say(ctx, 'force.give_up');
+    // you made the effort
+    if (x.usedtime >= 50) exercise(ctx, x.force === 'blade' ? 'dex' : 'str', true);
     x.usedtime = 0;
     return false;
   }
@@ -116,6 +119,7 @@ function forcelock(ctx: Ctx): boolean {
       });
       useup(ctx, w.id);
       say(ctx, 'force.give_up');
+      exercise(ctx, 'dex', true);
       x.usedtime = 0;
       return false;
     }
@@ -124,6 +128,7 @@ function forcelock(ctx: Ctx): boolean {
   if (ctx.rng.rn2(100) >= x.chance) return true; // still busy
 
   say(ctx, 'force.succeed');
+  exercise(ctx, x.force === 'blade' ? 'dex' : 'str', true);
   breakchestlock(ctx, box, x.force === 'blunt' && !ctx.rng.rn2(3));
   delete lockData(ctx).xlock; // reset_pick()
   return false;

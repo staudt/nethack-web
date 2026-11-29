@@ -4,7 +4,7 @@
 //
 // Not ported (see DEVIATIONS.md "Instruments"): a pit in a doorway (core keeps traps off doors:
 // the doorless doorway stays pitless), the buried ball's chain, selftouch() and mselftouch() (no
-// cockatrice corpse is touched by falling), exercise, Half_physical_damage, sinks and the high
+// cockatrice corpse is touched by falling), Half_physical_damage, sinks and the high
 // altars (none exist), the Astral and endgame planes and Vlad's Tower in the level's description.
 import { isHighAltar } from './highaltar';
 import {
@@ -47,6 +47,7 @@ import { isMtrapped, setMtrapped, setUtrap, uInAir, utrap } from './trapstate';
 import { heroForm } from './upoly';
 import { mAt } from './wormstate';
 import { roleIs } from './urole';
+import { exercise } from './exercise';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -181,6 +182,7 @@ export function doPit(ctx: Ctx, x: number, y: number, tuPit: boolean): void {
     say(ctx, 'music.jostled');
     setUtrap(ctx, ctx.rng.rn2(6) + 2, 'pit');
     losehp(ctx, ctx.rng.rnd(keepfooting ? 2 : 4), '!@killer.chasm.hurt');
+    if (keepfooting) exercise(ctx, 'dex', true);
   }
 }
 

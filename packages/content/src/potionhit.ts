@@ -5,7 +5,7 @@
 //
 // A burning potion of oil explodes (oil.ts); a worn wet towel keeps the vapors off
 // (Half_gas_damage). Not ported: saddles (no steeds), the polymorphed gremlin hero splitting in water vapor (split_mon()
-// is for monsters only), deafness (make_deaf()), exercise(), Half_physical_damage, trycall()
+// is for monsters only), deafness (make_deaf()), Half_physical_damage, trycall()
 // (naming unknown types), hallucinatory bottle names, Pestilence, vampire shapeshifters,
 // body parts of polymorphed forms (always "head"
 // and "eyes") and a hit on a long worm's tail (gn.notonhead: always the head).
@@ -61,6 +61,7 @@ import { heroForm, heroFormId, ownHp, upolyd } from './upoly';
 import { newWere } from './were';
 import { isWere, ulycn, youUnwere } from './werestate';
 import { roleIs } from './urole';
+import { exercise } from './exercise';
 
 /** Who threw the potion. ref: include/hack.h POTHIT_HERO_THROW, _MONST_THROW, _OTHER_THROW */
 export type PotionHow = 'hero_thrown' | 'mon_thrown' | 'other';
@@ -489,11 +490,13 @@ export function potionbreathe(ctx: Ctx, obj: Entity): void {
       heal1();
       if (buc === 'blessed') cureblind = true;
       if (cureblind) makeBlinded(ctx, 0, !ucreamed(ctx.state)); // (never deaf)
+      exercise(ctx, 'con', true);
       break;
     case POT.sickness: {
       if (roleIs(ctx.state, 'healer')) break;
       const hp = hero.c.hp; // Upolyd ? u.mh : u.uhp
       if (hp) hp.cur = hp.cur <= 5 ? 1 : hp.cur - 5;
+      exercise(ctx, 'con', false);
       break;
     }
     case POT.hallucination:
@@ -515,6 +518,7 @@ export function potionbreathe(ctx: Ctx, obj: Entity): void {
       if (!hasProp(hero, P.FREE_ACTION)) {
         say(ctx, 'vapor.holding');
         helpless(ctx.rng.rnd(5), 'helpless.frozen_potion');
+        exercise(ctx, 'dex', false);
       } else say(ctx, 'potion.stiffen');
       break;
     case POT.sleeping:
@@ -522,6 +526,7 @@ export function potionbreathe(ctx: Ctx, obj: Entity): void {
       if (!hasProp(hero, P.FREE_ACTION) && !hasProp(hero, P.SLEEP_RES)) {
         say(ctx, 'vapor.tired');
         helpless(ctx.rng.rnd(5), 'helpless.magical_draught');
+        exercise(ctx, 'dex', false);
       } else {
         say(ctx, 'potion.yawn');
         monstseesu(ctx, M_SEEN.sleep);
@@ -530,6 +535,7 @@ export function potionbreathe(ctx: Ctx, obj: Entity): void {
     case POT.speed:
       if (!hasProp(hero, P.FAST)) say(ctx, 'vapor.knees');
       incrItimeout(ctx.state, hero, P.FAST, ctx.rng.rnd(5));
+      exercise(ctx, 'dex', true);
       break;
     case POT.blindness: {
       const sees = (): boolean => !hasProp(hero, P.BLINDED) && !unaware(ctx);
@@ -551,7 +557,11 @@ export function potionbreathe(ctx: Ctx, obj: Entity): void {
       }
       break;
     }
-    // acid and polymorph: exercise only (not ported); the others: nothing
+    case POT.acid:
+    case POT.polymorph:
+      exercise(ctx, 'con', false);
+      break;
+    // the others: nothing
   }
   // (dknown is always set here)
   if (kn) discover(ctx, obj.def);

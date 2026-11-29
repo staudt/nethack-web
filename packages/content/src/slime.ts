@@ -4,7 +4,7 @@
 // ref: src/timeout.c slime_dialogue(), slimed_to_death(), nh_timeout() SLIMED; src/botl.c bl_slime
 //
 // Not ported: the hero displayed as a green slime on the last turn (mappearance), deafness,
-// exercise(), light sources of a shining form, genocide ("slimicide": nothing can be genocided).
+// light sources of a shining form, genocide ("slimicide": nothing can be genocided).
 import { getPlayer, type Ctx, type ModApi, type Msg } from '@nh/core';
 import { done } from './end';
 import { stopOccupation } from './eat';
@@ -18,6 +18,7 @@ import { isSlimed, makeSlimed, slimedKiller } from './slimestate';
 import { isStoned, makeStoned } from './stonestate';
 import { heroForm, heroFormId, upolyd } from './upoly';
 import { popeye } from './tins';
+import { exercise } from './exercise';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -70,6 +71,7 @@ function slimeTimeout(ctx: Ctx): void {
     default:
       break;
   }
+  exercise(ctx, 'dex', false);
   if (t === 1) {
     const kptr = slimedKiller(ctx.state);
     makeSlimed(ctx, 0, null);

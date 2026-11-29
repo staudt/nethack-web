@@ -46,6 +46,7 @@ import { buzzFrom, type Ray } from './buzz';
 import { canBlnd } from './adtyping';
 import { isCancelled, mblinded, mcansee, mspecUsed, setMblinded, setMspecUsed } from './mstate';
 import { P, hasProp, makeBlinded, maybeHalfPhys, timeoutLeft } from './props';
+import { exercise } from './exercise';
 import { isMplayer, nonliving as nonlivingDef } from './mondata';
 import {
   formHatesBlessings,
@@ -188,9 +189,13 @@ export function thitu(
     return true;
   }
   // extra damage already applied by dmgval()
-  if (isSilver(ctx, obj) && heroHatesSilver(ctx)) silverSearsYou(ctx);
+  if (isSilver(ctx, obj) && heroHatesSilver(ctx)) {
+    silverSearsYou(ctx);
+    exercise(ctx, 'con', false);
+  }
   if (isAcid) say(ctx, 'mthrow.acid_burns');
   mdamageu(ctx, dam, `@${obj.def}`); // losehp(dam, killer_xname(obj), KILLED_BY)
+  exercise(ctx, 'str', false);
   return true;
 }
 

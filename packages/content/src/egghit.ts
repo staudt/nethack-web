@@ -1,8 +1,8 @@
 // Eggs hitting things: a monster hit with an egg (thrown or in hand), and eggs breaking.
 // ref: src/uhitm.c hmon_hitmon_misc_obj() EGG; src/dothrow.c breakobj() EGG, breakmsg() EGG
 //
-// Not ported: the pyrolisk egg's fiery explosion (it splats like any egg; see DEVIATIONS.md),
-// exercise(A_WIS, FALSE) for a plain splat. A petrified monster may cure itself first (munstone()).
+// Not ported: the pyrolisk egg's fiery explosion (it splats like any egg; see DEVIATIONS.md).
+// A petrified monster may cure itself first (munstone()).
 import type { Ctx, Entity, Msg } from '@nh/core';
 import { EGG, killEgg, staleEgg } from './eggstate';
 import { changeLuck } from './luck';
@@ -11,6 +11,7 @@ import { monNam } from './perception';
 import { placeOnFloor } from './items';
 import { munstone, resistsSton, touchPetrifies } from './stonestate';
 import { minstapetrify } from './stoning';
+import { exercise } from './exercise';
 
 const say = (ctx: Ctx, key: string, params?: Record<string, Msg | string | number>): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -86,6 +87,7 @@ export function hitWithEgg(ctx: Ctx, mon: Entity, egg: Entity, thrown: boolean):
   } else {
     say(ctx, 'egg.splat');
     useupEggs();
+    exercise(ctx, 'wis', false);
   }
   return 'hit';
 }

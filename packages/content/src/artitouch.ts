@@ -18,6 +18,7 @@ import { surfaceKey } from './terrain';
 import { levitating } from './trapstate';
 import { ulycn } from './werestate';
 import { isSwapWep, swapWep, uTwoweap } from './wield';
+import { exercise } from './exercise';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -88,6 +89,7 @@ function touchHero(ctx: Ctx, obj: Entity): { ok: boolean; blasted: boolean } {
     // add half (maybe quarter) of the usual silver damage bonus
     if (isSilver(ctx, obj) && hateSilver(ctx)) dmg += maybeHalfPhys(ctx.state, ctx.rng.rnd(10));
     losehp(ctx, dmg, `@killer.touching_artifact|=${a.name}`); // magic damage, not physical
+    exercise(ctx, 'wis', false);
   }
   // can pick it up unless you're totally non-synch'd with the artifact
   if (badclass && badalign && selfWilled) {
@@ -146,6 +148,7 @@ export function retouchObject(ctx: Ctx, obj: Entity, loseit: boolean): boolean {
       if (ag) dmg += maybeHalfPhys(ctx.state, ctx.rng.rnd(10));
       if (bane) dmg += ctx.rng.rnd(10);
       losehp(ctx, dmg, `@killer.handling|${what}`);
+      exercise(ctx, 'con', false);
       if (ctx.state.gameOver) return false;
     }
   }

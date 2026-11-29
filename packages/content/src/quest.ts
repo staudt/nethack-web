@@ -40,6 +40,7 @@ import { theXname } from './objnam';
 import { fullyIdentify } from './read';
 import { roleIs } from './urole';
 import { angryGuards } from './watch';
+import { exercise } from './exercise';
 
 export { notCapable, okToQuest, purity, questDescentBlocked } from './questgate';
 
@@ -259,13 +260,15 @@ setQuestDeath(questMonDied);
 
 /**
  * Her quest artifact comes into her pack for the first time: "gotit" (`touchedArtifact`).
- * ref: src/quest.c artitouch() (no observe_object(): no dknown; no exercise(A_WIS))
+ * ref: src/quest.c artitouch() (no observe_object(): no dknown)
  */
 export function artitouch(ctx: PagerCtx, _obj: Entity): void {
   if (questStatus(ctx.state).touchedArtifact) return;
   // only give this message once
   setQuest(ctx, { touchedArtifact: true });
   qtPager(ctx, 'gotit');
+  // (Wisdom never rechecks the encumbrance: the state and the RNG are enough)
+  exercise(ctx as Ctx, 'wis', true);
 }
 setArtitouch(artitouch);
 
@@ -316,11 +319,12 @@ function leaderVerdict(ctx: Ctx, pure: -1 | 0 | 1): Expel | null {
   if (pure === 0) {
     qtPager(ctx, 'badalign');
     setQuest(ctx, { notReady: 1 });
-    // exercise(A_WIS, TRUE): no attribute exercise
+    exercise(ctx, 'wis', true);
     return expulsion(ctx, false);
   }
   // you are worthy!
   qtPager(ctx, 'assignquest');
+  exercise(ctx, 'wis', true);
   setQuest(ctx, { gotQuest: true });
   return null;
 }
@@ -368,7 +372,7 @@ function chatWithLeader(ctx: Ctx, id: EntityId, chat: boolean): Expel | null | '
   if (!isQstart(ctx.state)) return null;
   if (notCapable(ctx.state)) {
     qtPager(ctx, 'badlevel');
-    // exercise(A_WIS, TRUE): no attribute exercise
+    exercise(ctx, 'wis', true);
     return expulsion(ctx, false);
   }
   const pure = isPureTalk(ctx, { leader: id, chat });

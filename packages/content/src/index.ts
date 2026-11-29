@@ -22,6 +22,7 @@ import { ITEM_ACTIONS } from './itemactions';
 import { registerNomul } from './nomul';
 import { EAT_ACTIONS, registerEat } from './eat';
 import { registerHunger } from './hunger';
+import { registerExercise } from './exerchk';
 import { registerCorpses } from './corpses';
 import { registerEggs } from './egg';
 import { registerFigurines } from './figurine';
@@ -198,6 +199,7 @@ export const vanillaMod: Mod = {
     setReviveCorpse(reviveCorpse); // a Rider's corpse handled (rider_corpse_revival())
     registerStorms(api); // do_storms() before gethungry(), as moveloop_core()
     registerHunger(api);
+    registerExercise(api); // exerchk() after gethungry(), before invault() by priority
     registerEat(api);
     registerEnd(api);
     for (const a of SIT_ACTIONS) api.defineAction(a);

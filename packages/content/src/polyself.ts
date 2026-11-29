@@ -13,7 +13,7 @@
 // sources of shining forms, mimicking and hiding, a hero who sticks to a monster (no such forms
 // fight yet), pools and lava under the new form, Passes_walls and buried balls, the amulet of
 // strangulation's can_be_strangled(), the `#monster` hints and
-// conduct, selftouch(), attribute exercise, livelog, gendered monster names.
+// conduct, selftouch(), livelog, gendered monster names.
 // What a form sheds is polyarmor.ts's break_armor() and drop_weapon().
 import { retouchEquipment } from './artitouch';
 import { eggTypeFromParent, laysEggs, learnEggType } from './eggstate';
@@ -100,6 +100,7 @@ import {
 } from './upoly';
 import { counterWere, isWere, ulycn, wereBeastie } from './werestate';
 import { genoKiller, isGenocided, setGenoKiller, ugenocided } from './vanquished';
+import { exercise } from './exercise';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -276,6 +277,7 @@ export function polyself(ctx: Ctx, flags: PolyFlags = {}): void {
     if (ctx.rng.rn2(20) > acurr(h, 'con')) {
       say(ctx, 'polyself.shudder');
       losehp(ctx, ctx.rng.rnd(30), '@killer.poly.system_shock');
+      if (!ctx.state.gameOver) exercise(ctx, 'con', false);
       return;
     }
   }
@@ -505,7 +507,7 @@ function setUasmon(ctx: Ctx): void {
  * her strength capped at it) while it lasts; a stoned hero in a stone-resistant form is cured;
  * an eyeless form blinds her and an eyed one cures that blindness; a form that can't be held or
  * swallowed frees her; a small, amorphous or whirly one slips out of a bear trap or web.
- * A genocided form fails: "You feel rather gnome-ish." and false (no exercise()).
+ * A genocided form fails: "You feel rather gnome-ish." and false.
  * ref: src/polyself.c polymon()
  */
 export function polymon(ctx: Ctx, mntmpIn: DefId, sexChangeOk: boolean): boolean {
@@ -513,8 +515,13 @@ export function polymon(ctx: Ctx, mntmpIn: DefId, sexChangeOk: boolean): boolean
   let def = ctx.defs.monster(mntmp);
   if (isGenocided(ctx.state, mntmp)) {
     say(ctx, 'polyself.rather_ish', { mon: `@${def.nameKey}` });
+    exercise(ctx, 'wis', true);
     return false;
   }
+  // exercise used to be at the very end but only Wis was affected there since the polymorph
+  // was always in effect by then
+  exercise(ctx, 'con', false);
+  exercise(ctx, 'wis', true);
   const h = getPlayer(ctx.state);
   const wasBlind = hasProp(h, P.BLINDED);
   const old = upolyOf(ctx.state);

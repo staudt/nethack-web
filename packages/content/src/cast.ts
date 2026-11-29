@@ -61,6 +61,7 @@ import { T } from './terrain';
 import { pwOf, setPw, setUspell, uspellOf } from './uenergy';
 import { ZAP_DIRECTIONS, weffectsFrom, zapDirOf, zapyourself, type ZapDir } from './zap';
 import { roleIs } from './urole';
+import { exercise } from './exercise';
 
 export const CAST_ID: DefId = 'nh:cast';
 
@@ -158,7 +159,10 @@ function effectOf(ctx: Ctx, book: DefId): ((ctx: Ctx) => void) | 'direction' | '
     case 'nh:spellbook_of_confuse_monster':
       // ref: spelleffects(): a duplicate of the scroll's effect, the pseudo object blessed at
       // Skilled (the skill is read before this cast practises it)
-      return (c) => confuseMonster(c, skilled(c, book), false, false);
+      return (c) => {
+        exercise(c, 'wis', true); // seffects(): just for trying
+        confuseMonster(c, skilled(c, book), false, false);
+      };
     case 'nh:spellbook_of_remove_curse':
     case 'nh:spellbook_of_detect_food':
     case 'nh:spellbook_of_cause_fear':
@@ -358,7 +362,7 @@ export function spelleffects(ctx: Ctx, book: DefId, force: boolean): number {
     energy = spellLevPw(spellLevel(ctx, book));
   }
   setPw(ctx, { uen: pwOf(ctx.state).uen - energy });
-  // exercise(A_WIS, TRUE) is not ported
+  exercise(ctx, 'wis', true);
   if (effect === 'direction') {
     // healing is a potion effect extended to take a direction like wands: the pseudo object is
     // blessed at Skilled (it cures blindness)
@@ -477,6 +481,7 @@ function castThrown(ctx: Ctx, value: Json, ct: CastThrow): number {
     if (distmin(p, at.x, at.y) > 10) say(ctx, 'cast.dissipates');
     else if (isSwallowed(ctx)) {
       say(ctx, 'cast.cut_short');
+      exercise(ctx, 'wis', false); // What were you THINKING!
       target = { x: -1, y: -1 }; // u.dx = u.dy = 0: at herself
     } else if (
       ((at.x !== p.x || at.y !== p.y) &&
@@ -576,7 +581,10 @@ function castAtDirection(ctx: Ctx, value: Json, cd: CastDirection): number {
  * threatened." (a beginner's strange feeling). ref: src/detect.c monster_detect()
  */
 function castMonsterDetect(ctx: Ctx): void {
-  if (!monsterDetect(ctx)) return;
+  if (!monsterDetect(ctx)) {
+    exercise(ctx, 'wis', true); // peffect_monster_detection()
+    return;
+  }
   const halluc = hasProp(hero(ctx), P.HALLUC);
   strangeFeeling(ctx, null, halluc ? 'cast.heebie_jeebies' : 'spell.threatened');
 }

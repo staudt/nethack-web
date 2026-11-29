@@ -5,6 +5,7 @@ import { getPlayer, type AttributesComponent, type Ctx, type GameState } from '@
 import { P, hasProp, wornIn } from './props';
 import { RACES_TAB } from './racetab';
 import { urace } from './urole';
+import { setAexe } from './exercise';
 
 export type Attr = keyof AttributesComponent;
 
@@ -213,8 +214,8 @@ export const attrMax = (state: Readonly<GameState>, which: Attr): number =>
  * when it changed (C's msgflg -1); 'always' also says why nothing changed (msgflg 0: "You're
  * already as strong as you can get.", "Your innate strength has improved."). A raise above
  * AMAX lifts it; a drop leaves it, except that a drop below the minimum lowers AMAX by a random
- * part of the excess. ref: src/attrib.c adjattrib() (a dunce cap holds Int and Wis: "Your cap
- * constricts briefly"). Not ported: abuse and exercise.
+ * part of the excess. Any change resets the attribute's exercise (AEXE). ref: src/attrib.c
+ * adjattrib() (a dunce cap holds Int and Wis: "Your cap constricts briefly").
  */
 export function adjattrib(
   ctx: Pick<Ctx, 'state' | 'rng' | 'emit'>,
@@ -226,8 +227,8 @@ export function adjattrib(
   const a = hero.c.attributes;
   if (hasProp(hero, P.FIXED_ABIL) || !a || !incr) return false;
   if ((which === 'int' || which === 'wis') && attrOverride(ctx.state, which) !== null) {
-    // the dunce cap
-    if (msg) ctx.emit({ type: 'msg', key: 'attr.cap_constricts' });
+    // the dunce cap (said only for msgflg 0)
+    if (msg === 'always') ctx.emit({ type: 'msg', key: 'attr.cap_constricts' });
     return false;
   }
   const oldAcurr = a[which];
@@ -272,6 +273,8 @@ export function adjattrib(
     }
     return false;
   }
+  // Any successful change also resets abuse / exercise level
+  setAexe(ctx, which, 0);
   if (msg) {
     ctx.emit({
       type: 'msg',

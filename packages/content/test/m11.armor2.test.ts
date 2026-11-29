@@ -159,7 +159,7 @@ describe('attribute armor', () => {
       ...(s.ctx as unknown as Ctx),
       emit: (e: { key?: string }) => lines.push(render(e as never)),
     } as Ctx;
-    expect(adjattrib(ctx, 'int', 2, true)).toBe(false);
+    expect(adjattrib(ctx, 'int', 2, 'always')).toBe(false);
     expect(lines).toEqual(['Your cap constricts briefly, then relaxes again.']);
     // a cursed cap cannot come off
     expect(takeoff(s, cap).join(' ')).toMatch(/cursed/);
