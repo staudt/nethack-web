@@ -367,3 +367,7 @@ All cheap, as the planner recommended: monster names as a JSON message in a stri
 - **Q7 shopkeepers' gem offers** ported whole, including identifying a gem by a low offer.
 - **Q8 the slime mold keeps its default name** (no fruit option).
 - **Q9 exercise call sites** step 1 does not reach go to ROADMAP, listed by file.
+
+## Taken (m26 more breadth, 2026-11-29)
+
+Plan `~/.claude/plans/m26.md` (the user chose "More breadth" for after m25). All questions cheap, taken as recommended: Oracle state in `modData.nh.oracle`, #chat only (Q1); Oracle texts as English data in `oracletxt.ts`, a `list` event, the minor rumor as a literal param (Q2); fountain/sink counts scanned once then kept by a `setFeatureTerrain()` helper with a soak invariant (Q3); gem colours as `state.appearances` entries plus three gem appearance defs, no core change (Q4); niches made by content at the start of the random-level fill (Q5); `mineralize()` included, objects may lie on stone (one soak invariant relaxed), the buried third discarded (Q6); `dig_up_grave()` without buried objects, a random player monster's corpse (Q7); tree looted bits in `modData.nh.trees` (Q8); no `SAVE_VERSION` bump (Q9); the step and drop order as planned (Q10).
