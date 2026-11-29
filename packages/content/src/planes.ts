@@ -7,7 +7,7 @@
 // arrive at a random spot of the next level's teleport region (endgame.ts). The planes have no
 // stairs: the stairs core makes (at fixed spots here, so that they cost no draws) are lifted.
 // The level flags ("mazelevel", "noteleport", "hardfloor", "shortsighted") are levelflags.ts
-// entries; Fire's "hot" and "fumaroles" are not modelled (no gas clouds); Air's "stormy" is
+// entries, Fire's "hot" and "fumaroles" too (gascloud.ts fumaroles()); Air's "stormy" is
 // storms.ts's.
 // ref: dat/dungeon.lua "The Elemental Planes"; dat/earth.lua, fire.lua, air.lua, water.lua;
 // src/mkmaze.c fixup_special() (LR_PORTAL), place_lregion(), mkportal()

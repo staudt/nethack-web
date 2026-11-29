@@ -50,7 +50,8 @@ import { mkgold, removeFromInventory } from './items';
 import { mksobjFull } from './mkobj';
 import { moneyCnt } from './money';
 import { monflee } from './monflee';
-import { forgetMonster } from './mongear';
+import { forgetMonster, heroSees } from './mongear';
+import { visibleRegionAt } from './region';
 import { forgetMState } from './mstate';
 import { monNam } from './perception';
 import { P, hasProp, setIntrinsic, wornIn } from './props';
@@ -142,8 +143,8 @@ const blind = (ctx: Ctx): boolean => hasProp(getPlayer(ctx.state), P.BLINDED);
 /**
  * Takes a fountain away 1 time in 3 (always once warned about). In town the first time only
  * warns: a watchman in sight yells, else "The flow reduces to a trickle.". A dried fountain
- * becomes floor and, in town, angers the Watch. No wizard-mode "Dry up fountain?" question.
- * ref: src/fountain.c dryup()
+ * becomes floor ("The fountain dries up!" where she sees it, not through steam over it) and, in
+ * town, angers the Watch. No wizard-mode "Dry up fountain?" question. ref: src/fountain.c dryup()
  */
 export function dryup(ctx: Ctx, x: number, y: number, isyou: boolean): void {
   const level = getLevel(ctx.state);
@@ -157,8 +158,15 @@ export function dryup(ctx: Ctx, x: number, y: number, isyou: boolean): void {
     if (!watchmanWarnFountain(ctx)) say(ctx, 'fountain.trickle');
     return;
   }
-  // cansee(x, y): only the hero's own fountain dries up here
-  if (!blind(ctx)) say(ctx, 'fountain.dries_up');
+  // cansee(x, y), unless the square shows a cloud of vapor (the steam of a fire ray: C's
+  // glyph_at() test); she sees her own square unless blind
+  const u = getPlayer(ctx.state).c.pos;
+  const own = u?.level === level.id && u.x === x && u.y === y;
+  const shown = own
+    ? !blind(ctx)
+    : heroSees(ctx, { level: level.id, x, y }) &&
+      !(visibleRegionAt(ctx.state, level.id, x, y)?.damage === 0);
+  if (shown) say(ctx, 'fountain.dries_up');
   setTerrain(level, x, y, T.floor);
   setFountainBits(ctx, level.id, x, y, 0);
   if (isyou && inTown(level, x, y)) angryGuards(ctx, false);

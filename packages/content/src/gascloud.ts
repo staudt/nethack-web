@@ -14,32 +14,45 @@
 // ref: src/region.c create_gas_cloud(), make_gas_cloud(), run_regions(), expire_gas_cloud(),
 // inside_gas_cloud(); src/allmain.c moveloop_core()
 //
-// Not ported: create_gas_cloud_selection() and the other sources (m25 step 10); monstseesu()
-// (monsters do not learn her resistances); body_part() (always "eyes" and "lungs").
+// The other sources (m25 step 10): a fog cloud's vapor on its square each turn, the hezrou's
+// stench and the steam vortex's vapor on the square they leave (a monster or the hero in that
+// form), the steam vortex's death, poison-gas breath's 1x1 clouds (buzz.ts), boiling water's
+// and a fountain's steam (ice.ts) and the Plane of Fire's fumaroles.
+// ref: src/monmove.c m_everyturn_effect(), m_postmove_effect(); src/mon.c mondead();
+// src/zap.c zap_over_floor(); src/mkmaze.c fumaroles()
+//
+// Not ported: create_gas_cloud_selection() and des.gas_cloud (only themerms.lua's cloud room uses
+// it: no themed rooms); monstseesu() (monsters do not learn her resistances); body_part()
+// (always "eyes" and "lungs").
 import {
   cellIndex,
   getLevel,
   getPlayer,
   heroXray,
+  inBounds,
   sortedIds,
   type AppearanceDef,
   type Ctx,
+  type DefId,
   type Entity,
   type LevelId,
   type ModApi,
   type Msg,
 } from '@nh/core';
-import { killedByHero } from './buzz';
+import { killedByHero, setPoisonGasCloud } from './buzz';
 import { isSwallowed } from './engulfstate';
 import { halfGasDamage } from './glib';
 import { losehp } from './hp';
-import { monkilled } from './mondeath';
+import { monkilled, setDeathCloud } from './mondeath';
 import { heroSees } from './mongear';
 import { resists } from './mresist';
-import { mcansee, setMblinded } from './mstate';
+import { isCancelled, mcansee, setMblinded } from './mstate';
 import { wakeNearto } from './noise';
 import { setmangry } from './peaceful';
 import { setVrockCloud } from './monflee';
+import { isFireLevel, levelFlags } from './levelflags';
+import { levelTemperature } from './temperature';
+import { T, terrainIdAt } from './terrain';
 import { monNam } from './perception';
 import { P, hasProp, makeBlinded, maybeHalfPhys } from './props';
 import {
@@ -53,8 +66,10 @@ import {
   insideCloud,
   mPoisongasOk,
   removeCloud,
+  setPostmoveEffect,
   stampRegions,
   validCloudPos,
+  visibleRegionAt,
   type GasCloud,
 } from './region';
 import { heroForm } from './upoly';
@@ -91,6 +106,21 @@ export function createGasCloud(
   damage: number,
   src: CloudSource,
 ): GasCloud {
+  return makeGasCloud(ctx, x, y, cloudsize, damage, src).cloud;
+}
+
+/**
+ * createGasCloud() that also says whether "You are enveloped in a cloud of ..." was its message
+ * (C's `iflags.last_msg == PLNMSG_ENVELOPED_IN_GAS`, which boiling water checks).
+ */
+export function makeGasCloud(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  cloudsize: number,
+  damage: number,
+  src: CloudSource,
+): { cloud: GasCloud; enveloped: boolean } {
   const level = getLevel(ctx.state);
   const xs = [x];
   const ys = [y];
@@ -161,11 +191,13 @@ export function createGasCloud(
   // ref: make_gas_cloud()
   if (!src.mklev && src.byHero) cloud.fault = true; // assume player has created it
   addCloud(ctx, level.id, cloud);
+  let enveloped = false;
   if (!src.mklev && !insideCloudAlready && heroInsideGasCloud(ctx.state)) {
     // FIXME: "steam" is wrong if this cloud is just the trail of a fog cloud's movement
     say(ctx, damage ? 'gascloud.enveloped_gas' : 'gascloud.enveloped_steam');
+    enveloped = true;
   }
-  return cloud;
+  return { cloud, enveloped };
 }
 
 /** The turn's dissipation messages (C's gg.gas_cloud_diss_within and gas_cloud_diss_seen). */
@@ -269,6 +301,7 @@ function monInside(ctx: Ctx, cloud: GasCloud, mon: Entity): boolean {
  * clouds" for more than one square).
  */
 export function runRegions(ctx: Ctx): void {
+  everyturnEffects(ctx);
   const levelId = ctx.state.currentLevel;
   const diss: Dissipation = { within: false, seen: 0 };
   const list = cloudsOf(ctx, levelId);
@@ -306,6 +339,115 @@ export function runRegions(ctx: Ctx): void {
     say(ctx, diss.seen === 1 ? 'gascloud.see_dissipate' : 'gascloud.see_dissipate_some');
 }
 
+const HEZROU = 'nh:hezrou';
+const STEAM_VORTEX = 'nh:steam_vortex';
+
+/**
+ * m_everyturn_effect(): a fog cloud (a monster or the hero in that form) leaves harmless vapor
+ * on its square, unless a cloud is already there or it is flowing under a closed door. Its
+ * vapor keeps going while it stays inside (inside_gas_cloud()'s fog-cloud boost).
+ * ref: src/monmove.c m_everyturn_effect()
+ */
+function everyturnEffect(ctx: Ctx, x: number, y: number, byHero: boolean): void {
+  const level = getLevel(ctx.state);
+  const t = terrainIdAt(level, x, y);
+  if (t === T.door_closed || t === T.door_locked) return;
+  if (visibleRegionAt(ctx.state, level.id, x, y)) return;
+  createGasCloud(ctx, x, y, 1, 0, { byHero }); // harmless vapor
+}
+
+/**
+ * The fog clouds of her level, then the hero as one, leave their vapor: once a turn before the
+ * clouds age (C calls m_everyturn_effect() for each monster in movemon() and for the hero
+ * before each of her moves, both before run_regions()).
+ */
+function everyturnEffects(ctx: Ctx): void {
+  const levelId = ctx.state.currentLevel;
+  for (const id of sortedIds(ctx.state)) {
+    if (id === ctx.state.playerId) continue;
+    const mon = ctx.state.entities[String(id)];
+    const p = mon?.c.pos;
+    if (!mon?.c.monster || mon.def !== FOG_CLOUD || !p || p.level !== levelId) continue;
+    if ((mon.c.hp?.cur ?? 0) <= 0) continue;
+    everyturnEffect(ctx, p.x, p.y, false);
+  }
+  const u = getPlayer(ctx.state).c.pos;
+  if (u && u.level === levelId && heroForm(ctx)?.id === FOG_CLOUD)
+    everyturnEffect(ctx, u.x, u.y, true);
+}
+
+/**
+ * m_postmove_effect(): a hezrou leaves a 1-square cloud of stench (8 damage) on the square it
+ * leaves, an uncancelled steam vortex a puff of harmless vapor; `byHero` when it is the hero in
+ * that form (her fault, as C's !context.mon_moving). It costs no move.
+ * ref: src/monmove.c m_postmove_effect(), m_move(); src/hack.c domove_core()
+ */
+export function postmoveEffect(
+  ctx: Ctx,
+  form: DefId,
+  x: number,
+  y: number,
+  byHero: boolean,
+  cancelled = false,
+): void {
+  if (form === HEZROU)
+    createGasCloud(ctx, x, y, 1, 8, { byHero }); // stench
+  else if (form === STEAM_VORTEX && !cancelled) createGasCloud(ctx, x, y, 1, 0, { byHero }); // harmless vapor
+}
+
+/** The hero's move from `from`: her form's trail (m_postmove_effect(&youmonst)). */
+export function heroPostmoveEffect(ctx: Ctx, from: { x: number; y: number }): void {
+  const form = heroForm(ctx);
+  if (form) postmoveEffect(ctx, form.id, from.x, from.y, true);
+}
+
+/**
+ * fumaroles(): on a level with fumaroles (the Plane of Fire), rn2(3) tries at a random square
+ * (one more on the Plane of Fire and one more on a hot level), each on lava making a cloud of
+ * rn1(10, sizemin) squares dealing rn1(10, 5), never her fault (sizemin 5, plus 5 for each of
+ * the two); "You hear a whoosh!" ("a loud whoosh" when one is within distu < 15). Each turn she
+ * is there and when she arrives. C's Norep() is kept by saying the same whoosh only when it was
+ * not said the turn before (DEVIATIONS "Gas clouds").
+ * ref: src/mkmaze.c fumaroles(); src/allmain.c moveloop_core(); src/do.c goto_level()
+ */
+export function fumaroles(ctx: Ctx): void {
+  const level = getLevel(ctx.state);
+  if (levelFlags(ctx, level).fumaroles !== true) return;
+  let nmax = ctx.rng.rn2(3);
+  let sizemin = 5;
+  if (isFireLevel(ctx.state, level)) {
+    nmax++;
+    sizemin += 5;
+  }
+  if (levelTemperature(ctx, level) > 0) {
+    nmax++;
+    sizemin += 5;
+  }
+  let snd = false;
+  let loud = false;
+  const COLNO = level.width + 1; // the port's x is C's x - 1
+  const ROWNO = level.height;
+  const u = getPlayer(ctx.state).c.pos;
+  for (let n = nmax; n; n--) {
+    const x = ctx.rng.rn2(COLNO - 4) + 3 - 1; // rn1(COLNO - 4, 3)
+    const y = ctx.rng.rn2(ROWNO - 4) + 3; // rn1(ROWNO - 4, 3)
+    if (inBounds(level, x, y) && terrainIdAt(level, x, y) === T.lava) {
+      const size = ctx.rng.rn2(10) + sizemin; // rn1(10, sizemin)
+      const dam = ctx.rng.rn2(10) + 5; // rn1(10, 5)
+      createGasCloud(ctx, x, y, size, dam, { byHero: false }); // clear_heros_fault()
+      snd = true;
+      if (u && u.level === level.id && (u.x - x) ** 2 + (u.y - y) ** 2 < 15) loud = true;
+    }
+  }
+  if (!snd) return;
+  const key = loud ? 'gascloud.whoosh_loud' : 'gascloud.whoosh';
+  const d = (ctx.state.modData['nh'] ??= {}) as { whoosh?: [string, number] };
+  const last = d.whoosh;
+  d.whoosh = [key, ctx.state.turn];
+  if (last?.[0] === key && ctx.state.turn - last[1] <= 1) return; // Norep()
+  say(ctx, key);
+}
+
 /** The two cloud glyphs. ref: include/defsym.h S_poisoncloud, S_cloud */
 const CLOUD_APPEARANCES: readonly AppearanceDef[] = [
   { id: POISON_CLOUD, nameKey: POISON_CLOUD, class: 'rock', glyph: { ch: '#', fg: '#55ff55' } },
@@ -326,8 +468,32 @@ export function registerGasClouds(api: ModApi): void {
   setVrockCloud((ctx, x, y, byHero) => {
     createGasCloud(ctx, x, y, 5, 8, { byHero });
   });
+  // ref: src/monmove.c m_move() -> m_postmove_effect()
+  setPostmoveEffect((ctx, mon, x, y) => {
+    postmoveEffect(ctx, mon.def, x, y, false, isCancelled(ctx, mon.id));
+  });
+  // ref: src/mon.c mondead(): a steam vortex leaves rn2(10) + 5 squares of harmless vapor
+  setDeathCloud((ctx, mon, byHero) => {
+    const p = mon.c.pos;
+    if (mon.def === STEAM_VORTEX && p && p.level === ctx.state.currentLevel)
+      createGasCloud(ctx, p.x, p.y, ctx.rng.rn2(10) + 5, 0, { byHero });
+  });
+  // ref: src/zap.c zap_over_floor() ZT_POISON_GAS: "poison gas with range 1: green dragon/iron
+  // golem breath (AD_DRST); caller is placing a series of 1x1 clouds along the zap's path"
+  setPoisonGasCloud((ctx, x, y, byHero) => {
+    createGasCloud(ctx, x, y, 1, 8, { byHero });
+  });
   for (const a of CLOUD_APPEARANCES) api.defineAppearance(a);
   api.definePerception({ id: 'nh:gas_cloud', overlays: cloudOverlays });
   api.on('endOfTurn', runRegions);
   api.on('levelChange', onLevelChange);
+  // fumaroles() once a turn where movebubbles() would run, and on arrival after the pets
+  api.on(
+    'endOfTurn',
+    (ctx) => {
+      if (ctx.state.gameOver === null) fumaroles(ctx);
+    },
+    { priority: -12 },
+  );
+  api.on('levelChange', (ctx) => fumaroles(ctx), { priority: -1 });
 }

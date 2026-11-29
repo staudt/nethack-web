@@ -115,6 +115,19 @@ export function stampRegions(ctx: Pick<Ctx, 'state'>, from: LevelId | null, to: 
   for (let i = list.length - 1; i >= 0; i--) if (list[i]?.ttl === 0) removeCloud(ctx, to, i);
 }
 
+type MonPostmove = (ctx: Ctx, mon: Entity, x: number, y: number) => void;
+let monPostmoveFn: MonPostmove | null = null;
+
+/** gascloud.ts binds m_postmove_effect() at registration (monmove.ts sits below it). */
+export function setPostmoveEffect(fn: MonPostmove): void {
+  monPostmoveFn = fn;
+}
+
+/** m_postmove_effect() for a monster leaving x,y (gascloud.ts's, once bound). */
+export function monPostmoveEffect(ctx: Ctx, mon: Entity, x: number, y: number): void {
+  monPostmoveFn?.(ctx, mon, x, y);
+}
+
 /** inside_region(): the cell is one of the cloud's. */
 export const insideCloud = (
   level: Readonly<Level>,

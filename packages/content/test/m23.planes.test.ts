@@ -197,7 +197,8 @@ describe('entering the endgame', () => {
   test('a wizard levelport into the Planes hands her the Amulet first', () => {
     const state = game(6, wizard);
     const t = run(state, (ctx) => ctx.goToLevel(planeRef(state, 'fire'), 'random'), wizard);
-    expect(t).toEqual([]);
+    // Fire is "hot" (m25 step 10): only temperature_change_msg()'s line (and maybe a fumarole's)
+    expect(t.filter((l) => !l.includes('whoosh'))).toEqual(['It is hot here.']);
     const s2 = game(6, wizard);
     wizard.step(s2, { type: 'mod', action: 'wiz:levelport' as DefId });
     wizard.step(s2, { type: 'answer', promptId: 'wiz-levelport-dungeon', value: PLANES });

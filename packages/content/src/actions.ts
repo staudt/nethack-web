@@ -47,6 +47,7 @@ import { hardHelmet } from './material';
 import { findAc } from './stats';
 import { mdamageu } from './mhitu';
 import { mnextoPos } from './generation';
+import { heroPostmoveEffect } from './gascloud';
 import { wormCross } from './worm';
 import { mAt } from './wormstate';
 import { epriOf } from './epri';
@@ -333,6 +334,7 @@ function swapWithPet(ctx: Ctx, mon: Entity, from: Pos, to: Pos, dir: Dir): numbe
   hp.y = to.y;
   ctx.emit({ type: 'moved', id: hero.id, from, to });
   ctx.emit({ type: 'moved', id: mon.id, from: to, to: from });
+  heroPostmoveEffect(ctx, from); // ref: domove_core(): m_postmove_effect(&gy.youmonst)
   ctx.emit({
     type: 'msg',
     key: tame ? 'dog.swap' : 'dog.swap_peaceful',
@@ -811,6 +813,8 @@ function stepTo(ctx: Ctx, level: Level, from: Pos, to: Pos): number {
   pos.x = to.x;
   pos.y = to.y;
   ctx.emit({ type: 'moved', id: player.id, from, to });
+  // ref: domove_core(): m_postmove_effect(&gy.youmonst): her form's trail on u.ux0, u.uy0
+  heroPostmoveEffect(ctx, from);
   checkLeashFrom(ctx, from.x, from.y); // ref: domove_core(): check_leash(u.ux0, u.uy0)
   invocationMessage(ctx); // ref: domove_core(): invocation_message() before spoteffects()
   // ref: src/hack.c spoteffects(): pooleffects() first; when she moved (crawled out, saved)

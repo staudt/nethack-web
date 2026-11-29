@@ -162,6 +162,8 @@ export const liquidMessagesEn: Record<string, string> = {
   'zap.hissing_gas': 'You hear hissing gas.',
   'zap.some_water_evaporates': 'Some water evaporates.',
   'zap.water_evaporates': 'The water evaporates.',
+  'zap.some_water_boils': 'Some water boils.',
+  'zap.steam_billows': 'Steam billows from the fountain.',
   'zap.freezes_moment': 'The {liquid} freezes for a moment.',
   'zap.soft_crackling': 'You hear a soft crackling.',
   'zap.lava_cools': 'The lava cools and solidifies.',

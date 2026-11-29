@@ -43,6 +43,10 @@ export interface LevelFlags {
   shortsighted?: true;
   nommap?: true;
   temperate?: true;
+  /** m25 step 10: "hot" (temperature 1 wherever the level is: the Plane of Fire) */
+  hot?: true;
+  /** m25 step 10: "fumaroles" (clouds of gas rise from the lava: gascloud.ts fumaroles()) */
+  fumaroles?: true;
   medusa?: true;
   /**
    * m24: "icedpools": the ice its mines map made melts into a pool, not a moat (C's ICED_POOL
@@ -277,11 +281,12 @@ export const LEVEL_FLAGS: Readonly<Record<DefId, LevelFlags>> = {
   },
   /**
    * ref: dat/earth.lua, fire.lua, air.lua, water.lua ("mazelevel", "noteleport", "hardfloor",
-   * "shortsighted"; Fire's "hot" and "fumaroles" and Air's "stormy" are not modelled). Nothing is
-   * non-diggable: bound_digging() leaves Earth alone and the others have no walls.
+   * "shortsighted"; Fire's "hot" and "fumaroles" since m25 step 10; Air's "stormy" is
+   * storms.ts's). Nothing is non-diggable: bound_digging() leaves Earth alone and the others have
+   * no walls.
    */
   'nh:plane-earth': PLANE,
-  'nh:plane-fire': PLANE,
+  'nh:plane-fire': { ...PLANE, hot: true, fumaroles: true },
   'nh:plane-air': PLANE,
   'nh:plane-water': PLANE,
   /**

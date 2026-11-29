@@ -65,6 +65,17 @@ export function setVampRises(fn: VampRises): void {
   vampRisesFn = fn;
 }
 
+type DeathCloud = (ctx: Ctx, mon: Entity, byHero: boolean) => void;
+let deathCloudFn: DeathCloud | null = null;
+
+/**
+ * gascloud.ts hands down mondead()'s steam vortex cloud (it sits above this module).
+ * ref: src/mon.c mondead()
+ */
+export function setDeathCloud(fn: DeathCloud): void {
+  deathCloudFn = fn;
+}
+
 type QuestDeath = (ctx: Ctx, mon: Entity) => void;
 let questDeathFn: QuestDeath | null = null;
 
@@ -205,6 +216,7 @@ export function monsterDied(
       if ((!p || !heroSees(ctx, p)) && !rose.msg) say(ctx, 'lifesave.mon.maybe_not');
       return null;
     }
+    deathCloudFn?.(ctx, e, byHero); // ref: mondead(): a steam vortex's vapor (not monstone())
   }
   restoreTrueForm(ctx, e); // ref: mondead(): shapeshifters and lycanthropes die in their true form
   const def = ctx.defs.monster(e.def);
@@ -388,6 +400,7 @@ export function mondead(ctx: Ctx, id: EntityId): void {
   if (lifesavedMonster(ctx, mon)) return;
   // vampire in bat/fog/wolf form reverts to vampire instead of dying
   if (vampRises(ctx, mon)) return;
+  deathCloudFn?.(ctx, mon, false); // a steam vortex's vapor (called only while monsters move)
   // restore chameleon, lycanthropes to true form at death
   restoreTrueForm(ctx, mon);
   const at = mon.c.pos ? { ...mon.c.pos } : undefined;

@@ -1,5 +1,5 @@
 // Monster movement and turn logic: mcalcmove, disturb, mfndpos, m_move and dochug.
-import { mPoisongasOk, poisonCloudCells } from './region';
+import { mPoisongasOk, monPostmoveEffect, poisonCloudCells } from './region';
 import { resists } from './mresist';
 import { questMonDef } from './questmon';
 import { questStatCheck, questTalk, questTalkWaiting } from './quest';
@@ -1092,6 +1092,9 @@ function mMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos): MoveStatus {
 
   const from = { x: pos.x, y: pos.y };
   const seenBefore = e !== undefined && canSpotMon(ctx, e); // m_move()'s `seenflgs & 1`
+  // ref: m_move(): m_postmove_effect() before place_monster(): the hezrou's stench, the steam
+  // vortex's vapor on the square it leaves (a new cloud acts only at the end of the turn)
+  if (e) monPostmoveEffect(ctx, e, from.x, from.y);
   trackAdd(ctx, id, from.x, from.y);
   pos.x = chosen.x;
   pos.y = chosen.y;

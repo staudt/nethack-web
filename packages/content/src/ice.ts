@@ -4,13 +4,14 @@
 // ref: src/zap.c zap_over_floor() ZT_FIRE and ZT_COLD water/lava/ice parts, melt_ice(),
 // melt_ice_away(); src/trap.c trap_ice_effects()
 //
-// Not ported: steam clouds (create_gas_cloud(): no gas regions), burying and unearthing the
-// objects in a pool that freezes (they lie on the ice: DEVIATIONS "Water"), fix_wall_spines()
-// after a wall of lava freezes, corpse aging on ice (obj_ice_effects()), the Plane of Water and
-// level temperature. Under a raised drawbridge only what lies under it changes (C's
-// `drawbridgemask`: dbstate.ts setDrawbridgeUnder()), so the bridge stays.
+// Boiling water and a fountain under fire leave steam clouds (gascloud.ts, m25 step 10).
+//
+// Not ported: burying and unearthing the objects in a pool that freezes (they lie on the ice:
+// DEVIATIONS "Water"), fix_wall_spines() after a wall of lava freezes, corpse aging on ice
+// (obj_ice_effects()), the Plane of Water under cold. Under a raised drawbridge only what lies
+// under it changes (C's `drawbridgemask`: dbstate.ts setDrawbridgeUnder()), so the bridge stays.
 import { levelTemperature } from './temperature';
-import { levelFlags } from './levelflags';
+import { isWaterLevel, levelFlags } from './levelflags';
 import {
   cellIndex,
   getPlayer,
@@ -28,6 +29,8 @@ import { drawbridgeData, isDrawbridge, isRaisedSpan, setDrawbridgeUnder } from '
 import { setLiquidRay } from './buzz';
 import { monsterIdAt } from './combat';
 import { boulderHitsPool } from './flooreffects';
+import { dryup } from './fountain';
+import { createGasCloud, makeGasCloud } from './gascloud';
 import { isUndetected, setUndetected } from './hidestate';
 import { isIce, isLava, isMoat, isPool, isWaterwall, waterbodyName } from './liquid';
 import { minliquid } from './minliquid';
@@ -154,28 +157,50 @@ function unhideSwimmer(ctx: Ctx, level: Level, x: number, y: number): void {
 /**
  * Fire over (x, y) of the hero's level: ice melts; a pool boils away into a pit ("The water
  * evaporates.", range -3) that the hero or a monster there falls into; other water only
- * steams ("Some water evaporates."; "You hear hissing gas." unseen). Returns the range change.
+ * steams ("Some water evaporates."; "You hear hissing gas." unseen; on the Plane of Water
+ * "Some water boils."). Off the Plane of Water boiling water leaves rnd(5) squares of harmless
+ * steam, and the message is skipped when the steam envelops her. A fountain billows rnd(3)
+ * squares of steam ("Steam billows from the fountain.", range -1) and may dry up (dryup(), the
+ * hero's own ray counting as her use). Returns the range change.
  * ref: src/zap.c zap_over_floor() ZT_FIRE
  */
-export function fireOverLiquid(ctx: Ctx, level: Level, x: number, y: number): number {
+export function fireOverLiquid(
+  ctx: Ctx,
+  level: Level,
+  x: number,
+  y: number,
+  byHero = false,
+): number {
   const seeIt = seen(ctx, level, x, y);
   if (isIce(ctx, level, x, y)) {
     meltIce(ctx, level, x, y, null);
     return 0;
   }
+  if (terrainIdAt(level, x, y) === T.fountain) {
+    createGasCloud(ctx, x, y, ctx.rng.rnd(3), 0, { byHero }); // 1..3, no damage
+    if (seeIt) say(ctx, 'zap.steam_billows');
+    dryup(ctx, x, y, byHero);
+    return -1;
+  }
   if (!isPool(ctx, level, x, y)) return 0;
   let rangemod = 0;
+  const onWaterLevel = isWaterLevel(ctx.state, level);
   let msgtxt = 'zap.hissing_gas';
+  let msggiven = false;
+  // don't create steam clouds on Plane of Water; air bubble movement and gas regions don't
+  // understand each other
+  if (!onWaterLevel) msggiven = makeGasCloud(ctx, x, y, ctx.rng.rnd(5), 0, { byHero }).enveloped; // 1..5, no damg
   const isPoolTyp = terrainIdAt(level, x, y) === T.pool;
   if (!isPoolTyp) {
-    // MOAT or WATER
-    if (seeIt) msgtxt = 'zap.some_water_evaporates';
+    // MOAT or WATER (Deaf is not modelled: "Some water boils." is always heard)
+    if (onWaterLevel) msgtxt = 'zap.some_water_boils';
+    else if (seeIt) msgtxt = 'zap.some_water_evaporates';
   } else {
     rangemod -= 3;
     setTerrain(level, x, y, T.floor);
     if (seeIt) msgtxt = 'zap.water_evaporates';
   }
-  say(ctx, msgtxt); // Norep()
+  if (!msggiven) say(ctx, msgtxt); // Norep()
   if (isPoolTyp) {
     unhideSwimmer(ctx, level, x, y);
     const t = maketrap(ctx, level.id, x, y, TRAP.pit);
@@ -259,7 +284,7 @@ export function coldOverLiquid(ctx: Ctx, level: Level, x: number, y: number): nu
 /** Registers the melt timer and the rays' water, lava and ice effects. */
 export function registerIce(api: ModApi): void {
   api.defineTimer({ id: MELT_ICE_AWAY, fire: meltIceAway });
-  setLiquidRay((ctx, level, x, y, ray) =>
-    ray === 'fire' ? fireOverLiquid(ctx, level, x, y) : coldOverLiquid(ctx, level, x, y),
+  setLiquidRay((ctx, level, x, y, ray, byHero) =>
+    ray === 'fire' ? fireOverLiquid(ctx, level, x, y, byHero) : coldOverLiquid(ctx, level, x, y),
   );
 }

@@ -659,7 +659,14 @@ function bounceDir(
 }
 
 /** Fire or cold over water, lava and ice (ice.ts, which sits above this module); the range change. */
-type LiquidRay = (ctx: Ctx, level: Level, x: number, y: number, ray: 'fire' | 'cold') => number;
+type LiquidRay = (
+  ctx: Ctx,
+  level: Level,
+  x: number,
+  y: number,
+  ray: 'fire' | 'cold',
+  byHero: boolean,
+) => number;
 let liquidRay: LiquidRay | null = null;
 
 /** ice.ts binds fireOverLiquid()/coldOverLiquid() at registration. */
@@ -667,11 +674,21 @@ export function setLiquidRay(fn: LiquidRay): void {
   liquidRay = fn;
 }
 
+/** A 1x1 cloud of poison gas (8 damage) at x,y; `byHero`: her fault. */
+type PoisonGasCloud = (ctx: Ctx, x: number, y: number, byHero: boolean) => void;
+let poisonGasCloud: PoisonGasCloud | null = null;
+
+/** gascloud.ts hands down create_gas_cloud(x, y, 1, 8) (it sits above this module). */
+export function setPoisonGasCloud(fn: PoisonGasCloud): void {
+  poisonGasCloud = fn;
+}
+
 /**
  * ref: src/zap.c zap_over_floor() for the hero's wand rays and for explosions (explode.ts): a
  * secret door is revealed, a closed door absorbs the ray (fire, cold and lightning destroy it),
- * fire burns a web and the scrolls and spellbooks on the floor, boils water and melts ice, cold
- * freezes water and lava (ice.ts). Returns the range change. `explodingWand`:
+ * fire burns a web and the scrolls and spellbooks on the floor, boils water (with steam) and
+ * melts ice and steams a fountain, cold freezes water and lava (ice.ts), poison gas leaves a 1x1
+ * cloud (gascloud.ts; her fault with `shop`). Returns the range change. `explodingWand`:
  * the broken wand's type (C's exploding_wand_typ, "the blast"; a wand of striking's blast
  * breaks the door), or '' for an explosion with no wand (a magical trap's: still "your bolt").
  * The monster there is not woken here (the caller does it). A shop door destroyed is damage:
@@ -691,11 +708,16 @@ export function zapOverFloor(
   const blast = explodingWand !== undefined && explodingWand !== '';
   let rangemod = 0;
   // ZT_FIRE: a web here burns ("a burning web is too flimsy to notice if you can't see it")
+  // the hero's ray or blast (C's type >= 0, here `shop`) makes clouds of her doing
+  const byHero = shop !== undefined;
   if (ray === 'fire') {
     burnWeb(ctx, level, x, y, seeIt);
-    // ice melts, a pool boils away, a moat steams
-    rangemod += liquidRay?.(ctx, level, x, y, 'fire') ?? 0;
-  } else if (ray === 'cold') rangemod += liquidRay?.(ctx, level, x, y, 'cold') ?? 0; // freezes
+    // ice melts, a pool boils away, a moat steams, a fountain billows steam
+    rangemod += liquidRay?.(ctx, level, x, y, 'fire', byHero) ?? 0;
+  } else if (ray === 'cold') rangemod += liquidRay?.(ctx, level, x, y, 'cold', byHero) ?? 0;
+  // poison gas leaves a 1x1 cloud (8 damage) wherever a zap may pass
+  else if (ray === 'poison_gas' && zapPos(terrainAt(ctx, level, x, y)))
+    poisonGasCloud?.(ctx, x, y, byHero);
   const id = cellId(level, x, y);
   // secret door gets revealed, converted into regular door (on the Rogue level a doorway, felt
   // unseen: "You feel a draft.")
@@ -1119,7 +1141,7 @@ function buzzSteps(
         if (ray === 'lightning') flashburn(ctx, ctx.rng.d(nd, 50));
       }
       if (ctx.state.gameOver) return;
-      if (gasHit) zapOverFloor(ctx, ray, sx, sy, undefined, undefined);
+      if (gasHit) zapOverFloor(ctx, ray, sx, sy, undefined, src.by === 'hero' ? shop : undefined);
       const t = terrainAt(ctx, level, sx, sy);
       bounceNow = !zapPos(t) || (closedDoor(t) && range >= 0);
     }

@@ -11,8 +11,8 @@ import { inHell, levelFlags, madeLevelFlags } from './levelflags';
 import { olfaction } from './mondata';
 
 /**
- * The level's temperature: what it got when made (hellfill's "cold"), else 0 for a "temperate"
- * level, else 1 in Gehennom and 0 elsewhere.
+ * The level's temperature: what it got when made (hellfill's "cold"), else 1 for a "hot" level
+ * (the Plane of Fire), 0 for a "temperate" one, else 1 in Gehennom and 0 elsewhere.
  */
 export function levelTemperature(
   ctx: Pick<Ctx, 'state' | 'defs'>,
@@ -20,7 +20,9 @@ export function levelTemperature(
 ): -1 | 0 | 1 {
   const made = madeLevelFlags(ctx.state, level.id).temperature;
   if (made !== undefined) return made;
-  if (levelFlags(ctx, level).temperate === true) return 0;
+  const flags = levelFlags(ctx, level);
+  if (flags.hot === true) return 1;
+  if (flags.temperate === true) return 0;
   return inHell(ctx.state, level) ? 1 : 0;
 }
 
