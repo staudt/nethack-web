@@ -1,7 +1,14 @@
 import type { DefId } from './types/common';
 import { cellRules } from './movement';
 import { isItem, itemShownId, itemsAt } from './objects';
-import { perceivesMonster, selfView, shownAs } from './perception';
+import {
+  heroOverlays,
+  heroXray,
+  perceivesMonster,
+  selfView,
+  shownAs,
+  showsMonster,
+} from './perception';
 import { findPath } from './path';
 import { getLevel, isVisible, playerPos } from './state';
 import { coversObjects, trapAt } from './traps';
@@ -52,6 +59,10 @@ export function createQuery(registry: Registry, state: GameState): CoreQuery {
       const i = cellIndex(level, pos.x, pos.y);
       const mem = state.memory[level.id]?.[i] ?? -1;
       const visible = isVisible(state, i);
+      // ref: src/display.c newsym(), src/pager.c lookat(): a visible region is what she sees
+      // there ("gas cloud"), over all but the monsters that override it
+      const overlay = visible ? heroOverlays(registry, state, level.id).get(i) : undefined;
+      const xray = overlay ? heroXray(registry, state) : 0;
       // Creatures are listed when seen or sensed (telepathy); perception may disguise them.
       const entities = sortedIds(state).flatMap((id) => {
         const e = state.entities[String(id)];
@@ -60,13 +71,15 @@ export function createQuery(registry: Registry, state: GameState): CoreQuery {
         if (isItem(registry, e)) return [];
         if (id === state.playerId)
           return [{ id: e.id, def: selfView(registry, state)?.g ?? e.def }];
-        if (!perceivesMonster(registry, state, e, visible)) return [];
+        if (!showsMonster(registry, state, e, visible, overlay !== undefined, xray)) return [];
         return [{ id: e.id, def: shownAs(registry, state, e, e.def) }];
       });
+      // under an overlay nothing is mapped unless a monster shows over it
+      const seen = visible && (!overlay || entities.some((e) => e.id !== state.playerId));
       // ref: src/display.c covers_objects(), covers_traps(): nothing in a liquid shows
       const covered = coversObjects(registry, level, i);
       const objects =
-        visible && !covered
+        seen && !covered
           ? itemsAt(registry, state, level.id, pos.x, pos.y).map((e) => ({
               id: e.id,
               def: shownAs(registry, state, e, itemShownId(registry, state, e)),
@@ -80,6 +93,7 @@ export function createQuery(registry: Registry, state: GameState): CoreQuery {
         entities,
         objects,
         trap: covered ? null : (query.trapAt(level.id, pos)?.def ?? null),
+        ...(overlay ? { overlay: overlay.id } : {}),
       };
     },
 

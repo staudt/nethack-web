@@ -1,7 +1,7 @@
 import { inventoryOf, isItem, itemShownId, topObjectEntities } from './objects';
 import { registeredLevelDef } from './leveldefs';
 import { isMarker } from './memory';
-import { perceivesMonster, selfView, shownAs } from './perception';
+import { heroOverlays, heroXray, selfView, shownAs, showsMonster } from './perception';
 import { getLevel, getPlayer } from './state';
 import type { DefId, Glyph } from './types/common';
 import type { Registry, SymsetDef } from './types/mod';
@@ -98,33 +98,15 @@ export function buildSnapshot(registry: Registry, state: GameState): ViewSnapsho
   // ref: src/display.c map_trap(): a seen trap stays on the map, under any object
   const traps = new Map<number, DefId>();
   for (const t of level.traps) if (t.seen) traps.set(t.y * level.width + t.x, t.def);
-  const cells: ViewCell[] = new Array<ViewCell>(n);
-  let vp = 0;
-  for (let i = 0; i < n; i++) {
-    while (vp < visible.length && (visible[vp] as number) < i) vp++;
-    const v = vp < visible.length && visible[vp] === i;
-    const m = memory?.[i] ?? -1;
-    const cell: ViewCell = { g: m >= 0 ? (shown[m] ?? null) : null, v };
-    // ref: src/display.c covers_objects(), covers_traps(): nothing in a liquid shows
-    const covered = coversObjects(registry, level, i);
-    const live = v && !covered ? liveObjects.get(i) : undefined;
-    const o = live
-      ? shownAs(registry, state, live, itemShownId(registry, state, live))
-      : v || covered
-        ? undefined
-        : objMemory?.[String(i)];
-    if (o !== undefined) cell.o = o;
-    // a remembered monster only out of view; a marker (`I`) on any cell
-    const mm = monMemory?.[String(i)];
-    if (mm !== undefined && (!v || isMarker(registry, mm))) cell.m = mm;
-    const t = covered ? undefined : traps.get(i);
-    if (t !== undefined) cell.t = t;
-    cells[i] = cell;
-  }
-
+  // ref: src/display.c newsym(): a visible region hides what lies under it (show_region()) and
+  // every monster that does not override it (mon_overrides_region()); `r` is drawn over the
+  // terrain, objects and traps, under markers and creatures
+  const overlays = heroOverlays(registry, state, level.id);
+  const xray = heroXray(registry, state);
   const isVis = new Set(visible);
   const self = selfView(registry, state);
   const entities: ViewEntity[] = [];
+  const shownMon = new Set<number>();
   for (const id of sortedIds(state)) {
     const e = state.entities[String(id)];
     const p = e?.c.pos;
@@ -136,10 +118,40 @@ export function buildSnapshot(registry: Registry, state: GameState): ViewSnapsho
       entities.push(ve);
       continue;
     }
-    if (!perceivesMonster(registry, state, e, isVis.has(p.y * level.width + p.x))) continue;
+    const i = p.y * level.width + p.x;
+    if (!showsMonster(registry, state, e, isVis.has(i), overlays.has(i), xray)) continue;
     const ve: ViewEntity = { id: e.id, g: shownAs(registry, state, e, e.def), x: p.x, y: p.y };
     if ((e.c.monster?.tame ?? 0) > 0) ve.tame = true;
     entities.push(ve);
+    shownMon.add(i);
+  }
+
+  const cells: ViewCell[] = new Array<ViewCell>(n);
+  let vp = 0;
+  for (let i = 0; i < n; i++) {
+    while (vp < visible.length && (visible[vp] as number) < i) vp++;
+    const v = vp < visible.length && visible[vp] === i;
+    const m = memory?.[i] ?? -1;
+    const cell: ViewCell = { g: m >= 0 ? (shown[m] ?? null) : null, v };
+    const ov = v ? overlays.get(i) : undefined;
+    if (ov) cell.r = ov.id;
+    // under an overlay nothing is mapped: the cell keeps what she remembers there
+    const seen = v && (!ov || shownMon.has(i));
+    // ref: src/display.c covers_objects(), covers_traps(): nothing in a liquid shows
+    const covered = coversObjects(registry, level, i);
+    const live = seen && !covered ? liveObjects.get(i) : undefined;
+    const o = live
+      ? shownAs(registry, state, live, itemShownId(registry, state, live))
+      : seen || covered
+        ? undefined
+        : objMemory?.[String(i)];
+    if (o !== undefined) cell.o = o;
+    // a remembered monster only out of view; a marker (`I`) on any cell
+    const mm = monMemory?.[String(i)];
+    if (mm !== undefined && (!v || isMarker(registry, mm))) cell.m = mm;
+    const t = covered ? undefined : traps.get(i);
+    if (t !== undefined) cell.t = t;
+    cells[i] = cell;
   }
 
   return {
@@ -181,7 +193,8 @@ export function diffSnapshot(prev: ViewSnapshot, next: ViewSnapshot): ViewUpdate
   for (let i = 0; i < next.cells.length; i++) {
     const a = prev.cells[i] as ViewCell;
     const b = next.cells[i] as ViewCell;
-    if (a.g !== b.g || a.v !== b.v || a.o !== b.o || a.m !== b.m || a.t !== b.t) cells.push([i, b]);
+    if (a.g !== b.g || a.v !== b.v || a.o !== b.o || a.m !== b.m || a.t !== b.t || a.r !== b.r)
+      cells.push([i, b]);
   }
   const delta: ViewDelta = {
     kind: 'delta',

@@ -96,11 +96,15 @@ export {
 export {
   heroBlind,
   heroLights,
+  heroOverlays,
+  heroXray,
   hides,
+  monOverridesOverlay,
   perceivesMonster,
   selfView,
   senses,
   shownAs,
+  showsMonster,
 } from './perception';
 export { isMarker, setMonsterMark } from './memory';
 export { coversObjects, isPlainFloor, trapAt } from './traps';

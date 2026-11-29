@@ -16,7 +16,7 @@ import {
 } from '@nh/core';
 import { blockersOf } from './boulder';
 import { clearPath } from './clearpath';
-import { P, hasExtrinsic, hasProp, heroHas, warnOfMonFlags } from './props';
+import { P, hasExtrinsic, hasProp, heroHas, heroXrayRange, warnOfMonFlags } from './props';
 import { STATUE } from './statuestate';
 import { heroFormId } from './upoly';
 import {
@@ -288,6 +288,9 @@ export function registerPerception(api: ModApi): void {
       return pool[mix(state.seed, state.turn, e.id) % pool.length]?.id ?? null;
     },
   });
+  // X-ray vision: the Eyes of the Overworld, worn, see everything within 3 squares
+  // ref: src/artifact.c set_artifact_intrinsic() SPFX_XRAY, src/vision.c vision_recalc()
+  api.definePerception({ id: 'nh:xray', xray: (state) => heroXrayRange(state) });
   // a female amorous demon is drawn and described as a succubus (C's pmnames[FEMALE] and her
   // own glyph); last, so that hallucination, warning and telepathy answer first
   // ref: src/display.c display_monster() (mon_to_glyph()'s gender), src/do_name.c pmname()

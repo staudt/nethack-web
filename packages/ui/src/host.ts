@@ -702,8 +702,10 @@ export function createUi(opts: UiOptions): Ui {
 
   const describeLine = (d: Description): string => {
     const names = d.entities.map((e) => t(e.def));
-    if (d.trap !== null) names.push(t(d.trap)); // a trap the hero has seen; its def id is its key
-    if (d.terrain !== null) names.push(t(d.terrain));
+    // an overlay in view (a gas cloud) covers the trap and terrain (ref: src/pager.c lookat())
+    if (d.overlay !== undefined) names.push(t(d.overlay));
+    else if (d.trap !== null) names.push(t(d.trap)); // a trap the hero has seen; its def id is its key
+    if (d.terrain !== null && d.overlay === undefined) names.push(t(d.terrain));
     const [top] = d.objects;
     if (top) {
       names.push(t('ui.look.object', { name: top.name }));

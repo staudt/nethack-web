@@ -203,6 +203,13 @@ describe('definePerception validation', () => {
 
   test('its parts must be functions', () => {
     expect(() => load({ id: 'bad:p', blind: true })).toThrow(/blind: must be a function/);
+    expect(() => load({ id: 'bad:p', xray: 3 })).toThrow(/xray: must be a function/);
+    expect(() => load({ id: 'bad:p', overlays: [] })).toThrow(/overlays: must be a function/);
+  });
+
+  test('m25: overlays or xray alone make a def', () => {
+    expect(() => load({ id: 'bad:o', overlays: () => [] })).not.toThrow();
+    expect(() => load({ id: 'bad:x', xray: () => 0 })).not.toThrow();
   });
 
   test('a valid def is listed in registration order', () => {

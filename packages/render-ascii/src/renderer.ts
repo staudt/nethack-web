@@ -91,11 +91,12 @@ export function autoFontSize(cssWidth: number): number {
 }
 
 /**
- * The glyph id to draw over a cell's terrain (under creatures): the top object, else a seen
- * trap, or null. Priority is monster > object > trap > terrain (ref: src/display.c).
+ * The glyph id to draw over a cell's terrain (under creatures): an overlay in view (a gas
+ * cloud), else the top object, else a seen trap, or null. Priority is monster > overlay > object
+ * > trap > terrain (ref: src/display.c newsym(), show_region()).
  */
 export function objectLayer(c: ViewCell): DefId | null {
-  return c.o ?? c.t ?? null;
+  return c.r ?? c.o ?? c.t ?? null;
 }
 
 /**
@@ -251,7 +252,8 @@ export function createAsciiRenderer(opts: AsciiRendererOptions = {}): AsciiRende
       const dy = y * cellH - oy;
       for (let x = r.x0; x < r.x1; x++) {
         const c = cells[y * width + x];
-        if (!c || c.g === null) continue;
+        // an overlay may cover a cell she has never mapped
+        if (!c || (c.g === null && c.r === undefined)) continue;
         const px = x * cellW - ox;
         const top = objectLayer(c);
         const mon = monsterLayer(c);
@@ -266,9 +268,9 @@ export function createAsciiRenderer(opts: AsciiRendererOptions = {}): AsciiRende
           // view (drawn plain), on top of what lies there.
           atlas.draw(ctx, glyphFor(mon), !c.v, px, dy, cellW, cellH);
         } else if (top !== null) {
-          // Objects and traps replace the terrain glyph; dimmed when only remembered.
+          // Overlays, objects and traps replace the terrain glyph; dimmed when only remembered.
           atlas.draw(ctx, glyphFor(top), !c.v, px, dy, cellW, cellH);
-        } else {
+        } else if (c.g !== null) {
           atlas.draw(ctx, glyphFor(c.g), !c.v, px, dy, cellW, cellH);
         }
       }

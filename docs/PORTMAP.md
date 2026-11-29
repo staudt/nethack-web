@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-275 NetHack files, 6585 citations.
+276 NetHack files, 6603 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1215,7 +1215,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `restrict_name()`: `packages/content/src/artiname.ts`
 - `retouch_equipment()`: `packages/content/src/artitouch.ts`
 - `retouch_object()`: `packages/content/src/artitouch.ts`
-- `set_artifact_intrinsic()`: `packages/content/src/props.ts`
+- `set_artifact_intrinsic()`: `packages/content/src/perception.ts`, `packages/content/src/props.ts`
 - `shade_glare()`: `packages/content/src/dmgval.ts`
 - `spec_ability()`: `packages/content/src/artifact.ts`
 - `spec_abon()`: `packages/content/src/artifact.ts`
@@ -1398,7 +1398,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/display.c
 
-- (file): `packages/content/src/boulder.ts`, `packages/content/src/invis.ts`, `packages/content/src/mimicstate.ts`, `packages/content/src/perception.ts`, `packages/content/src/terrain.ts`, `packages/core/src/perception.ts`, `packages/core/src/types/mod.ts`, `packages/render-ascii/src/renderer.ts`
+- (file): `packages/content/src/boulder.ts`, `packages/content/src/invis.ts`, `packages/content/src/mimicstate.ts`, `packages/content/src/perception.ts`, `packages/content/src/terrain.ts`, `packages/core/src/perception.ts`, `packages/core/src/types/mod.ts`
 - `GLYPH_INVISIBLE()`: `packages/content/src/invis.ts`
 - `canseemon()`: `packages/content/src/trap.ts`
 - `covers_objects()`: `packages/core/src/engine.ts`, `packages/core/src/query.ts`, `packages/core/src/view.ts`
@@ -1410,10 +1410,12 @@ whole. A missing function may still be ported under a citation this parser canno
 - `map_invisible()`: `packages/content/src/invis.ts`, `packages/core/src/memory.ts`, `packages/core/src/types/mod.ts`, `packages/render-ascii/src/renderer.ts`
 - `map_object()`: `packages/core/src/engine.ts`
 - `map_trap()`: `packages/core/src/view.ts`
+- `mon_overrides_region()`: `packages/core/src/perception.ts`, `packages/core/src/types/mod.ts`
 - `mon_visible()`: `packages/core/src/perception.ts`
-- `newsym()`: `packages/content/src/perception.ts`, `packages/core/src/engine.ts`, `packages/core/src/memory.ts`, `packages/core/src/perception.ts`
+- `newsym()`: `packages/content/src/perception.ts`, `packages/core/src/engine.ts`, `packages/core/src/memory.ts`, `packages/core/src/perception.ts`, `packages/core/src/query.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/view.ts`, `packages/render-ascii/src/renderer.ts`
 - `reset_glyphmap()`: `packages/core/src/view.ts`
 - `see_monsters()`: `packages/content/src/artiglow.ts`
+- `show_region()`: `packages/core/src/types/mod.ts`, `packages/core/src/types/view.ts`, `packages/render-ascii/src/renderer.ts`
 - `swallowed()`: `packages/content/src/perception.ts`, `packages/ui/src/host.ts`
 - `tmp_at()`: `packages/core/src/types/event.ts`
 - `unmap_invisible()`: `packages/core/src/memory.ts`
@@ -2781,7 +2783,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dohelp()`: `packages/ui/src/help.ts`
 - `doidtrap()`: `packages/content/src/trap.ts`
 - `help_menu_items()`: `packages/ui/src/help.ts`
-- `lookat()`: `packages/content/src/messages.en.ts`
+- `lookat()`: `packages/content/src/messages.en.ts`, `packages/core/src/query.ts`, `packages/core/src/types/query.ts`, `packages/ui/src/host.ts`
 - `waterbody_name()`: `packages/content/src/liquid.en.ts`, `packages/content/src/liquid.ts`, `packages/content/src/terrain.ts`
 
 ## src/pickup.c
@@ -3070,6 +3072,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `remove_rect()`: `packages/core/src/levelgen/rect.ts`
 - `rnd_rect()`: `packages/core/src/levelgen/rect.ts`
 - `split_rects()`: `packages/core/src/levelgen/rect.ts`
+
+## src/region.c
+
+- `visible_region_at()`: `packages/core/src/perception.ts`
 
 ## src/restore.c
 
@@ -3751,7 +3757,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `couldsee()`: `packages/content/src/apparxy.ts`
 - `do_clear_area()`: `packages/content/src/read.ts`
 - `does_block()`: `packages/content/src/boulder.ts`, `packages/content/src/terrain.ts`, `packages/core/src/objects.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/vision.ts`
-- `vision_recalc()`: `packages/content/src/perception.ts`, `packages/core/src/engine.ts`, `packages/core/src/vision.ts`
+- `vision_recalc()`: `packages/content/src/perception.ts`, `packages/core/src/engine.ts`, `packages/core/src/perception.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/vision.ts`
 
 ## src/weapon.c
 

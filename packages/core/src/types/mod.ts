@@ -242,6 +242,35 @@ export interface PerceptionDef {
    * levels are ignored. ref: src/light.c do_light_sources()
    */
   lights?(state: Readonly<GameState>, defs: Registry): LightSource[];
+  /**
+   * m25: cells of `level` drawn with an appearance while they are in sight (C's visible regions:
+   * a gas cloud). On a visible cell the overlay hides the terrain, objects and traps there and
+   * every monster but those that override it (sensed, or seen and within the X-ray range, at
+   * least adjacent); nothing under it is remembered while it is shown, and the overlay itself is
+   * never remembered. An `opaque` overlay blocks sight like a wall (`computeVisible()` and
+   * `sightBlockers()`). Derived from state each refresh (no saved overlay state). The first
+   * def's overlay on a cell gives the glyph; a cell is opaque when any overlay on it is.
+   * ref: src/display.c newsym(), show_region(), mon_overrides_region(); src/vision.c does_block()
+   */
+  overlays?(state: Readonly<GameState>, defs: Registry, level: LevelId): readonly CellOverlay[];
+  /**
+   * m25: the hero's X-ray range (C's `u.xray_range`): every cell within that circle is in sight,
+   * through walls and in the dark. 0 (or absent) for none; the largest answer wins, clamped to
+   * 0..15. ref: src/vision.c vision_recalc()
+   */
+  xray?(state: Readonly<GameState>, defs: Registry): number;
+}
+
+/**
+ * A cell overlay (`PerceptionDef.overlays`): `cell` is the index `y * width + x` on the level,
+ * `id` an AppearanceDef (its glyph is drawn; `describe()` returns the id, which the ui words as a
+ * message key as it does terrain and creatures: give it `nameKey` = id).
+ */
+export interface CellOverlay {
+  cell: number;
+  id: DefId;
+  /** Blocks sight (C's does_block() for a visible region). */
+  opaque?: true;
 }
 
 /** How the hero is shown (`PerceptionDef.self`). */

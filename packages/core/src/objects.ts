@@ -4,6 +4,7 @@ import type { Level } from './types/level';
 import type { Registry } from './types/mod';
 import type { GameState } from './types/state';
 import { sortedEntities } from './util';
+import { heroOverlays } from './perception';
 
 /** The id a player sees for an object def: its per-game appearance, or the def itself. */
 export function shownId(state: Readonly<GameState>, def: DefId): DefId {
@@ -74,9 +75,9 @@ export function topObjectEntities(
 }
 
 /**
- * Cell indices of `level` that a floor object blocks sight on (a boulder, `ObjectDef.boulder`),
- * for `computeVisible`'s `blocked` and content's line-of-sight checks.
- * ref: src/vision.c does_block()
+ * Cell indices of `level` that a floor object blocks sight on (a boulder, `ObjectDef.boulder`)
+ * or an opaque overlay covers (`PerceptionDef.overlays`: a gas cloud), for `computeVisible`'s
+ * `blocked` and content's line-of-sight checks. ref: src/vision.c does_block()
  */
 export function sightBlockers(
   registry: Registry,
@@ -91,6 +92,8 @@ export function sightBlockers(
     if (p && p.level === level && isItem(registry, e) && registry.object(e.def).boulder)
       out.add(p.y * width + p.x);
   }
+  // "Clouds (poisonous or not) block light."
+  for (const o of heroOverlays(registry, state, level).values()) if (o.opaque) out.add(o.cell);
   return out;
 }
 

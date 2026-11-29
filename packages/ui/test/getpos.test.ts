@@ -103,6 +103,7 @@ describe('gatherLocs', () => {
     cells[2] = { g: 'x:floor', v: false, o: 'x:gem', m: 'x:newt' }; // remembered monster on top
     cells[3 * W + 8] = { g: 'x:floor', v: true, o: 'x:gem' };
     cells[5 * W + 4] = { g: 'x:floor', v: true, o: 'x:gem', m: 'x:unseen' }; // an `I` in view
+    cells[5 * W + 5] = { g: 'x:floor', v: true, o: 'x:gem', r: 'x:cloud' }; // under a gas cloud
     const withMon: GetposView = { ...v, entities: [{ id: 2, g: 'x:a', x: 8, y: 3 }] };
     expect(gatherLocs(withMon, 'objs')).toEqual([
       { x: 4, y: 3 },

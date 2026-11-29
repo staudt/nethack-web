@@ -132,7 +132,10 @@ function tempLit(
  * "We see this position because of night- or xray-vision").
  * Line of sight uses symmetric recursive shadowcasting (Albert Ford) rather than
  * vision.c's clear_path tables; see DEVIATIONS.md. `blocked` holds extra cell indices that block
- * sight like opaque terrain (boulders: `sightBlockers`; ref: src/vision.c does_block()).
+ * sight like opaque terrain (boulders and opaque overlays: `sightBlockers`;
+ * ref: src/vision.c does_block()). With an X-ray range `xray` (clamped to 0..15), every cell
+ * within that circle around the hero is seen too, through walls and in the dark
+ * (ref: src/vision.c vision_recalc() "Set the IN_SIGHT bit for xray and night vision").
  */
 export function computeVisible(
   level: Level,
@@ -140,6 +143,7 @@ export function computeVisible(
   from: Pos,
   lights: readonly LightAt[] = [],
   blocked: ReadonlySet<number> = NO_BLOCKERS,
+  xray = 0,
 ): number[] {
   const { width, height, cells } = level;
   const ox = from.x;
@@ -151,7 +155,12 @@ export function computeVisible(
   const n = width * height;
   const out: number[] = [];
   const lit = (i: number): boolean => level.lit[i] === 1 || temp?.[i] === 1;
+  const xr = xrayCells(width, height, ox, oy, xray);
   for (let i = 0; i < n; i++) {
+    if (xr?.[i] === 1) {
+      out.push(i);
+      continue;
+    }
     if (los[i] !== 1) continue;
     const x = i % width;
     const y = (i - x) / width;
@@ -170,6 +179,30 @@ export function computeVisible(
       if (!lit(ny * width + nx)) continue;
     }
     out.push(i);
+  }
+  return out;
+}
+
+/** The cells within the X-ray circle of radius `r` around (ox, oy), or null for none. */
+function xrayCells(
+  width: number,
+  height: number,
+  ox: number,
+  oy: number,
+  radius: number,
+): Uint8Array | null {
+  const r = Number.isFinite(radius)
+    ? Math.max(0, Math.min(MAX_LIGHT_RADIUS, Math.trunc(radius)))
+    : 0;
+  if (r === 0) return null;
+  const out = new Uint8Array(width * height);
+  const base = (r * (r + 1)) / 2; // circle_start[r]
+  for (let dy = -r; dy <= r; dy++) {
+    const y = oy + dy;
+    if (y < 0 || y >= height) continue;
+    const half = CIRCLE_DATA[base + Math.abs(dy)] ?? 0;
+    for (let x = Math.max(0, ox - half); x <= Math.min(width - 1, ox + half); x++)
+      out[y * width + x] = 1;
   }
   return out;
 }

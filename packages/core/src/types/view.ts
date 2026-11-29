@@ -17,6 +17,13 @@ export interface ViewCell {
   m?: DefId;
   /** A trap the hero has seen here (a TrapDef id); objects are drawn over it. */
   t?: DefId;
+  /**
+   * m25: an overlay on a visible cell (`PerceptionDef.overlays`, an AppearanceDef id: a gas
+   * cloud), drawn over the terrain, objects and trap and under a marker (`m`) and any creature
+   * on the cell. Never remembered: absent once the cell is out of sight. While it is shown the
+   * cell's `g` and `o` are what the hero remembers there. ref: src/display.c show_region()
+   */
+  r?: DefId;
 }
 
 /** An item in the hero's inventory, as the player knows it. */

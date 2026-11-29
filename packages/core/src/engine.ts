@@ -36,7 +36,7 @@ import type { CoreQuery } from './types/query';
 import type { GameState, StepResult } from './types/state';
 import { DIR_LIST, DIRS, cellIndex, inBounds, sortedIds, withIdCache } from './util';
 import { computeVisible, newMemory, updateMemory } from './vision';
-import { heroBlind, heroLights, perceivesMonster, shownAs } from './perception';
+import { heroBlind, heroLights, heroOverlays, heroXray, shownAs, showsMonster } from './perception';
 import { isMarker } from './memory';
 import { coversObjects, placeTrapOn, removeTrapOn, trapAt } from './traps';
 import { resolveCharacter, welcomeParams } from './character';
@@ -381,6 +381,7 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
 
   const refreshVision = (state: GameState): void => {
     const level = getLevel(state);
+    const xray = heroXray(registry, state);
     // ref: src/vision.c vision_recalc(): a blind hero sees no cell (content "feels" cells itself)
     const visible = heroBlind(registry, state)
       ? []
@@ -390,13 +391,36 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
           playerPos(state),
           heroLights(registry, state),
           sightBlockers(registry, state, level.id),
+          xray,
         );
+    // ref: src/display.c newsym(): a cell in sight under a visible region shows the region
+    // (show_region()) and maps nothing: its terrain, objects and monster are not remembered,
+    // unless a monster there overrides the region (mon_overrides_region()), which maps the cell
+    // under it as usual
+    const overlays = heroOverlays(registry, state, level.id);
+    const hp = playerPos(state);
+    const heroAt = hp.y * level.width + hp.x;
+    const vis = new Set(visible);
+    const mons = new Map<number, DefId>();
+    for (const id of sortedIds(state)) {
+      const e = state.entities[String(id)];
+      const p = e?.c.pos;
+      if (!e || !p || p.level !== level.id || id === state.playerId || !registry.isMonster(e.def))
+        continue;
+      const i = p.y * level.width + p.x;
+      // newsym() keeps the glyph that was displayed: a disguise, a warning digit or a
+      // hallucinated monster is remembered as shown
+      if (vis.has(i) && showsMonster(registry, state, e, true, overlays.has(i), xray))
+        mons.set(i, shownAs(registry, state, e, e.def));
+    }
+    const mapped =
+      overlays.size === 0 ? visible : visible.filter((i) => !overlays.has(i) || mons.has(i));
     const memory = (state.memory[level.id] ??= newMemory(level));
-    updateMemory(memory, level, visible);
+    updateMemory(memory, level, mapped);
     // ref: src/display.c map_object(): seen cells remember their top object (or its absence)
     const objMemory = (state.objectMemory[level.id] ??= {});
     const top = topObjects(registry, state, level);
-    for (const i of visible) {
+    for (const i of mapped) {
       // ref: src/display.c covers_objects(): an object in a liquid is not seen
       const o = coversObjects(registry, level, i) ? undefined : top.get(i);
       if (o === undefined) delete objMemory[String(i)];
@@ -407,21 +431,6 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
     // (the remembered-unseen `I`) stays while no perceived monster is there, else it is cleared;
     // the hero's own seen cell never keeps one (map_invisible() skips it, newsym() maps over it)
     const monMemory = (state.monsterMemory[level.id] ??= {});
-    const vis = new Set(visible);
-    const hp = playerPos(state);
-    const heroAt = hp.y * level.width + hp.x;
-    const mons = new Map<number, DefId>();
-    for (const id of sortedIds(state)) {
-      const e = state.entities[String(id)];
-      const p = e?.c.pos;
-      if (!e || !p || p.level !== level.id || id === state.playerId || !registry.isMonster(e.def))
-        continue;
-      const i = p.y * level.width + p.x;
-      // newsym() keeps the glyph that was displayed: a disguise, a warning digit or a
-      // hallucinated monster is remembered as shown
-      if (vis.has(i) && perceivesMonster(registry, state, e, true))
-        mons.set(i, shownAs(registry, state, e, e.def));
-    }
     for (const i of visible) {
       const m = mons.get(i);
       const k = String(i);

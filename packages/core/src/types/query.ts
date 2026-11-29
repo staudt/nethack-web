@@ -33,6 +33,13 @@ export interface Description {
   objects: { id: EntityId; def: DefId; name: Msg }[];
   /** A trap the hero has seen on the cell (TrapDef id), visible or remembered. */
   trap: DefId | null;
+  /**
+   * m25: the overlay drawn on the cell while it is visible (`PerceptionDef.overlays`: an
+   * AppearanceDef id; its id is its message key,
+   * as for terrain and creatures). While it is shown, `objects` is empty and
+   * `entities` lists only the creatures shown over it. ref: src/pager.c lookat()
+   */
+  overlay?: DefId;
 }
 
 /** Read-only queries, answered from player knowledge only. */

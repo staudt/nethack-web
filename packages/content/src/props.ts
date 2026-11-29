@@ -369,7 +369,7 @@ const ARTI_SPFX_PROP: Readonly<Partial<Record<Spfx, string>>> = {
  * The properties the hero's artifact `o` gives her: worn or wielded its `defn`
  * resistance and spfx abilities (Sunsword wielded: resistance to blinding light), carried its
  * `cary` resistance and cspfx abilities; worn Eyes of the Overworld block blindness. SPFX_XRAY
- * gives nothing (core vision has no x-ray range: DEVIATIONS).
+ * is no property: the vision's X-ray range reads it (heroXrayRange(), the `nh:xray` perception).
  * ref: src/artifact.c set_artifact_intrinsic() (C's W_ART/W_WEP bits are folded together)
  */
 function artifactProps(o: Entity, slot: string | null): string[] {
@@ -411,6 +411,18 @@ export function warnOfMonFlags(state: Readonly<GameState>): string[] {
     if (a?.bane?.kind === 'flag' && a.spfx.includes('warn') && slot !== null) out.add(a.bane.flag);
   }
   return [...out].sort();
+}
+
+/**
+ * The hero's X-ray range (C's u.xray_range): 3 while she wears or wields an SPFX_XRAY artifact
+ * (the Eyes of the Overworld), else 0 (none).
+ * ref: src/artifact.c set_artifact_intrinsic() SPFX_XRAY
+ */
+export function heroXrayRange(state: Readonly<GameState>): number {
+  for (const o of inventoryOf(state, state.playerId)) {
+    if ((o.c.item?.equipped ?? null) !== null && artiOf(o)?.spfx.includes('xray')) return 3;
+  }
+  return 0;
 }
 
 /**

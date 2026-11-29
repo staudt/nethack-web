@@ -134,6 +134,7 @@ export function gatherLocs(v: GetposView, gloc: GlocKind): Pos[] {
       const y = Math.floor(i / v.width);
       // The shown glyph must be the object: no creature (seen or remembered) or marker over it.
       if (c.o === undefined || at(x, y) || shownMon.has(i) || c.m !== undefined) return;
+      if (c.r !== undefined) return; // an overlay (gas cloud) covers it
       if (v.skipObjects?.has(c.o)) return;
       out.push({ x, y });
     });

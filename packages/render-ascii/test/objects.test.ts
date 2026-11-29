@@ -22,3 +22,11 @@ test('objectLayer draws an object over a seen trap, and the trap over terrain', 
   );
   expect(objectLayer({ g: 'nh:floor', v: false, t: 'nh:bear_trap' })).toBe('nh:bear_trap');
 });
+
+test('objectLayer draws an overlay (a gas cloud) over objects, traps and terrain', () => {
+  expect(
+    objectLayer({ g: 'nh:floor', v: true, o: 'nh:dagger', t: 'nh:bear_trap', r: 'nh:gas_cloud' }),
+  ).toBe('nh:gas_cloud');
+  // an overlay on a cell she has never mapped
+  expect(objectLayer({ g: null, v: true, r: 'nh:gas_cloud' })).toBe('nh:gas_cloud');
+});
