@@ -51,7 +51,10 @@ describe('soak at fountains', () => {
   // 4 and 11 use one with and without the two entries, 2 and 4 before m21 step 1
   // m26 step 2 (dosounds()'s draws each turn): seed 11 died at turn 11 before a fountain; of 1..20
   // all but 7, 8, 10 and 11 use one with the draws, and 1..6 do without them too: 4 and 1
-  for (const seed of [4, 1]) {
+  // m26 step 3 (the "Kick the fountain" offers among the bot's random picks): seed 4 died at turn
+  // 9 before a fountain; of 1..6, 9, 12, 13 all but 4 and 9 use one with the offers, and all do
+  // without them: 2 and 1
+  for (const seed of [2, 1]) {
     test(`seed ${seed}: 300 turns among fountains`, { timeout: 60000 }, () => {
       const r = soak([vanillaMod, fountainStartMod], { seed, turns: 300, checkEvery: 1 });
       console.log(

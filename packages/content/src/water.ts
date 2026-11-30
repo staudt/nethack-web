@@ -48,6 +48,8 @@ export const POT_ACID = 'nh:potion_of_acid';
 export interface WaterNote {
   mentionedWater?: boolean;
   acid?: { boom: number };
+  /** In: the `ostr` given is a plural phrase ("metal boots"), for the rust line's verb. */
+  ostrPlural?: boolean;
 }
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
@@ -165,7 +167,13 @@ export function waterDamage(
     }
     return 'nothing';
   }
-  const r = erodeObj(ctx, obj, ostr, 'rust');
+  const r = erodeObj(
+    ctx,
+    obj,
+    ostr,
+    'rust',
+    note.ostrPlural !== undefined ? { ostrPlural: note.ostrPlural } : {},
+  );
   return r === 'greased' ? 'nothing' : r; // nothing is ever greased
 }
 

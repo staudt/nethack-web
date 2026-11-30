@@ -4,6 +4,8 @@
 import { bumpConduct } from './conduct';
 import { isVampshifter, monHatesSilver } from './chamstate';
 import { flooreffects } from './flooreffects';
+import { containerImpactDmg } from './boxdmg';
+import { T, terrainIdAt } from './terrain';
 import { isPool } from './liquid';
 import { uinwater } from './uwater';
 import { minstapetrify } from './stoning';
@@ -689,9 +691,10 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
       heroBreaks(ctx, obj, pos.x, pos.y, !hasProp(hero, P.BLINDED));
       return;
     }
-    // dropy() -> dropz(): flooreffects() (lava), then sold without asking on a costly spot
-    // (stackobj() comes after)
+    // dropy() -> dropz(): flooreffects() (lava), a container's impact (dropz(obj, TRUE)), then
+    // sold without asking on a costly spot (stackobj() comes after)
     if (flooreffects(ctx, obj, pos.x, pos.y, 'drop')) return;
+    containerImpactDmg(ctx, obj, pos.x, pos.y, false);
     sellobj(ctx, obj, pos.x, pos.y, sellobjState('normal'));
     placeOnFloor(ctx, objId, pos.level, pos.x, pos.y);
     return;
@@ -779,14 +782,21 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
   }
   // flooreffects(): water or lava where it lands
   if (flooreffects(ctx, obj, x, y, 'fall', { thrown: true })) return;
+  // container contents might break; do so before turning ownership of the thrown object over to
+  // shk (containerImpactDmg() handles item already owned by shop); `pos` is the spot where she
+  // initiated the throw. ref: throwit() `!IS_SOFT()`
+  const t = terrainIdAt(level, x, y);
+  const soft = isPool(ctx, level, x, y) || t === T.air || t === T.cloud;
   // charge for items thrown out of shop; shk takes possession for items thrown into one
   if (uShops(ctx).length > 0 || isUnpaid(ctx.state, obj)) {
     placeObject(ctx, objId, pos.level, x, y);
+    if (!soft) containerImpactDmg(ctx, obj, pos.x, pos.y, false);
     checkShopObj(ctx, obj, x, y, false);
     stackobj(ctx, objId);
     return;
   }
-  placeOnFloor(ctx, objId, pos.level, x, y);
+  placeOnFloor(ctx, objId, pos.level, x, y); // (a container never merges)
+  if (!soft) containerImpactDmg(ctx, obj, pos.x, pos.y, false);
 }
 
 /**

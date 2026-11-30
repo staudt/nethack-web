@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-277 NetHack files, 6672 citations.
+277 NetHack files, 6682 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1013,7 +1013,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `IS_WALL()`: `packages/content/src/terrain.ts`, `packages/core/src/levelgen/grid.ts`
 - `S_LPUDDING()`: `packages/content/src/sinkstate.ts`
 - `T_LOOTED()`: `packages/content/src/thronestate.ts`
-- `closed_door()`: `packages/content/src/shapeshift.ts`
+- `closed_door()`: `packages/content/src/dokick.ts`, `packages/content/src/shapeshift.ts`
 - `levl()`: `packages/core/src/levelgen/grid.ts`
 
 ## include/skills.h
@@ -1353,6 +1353,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `do_mapping()`: `packages/content/src/detectobj.ts`, `packages/content/src/wizard/map.ts`
 - `do_vicinity_map()`: `packages/content/src/detect.ts`, `packages/content/src/detectobj.ts`
 - `dosearch0()`: `packages/content/src/actions.ts`, `packages/content/src/trap.ts`
+- `find_trap()`: `packages/content/src/trap.ts`
 - `findit()`: `packages/content/src/zap.ts`
 - `findone()`: `packages/content/src/zap.ts`
 - `food_detect()`: `packages/content/src/detectobj.ts`
@@ -1601,20 +1602,21 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/dokick.c
 
 - (file): `packages/content/src/kick.en.ts`, `packages/content/src/stonetouch.ts`
+- `container_impact_dmg()`: `packages/content/src/boxdmg.ts`, `packages/content/src/kick.en.ts`
 - `dokick()`: `packages/content/src/dokick.ts`
 - `flyingcoinmsg()`: `packages/content/src/kick.en.ts`
 - `ghitm()`: `packages/content/src/dokick.ts`
 - `kick_door()`: `packages/content/src/dokick.ts`, `packages/content/src/watch.ts`
 - `kick_dumb()`: `packages/content/src/dokick.ts`
 - `kick_monster()`: `packages/content/src/dokick.ts`, `packages/content/src/uhitm.en.ts`
-- `kick_nondoor()`: `packages/content/src/dokick.ts`
+- `kick_nondoor()`: `packages/content/src/dokick.ts`, `packages/content/src/kick.en.ts`
 - `kick_object()`: `packages/content/src/dokick.ts`
 - `kick_ouch()`: `packages/content/src/dokick.ts`
 - `kickdmg()`: `packages/content/src/dog.ts`, `packages/content/src/dokick.ts`, `packages/content/src/uhitm.en.ts`
 - `kickstr()`: `packages/content/src/dokick.ts`
 - `martial()`: `packages/content/src/dokick.ts`
 - `maybe_kick_monster()`: `packages/content/src/dokick.ts`
-- `really_kick_object()`: `packages/content/src/dokick.ts`
+- `really_kick_object()`: `packages/content/src/dokick.ts`, `packages/content/src/kick.en.ts`
 
 ## src/dothrow.c
 

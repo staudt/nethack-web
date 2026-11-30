@@ -10,8 +10,10 @@
 // a shop are owed (stolen_value()), and a shop door broken by a kick is damage he wants paid for
 // (add_damage(), pay_for_damage()); kicked gold (costly_gold(): no loan) is not.
 // Thrones: kickThrone() (ref: dokick() IS_THRONE); sinks: kickSink() (ref: kick_nondoor() IS_SINK).
-// Also not ported: traps but statue traps, boxes and chests, fountains, graves, trees,
-// iron bars, pools, ice and greased objects, Luck, alignment, the
+// Fountains, graves and iron bars (m26 step 3): kickFountain(), kickGrave() (ref: kick_nondoor());
+// boxes and their contents (ref: really_kick_object(), boxdmg.ts container_impact_dmg()); objects
+// in a pit or web, stuck in rock or a closed door, in water, on ice and on the Planes of Air and
+// Water. Also not ported: trees (m26 step 6), greased objects, the
 // bulky-armor clumsiness and the bad-Dex ATEMP penalty of wounded legs.
 import { isDrawbridgeWall } from './dbstate';
 import { flooreffects } from './flooreffects';
@@ -20,7 +22,7 @@ import { EGG } from './eggstate';
 import { breakEggs } from './egghit';
 import { bareCorpseTouch } from './stonetouch';
 import { activateStatueTrap } from './statue';
-import { TRAP, dungeonBottom, fallThroughFloor, mintrap } from './trap';
+import { TRAP, dungeonBottom, fallThroughFloor, findTrap, mintrap } from './trap';
 import { GLASS_GEMS, REAL_GEMS, gemLedger, rndClass } from './gem';
 import { mksobjFull } from './mkobj';
 import { setThroneLooted, throneLooted } from './thronestate';
@@ -53,6 +55,7 @@ import {
   type Entity,
   type EntityId,
   type Json,
+  type Level,
   type ModApi,
   type Msg,
   type MonsterDef,
@@ -76,12 +79,23 @@ import { getdirImpaired, ustuck } from './hackmove';
 import { experienceFor, gainExperience } from './hero';
 import { gethungry } from './hunger';
 import { losehp } from './hp';
-import { isMtrapped, levitating, utrap } from './trapstate';
+import { isMtrapped, isPit, levitating, utrap } from './trapstate';
+import { containerImpactDmg } from './boxdmg';
+import { isBoxTrapped } from './btrapstate';
+import { chestTrap } from './chesttrap';
+import { breakchestlock } from './force';
+import { disturbGrave, graveDisturbed, setGraveDisturbed } from './grave';
+import { isIce, isPool, isPoolOrLava } from './liquid';
+import { isAirLevel, isWaterLevel } from './levelflags';
+import { isArt } from './artistate';
+import { waterDamage } from './water';
+import { roleIs } from './urole';
+import { theXname } from './objnam';
 import { wakeNearto } from './noise';
 import { setWoundedLegs } from './legs';
 
 export { wakeNearto, setWoundedLegs };
-import { mkgold, nhData, placeOnFloor, splitStack, weight } from './items';
+import { mkgold, nhData, placeOnFloor, setLknown, splitStack, weight } from './items';
 import { clearPath } from './monmove';
 import { monsterDied } from './mondeath';
 import { whichArmor } from './mongear';
@@ -91,14 +105,14 @@ import { passive, type PassiveTarget } from './uhitm_passive';
 import { isCancelled, isFrozen } from './mstate';
 import { P, hasProp, heroHas, ringBonus } from './props';
 import { acurrstr, invWeight, nearCapacity, weightCap } from './stats';
-import { T, isObstructedId, terrainIdAt } from './terrain';
+import { T, isObstructedId, surfaceKey, terrainIdAt } from './terrain';
 import { cvtSdoorToDoor, isRogueLevel } from './levelflags';
 import { snuffCandle } from './light';
 import { thitmonst } from './dothrow';
 import { scatter } from './scatter';
 import { stuckInWeb } from './web';
 import { costlySpot, eshkOf, inAnyShop, isShopType } from './eshk';
-import { costlyAdjacent, findObjowner, stolenValue, subfrombill } from './shk';
+import { addtobill, costlyAdjacent, findObjowner, stolenValue, subfrombill } from './shk';
 import { payForDamage } from './shkpay';
 import { SHOP_DOOR_COST, addDamage } from './shopdamage';
 import { canSpotMon, monNam, revealUnseenAt } from './perception';
@@ -109,9 +123,9 @@ import { abuseDog } from './dog';
 import { watchmanDoorDamage, watchmanThiefArrest } from './watch';
 
 import { monflee, stopFleeing } from './monflee';
-import { changeLuck, luckOf } from './luck';
+import { adjalign, changeLuck, luckOf, uState } from './luck';
 import { heroForm, heroFormId } from './upoly';
-import { uWipeEngr } from './engr';
+import { delEngrAt, uWipeEngr } from './engr';
 import { isShade, shadeMiss } from './shade';
 import { exercise } from './exercise';
 
@@ -344,8 +358,73 @@ function kickSink(ctx: Ctx, x: number, y: number): void {
 }
 
 /**
+ * Kicking a fountain: "You kick the fountain."; 1 time in 3 it hurts, else her boots (2 times in
+ * 3) get wet ("Your boots get wet." unless they rust, water_damage() as "metal boots") and Dex
+ * is exercised. Floating, she kicks at empty space. ref: src/dokick.c kick_nondoor()
+ * IS_FOUNTAIN
+ */
+function kickFountain(ctx: Ctx, x: number, y: number): void {
+  if (levitating(ctx)) {
+    kickDumb(ctx);
+    return;
+  }
+  say(ctx, hasProp(hero(ctx), P.BLINDED) ? 'kick.something' : 'kick.fountain');
+  if (!ctx.rng.rn2(3)) {
+    kickOuch(ctx, x, y, 'fountain');
+    return;
+  }
+  // make metal boots rust
+  const boots = uarmf(ctx);
+  if (boots && ctx.rng.rn2(3)) {
+    if (
+      waterDamage(ctx, boots, { key: 'kick.metal_boots' }, true, { ostrPlural: true }) === 'nothing'
+    )
+      say(ctx, 'kick.boots_wet'); // could cause short-lived fumbling here
+  }
+  exercise(ctx, 'dex', true);
+}
+
+/**
+ * Kicking a grave: 3 times in 4 it hurts; else, half the time while it is undisturbed, the undead
+ * are disturbed (disturb_grave(): a ghoul, once); else the headstone topples over and breaks
+ * ("The headstone topples over and breaks!", blind "Crack!  Something broke!"): Wisdom abused, an
+ * Archeologist, a Samurai or a lawful in good standing loses `sgn(alignment)` alignment record,
+ * the grave becomes floor with a rock on it and its epitaph is gone (its unmade contents with
+ * it). Floating, she kicks at empty space. ref: src/dokick.c kick_nondoor() IS_GRAVE
+ */
+function kickGrave(ctx: Ctx, x: number, y: number): void {
+  const level = getLevel(ctx.state);
+  if (levitating(ctx)) {
+    kickDumb(ctx);
+  } else if (ctx.rng.rn2(4)) {
+    // minor injury
+    kickOuch(ctx, x, y, 'headstone');
+  } else if (!graveDisturbed(ctx, level, x, y) && !ctx.rng.rn2(2)) {
+    // disturb the grave: summon a ghoul (once only), same as when engraving
+    disturbGrave(ctx, x, y);
+  } else {
+    // destroy the headstone, implicitly destroying any not-yet-created contents (including
+    // zombie or mummy)
+    exercise(ctx, 'wis', false);
+    const u = uState(ctx.state);
+    if (
+      roleIs(ctx.state, 'archeologist') ||
+      roleIs(ctx.state, 'samurai') ||
+      (u.alignType === 1 && u.alignRecord > -10)
+    )
+      adjalign(ctx, -Math.sign(u.alignType));
+    setGraveDisturbed(ctx, level, x, y, false); // clear 'horizontal'
+    setTerrain(level, x, y, T.floor);
+    mksobjFull(ctx, ctx.defs.object('nh:rock'), { init: true, at: { level: level.id, x, y } });
+    delEngrAt(ctx, level, x, y);
+    say(ctx, hasProp(hero(ctx), P.BLINDED) ? 'kick.something_broke' : 'kick.headstone_breaks');
+  }
+}
+
+/**
  * ref: src/dokick.c kick_nondoor(): secret doors and corridors open up with `rn2(30) < avrg`
- * ("Crash!"), an altar angers its god (altar_wrath()), walls and rock hurt, the up stairs hurt
+ * ("Crash!"), an altar angers its god (altar_wrath()), a fountain or grave has its own kick
+ * (kickFountain(), kickGrave()), walls, rock and iron bars hurt, the up stairs hurt
  * and the down stairs are "dumb", and anything else is empty space. Floating, she never opens a
  * secret door or passage and kicks at the air above an altar.
  */
@@ -397,6 +476,18 @@ function kickNondoor(ctx: Ctx, x: number, y: number, avrg: number): void {
     else exercise(ctx, 'dex', true);
     return;
   }
+  if (id === T.fountain) {
+    kickFountain(ctx, x, y);
+    return;
+  }
+  if (id === T.grave) {
+    kickGrave(ctx, x, y);
+    return;
+  }
+  if (id === T.iron_bars) {
+    kickOuch(ctx, x, y, 'bars');
+    return;
+  }
   if (id === T.sink) {
     kickSink(ctx, x, y);
     return;
@@ -411,6 +502,16 @@ function kickNondoor(ctx: Ctx, x: number, y: number, avrg: number): void {
 
 // ---------------------------------------------------------------------------------------------
 // objects
+
+/** ref: include/rm.h closed_door() */
+const closedDoor = (ctx: Ctx, x: number, y: number): boolean => {
+  const d = terrainAt(ctx, x, y).door;
+  return d === 'closed' || d === 'locked';
+};
+
+/** The shop room x,y is in (its floor, walls or door). ref: `*in_rooms(x, y, SHOPBASE)` */
+const shopRoomAt = (level: Level, x: number, y: number): number | undefined =>
+  inRooms(level, x, y).find((r) => isShopType(level.rooms[r]?.type));
 
 /** The weight of one object of a stack. ref: src/dokick.c really_kick_object() k_owt */
 function unitWeight(ctx: Ctx, e: Entity): number {
@@ -430,8 +531,8 @@ function fragile(ctx: Ctx, e: Entity): boolean {
 
 /**
  * Flies the (detached) object `dist` squares from the cell (x, y) in direction `dir`; it stops
- * before a wall or closed door, on a monster, in a web 1 time in 3, and a coin stops on a square
- * that holds objects.
+ * before a wall or closed door, on a monster, in a web 1 time in 3, in water or lava or on a sink,
+ * and a coin stops on a square that holds objects.
  * ref: src/zap.c bhit() with KICKED_WEAPON: "object starts one square in front of player"
  */
 function bhitKicked(
@@ -478,6 +579,8 @@ function bhitKicked(
     }
     if (obj && stuckInWeb(ctx, level, x, y, obj)) break;
     if (coin && itemsAt(ctx.defs, ctx.state, level.id, x, y).length > 0) break;
+    // kicked objects fall in pools; physical objects fall onto sink
+    if (isPoolOrLava(ctx, level, x, y) || terrainIdAt(level, x, y) === T.sink) break;
   }
   if (path.length > 0 && obj)
     ctx.emit({ type: 'projectile', g: itemShownId(ctx.defs, ctx.state, obj), path });
@@ -486,8 +589,14 @@ function bhitKicked(
 
 /**
  * Kicks the top object of the pile; false means nothing came of it (then the hero hurts herself).
- * ref: src/dokick.c really_kick_object(). The range is `Str / 2 - weight / 40`; it is 1 when the
- * next square is a wall or closed door. A range under 2 is "Thump!" (and a bruise 2 times in 3).
+ * ref: src/dokick.c really_kick_object(). An object in a pit or web cannot be kicked ("You can't
+ * kick something that's in a pit!", the trap found). The range is `Str / 2 - weight / 40`, a
+ * third plus 1 in water, `rnd(3)` more on ice ("Whee!") or the Planes of Air and Water, 1 for
+ * Mjollnir; it is 1 when the next square is a wall or closed door. An object in rock or a closed
+ * door may come loose onto her square (`rn2(20) > Dex` it doesn't). A box takes the impact
+ * (containerImpactDmg(), "THUD!" when it will not move) and a locked one's lock breaks 1 time in
+ * 5 ("You break open the lock!"), an unlocked one's lid slams open 1 time in 3 (martial arts: 1
+ * in 2 more), either setting off its trap. A range under 2 is "Thump!" (and a bruise 2 times in 3).
  * Potions and glass shatter. A single coin stack scatters its coins ("Thwwpingg!") 19 times in 20
  * (`scatter(x, y, rnd(3), VIS_EFFECTS | MAY_HIT)`); a kicked stack sends one object. The object flies and hits a monster
  * with thitmonst().
@@ -495,11 +604,20 @@ function bhitKicked(
 function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir): boolean {
   // a boulder does not move: the kick hurts (kick_ouch())
   if (pile.def === BOULDER) return false;
-  // a statue trap there sets its statue off instead (pits and webs are not ported here)
   const trap = trapAt(getLevel(ctx.state), x, y);
-  if (trap?.def === TRAP.statue) {
-    activateStatueTrap(ctx, ctx.state.currentLevel, trap, false);
-    return true;
+  if (trap) {
+    // ("You can't kick something that's in a pit!"; a wall-walking form reaches into it)
+    if ((isPit(trap.def) && !heroForm(ctx)?.flags.includes('wallwalk')) || trap.def === TRAP.web) {
+      if (!trap.seen) findTrap(ctx, trap);
+      const where = hasProp(hero(ctx), P.HALLUC) ? 'tizzy' : trap.def === TRAP.web ? 'web' : 'pit';
+      say(ctx, 'kick.in_trap', { where: { key: `kick.in_trap.${where}` } });
+      return true;
+    }
+    // a statue trap there sets its statue off instead
+    if (trap.def === TRAP.statue) {
+      activateStatueTrap(ctx, ctx.state.currentLevel, trap, false);
+      return true;
+    }
   }
   if (heroHas(ctx.state, P.FUMBLING) && !ctx.rng.rn2(3)) {
     say(ctx, 'kick.clumsy_missed');
@@ -518,6 +636,19 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
 
   let range = Math.trunc(acurrstr(attr(ctx).str) / 2) - Math.trunc(unitWeight(ctx, pile) / 40);
   if (martial(ctx)) range += ctx.rng.rnd(3);
+  let slide = false;
+  if (isPool(ctx, level, x, y)) {
+    // you're in the water too; significantly reduce range
+    range = Math.trunc(range / 3) + 1; // {1,2}=>1, {3,4,5}=>2, {6,7,8}=>3
+  } else if (isAirLevel(ctx.state) || isWaterLevel(ctx.state)) {
+    // you're in air, since is_pool did not match
+    range += ctx.rng.rnd(3);
+  } else if (isIce(ctx, level, x, y)) {
+    range += ctx.rng.rnd(3);
+    slide = true;
+  }
+  // Mjollnir is magically too heavy to kick
+  if (isArt(pile, 'nh:mjollnir')) range = 1;
   // the object has no place to move into
   const nx = x + d.x;
   const ny = y + d.y;
@@ -534,6 +665,58 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
   const one =
     it.quantity > 1 && !isgold ? { ...pile, c: { ...pile.c, item: { ...it, quantity: 1 } } } : pile;
   say(ctx, 'kick.you_kick_obj', { item: ctx.defs.itemName(ctx.state, one) });
+
+  // stuck in rock or in a closed door: it may come loose onto her square
+  if (isObstructedId(terrainIdAt(level, x, y)) || closedDoor(ctx, x, y)) {
+    const blind = hasProp(hero(ctx), P.BLINDED);
+    const plural = it.quantity > 1 ? '_pl' : '';
+    const item = theXname(ctx.state, ctx.defs, pile);
+    if (
+      (!martial(ctx) && ctx.rng.rn2(20) > attr(ctx).dex) ||
+      isObstructedId(terrainIdAt(level, pos.x, pos.y)) ||
+      closedDoor(ctx, pos.x, pos.y)
+    ) {
+      if (blind) say(ctx, 'kick.it_doesnt_come_loose');
+      else say(ctx, `kick.doesnt_come_loose${plural}`, { item });
+      return ctx.rng.rn2(3) === 0 || martial(ctx);
+    }
+    if (blind) say(ctx, 'kick.it_comes_loose');
+    else say(ctx, `kick.comes_loose${plural}`, { item });
+    delete pile.c.pos; // obj_extract_self()
+    if (
+      costly &&
+      (!costlySpot(ctx, pos.x, pos.y) ||
+        shopRoomAt(level, pos.x, pos.y) !== shopRoomAt(level, x, y))
+    ) {
+      if (!it.noCharge) addtobill(ctx, pile, false, false, false);
+      else delete it.noCharge; // don't leave no_charge set when outside shop
+    }
+    if (!flooreffects(ctx, pile, pos.x, pos.y, 'fall'))
+      placeOnFloor(ctx, pile.id, level.id, pos.x, pos.y);
+    return true;
+  }
+
+  // a box gets a chance of breaking open here
+  if (ctx.defs.object(pile.def).container?.box === true) {
+    const otrp = isBoxTrapped(ctx.state, pile.id);
+    if (range < 2) say(ctx, 'kick.thud');
+    containerImpactDmg(ctx, pile, x, y, true);
+    if (it.locked) {
+      if (!ctx.rng.rn2(5) || (martial(ctx) && !ctx.rng.rn2(2))) {
+        say(ctx, 'kick.break_open_lock');
+        breakchestlock(ctx, pile, false);
+        if (otrp) chestTrap(ctx, pile, 'leg', false);
+        return true;
+      }
+    } else if (!ctx.rng.rn2(3) || (martial(ctx) && !ctx.rng.rn2(2))) {
+      say(ctx, 'kick.lid_slams');
+      setLknown(ctx, pile.id, true);
+      if (otrp) chestTrap(ctx, pile, 'leg', false);
+      return true;
+    }
+    if (range < 2) return true;
+    // else let it fall through to the next cases...
+  }
 
   // ref: hero_breaks(): fragile objects should not be kicked
   if (fragile(ctx, pile)) {
@@ -554,7 +737,7 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
   // too heavy to move
   if (range < 2) {
     say(ctx, 'kick.thump');
-    return ctx.rng.rn2(3) === 0;
+    return ctx.rng.rn2(3) === 0 || martial(ctx);
   }
 
   let id = pile.id;
@@ -569,11 +752,17 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
       return true;
     } else if (it.quantity > 300) {
       say(ctx, 'kick.thump');
-      return ctx.rng.rn2(3) === 0;
+      return ctx.rng.rn2(3) === 0 || martial(ctx);
     }
   }
   const obj = ctx.state.entities[String(id)];
   if (!obj) return false;
+  if (slide && !hasProp(hero(ctx), P.BLINDED)) {
+    say(ctx, obj.c.item && obj.c.item.quantity > 1 ? 'kick.whee_pl' : 'kick.whee', {
+      item: ctx.defs.itemName(ctx.state, obj),
+      surface: surfaceKey(ctx, level, x, y),
+    });
+  }
   delete obj.c.pos; // obj_extract_self()
   snuffCandle(ctx, obj);
 
@@ -589,11 +778,12 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
   }
   // the object lands where it stopped (on the monster's square if one was hit, even a dead one)
   if (!ctx.state.entities[String(id)]) return true;
-  const shopAt = (px: number, py: number): number | undefined =>
-    inRooms(level, px, py).find((r) => isShopType(level.rooms[r]?.type));
   if (costly && shk !== null) {
     const peaceful = !!ctx.state.entities[String(shk)]?.c.monster?.peaceful;
-    if (!costlySpot(ctx, land.x, land.y) || shopAt(x, y) !== shopAt(land.x, land.y)) {
+    if (
+      !costlySpot(ctx, land.x, land.y) ||
+      shopRoomAt(level, x, y) !== shopRoomAt(level, land.x, land.y)
+    ) {
       // kicked from inside shop to somewhere outside shop (gold: no loan, never billed)
       if (!isgold) stolenValue(ctx, obj, x, y, peaceful, false);
     } else if (obj.c.item?.unpaid && eshkOf(ctx, shk)) subfrombill(ctx, obj, shk);
@@ -1044,6 +1234,15 @@ const dirArg = (action: PlayerAction): Dir | null => {
   return DIR_LIST.find((d) => d === a?.dir) ?? null;
 };
 
+/** The remembered terrain next to her that has its own "Kick the ..." offer. */
+const KICK_OFFERS: Readonly<Record<DefId, string>> = {
+  [T.door_closed]: 'action.nh:kick_door',
+  [T.sink]: 'action.nh:kick_sink',
+  [T.fountain]: 'action.nh:kick_fountain',
+  [T.grave]: 'action.nh:kick_grave',
+  [T.iron_bars]: 'action.nh:kick_bars',
+};
+
 // ref: src/dokick.c dokick(), the #kick command (^D)
 const kick: ActionDef = {
   id: KICK_ID,
@@ -1059,15 +1258,12 @@ const kick: ActionDef = {
     const dy = target.pos.y - pos.y;
     const dir = DIR_LIST.find((k) => DIRS[k].x === dx && DIRS[k].y === dy);
     if (!dir) return [];
-    // a closed (or locked: it looks the same) door, or a sink, the hero knows of
+    // a closed (or locked: it looks the same) door, a sink, a fountain, a grave or iron bars the
+    // hero knows of
     const known = ctx.query.describe(target.pos).terrain;
-    if (known !== T.door_closed && known !== T.sink) return [];
-    return [
-      {
-        action: { type: 'mod', action: KICK_ID, args: { dir } },
-        labelKey: known === T.sink ? 'action.nh:kick_sink' : 'action.nh:kick_door',
-      },
-    ];
+    const labelKey = known ? KICK_OFFERS[known] : undefined;
+    if (labelKey === undefined) return [];
+    return [{ action: { type: 'mod', action: KICK_ID, args: { dir } }, labelKey }];
   },
   perform(ctx, action) {
     if (!canKick(ctx)) return 0;

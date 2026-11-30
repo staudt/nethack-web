@@ -33,7 +33,7 @@ import { makeAngryShk, stolenValue } from './shk';
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
 
-export type BodyPart = 'finger' | 'hand' | 'foot';
+export type BodyPart = 'finger' | 'hand' | 'foot' | 'leg';
 
 /** ref: include/color.h CLR_MAX; src/decl.c c_obj_colors[] (rndcolor()) */
 const CLR_MAX = 16;

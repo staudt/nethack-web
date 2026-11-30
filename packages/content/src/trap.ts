@@ -2783,10 +2783,15 @@ export function findTrapAt(
     if (lateEffects[t.def]?.you(ctx, t) === true) exercise(ctx, 'wis', true);
     return 'statue';
   }
-  t.seen = true;
-  exercise(ctx, 'wis', true); // find_trap()
-  say(ctx, 'trap.found', { trap: trapName(t) });
+  findTrap(ctx, t);
   return 'found';
+}
+
+/** The hero finds the trap: "You find a pit.", and Wisdom exercised. ref: src/detect.c find_trap() */
+export function findTrap(ctx: Ctx, t: Trap): void {
+  t.seen = true;
+  exercise(ctx, 'wis', true);
+  say(ctx, 'trap.found', { trap: trapName(t) });
 }
 
 interface IdArgs {

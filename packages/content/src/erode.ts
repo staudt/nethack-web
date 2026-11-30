@@ -56,6 +56,8 @@ export type ErodeResult = 'nothing' | 'greased' | 'damaged' | 'destroyed';
 export interface ErodeFlags {
   verbose?: boolean;
   destroy?: boolean;
+  /** `ostr` is a plural phrase ("metal boots"): C's `vtense(ostr, ...)` (else the stack's). */
+  ostrPlural?: boolean;
 }
 
 const plural = (item: Entity): boolean => (item.c.item?.quantity ?? 1) !== 1;
@@ -133,7 +135,7 @@ export function erodeObj(
   }
   const erosion = isPrimary ? (it.erosion?.e1 ?? 0) : (it.erosion?.e2 ?? 0);
   const name = ostr ?? xnameOf(ctx.state, ctx.defs, obj);
-  const pl = plural(obj) ? '_pl' : '';
+  const pl = (ostr && flags.ostrPlural !== undefined ? flags.ostrPlural : plural(obj)) ? '_pl' : '';
 
   if (!erosionMatters(def)) return 'nothing';
   if (!vulnerable || (it.erodeproof && rknown(ctx.state, obj.id))) {

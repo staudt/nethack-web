@@ -35,6 +35,7 @@ export const chestTrapMessagesEn: Record<string, string> = {
   'ctrap.part.finger': 'finger',
   'ctrap.part.hand': 'hand',
   'ctrap.part.foot': 'foot',
+  'ctrap.part.leg': 'leg',
   'ctrap.needle_poisoned': 'The needle was poisoned!',
   'ctrap.jolted': 'You are jolted by a surge of electricity!',
   'ctrap.not_affected': "You don't seem to be affected.",

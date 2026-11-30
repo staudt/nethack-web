@@ -84,7 +84,9 @@ describe('determinism', () => {
 describe('determinism of a soak with kicks, fires and text answers', () => {
   const MODS = [vanillaMod, soakKitMod];
   // a seed whose run kicks, fires and answers counts (re-picked when the game stream changes)
-  // (20261090 does with and without m26 step 2's dosounds() draws: 20261089 stopped firing with
+  // (20261091 does with and without m26 step 3's kicks of boxes and features and their offers:
+  // 20261090 stopped firing with them, and of 20261091, 20261094, 20261095, 20261099, 20261101 and
+  // 20261104 all do both ways; 20261090 does with and without m26 step 2's dosounds() draws: 20261089 stopped firing with
   // them, and of 20261090..20261104 20261090, 20261091, 20261094, 20261095, 20261099, 20261101 and
   // 20261104 do with them; 20261089 does with and without m24 step 3's quest dungeon draws: 20261086 stopped firing
   // with them, and of 20261086..20261093 only 20261089 and 20261090 fire with them; 20261086 does with and without m20 step 2's "What do you want to name?" menu, which shifts
@@ -101,7 +103,7 @@ describe('determinism of a soak with kicks, fires and text answers', () => {
   // stopped firing), 20261047 before m12 step 6 (it stopped firing), 20261044 before m12 step 5 (it stopped
   // firing), 20261043 before m11 step 8 (it stopped kicking or firing), 20261042 before m11 step 7 (it stopped answering counts), 20261041 before m11 step 5 and
   // 20261039 before m11 step 3 (their runs stopped firing)
-  const SOAK_SEED = 20261090;
+  const SOAK_SEED = 20261091;
   const run = soak(MODS, { seed: SOAK_SEED, turns: 400, botSeed: 7, width: W, height: H });
 
   test('the run exercised kicks, fires and count answers', () => {
