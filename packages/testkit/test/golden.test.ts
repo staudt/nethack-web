@@ -36,8 +36,9 @@ const CHANGED_MESSAGE =
 // so 15. Bot seed 15 died at turn 117 after m26 step 2 (dosounds()'s draws each turn; it plays
 // all 400 turns with the sounds hook unregistered, with the old hash); of bot seeds 1..20 only 4
 // and 14 play all 400 turns, so 4. After m26 step 4 (randomize_gem_colors()'s draws at new game;
-// the old hash with them off) all of bot seeds 1..20 play 400 turns, so 4 stays. Re-pick it the
-// same way if a stream shift ends the run early again.
+// the old hash with them off) all of bot seeds 1..20 play 400 turns, so 4 stays; it still plays
+// all 400 after m26 step 5 (the seven new food rows and the kicked object's breaktest() roll; the
+// old hash with both off). Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 
 describe('golden replay', () => {

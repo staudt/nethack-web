@@ -18,6 +18,7 @@ import {
 import { blockersOf } from './boulder';
 import { clearPath } from './clearpath';
 import { inAnyShop } from './eshk';
+import { isGraystone } from './gem';
 import { monWep } from './mongear';
 import { isFrozen, mspecUsed, setMspecUsed } from './mstate';
 import { canSpotMon, monNam } from './perception';
@@ -108,15 +109,6 @@ export function maybeSpinWeb(ctx: Ctx, mon: Entity): void {
     addShopDamage(ctx, p.x, p.y, 0);
 }
 
-/** ROCK and is_graystone() */
-const GRAYSTONES: readonly string[] = [
-  'nh:rock',
-  'nh:luckstone',
-  'nh:loadstone',
-  'nh:touchstone',
-  'nh:flint',
-];
-
 /**
  * How a weapon is called in "You can't cut a web with a club!" and "You find you must drop your
  * club!": its skill's name (singular), else the object's class ("tool", "gem"...; a corpse, tin,
@@ -131,7 +123,7 @@ export function weaponDescr(ctx: Pick<Ctx, 'defs'>, obj: Entity): string {
     if (w.role === 'ammo')
       what =
         w.skill === 'sling'
-          ? GRAYSTONES.includes(def.id)
+          ? def.id === 'nh:rock' || isGraystone(def.id)
             ? '@web.descr.stone'
             : def.class === 'gem'
               ? '@web.descr.gem'

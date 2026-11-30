@@ -217,7 +217,8 @@ describe('the hero and her pet', () => {
   test('walking into the pet swaps places, or 1 time in 7 it is in the way', () => {
     let swaps = 0;
     let stops = 0;
-    for (let seed = 1; seed <= 60; seed++) {
+    // (150 seeds: 60 made only 2 stops once m26 step 5's food rows moved the stream)
+    for (let seed = 1; seed <= 150; seed++) {
       const s = setup(ROOM, seed);
       const k = addPet(s.state, 'nh:kitten', 3, 2);
       s.state.entities[String(k)]!.c.actor!.speed = 0; // keep it still
@@ -234,9 +235,9 @@ describe('the hero and her pet', () => {
       }
       expect(s.state.entities[String(k)]!.c.hp!.cur).toBe(12);
     }
-    expect(swaps + stops).toBe(60);
-    expect(stops).toBeGreaterThan(2);
-    expect(stops).toBeLessThan(20);
+    expect(swaps + stops).toBe(150);
+    expect(stops).toBeGreaterThan(5);
+    expect(stops).toBeLessThan(45);
   });
 
   test('Fight attacks the pet ("Really attack?"), which abuses it: less tame, it flees', () => {

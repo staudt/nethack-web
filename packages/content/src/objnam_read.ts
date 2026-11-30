@@ -158,6 +158,8 @@ const SPELLINGS: readonly (readonly [string, DefId])[] = [
   ['gauntlets of giant strength', 'nh:gauntlets_of_power'],
   ['can', 'nh:tin'],
   ['can opener', 'nh:tin_opener'],
+  ['kelp', 'nh:kelp_frond'],
+  ['eucalyptus', 'nh:eucalyptus_leaf'],
   ['marker', 'nh:magic_marker'],
 ];
 

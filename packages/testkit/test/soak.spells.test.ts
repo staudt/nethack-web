@@ -26,7 +26,10 @@ const spellKitMod: Mod = {
 describe('spells soak', () => {
   let cast = 0;
   let aimed = 0;
-  // seeds re-picked when the game stream changes: 323 and 325 replaced 329 and 335 in m25 step 2
+  // seeds re-picked when the game stream changes: 329 replaced 325 in m26 step 5 (the seven food
+  // rows and kicked objects' breaktest() roll: 325 aimed none with them and once with both off; of
+  // 326..341, 327, 329, 333, 335 and 336 aim with them, and 329, 333, 335 and 336 without them;
+  // 323 aims none either way); 323 and 325 replaced 329 and 335 in m25 step 2
   // (the exercise() draws: 329 died at turn 345 and 335 at turn 49, aiming none; both pass with
   // exercise neutralised; of 320..345, 323, 325, 332, 336, 337, 340, 341 and 345 aim with it, and
   // the pair passes without it too);
@@ -44,7 +47,7 @@ describe('spells soak', () => {
   // step 1's Gehennom layout draws (311 aims with and without them, 301 without); 305 aimed no directional spell after m15
   // step 9's dungeon rolls (309 aims with and without them); 302 aimed none after m12 step 6's
   // vault roll (nor did 303, 304 or 306)
-  for (const seed of [323, 325]) {
+  for (const seed of [323, 329]) {
     test(`seed ${seed}: 600 turns knowing every spell`, { timeout: 60000 }, () => {
       const r = soak([vanillaMod, spellKitMod], { seed, turns: 600, checkEvery: 5 });
       console.log(

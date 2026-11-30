@@ -82,9 +82,12 @@ describe('shapeshifter soak', () => {
   // replaced 466 and 463 in m26 step 4, whose randomize_gem_colors() draws at new game shift the
   // whole stream: 466 died at turn 419 and 463 made only 5 shapeshifters, both passing with the
   // draws off; of 467..506 only 467, 469, 475, 478, 485, 489, 490, 492, 495, 496 and 499 reach
-  // 2000 with the draws, and only 467 and 495 do without them
+  // 2000 with the draws, and only 467 and 495 do without them; 475 replaced 495 in m26 step 5,
+  // whose seven food rows and kicked objects' breaktest() roll shift the stream: 495 died at turn
+  // 971 and reaches 2000 with both off; of 463, 466 and 468..475 only 471, 474 and 475 reach 2000
+  // with them, and only 475 does without them (467 does both ways)
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 495 runs in soak.shapeshift2.test.ts, on another worker)
+  // (seed 475 runs in soak.shapeshift2.test.ts, on another worker)
   shapeshiftSoaks([467]);
 });

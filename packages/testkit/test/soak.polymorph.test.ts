@@ -128,8 +128,12 @@ describe('polymorph soak', () => {
   // 778, 795, 796 and 802 last 400 turns both ways; 776 replaced 795 in m25 step 9, whose scroll
   // of stinking cloud row shifts the stream: 795 ended at turn 8 and lasts 400 turns with the row
   // withheld; of 776, 778, 796 and 802..804, 776, 802, 803 and 804 last 400 turns with the row,
-  // and all four do without it)
-  for (const seed of [786, 776]) {
+  // and all four do without it; 782 replaced 776 in m26 step 5, whose seven food rows and kicked
+  // objects' breaktest() roll shift the stream: 776 died at turn 31 and lasts 400 turns with both
+  // off; of 777..790, 796, 802 and 803, 779, 781..785, 787..789, 796, 802 and 803 pass with them,
+  // and 779, 781..785, 796, 802 and 803 without them; 782 lasts 400 turns both ways, as 786 lasts
+  // past turn 200 both ways)
+  for (const seed of [786, 782]) {
     test(`seed ${seed}: 400 turns of polymorphing monsters and objects`, { timeout: 60000 }, () => {
       changed = 0;
       wallwalk = wallwalkRecord();

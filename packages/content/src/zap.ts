@@ -67,7 +67,7 @@ import { figBucChanged } from './figurinestate';
 import { mleashed } from './leashstate';
 import { burnAwaySlime } from './slimestate';
 import { uhimKey } from './gender';
-import { breaktest } from './material';
+import { MELON, breakmsg, breaktest } from './material';
 import { EGG, attachEggHatchTimeout, deadSpecies } from './eggstate';
 import { breakEggs } from './egghit';
 import { bypassObj, clearBypasses, isBypassed } from './bypass';
@@ -1165,8 +1165,8 @@ export function bhito(
         learnIt = true;
         break;
       }
-      if (obj.def === 'nh:cream_pie') {
-        if (cansee(ctx, x, y)) say(ctx, 'throw.what_a_mess'); // breakmsg()
+      if (obj.def === 'nh:cream_pie' || obj.def === MELON) {
+        breakmsg(ctx, obj, cansee(ctx, x, y)); // "What a mess!" / "Splat!"
         ctx.remove(obj.id);
         learnIt = true;
         break;

@@ -1,11 +1,13 @@
-// Applying tools (a): lamps, lock tools, containers, whistles, instruments (music.ts), the tin
+// Applying tools (a): lamps, lock tools, containers, whistles (and the eucalyptus leaf), a banana
+// while hallucinating, instruments (music.ts), the tin
 // opener and the tinning kit (tin.ts), the horn of plenty (horn.ts), the magic marker (write.ts), the
 // towel (towel.ts), the blindfold, the unicorn horn (unicorn.ts), figurines (figurine.ts), cream pies (creampie.ts) and digging tools
 // (the pick-axe and the dwarvish mattock, a weapon; dig.ts); polearms and lances (pole.ts);
 // applying a wand breaks it (breakwand.ts); the stethoscope (stethoscope.ts), the expensive
 // camera (camera.ts), the mirror (mirror.ts), the crystal ball (crystalball.ts), the leash
 // (leash.ts), the bell and the Bell of Opening (openit() in zap.ts), the gray stones (stone.ts).
-// ref: src/apply.c doapply(), use_whistle(), use_magic_whistle(), magic_whistled(), use_bell();
+// ref: src/apply.c doapply() (EUCALYPTUS_LEAF, BANANA), use_whistle(), use_magic_whistle(),
+// magic_whistled(), use_bell();
 // src/mon.c wake_nearby(), wake_nearto_core() (petcall); src/teleport.c tele_to_rnd_pet();
 // src/vault.c vault_summon_gd() (a cursed tin whistle)
 //
@@ -68,6 +70,7 @@ import { wakeNearto } from './noise';
 import { discover, isKnown } from './o_init';
 import { canSpotMon, monNam } from './perception';
 import { P, heroHas, wornIn } from './props';
+import { hcolor } from './hcolor';
 import { inStasis, noteleportLevel, teleok } from './teleport';
 import { mintrap, teleds } from './trap';
 import { setMtrapped } from './trapstate';
@@ -107,6 +110,11 @@ export const APPLY_ID: DefId = 'nh:apply';
 
 export const WHISTLE = { tin: 'nh:tin_whistle', magic: 'nh:magic_whistle' } as const;
 
+/** A gum leaf makes an excellent whistle (a magic one while blessed). ref: EUCALYPTUS_LEAF */
+export const EUCALYPTUS_LEAF: DefId = 'nh:eucalyptus_leaf';
+/** Applying one while hallucinating answers the phone. ref: BANANA */
+const BANANA: DefId = 'nh:banana';
+
 export const BELL: DefId = 'nh:bell';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
@@ -121,13 +129,19 @@ function heroItem(ctx: Ctx, id: unknown): Entity | null {
   return e?.c.item?.carriedBy === ctx.state.playerId ? e : null;
 }
 
-/** Whether `a` can apply this object (the tools of the subset, cream pies, potions of oil, and wands: breaking them). */
-export function applicable(ctx: Pick<Ctx, 'defs'>, e: Entity): boolean {
+/**
+ * Whether `a` can apply this object (the tools of the subset, cream pies, eucalyptus leaves, a
+ * banana while hallucinating, potions of oil, and wands: breaking them). ref: src/apply.c
+ * apply_ok() (a banana is only downplayed there: it is offered here only when it does something)
+ */
+export function applicable(ctx: Pick<Ctx, 'defs' | 'state'>, e: Entity): boolean {
   const def = ctx.defs.object(e.def);
   if (isPick(def)) return true; // PICK_AXE, DWARVISH_MATTOCK
   if (isPole(def)) return true; // polearms and lances: use_pole()
   if (def.class === 'wand') return true; // do_break_wand()
   if (e.def === CREAM_PIE) return true; // use_cream_pie()
+  if (e.def === EUCALYPTUS_LEAF) return true; // a whistle
+  if (e.def === BANANA) return heroHas(ctx.state, P.HALLUC); // "It rings!
   if (e.def === POT_OIL) return true; // light_cocktail()
   if (isGraystone(e.def)) return true; // use_stone()
   if (def.class !== 'tool') return false;
@@ -288,6 +302,31 @@ function teleToRndPet(ctx: Ctx): void {
   if (teleok(ctx, level, tx, ty, false)) teleds(ctx, tx, ty, { teleport: true });
 }
 
+/**
+ * Every Australian knows that a gum leaf makes an excellent whistle: a blessed one is a magic
+ * whistle, whose blessing wears off 1 time in 49 ("Your eucalyptus leaf glows brown." when she
+ * can see it); any other one is a tin whistle. ref: src/apply.c doapply() EUCALYPTUS_LEAF
+ */
+function useLeaf(ctx: Ctx, obj: Entity): void {
+  const it = obj.c.item;
+  if (it?.buc !== 'blessed') {
+    useWhistle(ctx, obj);
+    return;
+  }
+  useMagicWhistle(ctx, obj);
+  // sometimes the blessing will be worn off
+  if (!ctx.rng.rn2(49)) {
+    if (!heroHas(ctx.state, P.BLINDED)) {
+      say(ctx, it.quantity !== 1 ? 'whistle.leaf_glow_pl' : 'whistle.leaf_glow', {
+        item: xnameOf(ctx.state, ctx.defs, obj),
+        color: hcolor(ctx, 'brown'),
+      });
+      it.known = { ...it.known, buc: true }; // set_bknown(obj, 1)
+    }
+    it.buc = 'uncursed'; // unbless()
+  }
+}
+
 /** ref: src/apply.c use_magic_whistle() */
 function useMagicWhistle(ctx: Ctx, obj: Entity): void {
   if (obj.c.item?.buc === 'cursed' && !ctx.rng.rn2(2)) {
@@ -445,7 +484,9 @@ const apply: ActionDef = {
               ? 'action.nh:break'
               : e.def === TOWEL
                 ? 'action.nh:apply.towel'
-                : 'action.nh:apply',
+                : e.def === EUCALYPTUS_LEAF
+                  ? 'action.nh:apply.leaf'
+                  : 'action.nh:apply',
           },
         ]
       : [];
@@ -492,6 +533,9 @@ const apply: ActionDef = {
     else if (obj.def === POT_OIL) lightCocktail(ctx, obj);
     else if (obj.def === WHISTLE.magic) useMagicWhistle(ctx, obj);
     else if (obj.def === WHISTLE.tin) useWhistle(ctx, obj);
+    else if (obj.def === EUCALYPTUS_LEAF) useLeaf(ctx, obj);
+    else if (obj.def === BANANA)
+      say(ctx, 'apply.banana_rings'); // (hallucinating: applicable())
     else if (obj.def === UNICORN_HORN) useUnicornHorn(ctx, obj);
     else if (obj.def === HORN_OF_PLENTY)
       hornoplenty(ctx, obj); // not a musical instrument

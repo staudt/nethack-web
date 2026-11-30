@@ -33,6 +33,7 @@ import {
   morehungry,
   newuhs,
   nomulNow,
+  SICK_ALL,
   vomit,
   type Victual,
 } from './hunger';
@@ -82,6 +83,7 @@ import { costlySpot, isShopType, uShops } from './eshk';
 import { addtobill, billUsedUp, costlyAlteration, stolenValue } from './shk';
 import { OPENTIN_ID, TIN, openingTin, setTinCtx, tinCtx } from './tins';
 import { exercise } from './exercise';
+import { CANDY_BAR } from './candy';
 
 /** tin.ts's start_tin(): it sits above this module (it eats through cprefx()/cpostfx()). */
 type StartTin = (ctx: Ctx, tin: Entity) => void;
@@ -143,6 +145,8 @@ function objNutrition(ctx: Ctx, e: Entity): number {
 }
 
 const FORTUNE_COOKIE = 'nh:fortune_cookie';
+const SLIME_MOLD = 'nh:slime_mold';
+const EUCALYPTUS_LEAF = 'nh:eucalyptus_leaf';
 
 /** ref: include/hack.h nonrotting_food() */
 const nonrottingFood = (def: ObjectDef): boolean =>
@@ -714,7 +718,7 @@ function fprefx(ctx: Ctx, e: Entity, v: Victual): boolean {
   const h = hero(ctx);
   const nutrition = h.c.hunger?.nutrition ?? 0;
   const it = e.c.item;
-  const cursed = it?.buc === 'cursed';
+  const halluc = hasProp(h, P.HALLUC);
   const item = foodName(ctx, e);
   switch (e.def) {
     case EGG:
@@ -723,11 +727,11 @@ function fprefx(ctx: Ctx, e: Entity, v: Victual): boolean {
         say(ctx, 'egg.rotten'); // perhaps others like it
         // increasing existing nausea means that it will take longer before eventual vomit
         makeVomiting(ctx, hungerData(ctx).vomiting + ctx.rng.d(10, 4), true);
-      } else say(ctx, cursed ? 'eat.terrible' : 'eat.delicious', { item }); // give_feedback
+      } else giveFeedback(ctx, e, item);
       break;
     case 'nh:food_ration':
       // 200+800 remains below 1000+1, the satiation threshold
-      if (nutrition <= 200) say(ctx, 'eat.hits_spot');
+      if (nutrition <= 200) say(ctx, halluc ? 'eat.hits_spot_halluc' : 'eat.hits_spot');
       // 700-1+800 remains below 1500, the choking threshold
       else if (nutrition < 700) say(ctx, 'eat.satiates');
       break;
@@ -753,32 +757,64 @@ function fprefx(ctx: Ctx, e: Entity, v: Victual): boolean {
         break;
       }
       garlicBreath(ctx);
-      say(ctx, cursed ? 'eat.terrible' : 'eat.delicious', { item }); // fall through
+      defaultFeedback(ctx, e, item); // fall through
       break;
     }
     case 'nh:lembas_wafer':
+      // an orc or elf form has its own line, else give_feedback
+      if (lembasLine(ctx) !== null) say(ctx, lembasLine(ctx) as string);
+      else giveFeedback(ctx, e, item);
+      break;
     default:
-      // lembas: an orc or elf form has its own line, else give_feedback
-      if (e.def === 'nh:lembas_wafer' && lembasLine(ctx) !== null) {
-        say(ctx, lembasLine(ctx) as string);
-      } else if (e.def === 'nh:apple' && cursed) {
-        // feedback deferred til fpostfx()
-      } else if (e.def === 'nh:apple') {
-        say(ctx, 'eat.core_dumped');
-      } else {
-        say(
-          ctx,
-          cursed
-            ? 'eat.terrible'
-            : e.def === 'nh:cram_ration' || e.def === 'nh:k_ration' || e.def === 'nh:c_ration'
-              ? 'eat.bland'
-              : 'eat.delicious',
-          { item },
-        );
-      }
+      defaultFeedback(ctx, e, item);
       break;
   }
   return true;
+}
+
+/**
+ * fprefx()'s default case: the slime mold's "My, this is a yummy slime mold!" (every slime mold
+ * is the current fruit: no fruit option), nothing yet for a cursed apple she can fall asleep
+ * from, the UNIX apple's and pear's "Core dumped." (hallucinating, a fake a.out manual page's
+ * "Segmentation fault -- core dumped."), else give_feedback.
+ * ref: src/eat.c fprefx() default (the UNIX build's lines; not the Mac's Macintosh)
+ */
+function defaultFeedback(ctx: Ctx, e: Entity, item: Msg): void {
+  const cursed = e.c.item?.buc === 'cursed';
+  const halluc = hasProp(hero(ctx), P.HALLUC);
+  if (e.def === SLIME_MOLD && !cursed) say(ctx, halluc ? 'eat.primo' : 'eat.yummy', { item });
+  else if (e.def === 'nh:apple' && cursed && !hasProp(hero(ctx), P.SLEEP_RES)) {
+    // skip core joke; feedback deferred til fpostfx()
+  } else if (e.def === 'nh:apple' || e.def === 'nh:pear') {
+    if (!halluc) say(ctx, 'eat.core_dumped');
+    else {
+      // based on an old Usenet joke, a fake a.out manual page
+      const x = ctx.rng.rnd(100);
+      say(
+        ctx,
+        x <= 75 ? 'eat.core_dumped.segv' : x <= 99 ? 'eat.core_dumped.bus' : 'eat.core_dumped.mama',
+      );
+    }
+  } else giveFeedback(ctx, e, item);
+}
+
+/**
+ * "This {item} is delicious!" ("gnarly!" hallucinating), "terrible!" ("grody!") when cursed,
+ * "bland." for the rations. ref: src/eat.c fprefx() give_feedback
+ */
+function giveFeedback(ctx: Ctx, e: Entity, item: Msg): void {
+  const halluc = hasProp(hero(ctx), P.HALLUC);
+  const key =
+    e.c.item?.buc === 'cursed'
+      ? halluc
+        ? 'eat.grody'
+        : 'eat.terrible'
+      : e.def === 'nh:cram_ration' || e.def === 'nh:k_ration' || e.def === 'nh:c_ration'
+        ? 'eat.bland'
+        : halluc
+          ? 'eat.gnarly'
+          : 'eat.delicious';
+  say(ctx, key, { item });
 }
 
 /**
@@ -805,6 +841,11 @@ function fpostfx(ctx: Ctx, e: Entity): void {
   if (of && ctx.defs.isMonster(of) && fleshPetrifies(ctx.defs.monster(of))) {
     if (!hasProp(hero(ctx), P.STONE_RES) && !uPolyStoneGolem(ctx) && !isStoned(ctx.state))
       makeStoned(ctx, 5, null, `@egg.killer.${of}`);
+  }
+  // ref: fpostfx() EUCALYPTUS_LEAF: unless cursed, cures sickness and vomiting
+  if (e.def === EUCALYPTUS_LEAF && e.c.item?.buc !== 'cursed') {
+    if (isSick(ctx)) makeSick(ctx, 0, '', true, SICK_ALL);
+    if (hungerData(ctx).vomiting > 0) makeVomiting(ctx, 0, true);
   }
   // ref: fpostfx() SPRIG_OF_WOLFSBANE: cures lycanthropy (and a were form)
   if (e.def === 'nh:sprig_of_wolfsbane') {
@@ -893,11 +934,12 @@ function startEating(ctx: Ctx, piece: Entity, alreadyPartlyEaten: boolean): void
   // set_occupation(eatfood): v.eating stays true and `continues` keeps the meal going
 }
 
-/** Foods made with eggs or milk (the port has no candy bar). ref: src/eat.c doeat() */
+/** Foods made with eggs or milk. ref: src/eat.c doeat() */
 const ANIMAL_PRODUCTS: readonly string[] = [
   'nh:pancake',
-  FORTUNE_COOKIE,
+  FORTUNE_COOKIE, // eggs
   'nh:cream_pie',
+  CANDY_BAR, // milk
   'nh:lump_of_royal_jelly',
 ];
 

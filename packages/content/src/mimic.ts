@@ -207,8 +207,8 @@ function setMimicSymImpl(ctx: Ctx, id: EntityId, inMklev: boolean): void {
       const item = getShopItem(ctx, shp);
       if (typeof item === 'object') ap = { type: 'object', id: item.def };
       else if (item === 'veggy' && rt === FODDERSHOP) {
-        // the health food store's vegetarian pseudo-class: royal jelly or a slime mold (there
-        // is no slime mold here: the jelly stands in, DEVIATIONS.md "Mimics")
+        // the health food store's vegetarian pseudo-class: royal jelly or a slime mold (a mod
+        // without slime molds gets the jelly)
         const jelly = ctx.rng.rn2(2) !== 0;
         ap = {
           type: 'object',

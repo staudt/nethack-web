@@ -101,7 +101,7 @@ import { specAbon, specDbon } from './artifact';
 import { artifactHitHook } from './artihook';
 import { EGG } from './eggstate';
 import { breakEggs, hitWithEgg } from './egghit';
-import { breakmsg, breaktest } from './material';
+import { MELON, breakmsg, breaktest } from './material';
 import { breakPotionVapors, potionhit } from './potionhit';
 import { dryATowel, isWetTowel } from './glib';
 import { snuffCandle } from './light';
@@ -683,9 +683,10 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
       msg(ctx, `throw.floor${it.quantity !== 1 ? '_pl' : ''}`, {
         item: ctx.defs.itemName(ctx.state, obj),
       });
-    // hero_breaks(obj, u.ux, u.uy, BRK_FROM_INV): an egg or a potion breaks on the floor
+    // hero_breaks(obj, u.ux, u.uy, BRK_FROM_INV): an egg, a pie, a melon or a potion breaks on the
+    // floor
     if (
-      (obj.def === EGG || obj.def === CREAM_PIE || odef.class === 'potion') &&
+      (obj.def === EGG || obj.def === CREAM_PIE || obj.def === MELON || odef.class === 'potion') &&
       breaktest(ctx, obj)
     ) {
       heroBreaks(ctx, obj, pos.x, pos.y, !hasProp(hero, P.BLINDED));
@@ -769,12 +770,12 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
     ctx.remove(objId);
     return;
   }
-  // ref: throwit(): `!IS_SOFT() && breaktest(obj)` (water is soft): an egg ("Splat!") or a potion ("The potion
+  // ref: throwit(): `!IS_SOFT() && breaktest(obj)` (water is soft): an egg or a melon ("Splat!") or a potion ("The potion
   // shatters!") breaks where it lands (breakmsg()), then breakobj() (the shop's charge first;
   // a potion's vapors next to her). Glass still lands whole here (DEVIATIONS.md).
   if (
     !isPool(ctx, level, x, y) &&
-    (obj.def === EGG || obj.def === CREAM_PIE || odef.class === 'potion') &&
+    (obj.def === EGG || obj.def === CREAM_PIE || obj.def === MELON || odef.class === 'potion') &&
     breaktest(ctx, obj)
   ) {
     heroBreaks(ctx, obj, x, y, isVisible(ctx.state, y * level.width + x));
@@ -854,10 +855,10 @@ function returnToHero(ctx: Ctx, obj: Entity, impaired: boolean, path: Pos[]): 'd
 }
 
 /**
- * Her egg or potion breaks at (x, y): "Splat!" or "The potion shatters!" ("You hear something
- * shatter!" unseen), the shop's charge, then the egg's bad luck or the potion's vapors when it is
- * next to her; it is used up. ref: src/dothrow.c hero_breaks(), breakmsg(), breakobj() (eggs and
- * potions only)
+ * Her egg, cream pie, melon or potion breaks at (x, y): "Splat!", "What a mess!" or "The potion
+ * shatters!" ("You hear something shatter!" unseen), the shop's charge, then the egg's bad luck
+ * or the potion's vapors when it is next to her; it is used up. ref: src/dothrow.c hero_breaks(),
+ * breakmsg(), breakobj() (eggs, pies, melons and potions only)
  */
 function heroBreaks(ctx: Ctx, obj: Entity, x: number, y: number, inView: boolean): void {
   breakmsg(ctx, obj, inView);
@@ -869,7 +870,7 @@ function heroBreaks(ctx: Ctx, obj: Entity, x: number, y: number, inView: boolean
     breakEggs(ctx, obj, true);
     return;
   }
-  if (obj.def === CREAM_PIE) {
+  if (obj.def === CREAM_PIE || obj.def === MELON) {
     shop();
     ctx.remove(obj.id); // delobj()
     return;

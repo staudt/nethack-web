@@ -36,6 +36,7 @@ import { isDiluted } from './dilute';
 import { vegetarian } from './mondata';
 import { HOMEMADE_TIN, ROTTEN_TIN, SPINACH_TIN, TIN, TINTXT, tinVariety } from './tins';
 import { isSwapWep, uTwoweap } from './wield';
+import { CANDY_BAR, candyWrapperKey } from './candy';
 
 const AKLYS = 'nh:aklys';
 import { LEASH, leashMon } from './leashstate';
@@ -62,6 +63,10 @@ function xname(state: Readonly<GameState>, defs: Registry, def: ObjectDef, item:
     name = { key: 'obj.diluted', params: { name } };
   else if (it && def.id === TOWEL && it.spe > 0)
     name = { key: it.spe < 3 ? 'obj.moist' : 'obj.wet', params: { name } };
+  // ref: xname() once the game is over: a candy bar's ' labeled "Apollo"' (the shirts' texts are
+  // not disclosed here)
+  const label = it && def.id === CANDY_BAR && state.gameOver !== null ? candyWrapperKey(it) : null;
+  if (label !== null) name = { key: 'obj.labeled', params: { name, label: { key: label } } };
   // ref: xname() `if (has_oname(obj) && dknown)` " named X" (dknown is always set here); an
   // artifact's "The ..." is downcased ("luckstone named the Heart of Ahriman")
   if (it?.name) {

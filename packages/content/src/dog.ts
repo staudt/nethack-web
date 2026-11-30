@@ -290,7 +290,9 @@ export function dogfood(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity, obj: Enti
       case 'nh:carrot':
         return herbi ? DOGFOOD : starving ? ACCFOOD : MANFOOD;
       case 'nh:banana':
-        return herbi || starving ? ACCFOOD : MANFOOD;
+        // monkeys and apes (tamable) plus sasquatch prefer these, yetis will only eat them if
+        // starving
+        return mdef.glyph.ch === 'Y' && herbi ? DOGFOOD : herbi || starving ? ACCFOOD : MANFOOD;
       case 'nh:clove_of_garlic':
         return mdef.flags.includes('undead') || isVampshifter(ctx, mon)
           ? TABU

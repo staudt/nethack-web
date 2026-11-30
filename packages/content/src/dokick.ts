@@ -104,6 +104,7 @@ import { needsAttackConfirm, askReallyAttack, setmangry, wakeup } from './peacef
 import { passive, type PassiveTarget } from './uhitm_passive';
 import { isCancelled, isFrozen } from './mstate';
 import { P, hasProp, heroHas, ringBonus } from './props';
+import { breakmsg, breaktest } from './material';
 import { acurrstr, invWeight, nearCapacity, weightCap } from './stats';
 import { T, isObstructedId, surfaceKey, terrainIdAt } from './terrain';
 import { cvtSdoorToDoor, isRogueLevel } from './levelflags';
@@ -521,15 +522,6 @@ function unitWeight(ctx: Ctx, e: Entity): number {
 }
 
 /**
- * ref: src/dothrow.c breaktest(): potions, eggs and glass (but not gems) break (the 1% resistance
- * roll is not made here)
- */
-function fragile(ctx: Ctx, e: Entity): boolean {
-  const od = ctx.defs.object(e.def);
-  return od.class === 'potion' || e.def === EGG || (od.material === 'glass' && od.class !== 'gem');
-}
-
-/**
  * Flies the (detached) object `dist` squares from the cell (x, y) in direction `dir`; it stops
  * before a wall or closed door, on a monster, in a web 1 time in 3, in water or lava or on a sink,
  * and a coin stops on a square that holds objects.
@@ -718,16 +710,14 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
     // else let it fall through to the next cases...
   }
 
-  // ref: hero_breaks(): fragile objects should not be kicked
-  if (fragile(ctx, pile)) {
+  // ref: hero_breaks(): fragile objects should not be kicked (breaktest(), with its 1% resistance:
+  // potions, eggs, cream pies, melons and glass but gems); breakmsg(), then breakobj()
+  if (breaktest(ctx, pile)) {
+    breakmsg(ctx, pile, !hasProp(hero(ctx), P.BLINDED));
     if (pile.def === EGG) {
-      say(ctx, 'egg.splat'); // breakmsg()
       breakEggs(ctx, pile, true);
       return true;
     }
-    say(ctx, it.quantity === 1 ? 'kick.shatters' : 'kick.shatter', {
-      item: ctx.defs.itemName(ctx.state, pile),
-    });
     // breakobj(): a mirror she breaks costs 2 Luck
     if (pile.def === 'nh:mirror') changeLuck(ctx, -2);
     ctx.remove(pile.id);

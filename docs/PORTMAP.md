@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-277 NetHack files, 6693 citations.
+277 NetHack files, 6711 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1109,7 +1109,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/apply.c
 
-- (file): `packages/content/src/apply.en.ts`, `packages/content/src/jump.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/tin.en.ts`, `packages/content/src/water.ts`
+- (file): `packages/content/src/apply.en.ts`, `packages/content/src/apply.ts`, `packages/content/src/jump.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/tin.en.ts`, `packages/content/src/water.ts`
 - `apply_ok()`: `packages/content/src/apply.ts`
 - `beautiful()`: `packages/content/src/call.ts`, `packages/content/src/glass.en.ts`, `packages/content/src/mirror.ts`
 - `broken_wand_explode()`: `packages/content/src/breakwand.ts`
@@ -1625,9 +1625,9 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/dothrow.c
 
 - (file): `packages/content/src/dothrow.ts`, `packages/content/src/jump.en.ts`, `packages/content/src/scatter.ts`
-- `breakmsg()`: `packages/content/src/dothrow.ts`, `packages/content/src/egg.en.ts`, `packages/content/src/material.ts`
-- `breakobj()`: `packages/content/src/dothrow.ts`, `packages/content/src/egghit.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`, `packages/content/src/muse.en.ts`, `packages/content/src/potionhit.ts`
-- `breaktest()`: `packages/content/src/dokick.ts`, `packages/content/src/material.ts`
+- `breakmsg()`: `packages/content/src/egg.en.ts`, `packages/content/src/material.ts`
+- `breakobj()`: `packages/content/src/egghit.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`, `packages/content/src/muse.en.ts`, `packages/content/src/potionhit.ts`
+- `breaktest()`: `packages/content/src/material.ts`
 - `check_shop_obj()`: `packages/content/src/shk.ts`
 - `dofire()`: `packages/content/src/fire.ts`
 - `dothrow()`: `packages/content/src/dothrow.ts`
@@ -3034,7 +3034,10 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/detectobj.ts`, `packages/content/src/genocide.ts`, `packages/content/src/wizard/genesis.ts`
 - `apron_text()`: `packages/content/src/shirt.en.ts`
+- `assign_candy_wrapper()`: `packages/content/src/candy.ts`
 - `can_center_cloud()`: `packages/content/src/seffect.ts`
+- `candy_wrapper_text()`: `packages/content/src/candy.ts`
+- `candy_wrappers()`: `packages/content/src/candy.ts`
 - `cant_revive()`: `packages/content/src/revive.ts`, `packages/content/src/statue.ts`
 - `charge_ok()`: `packages/content/src/seffect.ts`
 - `create_particular()`: `packages/content/src/wizard/genesis.ts`

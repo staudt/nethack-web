@@ -126,9 +126,12 @@ export function objResists(
   return chance < (obj.c.item?.artifact !== undefined ? achance : ochance);
 }
 
+/** ref: MELON (breaktest() and breakmsg(): it splats like an egg) */
+export const MELON = 'nh:melon';
+
 /**
- * Whether the object breaks when it hits something hard: potions, eggs, glass (not gems) and
- * cream pies; 1% resist. Melons and cameras do not exist (venom is handled by its callers).
+ * Whether the object breaks when it hits something hard: potions, eggs, glass (not gems), cream
+ * pies and melons; 1% resist. Cameras are not checked (venom is handled by its callers).
  * ref: src/dothrow.c breaktest()
  */
 export function breaktest(ctx: Pick<Ctx, 'rng' | 'defs'>, e: Entity): boolean {
@@ -138,20 +141,22 @@ export function breaktest(ctx: Pick<Ctx, 'rng' | 'defs'>, e: Entity): boolean {
     od.class === 'potion' ||
     od.id === 'nh:egg' ||
     od.id === 'nh:cream_pie' ||
+    od.id === MELON ||
     (od.material === 'glass' && od.class !== 'gem')
   );
 }
 
 /**
- * The breakage line: "Splat!" for an egg, "What a mess!" for a cream pie in view, else "The potion shatters!" (or "You hear something
- * shatter!" out of view). ref: src/dothrow.c breakmsg()
+ * The breakage line: "Splat!" for an egg or a melon, "What a mess!" for a cream pie in view, else
+ * "The potion shatters!" (or "You hear something shatter!" out of view).
+ * ref: src/dothrow.c breakmsg()
  */
 export function breakmsg(
   ctx: Pick<Ctx, 'state' | 'defs' | 'emit'>,
   e: Entity,
   inView: boolean,
 ): void {
-  if (e.def === 'nh:egg') {
+  if (e.def === 'nh:egg' || e.def === MELON) {
     ctx.emit({ type: 'msg', key: 'egg.splat' });
     return;
   }

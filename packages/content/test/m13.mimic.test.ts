@@ -251,9 +251,14 @@ describe('revealing a mimic', () => {
     expect(mappearance(s.ctx, id)).toBeNull();
     expect(ustuck(s.ctx)).toBe(id);
     expect(shownAs(s, id)).toBe('nh:giant_mimic');
-    // stuck: she cannot walk away
-    s.step({ type: 'move', dir: 'w' });
-    expect(heroPos(s)).toEqual({ x: 6, y: 3 });
+    // stuck: she cannot walk away, unless she pulls free (C's 3 in 40 while it can move)
+    const away = s.text(s.step({ type: 'move', dir: 'w' }));
+    if (away.includes('You pull free from the giant mimic.'))
+      expect(heroPos(s)).toEqual({ x: 5, y: 3 });
+    else {
+      expect(away).toContain('You cannot escape from the giant mimic!');
+      expect(heroPos(s)).toEqual({ x: 6, y: 3 });
+    }
   });
 
   test('bumping into an object mimic: "That strange object is a small mimic!" (no sticking)', () => {

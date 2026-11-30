@@ -157,6 +157,10 @@ export const applyMessagesEn: Record<string, string> = {
   'whistle.n.four': 'Four',
   'whistle.n.several': 'Several',
   'whistle.n.many': 'Many',
+  'whistle.leaf_glow': 'Your {item} glows {color}.',
+  'whistle.leaf_glow_pl': 'Your {item} glow {color}.',
+  'action.nh:apply.leaf': 'Use this leaf as a whistle',
+  'apply.banana_rings': 'It rings! ... But no-one answers.',
 
   // blindfold
   'puton.now_wearing': 'You are now wearing {item|an}.',

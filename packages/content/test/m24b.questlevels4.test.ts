@@ -452,7 +452,13 @@ describe("the Tourist's levels", () => {
       heal(state);
       const loca = goTo(state, QUEST, 3);
       const kinds = loca.rooms.map((r) => r.type).filter((t) => t !== undefined);
-      expect(kinds.filter((t) => t === 'nh:barracks')).toHaveLength(3);
+      // her random arrival may put her in a barracks, which entering makes ordinary
+      // (check_special_room()); every room of the level is typed
+      const hp = getPlayer(state).c.pos!;
+      const entered = loca.rooms.filter(
+        (r) => r.type === undefined && inRect(hp, [r.lx, r.ly, r.hx, r.hy]),
+      );
+      expect(kinds.filter((t) => t === 'nh:barracks').length + entered.length).toBe(3);
       expect(kinds.filter((t) => t === 'nh:temple')).toHaveLength(1);
       expect(kinds.filter((t) => t === 'nh:shop')).toHaveLength(2);
       const shks = monsOn(state, loca).filter((m) => m.def === 'nh:shopkeeper');

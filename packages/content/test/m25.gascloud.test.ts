@@ -140,7 +140,9 @@ describe('inside the cloud', () => {
     const hp1 = h.c.hp!.cur;
     const r2 = s.step({ type: 'wait' });
     expect(s.text(r2)).toContain('You cough!');
-    expect(h.c.hp!.cur).toBe(hp1);
+    // no damage (her regeneration may give a point back on that turn)
+    expect(h.c.hp!.cur).toBeGreaterThanOrEqual(hp1);
+    expect(h.c.hp!.cur).toBeLessThanOrEqual(hp1 + 1);
     expect(regionDanger(s.ctx)).toBe(false);
   });
 

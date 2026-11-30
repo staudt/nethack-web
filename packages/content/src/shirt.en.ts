@@ -1,4 +1,5 @@
-// English text for reading shirts and aprons: the slogans, the Hawaiian shirts' designs.
+// English text for reading shirts and aprons: the slogans, the Hawaiian shirts' designs; the
+// candy bars' wrappers.
 // ref: src/read.c doread(), tshirt_text(), apron_text(), hawaiian_motif(), hawaiian_design()
 // (the order of each list is C's: the text is picked by the object id modulo its length,
 // shirt.ts SHIRT_COUNTS)
@@ -120,4 +121,20 @@ export const shirtMessagesEn: Record<string, string> = {
   'shirt.bg.8': 'a geometric',
   'shirt.bg.9': 'a patterned',
   'shirt.bg.10': 'a naturalistic',
+  // the candy bar's wrapper (ref: src/read.c doread() CANDY_BAR, candy_wrappers[] in C's order;
+  // [0] is blank)
+  'candy.blank': "The candy bar's wrapper is blank.",
+  'candy.reads': 'The wrapper reads: "{text}".',
+  'candy.wrapper.1': 'Apollo',
+  'candy.wrapper.2': 'Moon Crunchy',
+  'candy.wrapper.3': 'Snacky Cake',
+  'candy.wrapper.4': 'Chocolate Nuggie',
+  'candy.wrapper.5': 'The Small Bar',
+  'candy.wrapper.6': 'Crispy Yum Yum',
+  'candy.wrapper.7': 'Nilla Crunchie',
+  'candy.wrapper.8': 'Berry Bar',
+  'candy.wrapper.9': 'Choco Nummer',
+  'candy.wrapper.10': 'Om-nom',
+  'candy.wrapper.11': 'Fruity Oaty',
+  'candy.wrapper.12': 'Wonka Bar',
 };

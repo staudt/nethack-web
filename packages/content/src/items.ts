@@ -37,6 +37,7 @@ import { EGG, attachEggHatchTimeout, deadSpecies, eggHatchAt, splitEggTimer } fr
 import { FIGURINE, carryObjEffects, stopFigTransform } from './figurinestate';
 import { MAX_OIL_IN_FLASK, POT_OIL } from './dilute';
 import { TIN, setTinVariety } from './tins';
+import { CANDY_BAR, assignCandyWrapper } from './candy';
 import { isCandle, mergeBurn, splitBurn } from './burnstate';
 import { roleIs } from './urole';
 import { inQuest } from './levelflags';
@@ -111,6 +112,9 @@ export function mkobjErosions(rng: Rng, def: InitDef, it: ItemComponent): void {
   rng.rn2(1000); // greased: not ported
 }
 
+/** ref: KELP_FROND */
+const KELP_FROND = 'nh:kelp_frond';
+
 /** The magic instruments: rn1(5, 4) charges. ref: src/mkobj.c mksobj_init() TOOL_CLASS */
 const MAGIC_INSTRUMENTS: readonly string[] = [
   'nh:magic_flute',
@@ -182,8 +186,19 @@ export function mksobjInit(
       else it.quantity = 1;
       break;
     case 'food':
+      // ref: mksobj_init() FOOD_CLASS: kelp comes in rnd(2), a candy bar gets its wrapper; then
+      // a pair 1 time in 6 (not corpses, meat rings or kelp). The slime mold's fruit is always
+      // "slime mold" (no fruit option).
       it.eaten = 0;
-      if (def.id !== 'nh:corpse' && rng.rn2(6) === 0) it.quantity = 2;
+      if (def.id === KELP_FROND) it.quantity = rng.rnd(2);
+      else if (def.id === CANDY_BAR) assignCandyWrapper(rng, it);
+      if (
+        def.id !== 'nh:corpse' &&
+        def.id !== 'nh:meat_ring' &&
+        def.id !== KELP_FROND &&
+        rng.rn2(6) === 0
+      )
+        it.quantity = 2;
       break;
     case 'potion':
     case 'scroll':

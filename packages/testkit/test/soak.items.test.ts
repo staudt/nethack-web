@@ -61,11 +61,15 @@ function play(state: GameState, picks: readonly number[], onStep?: () => void): 
 }
 
 describe('item soak', () => {
+  // 107 replaced 101 in m26 step 5 (the seven food rows and kicked objects' breaktest() roll: 101
+  // died at turn 200 and 108 at turn 1203, neither throwing, while both throw with them off; of
+  // 104..117 but 108 and 110, 106, 107, 109, 111, 112 and 114..117 throw with them, and 107 and
+  // 111 throw and play 2000 turns both ways);
   // 108 throws (m7f-c step 2: 107 no longer did; m7b step 5: 105; m7e step 1: 108); 110 replaced 104
   // in m19 step 3, whose djinni row shifts the random forms (104 then hit the Pw-peak bug lead;
   // it and 110 pass with the row filtered; the invariant was wrong: newman() raises uenmax past
   // uenpeak in C too, and it no longer compares them)
-  itemSoaks([101, 110, 108]);
+  itemSoaks([107, 110, 108]);
 });
 
 describe('item properties', () => {

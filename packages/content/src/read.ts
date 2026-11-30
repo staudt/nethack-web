@@ -1112,7 +1112,7 @@ const read: ActionDef = {
     if (!e) return 0;
     if (checkCapacity(ctx)) return 0;
     const def = ctx.defs.object(e.def);
-    // ref: doread() T_SHIRT, ALCHEMY_SMOCK, HAWAIIAN_SHIRT
+    // ref: doread() T_SHIRT, ALCHEMY_SMOCK, HAWAIIAN_SHIRT, CANDY_BAR
     if (isReadableWear(e.def)) return readWear(ctx, e) ? NORMAL_SPEED : 0;
     // ref: doread() `if (scroll->oclass == SPBOOK_CLASS) return study_book(scroll)`
     if (def.class === 'spellbook') return studyBook(ctx, e);
