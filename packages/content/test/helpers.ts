@@ -9,7 +9,7 @@ import {
   type Pos,
 } from '@nh/core';
 import { T, raceDefId, roleDefId, vanillaMod, type RaceKey, type RoleKey } from '../src/index';
-import { quiet } from './itemHelpers';
+import { fixedKit, quiet } from './itemHelpers';
 
 const CHARS: Record<string, DefId> = {
   ' ': T.stone,
@@ -47,6 +47,7 @@ export function setup(rows: string[], seed = 1) {
   const engine = (sharedEngine ??= createEngine([vanillaMod]));
   const { state } = engine.newGame({ seed });
   quiet(state);
+  fixedKit(state);
   for (const id of Object.keys(state.entities))
     if (Number(id) !== state.playerId) delete state.entities[id];
   state.currentLevel = 'dlvl1';

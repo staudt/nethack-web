@@ -5657,6 +5657,40 @@ const armorLook = (slug: string, fg: string): AppearanceDef => ({
   glyph: { ch: '[', fg },
 });
 
+/**
+ * The gem colours randomize_gem_colors() can give turquoise, aquamarine and fluorite: sapphire's,
+ * diamond's and emerald's description and colour (ref: src/o_init.c COPY_OBJ_DESCR()). The ids
+ * are the gems' description keys, so a gem with one of these appearances is named as before.
+ */
+const gemLook = (colour: string, fg: string): AppearanceDef => ({
+  id: `nh:${colour}_gem`,
+  nameKey: `nh:${colour}_gem`,
+  class: 'gem',
+  glyph: { ch: '*', fg },
+});
+
+/**
+ * The palette's colours as indices of c_obj_colors[] (include/color.h CLR_*), for the messages
+ * that name an object's colour ("You see blue streaks on the stone.").
+ */
+export const COLOR_INDEX: Readonly<Record<string, number>> = {
+  [BLACK]: 0,
+  [RED]: 1,
+  [GREEN]: 2,
+  [BROWN]: 3,
+  [BLUE]: 4,
+  [MAGENTA]: 5,
+  [CYAN]: 6,
+  [GRAY]: 7,
+  [ORANGE]: 9,
+  [BRIGHT_GREEN]: 10,
+  [YELLOW]: 11,
+  [BRIGHT_BLUE]: 12,
+  [BRIGHT_MAGENTA]: 13,
+  [BRIGHT_CYAN]: 14,
+  [WHITE]: 15,
+};
+
 export const APPEARANCES: readonly AppearanceDef[] = [
   // ---- potion descriptions ----
   potionLook('ruby', RED), // gain ability
@@ -5865,4 +5899,9 @@ export const APPEARANCES: readonly AppearanceDef[] = [
   armorLook('buckled_boots', BROWN), // kicking boots
   armorLook('riding_boots', BROWN), // fumble boots
   armorLook('snow_boots', BROWN), // levitation boots
+
+  // ---- gem colours: randomize_gem_colors() copies sapphire's, diamond's or emerald's ----
+  gemLook('blue', BLUE),
+  gemLook('white', WHITE),
+  gemLook('green', GREEN),
 ];

@@ -142,6 +142,25 @@ export function quiet(state: GameState): void {
 }
 
 /**
+ * Drops the kit's random extra, the Valkyrie's oil lamp 1 time in 6 (ref: src/u_init.c
+ * u_init_role()), which comes and goes with any change to the new-game draws, so the hero has the
+ * fixed kit, its discoveries (ini_inv() knows the lamp and the potion of oil) and its letters (the lamp is the kit's last item: the letter counter
+ * goes back to the one before it).
+ */
+export function fixedKit(state: GameState): void {
+  for (const e of inventoryOf(state, state.playerId))
+    if (e.def === 'nh:oil_lamp') {
+      delete state.entities[String(e.id)];
+      // ini_inv() made the lamp and the potion of oil known
+      state.discovered = state.discovered.filter(
+        (d) => d !== 'nh:oil_lamp' && d !== 'nh:potion_of_oil',
+      );
+      const nh = state.modData['nh'] as { lastinvnr?: number } | undefined;
+      if (nh && typeof nh.lastinvnr === 'number') nh.lastinvnr--;
+    }
+}
+
+/**
  * Hero (with the real kit) on a lit floor strip; other entities are removed and random monster
  * generation is off (`quiet`). `@` marks her.
  */
@@ -156,6 +175,7 @@ export function levelSetup(rows: string[] = ['.....', '..@..', '.....'], seed = 
     if (e && !e.c.item && Number(k) !== state.playerId) delete state.entities[k];
     else if (e?.c.item && !e.c.item.carriedBy) delete state.entities[k];
   }
+  fixedKit(state);
   const height = rows.length;
   const width = Math.max(...rows.map((r) => r.length));
   const palette: DefId[] = [T.stone, T.floor];

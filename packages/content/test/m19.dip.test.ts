@@ -342,11 +342,16 @@ describe('potion_dip(): water', () => {
     setDiluted(itemOf(s.state, booze), true);
     const hp = getPlayer(s.state).c.hp!;
     hp.cur = 400;
+    // the same drink undiluted heals 1 (the turn's regeneration is the same draw either way)
+    const undiluted = structuredClone(s.state);
+    setDiluted(itemOf(undiluted, booze), false);
+    eng.stepAll(undiluted, { type: 'mod', action: 'nh:quaff' as DefId, args: { item: booze } });
     const t = textsOf(
       step(s, { type: 'mod', action: 'nh:quaff' as DefId, args: { item: booze } }).events,
     );
     expect(t).toContain('Ooph!  This tastes like watered down liquid fire!');
-    expect(hp.cur).toBe(400);
+    expect(getPlayer(undiluted).c.hp!.cur).toBe(hp.cur + 1);
+    expect([400, 401]).toContain(hp.cur); // 401: regenerated this turn
     const juice = carryPot(s, 'fruit_juice');
     setDiluted(itemOf(s.state, juice), true);
     const u = textsOf(

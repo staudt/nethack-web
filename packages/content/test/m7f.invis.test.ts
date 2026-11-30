@@ -35,7 +35,7 @@ import { forgetMState } from '../src/mstate';
 import { isKnown } from '../src/o_init';
 import { createParticular, parseGenesis } from '../src/wizard/genesis';
 import { addMon } from './helpers';
-import { defs, engine, itemOf, levelSetup, plainKit, render } from './itemHelpers';
+import { defs, engine, itemOf, levelSetup, plainBottles, plainKit, render } from './itemHelpers';
 
 type S = ReturnType<typeof levelSetup>;
 
@@ -80,6 +80,7 @@ const shownIds = (s: S): number[] => buildSnapshot(defs, s.state).entities.map((
 const heroView = (s: S) =>
   buildSnapshot(defs, s.state).entities.find((e) => e.id === s.state.playerId)!;
 const quaff = (s: S, potion: string, buc: 'blessed' | 'uncursed' | 'cursed' = 'uncursed') => {
+  plainBottles(s.state, potion); // no djinni or ghost from a smoky or milky bottle
   const id = s.carry(potion);
   itemOf(s.state, id).buc = buc;
   return s.text(s.mod('nh:quaff', { item: id }));

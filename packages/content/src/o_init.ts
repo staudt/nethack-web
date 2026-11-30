@@ -160,6 +160,47 @@ export function shuffleArmor(
   }
 }
 
+/** The gem colour appearances (objects.ts): sapphire's blue, diamond's white, emerald's green. */
+export const GEM_LOOK = {
+  blue: 'nh:blue_gem',
+  white: 'nh:white_gem',
+  green: 'nh:green_gem',
+} as const satisfies Record<string, DefId>;
+
+/**
+ * Some gems can have different colours: turquoise and aquamarine become blue half the time each,
+ * fluorite stays violet or becomes blue, white or green. A changed gem gets an appearance entry
+ * (its description and glyph colour); an unchanged one keeps its own. The draws come before
+ * shuffleAll()'s, as init_objects() calls it before shuffle_all().
+ * ref: src/o_init.c randomize_gem_colors()
+ */
+export function randomizeGemColors(ctx: Pick<Ctx, 'state' | 'rng'>): void {
+  const { state, rng } = ctx;
+  // change turquoise from green to blue?
+  if (rng.rn2(2)) state.appearances['nh:turquoise'] = GEM_LOOK.blue;
+  // change aquamarine from green to blue?
+  if (rng.rn2(2)) state.appearances['nh:aquamarine'] = GEM_LOOK.blue;
+  // change fluorite from violet?
+  const f = rng.rn2(4);
+  if (f === 1) state.appearances['nh:fluorite'] = GEM_LOOK.blue;
+  else if (f === 2) state.appearances['nh:fluorite'] = GEM_LOOK.white;
+  else if (f === 3) state.appearances['nh:fluorite'] = GEM_LOOK.green;
+}
+
+/**
+ * The type's description key as this game shows it (C's OBJ_DESCR()): its appearance's when it
+ * has one (a shuffled type, or a gem whose colour randomize_gem_colors() changed), else its
+ * fixed `descKey`. Every reader of a description goes through it.
+ */
+export function objDescKey(
+  state: Readonly<GameState>,
+  defs: Registry,
+  def: ObjectDef,
+): string | undefined {
+  const app = state.appearances[def.id];
+  return app !== undefined && defs.isAppearance(app) ? defs.appearance(app).nameKey : def.descKey;
+}
+
 /** Whether the hero knows what the object is. ref: objects[].oc_name_known (set at game start for objects with no description) */
 export function isKnown(
   state: Readonly<GameState>,
@@ -172,10 +213,22 @@ export function isKnown(
   return d.descKey === undefined && state.appearances[d.id] === undefined;
 }
 
+/** shk.c gem_learned(), late-bound (stone.ts registers it: it needs the shop prices). */
+let gemLearned: ((ctx: Pick<Ctx, 'state' | 'defs'>, def: DefId | null) => void) | null = null;
+
+/** Registers gem_learned(), which discover() calls for a newly identified gem (stone.ts). */
+export function setGemLearned(
+  fn: (ctx: Pick<Ctx, 'state' | 'defs'>, def: DefId | null) => void,
+): void {
+  gemLearned = fn;
+}
+
 /**
  * Marks the object type as identified, keeping `discovered` sorted: makeknown(), which exercises
  * Wisdom when the type was not known yet (`credit` false: discover_object()'s credit_hero off,
- * as for the starting inventory). ref: src/o_init.c discover_object(); include/hack.h makeknown()
+ * as for the starting inventory); a gem reprices the unpaid gems of its type on the level's
+ * bills (gem_learned(); with no bills at new game, as C's `in_moveloop` test).
+ * ref: src/o_init.c discover_object(); include/hack.h makeknown()
  */
 export function discover(
   ctx: Pick<Ctx, 'state' | 'defs' | 'rng'>,
@@ -191,14 +244,18 @@ export function discover(
   list.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   // (Wisdom never rechecks the encumbrance: exercise() needs only the state and the RNG here)
   if (credit && !wasKnown) exercise(ctx as Ctx, 'wis', true);
+  // could affect price of unpaid gems
+  const d = typeof def === 'string' ? ctx.defs.object(def) : def;
+  if (!wasKnown && d.class === 'gem') gemLearned?.(ctx, id);
 }
 
 /** Registers the appearance shuffle, which runs first in newGame so later hooks see appearances. */
 export function registerShuffle(api: ModApi): void {
-  // ref: src/o_init.c init_objects() -> shuffle_all(), at game start
+  // ref: src/o_init.c init_objects() -> randomize_gem_colors(), then shuffle_all(), at game start
   api.on(
     'newGame',
     (ctx) => {
+      randomizeGemColors(ctx);
       shuffleAll(ctx);
       shuffleArmor(ctx);
     },

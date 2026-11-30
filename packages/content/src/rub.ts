@@ -1,5 +1,5 @@
-// #rub: a lamp (the magic lamp's djinni), the brass lantern, and a lump of royal jelly on an
-// egg. The gray stones (touchstones) are not ported.
+// #rub: a lamp (the magic lamp's djinni), the brass lantern, a lump of royal jelly on an egg,
+// and something on a gray stone (stone.ts).
 // ref: src/apply.c dorub(), rub_ok(), use_royal_jelly(), jelly_ok()
 import {
   NORMAL_SPEED,
@@ -19,6 +19,7 @@ import { MAGIC_LAMP } from './bottle';
 import { uwepOf } from './combat';
 import { answerDjinniWish, djinniFromBottle, isDjinniWish } from './djinni';
 import { EGG, attachEggHatchTimeout, eggHatchAt, killEgg } from './eggstate';
+import { isGraystone } from './gem';
 import { invOption, wieldTool } from './itemactions';
 import { shkYour } from './light';
 import { useup } from './magic';
@@ -27,6 +28,7 @@ import { discover } from './o_init';
 import { xnameOf } from './objnam';
 import { P, hasProp } from './props';
 import { checkUnpaid } from './shk';
+import { answerStone, isStoneData, useStone } from './stone';
 import { heroForm } from './upoly';
 
 export const RUB_ID: DefId = 'nh:rub';
@@ -38,9 +40,13 @@ const QUEEN_BEE: DefId = 'nh:queen_bee';
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
 
-/** What #rub suggests: the lamps, the lantern and royal jelly. ref: src/apply.c rub_ok() */
+/** What #rub suggests: the lamps, the lantern, the gray stones and royal jelly. ref: src/apply.c rub_ok() */
 const rubOk = (def: DefId): boolean =>
-  def === OIL_LAMP || def === MAGIC_LAMP || def === BRASS_LANTERN || def === ROYAL_JELLY;
+  def === OIL_LAMP ||
+  def === MAGIC_LAMP ||
+  def === BRASS_LANTERN ||
+  isGraystone(def) ||
+  def === ROYAL_JELLY;
 
 const formNohands = (ctx: Ctx): boolean => {
   const form = heroForm(ctx);
@@ -154,9 +160,10 @@ function useRoyalJelly(ctx: Ctx, jelly: Entity, eobj: Entity): number {
 }
 
 /**
- * #rub: offered on each carried lamp, lantern and lump of royal jelly (rub_ok()). A lamp is
- * wielded first (a move; the rub follows on the next, as C requeues dorub()); royal jelly asks
- * for the eggs to rub it on. ref: src/apply.c dorub()
+ * #rub: offered on each carried lamp, lantern, gray stone and lump of royal jelly (rub_ok()). A
+ * lamp is wielded first (a move; the rub follows on the next, as C requeues dorub()); a gray
+ * stone asks what to rub on it (use_stone()); royal jelly asks for the eggs to rub it on.
+ * ref: src/apply.c dorub()
  */
 const rub: ActionDef = {
   id: RUB_ID,
@@ -177,6 +184,7 @@ const rub: ActionDef = {
     }
     const obj = heroItem(ctx, rubArgs(action)?.item);
     if (!obj || !rubOk(obj.def)) return 0;
+    if (isGraystone(obj.def)) return useStone(ctx, obj, RUB_ID);
     if (obj.def === ROYAL_JELLY) {
       const list = eggs(ctx);
       if (list.length === 0) {
@@ -209,6 +217,7 @@ const rub: ActionDef = {
   },
   answer(ctx, value, data) {
     if (isDjinniWish(data)) return answerDjinniWish(ctx, RUB_ID, value, data);
+    if (isStoneData(data)) return answerStone(ctx, value, data);
     if (!isJellyData(data)) return 0;
     const jelly = heroItem(ctx, (data as unknown as JellyData).jelly);
     const egg = heroItem(ctx, value);

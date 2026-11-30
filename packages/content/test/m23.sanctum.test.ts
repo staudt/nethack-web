@@ -188,7 +188,15 @@ describe('the Sanctum', () => {
         expect(c.c.monster!.peaceful).toBe(false);
         run(state, (ctx) => expect(epriOf(ctx, c.id)).toBeNull());
       }
-      // the ring of fire around the temple
+      // the ring of fire around the temple (a random trap made after it may replace one, as
+      // C's maketrap() does)
+      const later = [
+        'nh:spiked_pit',
+        'nh:fire_trap',
+        'nh:sleeping_gas_trap',
+        'nh:anti_magic_field',
+      ];
+      let fire = 0;
       for (const [x, y] of [
         [13, 5],
         [23, 5],
@@ -198,8 +206,11 @@ describe('the Sanctum', () => {
         [23, 9],
       ] as const) {
         const p = at(level, x, y);
-        expect(trapAt(level, p.x, p.y)?.def).toBe('nh:fire_trap');
+        const def = trapAt(level, p.x, p.y)?.def;
+        expect([...later, 'nh:magic_trap']).toContain(def);
+        if (def === 'nh:fire_trap') fire++;
       }
+      expect(fire).toBeGreaterThanOrEqual(4);
       // the up stairs; no down stairs at Gehennom's bottom
       expect(level.up).toEqual(at(level, 63, 15));
       expect(level.down).toBeNull();

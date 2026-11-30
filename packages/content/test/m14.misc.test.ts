@@ -28,7 +28,16 @@ import { P, setIntrinsic } from '../src/props';
 import { TRAP } from '../src/trap';
 import { trapTable } from '../src/trapstate';
 import { addMon } from './helpers';
-import { ctxFor, defs, engine, levelSetup, obj, plainKit, render } from './itemHelpers';
+import {
+  ctxFor,
+  defs,
+  engine,
+  levelSetup,
+  obj,
+  plainBottles,
+  plainKit,
+  render,
+} from './itemHelpers';
 
 const ROOM = [
   '               ',
@@ -66,6 +75,8 @@ function give(
   otyp: string,
   o: { buc?: 'blessed' | 'cursed'; spe?: number } = {},
 ): EntityId {
+  // no djinni or ghost from a smoky or milky bottle: the outcomes are the potion's own
+  if (otyp.startsWith('nh:potion_of_')) plainBottles(state, otyp);
   const id = mksobj(ctxFor(state), obj(otyp), { init: false, carriedBy: owner });
   const it = state.entities[String(id)]!.c.item!;
   it.buc = o.buc ?? 'uncursed';

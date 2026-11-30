@@ -416,7 +416,10 @@ describe('buying in a real Minetown shop', () => {
         0,
       );
       const p = engine.step(state, { type: 'mod', action: 'nh:pay' });
-      const keys = p.events.flatMap((ev) => (ev.type === 'msg' ? [ev.key] : []));
+      // (the level's sounds may follow at the end of the turn: "You hear bubbling water.")
+      const keys = p.events.flatMap((ev) =>
+        ev.type === 'msg' && !ev.key.startsWith('sound.') ? [ev.key] : [],
+      );
       // (an ordinary weapon, armor or scroll the shop deals in is named first: shk.bought_unknown)
       expect(keys).toHaveLength(2);
       expect(keys[0]).toMatch(/^shk\.bought/);

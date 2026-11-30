@@ -4,7 +4,7 @@
 // (the pick-axe and the dwarvish mattock, a weapon; dig.ts); polearms and lances (pole.ts);
 // applying a wand breaks it (breakwand.ts); the stethoscope (stethoscope.ts), the expensive
 // camera (camera.ts), the mirror (mirror.ts), the crystal ball (crystalball.ts), the leash
-// (leash.ts), the bell and the Bell of Opening (openit() in zap.ts).
+// (leash.ts), the bell and the Bell of Opening (openit() in zap.ts), the gray stones (stone.ts).
 // ref: src/apply.c doapply(), use_whistle(), use_magic_whistle(), magic_whistled(), use_bell();
 // src/mon.c wake_nearby(), wake_nearto_core() (petcall); src/teleport.c tele_to_rnd_pet();
 // src/vault.c vault_summon_gd() (a cursed tin whistle)
@@ -99,6 +99,8 @@ import { useup } from './magic';
 import { nomulNow } from './hunger';
 import { xnameOf } from './objnam';
 import { TOWEL } from './glib';
+import { TOUCHSTONE, isGraystone } from './gem';
+import { answerStone, isStoneData, useStone } from './stone';
 import { useTowel } from './towel';
 
 export const APPLY_ID: DefId = 'nh:apply';
@@ -127,6 +129,7 @@ export function applicable(ctx: Pick<Ctx, 'defs'>, e: Entity): boolean {
   if (def.class === 'wand') return true; // do_break_wand()
   if (e.def === CREAM_PIE) return true; // use_cream_pie()
   if (e.def === POT_OIL) return true; // light_cocktail()
+  if (isGraystone(e.def)) return true; // use_stone()
   if (def.class !== 'tool') return false;
   return (
     def.container !== undefined ||
@@ -416,6 +419,15 @@ const formNohands = (ctx: Ctx): boolean => {
   return !!form && nohands(form);
 };
 
+/**
+ * A gray stone she knows is no touchstone is not suggested for applying (it can still be rubbed
+ * on, by #rub). ref: src/apply.c apply_ok() is_graystone()
+ */
+const knownNonTouchstone = (ctx: Ctx, e: Entity): boolean =>
+  isGraystone(e.def) &&
+  e.def !== TOUCHSTONE &&
+  (isKnown(ctx.state, ctx.defs, TOUCHSTONE) || isKnown(ctx.state, ctx.defs, e.def));
+
 const apply: ActionDef = {
   id: APPLY_ID,
   labelKey: 'action.nh:apply',
@@ -425,7 +437,7 @@ const apply: ActionDef = {
     const e = heroItem(ctx, target.id);
     // applying a wand breaks it: its own "Break" offer (still #apply, so `a` lists wands)
     const wand = e !== null && ctx.defs.object(e.def).class === 'wand';
-    return e && applicable(ctx, e) && !formNohands(ctx)
+    return e && applicable(ctx, e) && !formNohands(ctx) && !knownNonTouchstone(ctx, e)
       ? [
           {
             action: { type: 'mod', action: APPLY_ID, args: { item: e.id } },
@@ -456,6 +468,7 @@ const apply: ActionDef = {
     if (!retouchObject(ctx, obj, false)) return NORMAL_SPEED;
     const def = ctx.defs.object(obj.def);
     if (def.class === 'wand') return doBreakWand(ctx, obj, APPLY_ID);
+    if (isGraystone(obj.def)) return useStone(ctx, obj, APPLY_ID); // FLINT .. TOUCHSTONE
     if (def.container) return useContainer(ctx, obj);
     if (isLockTool(obj.def)) return applyLockTool(ctx, obj);
     if (isPick(def)) return usePickAxe(ctx, obj);
@@ -496,25 +509,27 @@ const apply: ActionDef = {
   // horn's direction), the tinning kit's corpse and the tin opener's tin, the marker's paper and
   // what to write on it
   answer: (ctx, value, data) =>
-    isAttachData(data)
-      ? answerAttachCandles(ctx, value, data)
-      : isStethData(data)
-        ? answerStethoscope(ctx, value, data)
-        : isCameraData(data)
-          ? answerCamera(ctx, value, data)
-          : isMirrorData(data)
-            ? answerMirror(ctx, value, data)
-            : isCrystalBallData(data)
-              ? answerCrystalBall(ctx, value, data)
-              : isLeashData(data)
-                ? answerLeash(ctx, value, data)
-                : isMusicData(data)
-                  ? answerMusic(ctx, value, data, APPLY_ID)
-                  : isTinToolData(data)
-                    ? answerTinTool(ctx, value, data)
-                    : isWriteData(data)
-                      ? answerWrite(ctx, value, data, APPLY_ID)
-                      : answerBreakWand(ctx, value, data),
+    isStoneData(data)
+      ? answerStone(ctx, value, data)
+      : isAttachData(data)
+        ? answerAttachCandles(ctx, value, data)
+        : isStethData(data)
+          ? answerStethoscope(ctx, value, data)
+          : isCameraData(data)
+            ? answerCamera(ctx, value, data)
+            : isMirrorData(data)
+              ? answerMirror(ctx, value, data)
+              : isCrystalBallData(data)
+                ? answerCrystalBall(ctx, value, data)
+                : isLeashData(data)
+                  ? answerLeash(ctx, value, data)
+                  : isMusicData(data)
+                    ? answerMusic(ctx, value, data, APPLY_ID)
+                    : isTinToolData(data)
+                      ? answerTinTool(ctx, value, data)
+                      : isWriteData(data)
+                        ? answerWrite(ctx, value, data, APPLY_ID)
+                        : answerBreakWand(ctx, value, data),
   // a lock tool may start the lock-picking occupation (lock.ts); a pick being wielded is swung
   // on the next move (dig.ts), a polearm being wielded is applied on the next move (pole.ts)
   continues: (ctx) =>

@@ -177,7 +177,9 @@ describe('#quaff from a fountain', () => {
     const before = s.state.turn;
     const r = engine.stepAll(s.state, o!.action);
     expect(texts(r).length).toBeGreaterThan(0);
-    expect(s.state.turn).toBeGreaterThan(before);
+    // (a granted wish asks first: the move is taken once it is answered)
+    if (!s.state.pendingPrompt) expect(s.state.turn).toBeGreaterThan(before);
+    else expect(texts(r)).toContain('Grateful for his release, he grants you a wish!');
     // off the fountain
     const t = room();
     getPlayer(t.state).c.pos!.x = 2;

@@ -11,7 +11,25 @@ const FORCE_BOLT = 'nh:spellbook_of_force_bolt';
 const PROTECTION = 'nh:spellbook_of_protection';
 const SLEEP = 'nh:spellbook_of_sleep';
 
+/**
+ * A book to read: a dull-looking one (it may put the hero to sleep first) trades its look with a
+ * book type the tests do not read, so the outcome does not hang on the game's shuffle.
+ */
 function book(s: Setup, def: string, buc: Buc): EntityId {
+  const looks = s.state.appearances as Record<string, DefId>;
+  if (looks[def] === 'nh:dull_spellbook') {
+    const other = Object.keys(looks)
+      .sort()
+      .find(
+        (k) =>
+          k.startsWith('nh:spellbook_of_') &&
+          ![FORCE_BOLT, PROTECTION, SLEEP, 'nh:spellbook_of_cure_blindness'].includes(k),
+      );
+    if (other) {
+      looks[def] = looks[other]!;
+      looks[other] = 'nh:dull_spellbook';
+    }
+  }
   const id = s.carry(def);
   const it = s.state.entities[String(id)]?.c.item;
   if (!it) throw new Error('no item');

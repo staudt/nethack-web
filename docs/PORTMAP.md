@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-277 NetHack files, 6682 citations.
+277 NetHack files, 6693 citations.
 
 ## dat/Arc-fila.lua
 
@@ -906,7 +906,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `is_axe()`: `packages/content/src/mdig.ts`
 - `is_blade()`: `packages/content/src/combat.ts`, `packages/content/src/force.ts`, `packages/content/src/skills.ts`
 - `is_flimsy()`: `packages/content/src/material.ts`
-- `is_graystone()`: `packages/content/src/kit.ts`
+- `is_graystone()`: `packages/content/src/gem.ts`, `packages/content/src/kit.ts`
 - `is_launcher()`: `packages/content/src/mthrowu.ts`
 - `is_missile()`: `packages/content/src/mthrowu.ts`
 - `is_pick()`: `packages/content/src/mdig.ts`
@@ -1110,6 +1110,7 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/apply.c
 
 - (file): `packages/content/src/apply.en.ts`, `packages/content/src/jump.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/tin.en.ts`, `packages/content/src/water.ts`
+- `apply_ok()`: `packages/content/src/apply.ts`
 - `beautiful()`: `packages/content/src/call.ts`, `packages/content/src/glass.en.ts`, `packages/content/src/mirror.ts`
 - `broken_wand_explode()`: `packages/content/src/breakwand.ts`
 - `calc_pole_range()`: `packages/content/src/pole.ts`
@@ -1131,6 +1132,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `get_valid_jump_position()`: `packages/content/src/jump.ts`
 - `get_valid_polearm_position()`: `packages/content/src/pole.ts`
 - `getdir()`: `packages/content/src/mirror.ts`
+- `is_graystone()`: `packages/content/src/apply.ts`
 - `is_valid_jump_pos()`: `packages/content/src/jump.en.ts`, `packages/content/src/jump.ts`
 - `its_dead()`: `packages/content/src/kittools.en.ts`, `packages/content/src/stethoscope.ts`
 - `jelly_ok()`: `packages/content/src/rub.ts`
@@ -1146,6 +1148,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `snuff_lit()`: `packages/content/src/light.ts`
 - `splash_lit()`: `packages/content/src/erode.en.ts`, `packages/content/src/water.ts`
 - `tinnable()`: `packages/content/src/tin.ts`
+- `touchstone_ok()`: `packages/content/src/stone.ts`
 - `um_dist()`: `packages/content/src/leash.ts`, `packages/content/src/shkpay.ts`
 - `unfixable_trouble_count()`: `packages/content/src/potion.ts`
 - `unleash_all()`: `packages/content/src/leashstate.ts`
@@ -1163,6 +1166,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `use_pole()`: `packages/content/src/apply.en.ts`, `packages/content/src/pole.ts`
 - `use_royal_jelly()`: `packages/content/src/rub.ts`
 - `use_stethoscope()`: `packages/content/src/kittools.en.ts`, `packages/content/src/stethoscope.ts`
+- `use_stone()`: `packages/content/src/stone.en.ts`, `packages/content/src/stone.ts`
 - `use_tinning_kit()`: `packages/content/src/tin.en.ts`, `packages/content/src/tin.ts`
 - `use_towel()`: `packages/content/src/towel.en.ts`, `packages/content/src/towel.ts`
 - `use_unicorn_horn()`: `packages/content/src/unicorn.en.ts`, `packages/content/src/unicorn.ts`
@@ -2712,6 +2716,7 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/o_init.c
 
 - (file): `packages/content/src/itemactions.ts`, `packages/content/src/o_init.ts`
+- `COPY_OBJ_DESCR()`: `packages/content/src/objects.ts`
 - `disco_typename()`: `packages/content/src/itemactions.ts`
 - `discover_object()`: `packages/content/src/o_init.ts`, `packages/core/src/types/state.ts`
 - `dodiscovered()`: `packages/content/src/itemactions.ts`
@@ -2719,6 +2724,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `interesting_to_discover()`: `packages/content/src/itemactions.ts`
 - `obj_shuffle_range()`: `packages/content/src/artiname.ts`, `packages/testkit/src/convert/cdata.ts`
 - `objdescr_is()`: `packages/content/src/breakwand.ts`
+- `randomize_gem_colors()`: `packages/content/src/o_init.ts`
 - `setgemprobs()`: `packages/content/src/gem.ts`
 - `shuffle()`: `packages/content/src/o_init.ts`
 - `shuffle_all()`: `packages/content/src/o_init.ts`, `packages/core/src/types/state.ts`
@@ -3223,6 +3229,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `find_damage()`: `packages/content/src/shkdamage.ts`
 - `find_objowner()`: `packages/content/src/shk.ts`
 - `fix_shop_damage()`: `packages/content/src/shkdamage.ts`
+- `gem_learned()`: `packages/content/src/stone.ts`
 - `get_cost()`: `packages/content/src/price.ts`
 - `get_cost_of_shop_item()`: `packages/content/src/price.ts`
 - `getcad()`: `packages/content/src/shkpay.ts`

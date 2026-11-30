@@ -394,7 +394,8 @@ describe('the Sanctum after the invocation', () => {
     expect(dngBottom(state, level)).toBe(n);
     let deepest = 0;
     run(state, (ctx) => {
-      for (let i = 0; i < 300; i++) deepest = Math.max(deepest, randomTeleportLevel(ctx, level));
+      // about 1 draw in 60 lands on the bottom: 1000 draws miss it about once in 10^7
+      for (let i = 0; i < 1000; i++) deepest = Math.max(deepest, randomTeleportLevel(ctx, level));
     });
     expect(deepest).toBe(bottom);
     setIntrinsic(getPlayer(state), P.TELEPORT_CONTROL, true);

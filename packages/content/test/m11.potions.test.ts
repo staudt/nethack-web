@@ -309,12 +309,19 @@ describe('paralysis, sickness, fruit juice, acid', () => {
   });
 
   test('sickness: blessed is stale juice; uncursed poisons an attribute, which keeps its peak', () => {
-    const b = make();
-    expect(quaff(b, 'sickness', 'blessed')).toEqual([
-      'Yecch!  This stuff tastes like poison.',
-      '(But in fact it was mildly stale fruit juice.)',
-    ]);
-    expect(hero(b.state).c.hp!.cur).toBe(499);
+    // the blessed one's 1 point can be regenerated on the same turn too: most seeds show it
+    let staleHurt = 0;
+    for (const seed of seeds(4)) {
+      const b = make(ROOM, seed);
+      expect(quaff(b, 'sickness', 'blessed')).toEqual([
+        'Yecch!  This stuff tastes like poison.',
+        '(But in fact it was mildly stale fruit juice.)',
+      ]);
+      const cur = hero(b.state).c.hp!.cur;
+      expect([499, 500]).toContain(cur);
+      if (cur === 499) staleHurt++;
+    }
+    expect(staleHurt).toBeGreaterThan(0);
     let dropped = 0;
     let hurt = 0;
     // a 1-point loss of hit points can be regenerated on the same turn, so most seeds, not all,

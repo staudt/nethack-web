@@ -6,18 +6,15 @@ import type { Ctx, DefId, Entity, GameState, ObjectDef, Registry } from '@nh/cor
 import { ARTIFACTS } from './artilist';
 import { oname, type ArtiOrigin } from './artistate';
 import { messagesEn } from './messages.en';
-import { ARMOR_RANGES, isKnown } from './o_init';
+import { ARMOR_RANGES, isKnown, objDescKey } from './o_init';
 import { refreshWornProps } from './props';
 import { alterCost } from './shk';
 import { isSwapWep, untwoweapon } from './wield';
 
 /** The type's description as text (C's OBJ_DESCR: fixed, or this game's appearance), or null. */
 function descrOf(state: Readonly<GameState>, defs: Registry, def: ObjectDef): string | null {
-  const app = state.appearances[def.id];
-  const key =
-    def.descKey ??
-    (app !== undefined && defs.isAppearance(app) ? defs.appearance(app).nameKey : null);
-  return key === null ? null : (messagesEn[key] ?? key);
+  const key = objDescKey(state, defs, def);
+  return key === undefined ? null : (messagesEn[key] ?? key);
 }
 
 /**
@@ -28,6 +25,8 @@ function descrOf(state: Readonly<GameState>, defs: Registry, def: ObjectDef): st
 function sameShuffleRange(state: Readonly<GameState>, a: ObjectDef, b: ObjectDef): boolean {
   if (a.class === 'armor')
     return ARMOR_RANGES.some((r) => r.objs.includes(a.id) && r.objs.includes(b.id));
+  // a gem's randomized colour is no shuffle range (obj_shuffle_range() gives a gem itself)
+  if (a.class === 'gem') return false;
   return state.appearances[a.id] !== undefined && state.appearances[b.id] !== undefined;
 }
 

@@ -78,9 +78,13 @@ describe('shapeshifter soak', () => {
   // 465, 466, 470 and 471 only 444, 466 and 470 reach 2000 with them, and all three do without;
   // 466 replaced 444 in m26 step 2, whose dosounds() draws each turn shift the stream: 444 died at
   // turn 235 and reaches 2000 with the sounds hook unregistered; of 460, 465, 466, 470, 471 and
-  // 474..476 only 466 and 470 reach 2000 with the draws, and both do without them
+  // 474..476 only 466 and 470 reach 2000 with the draws, and both do without them; 467 and 495
+  // replaced 466 and 463 in m26 step 4, whose randomize_gem_colors() draws at new game shift the
+  // whole stream: 466 died at turn 419 and 463 made only 5 shapeshifters, both passing with the
+  // draws off; of 467..506 only 467, 469, 475, 478, 485, 489, 490, 492, 495, 496 and 499 reach
+  // 2000 with the draws, and only 467 and 495 do without them
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 463 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([466]);
+  // (seed 495 runs in soak.shapeshift2.test.ts, on another worker)
+  shapeshiftSoaks([467]);
 });

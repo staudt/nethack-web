@@ -419,7 +419,7 @@ describe('the endgame rules', () => {
 
   test('a monster through a portal onto a plane comes out in its teleport region from below', () => {
     let seen = 0;
-    for (let seed = 50; seed < 54; seed++) {
+    for (let seed = 50; seed < 70 && seen < 2; seed++) {
       const state = game(seed);
       giveAmulet(state);
       goPlane(state, 'earth');

@@ -10,12 +10,15 @@ const HERE = { x: 3, y: 2 };
 describe('item scenarios', () => {
   scenario('the Valkyrie starts with her kit', (s) => {
     s.level(ROOM);
-    s.expectInventory([
-      { def: 'nh:spear', letter: 'a', equipped: 'weapon', spe: 1 },
-      { def: 'nh:dagger', letter: 'b', equipped: null },
-      { def: 'nh:small_shield', letter: 'c', equipped: 'shield' },
-      'nh:food_ration',
-    ]);
+    s.expectInventory(
+      [
+        { def: 'nh:spear', letter: 'a', equipped: 'weapon', spe: 1 },
+        { def: 'nh:dagger', letter: 'b', equipped: null },
+        { def: 'nh:small_shield', letter: 'c', equipped: 'shield' },
+        'nh:food_ration',
+      ],
+      { only: false }, // and 1 time in 6 an oil lamp (u_init_role())
+    );
     s.expectWielded('nh:spear');
     s.expectAc(6); // 10 - small shield (1 + 3)
   });

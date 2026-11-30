@@ -437,7 +437,8 @@ describe('the Angels speak and fear nothing', () => {
     a.c.monster!.peaceful = false;
     const r = new Set<string>();
     for (let i = 0; i < 30; i++) for (const l of said(s, () => cuss(s.ctx as never, a))) r.add(l);
-    expect([...r].some((l) => l.includes('Tyr'))).toBe(false);
+    // (what it says: "casts aspersions on your ancestry" 1 time in 100 names the Angel of Tyr)
+    expect([...r].some((l) => l.startsWith('"') && l.includes('Tyr'))).toBe(false);
   });
 
   test('a lawful minion ignores scare monster; no minion can be tamed', () => {

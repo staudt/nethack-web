@@ -57,6 +57,19 @@ export const GLASS_GEMS: readonly DefId[] = [
   'nh:worthless_piece_of_violet_glass',
 ];
 
+export const TOUCHSTONE: DefId = 'nh:touchstone';
+
+/** The gray stones. ref: include/obj.h is_graystone() */
+const GRAYSTONES: ReadonlySet<DefId> = new Set([
+  'nh:luckstone',
+  'nh:loadstone',
+  'nh:flint_stone',
+  TOUCHSTONE,
+]);
+
+/** ref: include/obj.h is_graystone() */
+export const isGraystone = (def: DefId): boolean => GRAYSTONES.has(def);
+
 /** DILITHIUM_CRYSTAL..LOADSTONE, the range mkbox_cnts() turns a rock into. */
 export const BOX_ROCK_GEMS: readonly DefId[] = [
   ...REAL_GEMS,

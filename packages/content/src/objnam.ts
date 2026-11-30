@@ -75,7 +75,7 @@ function xname(state: Readonly<GameState>, defs: Registry, def: ObjectDef, item:
  * Whether obj->known matters for the type (oc_uses_known; for the others NetHack sets it at
  * creation): weapons, armor, wands, charged rings and eggs.
  */
-const usesKnown = (def: ObjectDef): boolean =>
+export const usesKnown = (def: ObjectDef): boolean =>
   def.id === EGG ||
   isWeaponOrWeptool(def) ||
   def.class === 'armor' ||

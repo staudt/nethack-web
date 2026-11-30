@@ -7,6 +7,7 @@ import { OBJECTS, APPEARANCES } from './objects';
 import { STATUE, statueAppearanceOf, statueAppearances } from './statuestate';
 import { registerStatues } from './statue';
 import { registerShuffle } from './o_init';
+import { registerStone } from './stone';
 import { nameItem } from './objnam';
 import { registerProps } from './props';
 import { registerArtiGlow } from './artiglow';
@@ -239,6 +240,7 @@ export const vanillaMod: Mod = {
     api.setItemNamer(nameItem);
     registerStats(api);
     registerShuffle(api);
+    registerStone(); // gem_learned() for discover()
     registerHero(api);
     registerBotl(api); // the rank, alignment and farewell statuses
     registerKit(api); // the u_init newGame hook

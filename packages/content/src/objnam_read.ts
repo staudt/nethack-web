@@ -12,6 +12,7 @@ import { artifactName } from './artistate';
 import { nameToMonplus, type MonName } from './mondata';
 import { AMOROUS_DEMON } from './gender';
 import { GLASS_GEMS, REAL_GEMS } from './gem';
+import { objDescKey } from './o_init';
 import { TIN, TINTXT, tinVarietyTxt } from './tins';
 import { BELL_OF_OPENING } from './uhave';
 
@@ -204,11 +205,9 @@ export function wishNames(
 ): WishNames {
   const md = state.modData['nh'] as unknown as { called?: Record<string, string> } | undefined;
   const objects = defs.objects.map((d): ObjName => {
-    const app = state.appearances[d.id];
-    const descKey =
-      d.descKey ??
-      (app !== undefined && defs.isAppearance(app) ? defs.appearance(app).nameKey : null);
-    const descText = descKey === null ? undefined : cat[descKey];
+    // ref: OBJ_DESCR(): a gem's randomized colour too (randomize_gem_colors())
+    const descKey = objDescKey(state, defs, d);
+    const descText = descKey === undefined ? undefined : cat[descKey];
     const un = md?.called?.[d.id];
     return {
       id: d.id,
