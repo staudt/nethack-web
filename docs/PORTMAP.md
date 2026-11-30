@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-277 NetHack files, 6711 citations.
+277 NetHack files, 6720 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1012,6 +1012,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `IS_STWALL()`: `packages/content/src/cast.ts`, `packages/content/src/terrain.ts`
 - `IS_WALL()`: `packages/content/src/terrain.ts`, `packages/core/src/levelgen/grid.ts`
 - `S_LPUDDING()`: `packages/content/src/sinkstate.ts`
+- `TREE_LOOTED()`: `packages/content/src/treestate.ts`
 - `T_LOOTED()`: `packages/content/src/thronestate.ts`
 - `closed_door()`: `packages/content/src/dokick.ts`, `packages/content/src/shapeshift.ts`
 - `levl()`: `packages/core/src/levelgen/grid.ts`
@@ -1388,6 +1389,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dig()`: `packages/content/src/dig.ts`, `packages/content/src/mdig.ts`
 - `dig_check()`: `packages/content/src/dig.ts`
 - `dig_typ()`: `packages/content/src/dig.ts`
+- `dig_up_grave()`: `packages/content/src/dig.en.ts`, `packages/content/src/dig.ts`
 - `digactualhole()`: `packages/content/src/dig.en.ts`, `packages/content/src/dig.ts`
 - `digcheck_fail_message()`: `packages/content/src/dig.ts`
 - `dighole()`: `packages/content/src/dig.en.ts`, `packages/content/src/dig.ts`
@@ -2382,12 +2384,14 @@ whole. A missing function may still be ported under a citation this parser canno
 - `obj_extract_self()`: `packages/core/src/objects.ts`
 - `place_object()`: `packages/content/src/items.ts`, `packages/core/src/objects.ts`, `packages/core/src/types/mod.ts`
 - `rider_revival_time()`: `packages/content/src/corpses.ts`
+- `rnd_treefruit_at()`: `packages/content/src/mkobj.ts`
 - `rndmonnum()`: `packages/content/src/mkobj.ts`
 - `rndmonnum_adj()`: `packages/content/src/mkobj.ts`
 - `set_corpsenm()`: `packages/content/src/corpses.ts`, `packages/content/src/eggstate.ts`, `packages/content/src/orctown.ts`
 - `shop_obj_sanity()`: `packages/testkit/src/invariants.ts`
 - `stackobj()`: `packages/content/src/items.ts`
 - `start_corpse_timeout()`: `packages/content/src/corpses.ts`
+- `treefruits()`: `packages/content/src/mkobj.ts`
 - `uncurse()`: `packages/content/src/figurinestate.ts`
 - `weight()`: `packages/content/src/items.ts`
 

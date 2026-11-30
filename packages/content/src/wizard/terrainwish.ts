@@ -5,6 +5,7 @@ import { noteFeatureChange } from '../levelfeat';
 import { T, setTerrain, terrainIdAt } from '../terrain';
 import { setThroneLooted } from '../thronestate';
 import { SINK_LOOT, setSinkBits } from '../sinkstate';
+import { TREE_LOOT, setTreeBits } from '../treestate';
 import { isPool, waterbodyName } from '../liquid';
 import { poolEffects, setUinwater, uinwater } from '../uwater';
 import { waterDamageChain } from '../water';
@@ -36,7 +37,8 @@ const WATERS: readonly [string, DefId][] = [
  * "wall of water" (what lies there gets wet), "lava" and "wall of lava" (she falls in unless
  * floating: pooleffects()), "ice", "altar" ("chaotic", "neutral", "lawful" or "unaligned altar";
  * else unaligned 1 time in 6, otherwise a random one of the three), "grave" or "headstone" (on
- * floor without a trap: a random epitaph; "looted grave" is a disturbed one), "tree" and "iron
+ * floor without a trap: a random epitaph; "looted grave" is a disturbed one), "tree" ("looted
+ * tree": no fruit or bees left) and "iron
  * bars", made
  * under the hero ("use at your own risk": stairs and traps are not checked). Leaving water she
  * was in takes her out of it. True when the wish named terrain. Clouds, doors, walls,
@@ -132,6 +134,7 @@ export function wizTerrainWish(ctx: Ctx, buf: string): boolean {
   } else if (bp.endsWith('tree')) {
     made = T.tree;
     setTerrain(level, x, y, made);
+    setTreeBits(ctx, level.id, x, y, looted ? TREE_LOOT.LOOTED | TREE_LOOT.SWARM : 0);
     say('wiz.terrain.tree');
   } else if (bp.endsWith('bars')) {
     made = T.iron_bars;
@@ -143,6 +146,7 @@ export function wizTerrainWish(ctx: Ctx, buf: string): boolean {
   // the replaced terrain's flags go with it (lev->flags is overlaid)
   if (oldtyp === T.fountain && made !== T.fountain) setFountainBits(ctx, level.id, x, y, 0);
   if (oldtyp === T.throne && made !== T.throne) setThroneLooted(ctx, level.id, x, y, false);
+  if (oldtyp === T.tree && made !== T.tree) setTreeBits(ctx, level.id, x, y, 0);
   if (oldtyp === T.grave && !isGrave(level, x, y)) setGraveDisturbed(ctx, level, x, y, false);
   showMapSpot(ctx, level, x, y, false); // feel_newsym(): map the spot where the wish occurred
   // she might not be in the water any more

@@ -230,6 +230,7 @@ function checkArtifacts(state: GameState, ids: readonly number[], errs: string[]
 
 /** Iron bars, where objects may lie. ref: src/trap.c isclearpath() (ZAP_POS) */
 const IRON_BARS = 'nh:iron_bars';
+const TREE = 'nh:tree';
 /** Fort Ludios's dungeon (content levelflags.ts LUDIOS). */
 const LUDIOS = 'nh:ludios';
 /** The Elemental Planes: entered from DL1's up stairs with the Amulet, no stairs back (m23). */
@@ -335,8 +336,9 @@ export function checkInvariants(
       const cell = `${p.level}:${p.x},${p.y}`;
       const ok = e.c.item
         ? // objects may lie on iron bars (a rolling boulder trap's launch spot: isclearpath()'s
-          // ZAP_POS() lets it be there)
-          pal === IRON_BARS || ww?.cells.has(cell) === true
+          // ZAP_POS() lets it be there) and in a tree (the fruit a kick shook loose that "got
+          // caught in the branches": src/dokick.c kick_nondoor())
+          pal === IRON_BARS || pal === TREE || ww?.cells.has(cell) === true
         : form.wall || (door && form.door) || ww?.spots.has(`${id}@${cell}`) === true;
       if (!ok) errs.push(`entity ${id}: on impassable cell (${pal ?? '?'}) at ${p.x},${p.y}`);
     }

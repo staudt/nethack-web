@@ -13,7 +13,8 @@
 // Fountains, graves and iron bars (m26 step 3): kickFountain(), kickGrave() (ref: kick_nondoor());
 // boxes and their contents (ref: really_kick_object(), boxdmg.ts container_impact_dmg()); objects
 // in a pit or web, stuck in rock or a closed door, in water, on ice and on the Planes of Air and
-// Water. Also not ported: trees (m26 step 6), greased objects, the
+// Water. Trees (m26 step 6): kickTree() (ref: kick_nondoor() IS_TREE). Also not ported: greased
+// objects, the
 // bulky-armor clumsiness and the bad-Dex ATEMP penalty of wounded legs.
 import { isDrawbridgeWall } from './dbstate';
 import { flooreffects } from './flooreffects';
@@ -24,13 +25,14 @@ import { bareCorpseTouch } from './stonetouch';
 import { activateStatueTrap } from './statue';
 import { TRAP, dungeonBottom, fallThroughFloor, findTrap, mintrap } from './trap';
 import { GLASS_GEMS, REAL_GEMS, gemLedger, rndClass } from './gem';
-import { mksobjFull } from './mkobj';
+import { mksobjFull, rndTreefruitAt } from './mkobj';
+import { TREE_LOOT, setTreeBits, treeBits } from './treestate';
 import { setThroneLooted, throneLooted } from './thronestate';
 import { SINK_LOOT, setSinkBits, sinkBits } from './sinkstate';
 import { sinkBacksUp } from './sink';
 import { polyGender, AMOROUS_DEMON } from './gender';
 import { hcolor } from './hcolor';
-import { makemon } from './generation';
+import { makemon, mnextoPos } from './generation';
 import { isGone } from './vanquished';
 import {
   DIRS,
@@ -90,12 +92,12 @@ import { isAirLevel, isWaterLevel } from './levelflags';
 import { isArt } from './artistate';
 import { waterDamage } from './water';
 import { roleIs } from './urole';
-import { theXname } from './objnam';
+import { theXname, xnameOf } from './objnam';
 import { wakeNearto } from './noise';
 import { setWoundedLegs } from './legs';
 
 export { wakeNearto, setWoundedLegs };
-import { mkgold, nhData, placeOnFloor, setLknown, splitStack, weight } from './items';
+import { mkgold, mksobj, nhData, placeOnFloor, setLknown, splitStack, weight } from './items';
 import { clearPath } from './monmove';
 import { monsterDied } from './mondeath';
 import { whichArmor } from './mongear';
@@ -133,6 +135,7 @@ import { exercise } from './exercise';
 export const KICK_ID: DefId = 'nh:kick';
 
 const BLACK_PUDDING: DefId = 'nh:black_pudding';
+const KILLER_BEE: DefId = 'nh:killer_bee';
 
 /** The hero's worn boots (uarmf), what a kick's passive response damages. */
 const uarmf = (ctx: Ctx): Entity | null => whichArmor(ctx, ctx.state.playerId, 'boots');
@@ -423,6 +426,66 @@ function kickGrave(ctx: Ctx, x: number, y: number): void {
 }
 
 /**
+ * Kicking a tree ("nothing, fruit or trouble? 75:23.5:1.5%"): 2 times in 3 it hurts (with "You
+ * hear a low buzzing." 1 time in 6 while its killer bees have not swarmed and are not gone);
+ * else, 14 times in 15 once per tree, `8 - rnl(7)` of a random tree fruit fall and scatter
+ * (`scatter(.., 2, MAY_HIT)`; the ones that do not leave the tree "got caught in the branches"),
+ * exercising Dex and Wisdom; else, once per tree, `rnl(4) + 2` angry killer bees come out around
+ * it ("You've attracted the tree's former occupants!", or "You smell stale honey." when none
+ * could); otherwise it hurts. ref: src/dokick.c kick_nondoor() IS_TREE
+ */
+function kickTree(ctx: Ctx, x: number, y: number): void {
+  const level = getLevel(ctx.state);
+  const bits = (): number => treeBits(ctx.state, level.id, x, y);
+  // nothing, fruit or trouble? 75:23.5:1.5%
+  if (ctx.rng.rn2(3)) {
+    if (!ctx.rng.rn2(6) && !isGone(ctx.state, KILLER_BEE) && !(bits() & TREE_LOOT.SWARM))
+      say(ctx, 'kick.tree_buzzing'); // a warning
+    kickOuch(ctx, x, y, 'tree');
+    return;
+  }
+  if (ctx.rng.rn2(15) && !(bits() & TREE_LOOT.LOOTED)) {
+    const fruit = rndTreefruitAt(ctx, { level: level.id, x, y });
+    const it = fruit.c.item;
+    const nfruit = 8 - rnl(ctx.rng, 7, luckOf(ctx.state));
+    if (it) it.quantity = nfruit;
+    const item = xnameOf(ctx.state, ctx.defs, fruit);
+    say(ctx, nfruit > 1 ? 'kick.tree_fruit_fall' : 'kick.tree_fruit_falls', { item });
+    const nfall = scatter(ctx, x, y, 2, { mayHit: true }, fruit);
+    if (nfall !== nfruit) {
+      // scatter left some in the tree: they are named through a new object of the kind, made
+      // (with its draws) and thrown away as C's dealloc_obj()
+      const tmp = mksobj(ctx, ctx.defs.object(fruit.def), { init: true, artif: false });
+      const te = ctx.state.entities[String(tmp)];
+      if (te?.c.item) te.c.item.quantity = nfruit - nfall;
+      const caught = te ? xnameOf(ctx.state, ctx.defs, te) : item;
+      ctx.remove(tmp);
+      say(ctx, 'kick.tree_caught', { n: nfruit - nfall, item: caught });
+    }
+    exercise(ctx, 'dex', true);
+    exercise(ctx, 'wis', true); // discovered a new food source!
+    setTreeBits(ctx, level.id, x, y, bits() | TREE_LOOT.LOOTED);
+    return;
+  }
+  if (!(bits() & TREE_LOOT.SWARM)) {
+    const bee = ctx.defs.monster(KILLER_BEE);
+    let cnt = rnl(ctx.rng, 4, luckOf(ctx.state)) + 2;
+    let made = 0;
+    let mm: Pos = { x, y };
+    while (cnt--) {
+      const p = mnextoPos(ctx, level, null, mm, bee); // enexto() moves mm
+      if (!p) continue;
+      mm = p;
+      if (makemon(ctx, bee, p, { angry: true }) !== null) made++; // MM_ANGRY | MM_NOMSG
+    }
+    say(ctx, made ? 'kick.tree_swarm' : 'kick.tree_stale_honey');
+    setTreeBits(ctx, level.id, x, y, bits() | TREE_LOOT.SWARM);
+    return;
+  }
+  kickOuch(ctx, x, y, 'tree');
+}
+
+/**
  * ref: src/dokick.c kick_nondoor(): secret doors and corridors open up with `rn2(30) < avrg`
  * ("Crash!"), an altar angers its god (altar_wrath()), a fountain or grave has its own kick
  * (kickFountain(), kickGrave()), walls, rock and iron bars hurt, the up stairs hurt
@@ -487,6 +550,10 @@ function kickNondoor(ctx: Ctx, x: number, y: number, avrg: number): void {
   }
   if (id === T.iron_bars) {
     kickOuch(ctx, x, y, 'bars');
+    return;
+  }
+  if (id === T.tree) {
+    kickTree(ctx, x, y);
     return;
   }
   if (id === T.sink) {
@@ -1231,6 +1298,7 @@ const KICK_OFFERS: Readonly<Record<DefId, string>> = {
   [T.fountain]: 'action.nh:kick_fountain',
   [T.grave]: 'action.nh:kick_grave',
   [T.iron_bars]: 'action.nh:kick_bars',
+  [T.tree]: 'action.nh:kick_tree',
 };
 
 // ref: src/dokick.c dokick(), the #kick command (^D)
@@ -1248,8 +1316,8 @@ const kick: ActionDef = {
     const dy = target.pos.y - pos.y;
     const dir = DIR_LIST.find((k) => DIRS[k].x === dx && DIRS[k].y === dy);
     if (!dir) return [];
-    // a closed (or locked: it looks the same) door, a sink, a fountain, a grave or iron bars the
-    // hero knows of
+    // a closed (or locked: it looks the same) door, a sink, a fountain, a grave, iron bars or a
+    // tree the hero knows of
     const known = ctx.query.describe(target.pos).terrain;
     const labelKey = known ? KICK_OFFERS[known] : undefined;
     if (labelKey === undefined) return [];

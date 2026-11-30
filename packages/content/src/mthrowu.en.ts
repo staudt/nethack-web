@@ -17,6 +17,7 @@ export const mthrowuMessagesEn: Record<string, string> = {
   'mthrow.hit_hard_nth': 'You are hit by the {nth} {obj}!',
   'mthrow.miss': 'The {obj} misses you.',
   'mthrow.miss_nth': 'The {nth} {obj} misses you.',
+  'mthrow.miss_pl': '{obj} miss you.',
   'mthrow.almost': 'You are almost hit by {obj|an}.',
   'mthrow.almost_nth': 'You are almost hit by the {nth} {obj}.',
   'mthrow.lands_miss': 'The {nth} {obj} misses.',

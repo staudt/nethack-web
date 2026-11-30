@@ -13,10 +13,12 @@
 //
 // In a shop, walls and doors dug and holes or pits made are damage its keeper wants paid for and
 // repairs (add_damage(), pay_for_damage(), shopdig(): shopdamage.ts, shkpay.ts).
-// Not ported (DEVIATIONS "Digging"): axes (chopping trees), statue traps, burying and unearthing objects,
-// impact_drop() (floor objects stay when she falls), liquid flowing into a pit dug sideways
-// (zap_dig()'s pit_flow()), digging up graves (refused: "The headstone here is too hard to dig
-// in."),
+// Axes chop doors and trees (dig_typ(); "You cut down the tree.", its fruit 1 time in 5 and an
+// elf's or Ranger's guilt), and digging down into a grave digs it up (dig_up_grave(): a corpse, a
+// zombie or a mummy, the grave robber's guilt) (m26 step 6).
+// Not ported (DEVIATIONS "Digging"): statue traps, burying and unearthing objects (a grave's
+// contents are never made), impact_drop() (floor objects stay when she falls), liquid flowing into
+// a pit dug sideways (zap_dig()'s pit_flow()),
 // the air/water and Earth levels, engulfing, leashed pets, Flying (no source yet), and pits
 // or holes in doorways (core keeps traps on plain floor: "The doorway here is too hard to dig
 // in.").
@@ -88,7 +90,6 @@ import { confdir, uMaybeImpaired, ustuck } from './hackmove';
 import { losehp } from './hp';
 import { dropx, welded, wieldTool } from './itemactions';
 import { mksobj, placeOnFloor } from './items';
-import { luckOf } from './luck';
 import { greatestErosion } from './material';
 import { xnameOf } from './objnam';
 import {
@@ -142,7 +143,7 @@ import {
   rlocMon,
   setTrapData,
 } from './trap';
-import { makemon } from './generation';
+import { makemon, mkclass } from './generation';
 import {
   clearConjoinedPits,
   conjoinedPits,
@@ -156,7 +157,16 @@ import {
 } from './trapstate';
 import { watchDig } from './watch';
 import { nomulNow } from './hunger';
-import { raceIs } from './urole';
+import { raceIs, roleIs } from './urole';
+import { exercise } from './exercise';
+import { adjalign, luckOf, uState } from './luck';
+import { levelDifficulty } from './levdiff';
+import { mkTtObject } from './zoo';
+import { TAINT_AGE } from './corpses';
+import { delEngrAt, uWipeEngr } from './engr';
+import { setGraveDisturbed } from './grave';
+import { rndTreefruitAt } from './mkobj';
+import { setTreeBits } from './treestate';
 
 export { surfaceKey, DIG_ID, isAxe, isPick, mayDig };
 
@@ -245,7 +255,13 @@ export function digactualhole(
   // ref: "digactualhole: can't dig %s on this level."
   if (kind === 'hole' && !canDigDown(ctx, level)) kind = 'pit';
   const oldId = terrainIdAt(level, x, y);
-  const surface = surfaceKey(ctx, level, x, y);
+  // IS_FURNITURE(): a grave's pit is dug in the floor ("ground" on the Plane of Earth)
+  const surface =
+    oldId === T.grave
+      ? isEarthLevel(ctx.state, level)
+        ? '@surface.ground'
+        : '@surface.floor'
+      : surfaceKey(ctx, level, x, y);
   // BY_OBJECT means the hero broke a wand, so blame her for it (both callers are hers)
   const herosFault = true;
   const oldDoor = oldId !== undefined && ctx.defs.terrain(oldId).door !== undefined;
@@ -261,6 +277,10 @@ export function digactualhole(
   ) {
     setTerrain(level, x, y, T.floor);
     setThroneLooted(ctx, level.id, x, y, false); // clear_flags
+  } else if (oldId === T.grave) {
+    // IS_ROOM(): the grave becomes floor (dig_up_grave() follows when she dug down into it)
+    setTerrain(level, x, y, T.floor);
+    setGraveDisturbed(ctx, level, x, y, false);
   } else if (oldId === T.stone || oldId === T.scorr) setTerrain(level, x, y, T.corr);
   else if (isWallId(oldId) || isSdoorId(oldId))
     setTerrain(level, x, y, wallDugTo(ctx, level, x, y));
@@ -333,6 +353,7 @@ export function digactualhole(
 /**
  * Digging down at (x, y) (default: under the hero). Refused on undiggable ground ("The floor
  * here is too hard to dig in."), on a throne, an altar or (here) a doorway; a boulder there falls in;
+ * a grave is dug up (a pit in the floor, then dig_up_grave());
  * water or lava only sloshes ("The water sloshes furiously for a moment, then subsides."); next to
  * water or lava the hole fills with it (fillholetyp(), liquid_flow());
  * otherwise a pit where the floor cannot be dug through (a hard floor, the bottom of a dungeon,
@@ -353,9 +374,7 @@ export function dighole(
   const ttmp = trapAt(level, x, y);
   const id = terrainIdAt(level, x, y);
   const stairs = id !== undefined && ctx.defs.terrain(id).stairs !== undefined;
-  // a grave is not dug up (dig_up_grave() is not ported: DEVIATIONS.md "Graves")
-  const tooHard =
-    (isObstructedId(id) && !isSdoorId(id) && nonDiggable(ctx, level, x, y)) || id === T.grave;
+  const tooHard = isObstructedId(id) && !isSdoorId(id) && nonDiggable(ctx, level, x, y);
   // dig_check(BY_YOU, x, y): which of its results dighole() looks at
   let check:
     'stairs' | 'throne' | 'altar' | 'toohard' | 'cantdig' | 'destroytrap' | 'pitonly' | 'ok' = 'ok';
@@ -408,6 +427,11 @@ export function dighole(
     ctx.remove(boulder.id); // delobj()
     return false;
   }
+  if (id === T.grave) {
+    digactualhole(ctx, x, y, true, 'pit');
+    digUpGrave(ctx, x, y);
+    return true;
+  }
   if (isRaisedSpan(level, x, y)) {
     // must be floor or ice, other cases handled above; dig "pit" and let fluid flow in (if
     // possible)
@@ -447,6 +471,60 @@ export function dighole(
   const pit = nohole || pitOnly || check === 'destroytrap' || check === 'pitonly';
   digactualhole(ctx, x, y, true, pit ? 'pit' : 'hole');
   return true;
+}
+
+/**
+ * Digging up the grave at (x, y), already a pit in the floor: grave robbing abuses Wisdom and
+ * costs an Archeologist 3 alignment points ("You feel like a despicable grave-robber!"), a
+ * Samurai one ("You disturb the honorable dead!"), a lawful one while her record is above -10
+ * ("You have violated the sanctity of this grave!"); then 2 times in 5 "You unearth a corpse."
+ * (an old player monster's, mk_tt_object()), 1 in 5 a zombie ("The grave's owner is very
+ * upset!") or a mummy ("You've disturbed a tomb!") comes out next to her, else "The grave is
+ * unoccupied.  Strange..."; the grave and its epitaph are gone. No grave is ever empty (no
+ * bones), and its buried objects were never made (Q7). ref: src/dig.c dig_up_grave()
+ */
+export function digUpGrave(ctx: Ctx, x: number, y: number): void {
+  const level = getLevel(ctx.state);
+  // Grave-robbing is frowned upon...
+  exercise(ctx, 'wis', false);
+  const u = uState(ctx.state);
+  if (roleIs(ctx.state, 'archeologist')) {
+    adjalign(ctx, -Math.sign(u.alignType) * 3);
+    say(ctx, 'dig.grave_robber');
+  } else if (roleIs(ctx.state, 'samurai')) {
+    adjalign(ctx, -Math.sign(u.alignType));
+    say(ctx, 'dig.honorable_dead');
+  } else if (u.alignType === 1) {
+    if (u.alignRecord > -10) adjalign(ctx, -1);
+    say(ctx, 'dig.grave_sanctity');
+  }
+  const halu = hasProp(hero(ctx), P.HALLUC);
+  // (C's -1 for an empty grave, a bones file's, never arises)
+  switch (ctx.rng.rn2(5)) {
+    case 0:
+    case 1: {
+      say(ctx, 'dig.unearth_corpse');
+      const id = mkTtObject(ctx, 'nh:corpse', { level: level.id, x, y }, false);
+      const it = ctx.state.entities[String(id)]?.c.item;
+      if (it) it.age = (it.age ?? 0) - (TAINT_AGE + 1); // this is an *OLD* corpse
+      break;
+    }
+    case 2:
+      if (!blind(ctx)) say(ctx, halu ? 'dig.living_dead' : 'dig.grave_owner_upset');
+      makemon(ctx, mkclass(ctx, 'Z', levelDifficulty(ctx, level)), { x, y }, { adjacentOk: true });
+      break;
+    case 3:
+      if (!blind(ctx)) say(ctx, halu ? 'dig.want_mummy' : 'dig.disturbed_tomb');
+      makemon(ctx, mkclass(ctx, 'M', levelDifficulty(ctx, level)), { x, y }, { adjacentOk: true });
+      break;
+    default:
+      // No corpse
+      say(ctx, 'dig.grave_unoccupied');
+      break;
+  }
+  if (terrainIdAt(level, x, y) === T.grave) setTerrain(level, x, y, T.floor);
+  setGraveDisturbed(ctx, level, x, y, false); // clear 'horizontal'
+  delEngrAt(ctx, level, x, y);
 }
 
 /**
@@ -554,8 +632,10 @@ export function zapDig(ctx: Ctx, dir: Dir | 'up' | 'down'): void {
         } else if (!blind(ctx)) say(ctx, 'dig.wall_glows');
         break;
       } else if (id === T.tree) {
-        if (!nonDiggable(ctx, level, zx, zy)) setTerrain(level, zx, zy, T.floor);
-        else if (!blind(ctx)) say(ctx, 'dig.tree_shudders');
+        if (!nonDiggable(ctx, level, zx, zy)) {
+          setTerrain(level, zx, zy, T.floor);
+          setTreeBits(ctx, level.id, zx, zy, 0); // room->flags = 0
+        } else if (!blind(ctx)) say(ctx, 'dig.tree_shudders');
         break;
       } else if (id === T.stone || id === T.scorr) {
         if (!nonDiggable(ctx, level, zx, zy)) setTerrain(level, zx, zy, T.corr);
@@ -579,6 +659,7 @@ export function zapDig(ctx: Ctx, dir: Dir | 'up' | 'down'): void {
         digdepth -= 2;
       } else if (id === T.tree) {
         setTerrain(level, zx, zy, T.floor);
+        setTreeBits(ctx, level.id, zx, zy, 0); // room->flags = 0
         digdepth -= 2;
       } else {
         // stone or a secret corridor
@@ -653,6 +734,14 @@ function digAdjacentPit(ctx: Ctx, level: Level, x: number, y: number, diridx: nu
 
 /** What digging into a square hits. ref: src/dig.c DIGTYP_* */
 export type DigTyp = 'undiggable' | 'rock' | 'statue' | 'boulder' | 'door' | 'tree';
+
+/** use_pick_axe2()'s "%s own %s" (OBJ_NAME()) for each digging tool. */
+const OWN_TOOL_KILLER: Readonly<Record<string, string>> = {
+  'nh:pick_axe': '@killer.own_pick_axe',
+  'nh:dwarvish_mattock': '@killer.own_mattock',
+  'nh:axe': '@killer.own_axe',
+  'nh:battle_axe': '@killer.own_battle_axe',
+};
 
 /** "You start digging." ... ref: use_pick_axe2() d_action[] */
 const D_ACTION: Record<DigTyp, string> = {
@@ -736,8 +825,6 @@ export function digCheck(ctx: Ctx, level: Level, x: number, y: number, byObject 
   if (isAirLevel(ctx.state, level)) return 'airlevel';
   if (isWaterLevel(ctx.state, level)) return 'waterlevel';
   if (isObstructedId(id) && !isSdoorId(id) && nonDiggable(ctx, level, x, y)) return 'toohard';
-  // a grave is not dug up (dig_up_grave() is not ported: DEVIATIONS.md "Graves")
-  if (id === T.grave) return 'toohard';
   if (ttmp && undestroyableTrap(ttmp.def)) return 'toohard'; // DIGCHECK_FAIL_UNDESTROYABLETRAP
   if (!canDigDown(ctx, level)) {
     if (ttmp) return isHole(ttmp.def) || isPit(ttmp.def) ? 'cantdig' : 'destroytrap';
@@ -801,7 +888,7 @@ export function dig(ctx: Ctx): boolean {
   // perhaps a nymph stole your pick-axe while you were busy digging, or you teleported away
   if (
     isSwallowed(ctx) ||
-    !isPick(pdef) ||
+    (!isPick(pdef) && !isAxe(pdef)) ||
     d.level !== hp.level ||
     (d.down
       ? d.x !== hp.x || d.y !== hp.y
@@ -880,7 +967,7 @@ export function dig(ctx: Ctx): boolean {
       const other = boulderAt(ctx, level.id, d.x, d.y);
       if (other?.c.item) other.c.item.placed = ctx.state.seq++;
       digtxt = 'dig.boulder_falls_apart';
-    } else if (id === T.stone || id === T.scorr) {
+    } else if (id === T.stone || id === T.scorr || id === T.tree) {
       // the Plane of Earth: a blessed pick 1 time in 3 opens a cave around her, a cursed one 1
       // time in 4 (an uncursed one 1 time in 6) brings the ceiling down around her
       if (isEarthLevel(ctx.state, level)) {
@@ -889,9 +976,16 @@ export function dig(ctx: Ctx): boolean {
         if ((buc === 'cursed' && !ctx.rng.rn2(4)) || (buc !== 'blessed' && !ctx.rng.rn2(6)))
           return digCleanup(ctx, d, level, true);
       }
-      // (a tree needs an axe, which is not applied here)
-      setTerrain(level, d.x, d.y, T.corr);
-      digtxt = 'dig.cut_rock';
+      if (typ === 'tree') {
+        digtxt = 'dig.cut_tree';
+        setTerrain(level, d.x, d.y, T.floor);
+        setTreeBits(ctx, level.id, d.x, d.y, 0); // lev->flags = 0
+        if (!ctx.rng.rn2(5)) rndTreefruitAt(ctx, { level: level.id, x: d.x, y: d.y });
+        if (raceIs(ctx.state, 'elf') || roleIs(ctx.state, 'ranger')) adjalign(ctx, -1);
+      } else {
+        setTerrain(level, d.x, d.y, T.corr);
+        digtxt = 'dig.cut_rock';
+      }
     } else if (isWallId(id)) {
       if (shopedge) {
         const a = hero(ctx).c.attributes;
@@ -939,7 +1033,9 @@ export function dig(ctx: Ctx): boolean {
   const id = terrainIdAt(level, d.x, d.y);
   if (isWallId(id) || target === 'door') {
     if (inAnyShop(level, d.x, d.y)) {
-      say(ctx, target === 'door' ? 'dig.shop_door_too_hard' : 'dig.shop_wall_too_hard');
+      // "This door seems too hard to chop through." with an axe
+      const verb = isPick(pdef) ? '' : '_chop';
+      say(ctx, target === 'door' ? `dig.shop_door_too_hard${verb}` : 'dig.shop_wall_too_hard');
       return false;
     }
   } else if (target === 'undiggable' || (target === 'rock' && !isObstructedId(id))) {
@@ -962,7 +1058,7 @@ function digDown(ctx: Ctx, d: Digging, pick: Entity, level: Level, dc: DigCheck)
     return false; // done with digging
   }
   if (d.effort <= 50 || (ttmp && (ttmp.def === TRAP.trapdoor || isPit(ttmp.def)))) return true;
-  if (ttmp?.def === TRAP.bear && !utrap(ctx)) {
+  if (ttmp?.def === TRAP.landmine || (ttmp?.def === TRAP.bear && !utrap(ctx))) {
     // digging onto a set object trap triggers it; hero should have used #untrap first
     dotrap(ctx, ttmp, { force: true });
     setDigging(ctx, null); // restart completely from scratch if we resume digging
@@ -984,10 +1080,11 @@ function digDown(ctx: Ctx, d: Digging, pick: Entity, level: Level, dc: DigCheck)
     return false;
   }
   if (ttmp && dc === 'destroytrap') {
-    say(ctx, ttmp.seen ? 'dig.destroy_trap_seen' : 'dig.destroy_trap', {
-      trap: `@${ttmp.def}`,
-      pick: xnameOf(ctx.state, ctx.defs, pick),
-    });
+    if (isPick(ctx.defs.object(pick.def)))
+      say(ctx, ttmp.seen ? 'dig.destroy_trap_seen' : 'dig.destroy_trap', {
+        trap: `@${ttmp.def}`,
+        pick: xnameOf(ctx.state, ctx.defs, pick),
+      });
     delfloortrap(ctx, level.id, ttmp);
     d.effort = 0; // we haven't made any progress toward a pit yet
     return false;
@@ -1027,12 +1124,18 @@ export function usePickAxe(ctx: Ctx, pick: Entity): number {
     };
     return NORMAL_SPEED;
   }
+  const chop = !isPick(ctx.defs.object(pick.def)); // verb = ispick ? "dig" : "chop"
   if (utrap(ctx)?.type === 'web') {
-    say(ctx, 'dig.entangled'); // (res == 0: no prior message)
+    say(ctx, chop ? 'dig.entangled_chop' : 'dig.entangled'); // (res == 0: no prior message)
     return 0;
   }
   ctx.ask(
-    { id: 'dig-direction', kind: 'direction', key: 'dig.direction', options: [...DIG_DIRECTIONS] },
+    {
+      id: 'dig-direction',
+      kind: 'direction',
+      key: chop ? 'dig.direction_chop' : 'dig.direction',
+      options: [...DIG_DIRECTIONS],
+    },
     DIG_ID,
     { item: pick.id },
   );
@@ -1067,14 +1170,7 @@ export function usePickAxe2(ctx: Ctx, pick: Entity, dir: DigDir): number {
     let dam = ctx.rng.rnd(2) + dbonU(ctx) + (pick.c.item?.spe ?? 0);
     if (dam <= 0) dam = 1;
     say(ctx, 'dig.hit_yourself', { pick: xnameOf(ctx.state, ctx.defs, pick) });
-    losehp(
-      ctx,
-      dam,
-      uhimKey(
-        ctx.state,
-        pick.def === 'nh:pick_axe' ? '@killer.own_pick_axe' : '@killer.own_mattock',
-      ),
-    );
+    losehp(ctx, dam, uhimKey(ctx.state, OWN_TOOL_KILLER[pick.def] ?? '@killer.own_pick_axe'));
     return NORMAL_SPEED;
   }
   if (dir !== 'down') {
@@ -1107,10 +1203,17 @@ export function usePickAxe2(ctx: Ctx, pick: Entity, dir: DigDir): number {
         say(ctx, 'dig.clang');
         wakeNearby(ctx);
       } else if (id === T.tree) say(ctx, 'dig.need_axe');
-      // if both boulders and statues are present, the topmost boulder is the target
-      else if (boulderAt(ctx, level.id, rx, ry)) say(ctx, 'dig.cant_reach_boulder');
-      else if (statueAt(ctx, level.id, rx, ry)) say(ctx, 'dig.cant_reach_statue');
-      else if (
+      else if (isObstructedId(id)) say(ctx, 'dig.need_pick');
+      else if (boulderAt(ctx, level.id, rx, ry) || statueAt(ctx, level.id, rx, ry)) {
+        // if both boulders and statues are present, the topmost boulder is the target
+        const what = boulderAt(ctx, level.id, rx, ry) ? 'boulder' : 'statue';
+        if (!isPick(ctx.defs.object(pick.def))) {
+          const vibrate = !ctx.rng.rn2(3);
+          say(ctx, `dig.sparks_${what}${vibrate ? '_vibrate' : ''}`);
+          if (vibrate) losehp(ctx, 2, '@killer.axing_hard'); // Maybe_Half_Phys(2)
+          wakeNearby(ctx);
+        } else say(ctx, `dig.cant_reach_${what}`);
+      } else if (
         uInPit(ctx) &&
         trapThere &&
         trapHere &&
@@ -1169,6 +1272,16 @@ export function usePickAxe2(ctx: Ctx, pick: Entity, dir: DigDir): number {
     if (!utrap(ctx)) say(ctx, 'pickup.cant_reach_pit');
     return NORMAL_SPEED;
   }
+  if (
+    !isPick(ctx.defs.object(pick.def)) &&
+    // can only dig down with an axe when doing so will trigger or disarm a trap here
+    (!trap || (trap.def !== TRAP.landmine && trap.def !== TRAP.bear))
+  ) {
+    say(ctx, 'dig.merely_scratches', { pick: xnameOf(ctx.state, ctx.defs, pick), surface });
+    uWipeEngr(ctx, 3);
+    return NORMAL_SPEED;
+  }
+  const verbing = isPick(ctx.defs.object(pick.def)) ? '' : '_chop';
   const d = diggingOf(ctx);
   if (!d || d.x !== hp.x || d.y !== hp.y || d.level !== level.id || !d.down) {
     setDigging(ctx, {
@@ -1182,14 +1295,14 @@ export function usePickAxe2(ctx: Ctx, pick: Entity, dir: DigDir): number {
       lastdigtime: d?.lastdigtime ?? 0,
       didmsg: false,
     });
-    say(ctx, 'dig.start_down');
+    say(ctx, `dig.start_down${verbing}`);
     if (uShops(ctx).length > 0) {
       shopdig(ctx, false);
       addDamage(ctx, hp.x, hp.y, SHOP_PIT_COST);
     }
   } else {
     d.didmsg = false;
-    say(ctx, 'dig.continue_down');
+    say(ctx, `dig.continue_down${verbing}`);
   }
   ctx.state.occupation = { action: { type: 'mod', action: DIG_ID }, data: null };
   return NORMAL_SPEED;
@@ -1212,27 +1325,46 @@ function swing(ctx: Ctx, pick: Entity, dir: DigDir): number {
   return usePickAxe2(ctx, pick, to);
 }
 
-/** The pick to dig with from an action's args: carried and a pick. */
+/** The pick or axe to dig with from an action's args: carried and a digging tool. */
 function pickArg(ctx: Ctx, args: unknown): Entity | null {
   const pick = heroItem(ctx, (args as { item?: unknown } | undefined)?.item);
-  return pick && isPick(ctx.defs.object(pick.def)) ? pick : null;
+  if (!pick) return null;
+  const def = ctx.defs.object(pick.def);
+  return isPick(def) || isAxe(def) ? pick : null;
 }
 
 /**
- * Digging without the apply menu: "Dig" on an adjacent square the pick would dig into and "Dig
- * down" on herself while she carries a pick-axe or mattock (the wielded one first); they wield it
- * first if needed, as applying does. With no args the action is the occupation's next turn.
+ * The pick or axe that digs into (x, y) (dig_typ() not undiggable): the wielded one first, then
+ * the carried ones in inventory order; null when none does.
+ */
+function digToolFor(ctx: Ctx, level: Level, x: number, y: number): Entity | null {
+  const w = uwep(ctx);
+  const tools = [
+    ...(w ? [w] : []),
+    ...inventoryOf(ctx.state, ctx.state.playerId).filter((o) => o.id !== w?.id),
+  ];
+  for (const t of tools) {
+    const def = ctx.defs.object(t.def);
+    if ((isPick(def) || isAxe(def)) && digTyp(ctx, t, level, x, y) !== 'undiggable') return t;
+  }
+  return null;
+}
+
+/**
+ * Digging without the apply menu: "Dig" on an adjacent square a pick would dig into ("Chop" for
+ * an axe's door or tree) and "Dig down" on herself while she carries a pick-axe or mattock (the
+ * wielded one first); they wield it first if needed, as applying does. With no args the action is
+ * the occupation's next turn.
  */
 const digAction: ActionDef = {
   id: DIG_ID,
   labelKey: 'action.nh:dig',
   handles: 'mod',
   offer(ctx, target): Offer[] {
-    const pick = digPick(ctx);
-    if (!pick) return [];
     const p = heroPos(ctx);
     if (target.kind === 'self') {
-      if (levitating(ctx)) return [];
+      const pick = digPick(ctx);
+      if (!pick || levitating(ctx)) return [];
       return [
         {
           action: { type: 'mod', action: DIG_ID, args: { item: pick.id, dir: 'down' } },
@@ -1245,12 +1377,12 @@ const digAction: ActionDef = {
       (x) => DIRS[x].x === target.pos.x - p.x && DIRS[x].y === target.pos.y - p.y,
     );
     if (!dir) return [];
-    if (digTyp(ctx, pick, getLevel(ctx.state), target.pos.x, target.pos.y) === 'undiggable')
-      return [];
+    const tool = digToolFor(ctx, getLevel(ctx.state), target.pos.x, target.pos.y);
+    if (!tool) return [];
     return [
       {
-        action: { type: 'mod', action: DIG_ID, args: { item: pick.id, dir } },
-        labelKey: 'action.nh:dig',
+        action: { type: 'mod', action: DIG_ID, args: { item: tool.id, dir } },
+        labelKey: isPick(ctx.defs.object(tool.def)) ? 'action.nh:dig' : 'action.nh:chop',
       },
     ];
   },
@@ -1337,6 +1469,7 @@ function digCleanup(ctx: Ctx, d: Digging, level: Level, rockit: boolean): false 
       if (mon && !ctx.defs.monster(mon.def).flags.includes('wallwalk')) rlocMon(ctx, mon, false);
     } else if (id === T.floor) return;
     if (dist < 3) level.lit[y * level.width + x] = rockit ? 0 : 1;
+    if (id === T.tree) setTreeBits(ctx, level.id, x, y, 0); // lev->flags = 0
     setFeatureTerrain(ctx, level, x, y, rockit ? T.stone : T.floor); // C sets typ directly
   };
   let [xmin, xmax, ymin, ymax] = [hp.x, hp.x, hp.y, hp.y];

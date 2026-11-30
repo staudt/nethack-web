@@ -36,7 +36,7 @@ import { M_SEEN, mSeenres } from './musestate';
 import { addToInventory, mksobj, placeOnFloor, removeFromInventory, splitStack } from './items';
 import { heroSees, minvent, monFlag, monWep, monWield, whichArmor } from './mongear';
 import { mondied } from './mhitm';
-import { xnameOf } from './objnam';
+import { doname, xnameOf } from './objnam';
 import { findAc, findMac } from './stats';
 import { monNam } from './perception';
 import { luckOf, uState } from './luck';
@@ -166,12 +166,14 @@ export function thitu(
 ): boolean {
   const hero = getPlayer(ctx.state);
   const uac = findAc(ctx.state, ctx.defs, hero.id);
-  const name = xnameOf(ctx.state, ctx.defs, obj);
+  // a stack (scattered) is named with its count and no article: "You are hit by 2 pears."
+  const stack = (obj.c.item?.quantity ?? 1) > 1;
+  const name = stack ? doname(ctx.state, ctx.defs, obj) : xnameOf(ctx.state, ctx.defs, obj);
   const dieroll = ctx.rng.rnd(20);
   const k = nth ? '_nth' : '';
   const p: Record<string, Msg | string | number> = nth ? { obj: name, nth } : { obj: name };
   if (uac + tlev <= dieroll) {
-    if (uac + tlev <= dieroll - 2) say(ctx, `mthrow.miss${k}`, p);
+    if (uac + tlev <= dieroll - 2) say(ctx, `mthrow.miss${stack && !nth ? '_pl' : k}`, p);
     else say(ctx, `mthrow.almost${k}`, p);
     return false;
   }

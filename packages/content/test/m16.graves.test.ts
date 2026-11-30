@@ -1,7 +1,7 @@
 // m16 step 7: graves. The grave terrain with its headstone (make_grave()), graves made with the
 // level (mkgrave() in ordinary rooms, fill_zoo()'s morgue graves), `E` on a grave (fingers only
 // smudge, the first stylus disturbs the undead, engraving adds to the epitaph, anything else
-// cannot wipe it out), reading it, the wizard terrain wish, digging refused and the look.
+// cannot wipe it out), reading it, the wizard terrain wish, digging it up (m26) and the look.
 // Outcomes over many made levels and rooms, not one lucky seed.
 // ref: src/engrave.c make_grave(), disturb_grave(), doengrave(); src/mklev.c mkgrave();
 // src/mkroom.c fill_zoo(); src/objnam.c wizterrainwish(); src/invent.c dfeature_at()
@@ -264,12 +264,12 @@ describe('reading and looking', () => {
     expect(s.text(s.mod('nh:sit'))).toEqual(['You sit on the grave.']);
   });
 
-  test('digging down is refused: "The headstone here is too hard to dig in."', () => {
+  test('digging down digs it up (m26 step 6): a pit in the floor, the grave gone', () => {
     const s = onGrave();
     const lines = withCtx(s.state, (ctx) => void dighole(ctx, false, true));
-    expect(lines).toEqual(['The headstone here is too hard to dig in.']);
-    expect(isGrave(lvl(s), s.here.x, s.here.y)).toBe(true);
-    expect(lvl(s).traps).toEqual([]);
+    expect(lines[0]).toBe('You dig a pit in the floor.');
+    expect(isGrave(lvl(s), s.here.x, s.here.y)).toBe(false);
+    expect(lvl(s).traps.map((t) => t.def)).toEqual(['nh:pit']);
   });
 });
 

@@ -1,5 +1,6 @@
-// Shared by the soak.endgame*.test.ts files: the planes are spread over two files so vitest runs
-// them on parallel workers.
+// Shared by the soak.endgame.*.test.ts files: one file per plane (the Plane of Earth, the
+// longest, one per seed) so vitest runs them on parallel workers, the slow-first sequencer
+// starting them early.
 import { P, mksobj, setIntrinsic, setU, vanillaMod } from '@nh/content';
 import { getLevel, getPlayer, type Level, type Mod } from '@nh/core';
 import { expect, test } from 'vitest';
@@ -94,13 +95,14 @@ function endgameStartMod(plane: Plane): Mod {
 }
 
 /**
- * Two 300-turn soaks (seeds 1 and 2) per plane: the hero starts there (endgameStartMod) with the
- * Amulet and the bot plays, with every invariant checked as it goes (no monster or object on
- * rock, the hero on a passable cell or in the water) and the bubbles kept in bounds.
+ * A 300-turn soak per plane and seed (seeds 1 and 2 by default): the hero starts there
+ * (endgameStartMod) with the Amulet and the bot plays, with every invariant checked as it goes
+ * (no monster or object on rock, the hero on a passable cell or in the water) and the bubbles
+ * kept in bounds.
  */
-export function endgameSoaks(planes: readonly Plane[]): void {
+export function endgameSoaks(planes: readonly Plane[], seeds: readonly number[] = [1, 2]): void {
   for (const plane of planes) {
-    for (const seed of [1, 2]) {
+    for (const seed of seeds) {
       test(`${plane}, seed ${seed}: 300 turns`, { timeout: 240000 }, () => {
         const r = soak([vanillaMod, endgameStartMod(plane)], { seed, turns: 300, checkEvery: 5 });
         console.log(

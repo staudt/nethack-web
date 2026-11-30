@@ -2,7 +2,7 @@
 // while hallucinating, instruments (music.ts), the tin
 // opener and the tinning kit (tin.ts), the horn of plenty (horn.ts), the magic marker (write.ts), the
 // towel (towel.ts), the blindfold, the unicorn horn (unicorn.ts), figurines (figurine.ts), cream pies (creampie.ts) and digging tools
-// (the pick-axe and the dwarvish mattock, a weapon; dig.ts); polearms and lances (pole.ts);
+// (the pick-axe and the dwarvish mattock, a weapon, and the axes; dig.ts); polearms and lances (pole.ts);
 // applying a wand breaks it (breakwand.ts); the stethoscope (stethoscope.ts), the expensive
 // camera (camera.ts), the mirror (mirror.ts), the crystal ball (crystalball.ts), the leash
 // (leash.ts), the bell and the Bell of Opening (openit() in zap.ts), the gray stones (stone.ts).
@@ -34,7 +34,7 @@ import { answerBreakWand, doBreakWand } from './breakwand';
 import { useContainer } from './container';
 import { nohands } from './mondata';
 import { heroForm } from './upoly';
-import { DIG_ID, isPick, usePickAxe } from './dig';
+import { DIG_ID, isAxe, isPick, usePickAxe } from './dig';
 import { POLE_ID, poleAction, usePole } from './pole';
 import { isPole } from './skills';
 import { mnextoPos } from './generation';
@@ -136,7 +136,7 @@ function heroItem(ctx: Ctx, id: unknown): Entity | null {
  */
 export function applicable(ctx: Pick<Ctx, 'defs' | 'state'>, e: Entity): boolean {
   const def = ctx.defs.object(e.def);
-  if (isPick(def)) return true; // PICK_AXE, DWARVISH_MATTOCK
+  if (isPick(def) || isAxe(def)) return true; // PICK_AXE, DWARVISH_MATTOCK, is_axe()
   if (isPole(def)) return true; // polearms and lances: use_pole()
   if (def.class === 'wand') return true; // do_break_wand()
   if (e.def === CREAM_PIE) return true; // use_cream_pie()
@@ -512,7 +512,7 @@ const apply: ActionDef = {
     if (isGraystone(obj.def)) return useStone(ctx, obj, APPLY_ID); // FLINT .. TOUCHSTONE
     if (def.container) return useContainer(ctx, obj);
     if (isLockTool(obj.def)) return applyLockTool(ctx, obj);
-    if (isPick(def)) return usePickAxe(ctx, obj);
+    if (isPick(def) || isAxe(def)) return usePickAxe(ctx, obj);
     if (isPole(def)) return usePole(ctx, obj, false);
     if (isInstrument(obj.def)) return doPlayInstrument(ctx, obj, APPLY_ID);
     if (obj.def === FIGURINE) return useFigurine(ctx, obj);

@@ -1,10 +1,26 @@
 // Random object generation: mkobj() and its helpers.
-// ref: src/mkobj.c mkobj(), mkobj_at(), rndmonnum()
-import type { Ctx, DefId, EntityId, LevelId, MonsterDef, ObjectClass, ObjectDef } from '@nh/core';
+// ref: src/mkobj.c mkobj(), mkobj_at(), rndmonnum(), rnd_treefruit_at()
+import type {
+  Ctx,
+  DefId,
+  Entity,
+  EntityId,
+  LevelId,
+  MonsterDef,
+  ObjectClass,
+  ObjectDef,
+} from '@nh/core';
 import { putIn } from '@nh/core';
 import { levelDifficulty } from './levdiff';
 import { rndmonst, setLevelObjectAt } from './generation';
-import { mksobj, setEggInit, setFigurineInit, setTinInit, type MksobjOpts } from './items';
+import {
+  mksobj,
+  placeObject,
+  setEggInit,
+  setFigurineInit,
+  setTinInit,
+  type MksobjOpts,
+} from './items';
 import { canBeHatched, deadSpecies } from './eggstate';
 import { setGolemStatue, startCorpseTimeout, undeadToCorpse } from './corpses';
 import { BOX_ROCK_GEMS, gemLedger, gemProb, rndClass } from './gem';
@@ -355,6 +371,32 @@ export function mkobjAt(
   inMklev = false,
 ): EntityId | null {
   return mkobj(ctx, oclass, { at, inMklev });
+}
+
+/** The fruits a tree drops, in C's order. ref: src/mkobj.c treefruits[] */
+export const TREE_FRUITS: readonly DefId[] = [
+  'nh:apple',
+  'nh:orange',
+  'nh:pear',
+  'nh:banana',
+  'nh:eucalyptus_leaf',
+];
+
+/**
+ * A random tree fruit (an apple, orange, pear, banana or eucalyptus leaf, `ROLL_FROM()`) made with
+ * init and put at `at` as its own stack (place_object(): no merging). Called when a tree is
+ * kicked, cut down or tunnelled through; never null. ref: src/mkobj.c rnd_treefruit_at()
+ */
+export function rndTreefruitAt(
+  ctx: MkobjCtx,
+  at: { level: LevelId; x: number; y: number },
+): Entity {
+  const def = ctx.defs.object(TREE_FRUITS[ctx.rng.rn2(TREE_FRUITS.length)] ?? 'nh:apple');
+  const id = mksobj(ctx, def, { init: true, artif: false, level: at.level });
+  placeObject(ctx, id, at.level, at.x, at.y);
+  const e = ctx.state.entities[String(id)];
+  if (!e) throw new Error('rndTreefruitAt: no fruit');
+  return e;
 }
 
 // mksobj_init() EGG: a typed egg 1 time in 3. ref: src/mkobj.c mksobj_init() EGG

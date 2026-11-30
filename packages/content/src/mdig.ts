@@ -7,7 +7,8 @@
 // mon_wield_item() NEED_PICK_AXE, NEED_AXE, NEED_PICK_OR_AXE
 //
 // A shop's wall or door dug is damage its keeper repairs for free (add_damage(x, y, 0L)).
-// Not ported (DEVIATIONS "Digging"): tree fruit (rnd_treefruit_at(): no fruit objects), the Rogue level; mon->weapon_check
+// A tree tunnelled through drops a tree fruit 1 time in 3 (rnd_treefruit_at(), m26 step 6).
+// Not ported (DEVIATIONS "Digging"): the Rogue level; mon->weapon_check
 // is not kept, so a digger that found nothing to wield is not left wanting a pick.
 import {
   getPlayer,
@@ -23,6 +24,8 @@ import { BOULDER, ROCK } from './boulder';
 import { doorTrapped } from './btrapstate';
 import { blowDoor, mbTrapped } from './btrapped';
 import { mksobj } from './items';
+import { rndTreefruitAt } from './mkobj';
+import { setTreeBits } from './treestate';
 import {
   cavernous,
   cvtSdoorToDoor,
@@ -195,7 +198,8 @@ export function draftMessage(ctx: Ctx, unexpected: boolean): void {
  * The tunneller's square gives way after it stepped there: a secret door or a closed door is
  * broken ("You feel an unexpected draft." one time in three), a secret corridor opens ("You feel
  * a draft."), a wall becomes an opening (floor on maze levels, corridor on cavernous ones outside
- * town; "You hear crashing rock." one time in five), a tree becomes floor, rock becomes corridor
+ * town; "You hear crashing rock." one time in five), a tree becomes floor (with a tree fruit 4 in
+ * 12), rock becomes corridor
  * and leaves a rock (3 in 12) or a boulder (1 in 12); a trapped door blows up (mb_trapped()).
  * Returns true if the monster died. ref: src/dig.c mdig_tunnel()
  */
@@ -236,7 +240,9 @@ export function mdigTunnel(ctx: Ctx, mon: Entity): boolean {
     if (p.level === ctx.state.currentLevel) addShopDamage(ctx, p.x, p.y, 0);
     setTerrain(level, p.x, p.y, wallDugTo(ctx, level, p.x, p.y));
   } else if (id === T.tree) {
-    setTerrain(level, p.x, p.y, T.floor); // (no tree fruit: pile is not used)
+    setTerrain(level, p.x, p.y, T.floor);
+    setTreeBits(ctx, level.id, p.x, p.y, 0); // here->flags = 0
+    if (pile < 5) rndTreefruitAt(ctx, { level: level.id, x: p.x, y: p.y });
   } else {
     setTerrain(level, p.x, p.y, T.corr);
     if (pile < 5)
