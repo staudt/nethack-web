@@ -52,6 +52,7 @@ import {
   weight,
 } from './items';
 import { T, surfaceKey, terrainIdAt } from './terrain';
+import { stairsDescription } from './stairs';
 import { flying, isHole, isPit, levitating, utrap } from './trapstate';
 import { P, hasProp } from './props';
 import { armorOff, armorOn } from './dowear';
@@ -207,8 +208,10 @@ const FEATURES: ReadonlySet<DefId> = new Set([T.fountain, T.throne, T.sink, T.gr
 
 /**
  * The dungeon feature worth mentioning at x,y as a message param, or null: doors and doorways,
- * stairs, fountains, thrones ("opulent throne"), sinks and trees by their terrain name, and an altar as "altar to Odin
- * (neutral)", a high altar as "high altar to Moloch (unaligned)". ref: src/invent.c dfeature_at()
+ * fountains, thrones ("opulent throne"), sinks and trees by their terrain name, an altar as "altar
+ * to Odin (neutral)", a high altar as "high altar to Moloch (unaligned)", and stairs and ladders
+ * as stairs_description() says them ("staircase down to level 4"). ref: src/invent.c
+ * dfeature_at()
  */
 export function dfeatureAt(ctx: Ctx, x: number, y: number): string | Msg | null {
   const level = getLevel(ctx.state);
@@ -220,8 +223,10 @@ export function dfeatureAt(ctx: Ctx, x: number, y: number): string | Msg | null 
       key: isHighAltar(ctx, level, x, y) ? 'look.high_altar' : 'look.altar',
       params: { god: alignGname(ctx.state, align), align: alignStr(align) },
     };
+  const stairs = stairsDescription(ctx, level, x, y, true);
+  if (stairs) return stairs;
   const t = ctx.defs.terrain(id);
-  return t.door !== undefined || t.stairs !== undefined || FEATURES.has(id) ? `@${id}` : null;
+  return t.door !== undefined || FEATURES.has(id) ? `@${id}` : null;
 }
 
 /** One line for 2..4 objects (DEVIATIONS.md "Item piles"), else a header and a line each. */

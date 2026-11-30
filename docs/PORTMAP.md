@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-277 NetHack files, 6735 citations.
+277 NetHack files, 6744 citations.
 
 ## dat/Arc-fila.lua
 
@@ -443,7 +443,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/astral.ts`, `packages/content/src/knox.ts`
 - `hell_tweaks()`: `packages/content/src/hellfill.ts`, `packages/content/src/helltweaks.ts`
-- `percent()`: `packages/content/src/medusa.ts`, `packages/content/src/orctown.ts`, `packages/content/src/selection.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`
+- `percent()`: `packages/content/src/dungeon.ts`, `packages/content/src/medusa.ts`, `packages/content/src/orctown.ts`, `packages/content/src/selection.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`
 - `shuffle()`: `packages/content/src/sp_lev.ts`
 
 ## dat/oracle.lua
@@ -1464,7 +1464,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `engulfer_digests_food()`: `packages/content/src/digestfood.ts`
 - `final_level()`: `packages/content/src/harass.ts`
 - `flooreffects()`: `packages/content/src/align.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`
-- `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/mapseen.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/trap.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
+- `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/mapseen.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/stairs.ts`, `packages/content/src/trap.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `heal_legs()`: `packages/content/src/legs.ts`, `packages/content/src/props.ts`
 - `hellish_smoke_mesg()`: `packages/content/src/temperature.ts`
 - `legs_in_no_shape()`: `packages/content/src/legs.ts`
@@ -1660,7 +1660,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/dungeon.c
 
-- (file): `packages/content/src/levelflags.ts`, `packages/content/src/mapseen.ts`, `packages/core/src/engine.ts`
+- (file): `packages/content/src/levelflags.ts`, `packages/content/src/mapseen.ts`, `packages/content/src/stairs.ts`, `packages/core/src/engine.ts`
 - `Can_dig_down()`: `packages/content/src/levelflags.ts`
 - `Can_fall_thru()`: `packages/content/src/trap.ts`
 - `Can_rise_up()`: `packages/content/src/potion.ts`
@@ -1706,6 +1706,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `ledger_no()`: `packages/content/src/gem.ts`
 - `level_difficulty()`: `packages/content/src/levdiff.ts`
 - `level_range()`: `packages/core/src/dungeon.ts`, `packages/core/src/registry.ts`, `packages/core/src/types/mod.ts`
+- `next_level()`: `packages/content/src/stairs.ts`
 - `parent_dlevel()`: `packages/core/src/dungeon.ts`, `packages/core/src/types/mod.ts`
 - `pick_level()`: `packages/core/src/dungeon.ts`
 - `place_level()`: `packages/core/src/dungeon.ts`
@@ -2031,7 +2032,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/invent.c
 
-- (file): `packages/content/src/horn.ts`, `packages/content/src/items.ts`, `packages/content/src/magic.ts`, `packages/content/src/read.ts`, `packages/content/src/wish.ts`
+- (file): `packages/content/src/horn.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/items.ts`, `packages/content/src/magic.ts`, `packages/content/src/read.ts`, `packages/content/src/wish.ts`
 - `addinv()`: `packages/content/src/items.ts`
 - `addinv_core0()`: `packages/content/src/items.ts`
 - `addinv_core1()`: `packages/content/src/achieve.ts`, `packages/content/src/items.ts`, `packages/content/src/uhave.ts`
@@ -2042,7 +2043,6 @@ whole. A missing function may still be ported under a citation this parser canno
 - `count_contents()`: `packages/content/src/shk.ts`
 - `count_unpaid()`: `packages/content/src/price.ts`
 - `def_inv_order()`: `packages/content/src/itemactions.ts`
-- `dfeature_at()`: `packages/content/src/itemactions.ts`
 - `display_inventory()`: `packages/content/src/disclose.ts`
 - `display_pickinv()`: `packages/content/src/wizard/identify.ts`
 - `dolook()`: `packages/content/src/engrave.ts`, `packages/content/src/itemactions.ts`
@@ -3484,7 +3484,9 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/stairs.c
 
-- `stairway_at()`: `packages/content/src/actions.ts`
+- `known_branch_stairs()`: `packages/content/src/stairs.ts`
+- `stairs_description()`: `packages/content/src/messages.en.ts`, `packages/content/src/stairs.ts`
+- `stairway_at()`: `packages/content/src/actions.ts`, `packages/content/src/stairs.ts`
 - `stairway_find_type_dir()`: `packages/content/src/ladder.ts`
 - `u_on_sstairs()`: `packages/content/src/actions.ts`
 

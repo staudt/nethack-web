@@ -41,4 +41,4 @@ Buried objects (`bury_objs()`, the grave's buried gold and objects, mineralize()
 
 ## Status
 
-Not started. Branch `m26` off the m25 tip after m25 step 10.
+**m26 done** (steps 1-8, branch `m26` off the m25 tip): step 1 the Oracle's consultations (7cfc9f4), step 2 level sounds and the fountain and sink counts (6ecaa9e), step 3 kicking boxes and dungeon features (b9333b0), step 4 gem colours and the touchstone (66e20b3), step 5 the seven missing foods, the candy wrapper and the leaf whistle (c61dcb5), step 6 trees, axes and digging up graves (75ca28e), step 7 niches and minerals (54d8a3a), step 8 minefill's either/or monster as a fix-up draw, `stairs_description()` with the stairs she has taken, the DEVIATIONS corrections and the m26 docs (the commit after 54d8a3a). Golden `1c2edffa8ea07616299b8596c578` (706 actions, bot seed 4; unchanged by step 8). Phone check in TESTPLAN "26 more breadth"; what is left out is in ROADMAP "From m26".

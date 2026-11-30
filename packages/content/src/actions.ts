@@ -57,6 +57,7 @@ import { T, setTerrain, surfaceKey, terrainIdAt } from './terrain';
 import { cvtSdoorToDoor } from './levelflags';
 import { questDescentBlocked } from './questgate';
 import { isLadder, ladderArrival } from './ladder';
+import { markStairsTraversed, noteStairsArrival } from './stairs';
 import { luckOf } from './luck';
 import {
   TRAP,
@@ -1204,22 +1205,26 @@ const down: ActionDef = {
 
 /** dodown() down the stairs she stands on. */
 function goDownStairs(ctx: Ctx): number {
+  const level = getLevel(ctx.state);
+  const p = playerAt(ctx);
+  // next_level(): the stairs she takes are traversed (even when goto_level() then refuses)
+  markStairsTraversed(ctx, level, p.x, p.y);
   // Branch stairs lead to the branch stairs of the other dungeon (ref: goto_level() u_on_sstairs()).
   const branch = branchUnderHero(ctx);
   if (branch) {
     recbranchMapseen(ctx, branch.to); // goto_level(at_stairs)
     ctx.goToLevel(branch.to, 'branch');
+    noteStairsArrival(ctx, level);
     return NORMAL_SPEED;
   }
   // Arrive on the up stairs of the next level (ref: goto_level() u_on_newpos(xupstair)), or
   // from a ladder on its ladder up (stairway_find_from(&u.uz0, at_ladder))
-  const level = getLevel(ctx.state);
   const to = { dungeon: level.dungeon, dlevel: level.dlevel + 1 };
   // goto_level(): Home 1's stairs down wait for the leader's word
   if (questDescentBlocked(ctx, to)) return NORMAL_SPEED;
-  const p = playerAt(ctx);
   const ladder = isLadder(terrainIdAt(level, p.x, p.y)) ? ladderArrival(ctx, to, false) : null;
   ctx.goToLevel(to, ladder ?? 'up');
+  noteStairsArrival(ctx, level);
   return NORMAL_SPEED;
 }
 
@@ -1253,13 +1258,17 @@ const up: ActionDef = {
       return 0;
     }
     if (uStuckCannotGo(ctx, 'up')) return NORMAL_SPEED;
+    const level = getLevel(ctx.state);
+    const here = playerAt(ctx);
+    // prev_level(): the stairs she takes are traversed
+    markStairsTraversed(ctx, level, here.x, here.y);
     const branch = branchUnderHero(ctx);
     if (branch) {
       recbranchMapseen(ctx, branch.to); // goto_level(at_stairs)
       ctx.goToLevel(branch.to, 'branch');
+      noteStairsArrival(ctx, level);
       return NORMAL_SPEED;
     }
-    const level = getLevel(ctx.state);
     if (level.dlevel > 1) {
       // from a ladder, onto the ladder down there
       const to = { dungeon: level.dungeon, dlevel: level.dlevel - 1 };
@@ -1270,9 +1279,11 @@ const up: ActionDef = {
         ctx.goToLevel(force.to, 'random');
         return NORMAL_SPEED;
       }
-      const p = playerAt(ctx);
-      const ladder = isLadder(terrainIdAt(level, p.x, p.y)) ? ladderArrival(ctx, to, true) : null;
+      const ladder = isLadder(terrainIdAt(level, here.x, here.y))
+        ? ladderArrival(ctx, to, true)
+        : null;
       ctx.goToLevel(to, ladder ?? 'down');
+      noteStairsArrival(ctx, level);
       return NORMAL_SPEED;
     }
     // ref: doup(): ledger_no == 1 -> y_n("Beware, there will be no return!  Still climb?")

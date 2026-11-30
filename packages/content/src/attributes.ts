@@ -10,15 +10,7 @@
 // elapsed real time lines of "Miscellaneous" (no bones; the time is not deterministic), the
 // sex change since the start ("You started out male": no initial gender is kept), the
 // vampire's "in bat form" phrasing.
-import {
-  getLevel,
-  getPlayer,
-  type ActionDef,
-  type Ctx,
-  type DefId,
-  type ModApi,
-  type Msg,
-} from '@nh/core';
+import { getLevel, getPlayer, type ActionDef, type Ctx, type ModApi, type Msg } from '@nh/core';
 import { A_CHAOTIC, A_LAWFUL, A_NEUTRAL } from './aligntyp';
 import { alignStr } from './align';
 import { uWieldArt } from './artistate';
@@ -38,6 +30,7 @@ import { moneyCnt } from './money';
 import { zorkmids } from './objnam';
 import { P, hasProp, wornIn } from './props';
 import { STR18, ROLES_TAB, rankTitleKey, roleNameKey } from './roletab';
+import { dungeonName } from './stairs';
 import { hiddenGold } from './shk';
 import { findAc } from './stats';
 import { heroForm, upolyOf } from './upoly';
@@ -51,13 +44,6 @@ const AC_MAX = 99;
 
 /** The roles whose rank title of that rank is the role's name ("a Knight, level 10 human"). */
 const RANK_IS_ROLE: Partial<Record<string, number>> = { knight: 5, priest: 4, rogue: 3, wizard: 8 };
-
-/** The vanilla dungeons whose names start with "The", which C lowercases here. */
-const THE_DUNGEONS: readonly DefId[] = ['nh:main', 'nh:mines', 'nh:quest', 'nh:planes'];
-
-/** "the Dungeons of Doom", "Sokoban": the dungeon's name with "The" lowercased. */
-const dungeonName = (ctx: Ctx, id: DefId): string =>
-  THE_DUNGEONS.includes(id) ? `@attrs.in.${id}` : `@${ctx.defs.dungeon(id).nameKey}`;
 
 /**
  * Background: her form while polymorphed, rank, level, race and role, alignment and the

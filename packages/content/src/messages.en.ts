@@ -234,6 +234,18 @@ export const messagesEn: Record<string, string> = {
   'stairs.cant_down': "You can't go down here.",
   'stairs.cant_up': "You can't go up here.",
   'stairs.leave_confirm': 'Beware, there will be no return!  Still climb?',
+  // ref: src/stairs.c stairs_description() (dfeature_at(): "There is a staircase down to level 4
+  // here.")
+  'stairs.word.staircase': 'staircase',
+  'stairs.word.stairs': 'stairs',
+  'stairs.word.ladder': 'ladder',
+  'stairs.word.up': 'up',
+  'stairs.word.down': 'down',
+  'stairs.desc': '{stairs} {dir}',
+  'stairs.desc.level': '{stairs} {dir} to level {n}',
+  'stairs.desc.out': '{stairs} {dir} out of the dungeon',
+  'stairs.desc.planes': 'branch {stairs} {dir} to the Elemental Planes',
+  'stairs.desc.branch': 'branch {stairs} {dir} to {dungeon}',
   'goto.mysterious_force': 'A mysterious force momentarily surrounds you...',
   // ref: src/wizard.c amulet()
   'amulet.hot': '{item} feels hot!',

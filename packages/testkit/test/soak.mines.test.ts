@@ -7,7 +7,9 @@ import { branchStartMod, soak } from '../src/index';
 // invariants checked as it goes.
 describe('soak in the Mines', () => {
   const deepest: number[] = [];
-  // seeds re-picked when the game stream changes; 207 and 212 replaced 204 in m26 step 7 (the
+  // seeds re-picked when the game stream changes; none in m26 step 8 (minefill's either/or monster
+  // became one percent(50) draw: 120 now reaches Mines level 2 and 212 stays on the top level,
+  // with the two old entries the other way round, so the set covers both); 207 and 212 replaced 204 in m26 step 7 (the
   // niches' and mineralize()'s draws on every new level: 204 died at turn 70 before entering the
   // Mines with them and reaches Mines level 2 with both off; of 205..240 none goes below the top
   // level both ways, so the pair covers both: 212 reaches level 2 with them, 207 without, and

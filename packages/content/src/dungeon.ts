@@ -39,7 +39,7 @@ import { ORCUS_TOWN, ORCUS_TOWN_FIXUP } from './orcus';
 import { PLANE_FIXUPS, PLANE_LEVEL_DEFS, PLANE_STANDIN } from './planes';
 import { ROGUE_FIXUP, ROGUE_LEVEL } from './rogue';
 import { SOKOBAN_VARIANTS } from './sokoban';
-import type { SpLevFixup } from './sp_lev';
+import { makeContents, type SpLevFixup } from './sp_lev';
 import { SOKOBAN_PRIZE_FIXUPS } from './sokoprize';
 import { SANCTUM, SANCTUM_FIXUP } from './sanctum';
 import { TOWER_FIXUPS, VLAD_TOWER } from './tower';
@@ -50,8 +50,8 @@ import { WIZARD1, WIZARD1_FIXUP, WIZARD2, WIZARD2_FIXUP, WIZARD3, WIZARD3_FIXUP 
  * The filler level of the Gnomish Mines: a joined, walled cave of gnomes, dwarves and gems.
  * NetHack first does a solidfill of stone (whose random lighting draws one rn2(2)) and then the
  * mines init; the mines init alone makes the same map, so the extra roll is not drawn. Lighting
- * is a coin flip (lit omitted). `percent(50) and "h" or "G"` is two independent 50% entries (see
- * DEVIATIONS.md).
+ * is a coin flip (lit omitted). `des.monster(percent(50) and "h" or "G")` is MINEFILL_FIXUP's
+ * draw, made between the monsters and the traps.
  * ref: dat/minefill.lua
  */
 export const MINEFILL: LevelDef = {
@@ -66,10 +66,28 @@ export const MINEFILL: LevelDef = {
     { kind: 'monster', id: 'nh:gnome_lord' },
     { kind: 'monster', id: 'nh:dwarf', count: 2 },
     { kind: 'monster', class: 'G', count: 2 },
-    { kind: 'monster', class: 'h', percent: 50 }, // percent(50) and "h"
-    { kind: 'monster', class: 'G', percent: 50 }, // ... or "G"
+    // des.monster(percent(50) and "h" or "G"): MINEFILL_FIXUP
     { kind: 'trap', count: 6 },
   ],
+};
+
+/**
+ * minefill.lua's either/or monster, `des.monster(percent(50) and "h" or "G")`: one percent(50)
+ * draw, then an h or a G at a random spot, made in the script's order (after the other monsters,
+ * before the traps), so before mineralize(). A fix-up draw rather than a LevelDef either/or entry
+ * (the level format is the mod contract).
+ * ref: dat/minefill.lua; dat/nhlib.lua percent()
+ */
+export const MINEFILL_FIXUP: SpLevFixup = {
+  contents(ctx, level, def) {
+    const list = def.contents ?? [];
+    const k = list.findIndex((c) => c.kind === 'trap');
+    const at = k === -1 ? list.length : k;
+    makeContents(ctx, level, def, list.slice(0, at));
+    const cls = ctx.rng.rn2(100) < 50 ? 'h' : 'G';
+    makeContents(ctx, level, def, [{ kind: 'monster', class: cls }]);
+    makeContents(ctx, level, def, list.slice(at));
+  },
 };
 
 /** Gehennom's filler: hellfill.lua's level (hellfill.ts). ref: dat/dungeon.lua lvlfill = "hellfill" */
@@ -143,6 +161,7 @@ export const LEVELS: readonly LevelDef[] = [
 
 /** The special levels' fixups, by LevelDef id (registerSpLev). ref: src/mkmaze.c fixup_special() */
 export const SPLEV_FIXUPS: Readonly<Record<DefId, SpLevFixup>> = {
+  [MINEFILL.id]: MINEFILL_FIXUP,
   [MAZEFILL.id]: MAZEFILL_FIXUP,
   ...MINEND_FIXUPS,
   [MINETN_1.id]: ORCTOWN_FIXUP,
