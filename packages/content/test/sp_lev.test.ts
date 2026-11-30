@@ -133,13 +133,15 @@ describe('LevelDef contents', () => {
           return l ? [`${l.x},${l.y}`] : [];
         }),
       );
+      const terrainOf = (p: { x: number; y: number }) =>
+        level.palette[level.cells[p.y * level.width + p.x] ?? -1];
+      // mineralize()'s gems lie embedded in solid rock (m26 step 7)
       const made = items.filter(
         (i) =>
           i?.def !== 'nh:gold_piece' &&
-          !(i?.def === 'nh:boulder' && launch.has(`${i.c.pos?.x},${i.c.pos?.y}`)),
+          !(i?.def === 'nh:boulder' && launch.has(`${i.c.pos?.x},${i.c.pos?.y}`)) &&
+          !(i?.c.pos && defs.object(i.def).class === 'gem' && terrainOf(i.c.pos) === 'nh:stone'),
       );
-      const terrainOf = (p: { x: number; y: number }) =>
-        level.palette[level.cells[p.y * level.width + p.x] ?? -1];
       for (const e of made) {
         const p = e?.c.pos;
         if (!p) throw new Error('no pos');

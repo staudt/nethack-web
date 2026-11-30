@@ -16,6 +16,7 @@ import {
   createEngine,
   getLevel,
   getPlayer,
+  levelIdFor,
   playerPos,
   trapAt,
   type Ctx,
@@ -91,13 +92,23 @@ const inRect = (p: { x: number; y: number }, [x1, y1, x2, y2]: LevelRect): boole
 const msgs = (events: readonly GameEvent[]): string[] =>
   events.flatMap((e) => (e.type === 'msg' ? [e.key] : []));
 
-/** No monster or object stands in rock (stone, walls, trees, secret doors). */
+/**
+ * No monster or object stands in rock (stone, walls, trees, secret doors), but the gold and gems
+ * mineralize() embeds in stone.
+ */
 function nothingInRock(state: GameState, l: Level): void {
   for (const e of on(state, l)) {
     const pos = e.c.pos;
     if (!pos || (!e.c.monster && !e.c.item)) continue;
     const t = defs.terrain(terrainIdAt(l, pos.x, pos.y)!);
     if (e.c.monster && (defs.monster(e.def).flags as string[]).includes('wallwalk')) continue;
+    // mineralize()'s gold and gems lie embedded in solid rock (m26 step 7)
+    if (
+      e.c.item &&
+      terrainIdAt(l, pos.x, pos.y) === 'nh:stone' &&
+      (e.def === 'nh:gold_piece' || defs.object(e.def).class === 'gem')
+    )
+      continue;
     expect(t.passable || t.liquid !== undefined, `${e.def} at ${pos.x},${pos.y}`).toBe(true);
   }
 }
@@ -353,9 +364,12 @@ describe("the Priest's levels", () => {
       expect(altarAlign(terrainIdAt(home, ...xy(at(PRI_STRT, home, 28, 9)))!)).toBe(A_NONE);
       expect(home.shrines ?? []).toEqual([]);
       expect(home.rooms.filter((r) => r.type === 'nh:temple')).toHaveLength(1);
+      // each level as made (a random arrival next to the leader may get her expelled at once)
       for (let d = 1; d <= levels(state); d++) {
-        const l = goTo(state, QUEST, d);
-        expect(isGraveyard(state, l.id), l.def).toBe(true);
+        goTo(state, QUEST, d);
+        const id = levelIdFor(state, { dungeon: QUEST, dlevel: d });
+        expect(state.levels[id], id).toBeDefined();
+        expect(isGraveyard(state, id), id).toBe(true);
       }
     }
     // another role's quest levels are not
@@ -468,7 +482,10 @@ describe("the Rogue's levels", () => {
       const tin = on(state, goal).find((e) => e.def === 'nh:tin')!;
       expect(tin.c.pos).toMatchObject(at(ROG_GOAL, goal, 26, 12));
       expect(tin.c.item?.corpseOf).toBe('nh:chameleon');
-      const sharks = monsOn(state, goal).filter((m) => m.def === 'nh:shark');
+      // the four placed sharks (a chameleon may have taken a shark's form too)
+      const sharks = monsOn(state, goal).filter(
+        (m) => m.def === 'nh:shark' && chamOf({ state }, m.id) === null,
+      );
       expect(sharks).toHaveLength(4);
       expect(trapAt(goal, ...xy(at(ROG_GOAL, goal, 37, 7)))?.def).toBe(TRAP.spikedPit);
     }

@@ -180,6 +180,20 @@ describe('level objects', () => {
           expect(e.def).toBe('nh:gold_piece');
           continue;
         }
+        // mineralize()'s gold and gems lie embedded in solid rock (m26 step 7)
+        const t0 = level.palette[level.cells[p.y * level.width + p.x]!];
+        if (t0 === 'nh:stone') {
+          expect(e.def === 'nh:gold_piece' || defs.object(e.def).class === 'gem').toBe(true);
+          continue;
+        }
+        // a niche's things lie in its closet, a corridor square two above or below a room
+        if (
+          t0 === 'nh:corr' &&
+          level.rooms.some(
+            (r) => p.x >= r.lx && p.x <= r.hx && (p.y === r.ly - 2 || p.y === r.hy + 2),
+          )
+        )
+          continue;
         // dig_corridor()'s boulders lie in corridors
         if (e.def === 'nh:boulder') {
           expect(level.palette[level.cells[p.y * level.width + p.x]!]).toBe('nh:corr');

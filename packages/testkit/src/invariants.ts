@@ -231,6 +231,8 @@ function checkArtifacts(state: GameState, ids: readonly number[], errs: string[]
 /** Iron bars, where objects may lie. ref: src/trap.c isclearpath() (ZAP_POS) */
 const IRON_BARS = 'nh:iron_bars';
 const TREE = 'nh:tree';
+/** Solid rock, where mineralize() embeds gold and gems. ref: src/mklev.c mineralize() */
+const STONE = 'nh:stone';
 /** Fort Ludios's dungeon (content levelflags.ts LUDIOS). */
 const LUDIOS = 'nh:ludios';
 /** The Elemental Planes: entered from DL1's up stairs with the Amulet, no stairs back (m23). */
@@ -337,8 +339,14 @@ export function checkInvariants(
       const ok = e.c.item
         ? // objects may lie on iron bars (a rolling boulder trap's launch spot: isclearpath()'s
           // ZAP_POS() lets it be there) and in a tree (the fruit a kick shook loose that "got
-          // caught in the branches": src/dokick.c kick_nondoor())
-          pal === IRON_BARS || pal === TREE || ww?.cells.has(cell) === true
+          // caught in the branches": src/dokick.c kick_nondoor()); gold and gems in solid rock
+          // (mineralize()'s, until dug out)
+          pal === IRON_BARS ||
+          pal === TREE ||
+          (pal === STONE &&
+            (e.def === 'nh:gold_piece' ||
+              (registry.isObject(e.def) && registry.object(e.def).class === 'gem'))) ||
+          ww?.cells.has(cell) === true
         : form.wall || (door && form.door) || ww?.spots.has(`${id}@${cell}`) === true;
       if (!ok) errs.push(`entity ${id}: on impassable cell (${pal ?? '?'}) at ${p.x},${p.y}`);
     }
@@ -410,6 +418,7 @@ export function checkInvariants(
   checkEngravings(state, registry, errs);
   checkGraves(state, errs);
   checkVaults(state, errs);
+  checkNicheTraps(state, errs);
   checkShopkeepers(state, errs);
   checkShopItems(state, ids, errs);
   checkLight(state, ids, errs);
@@ -1086,6 +1095,50 @@ function checkVaults(state: GameState, errs: string[]): void {
     if (!lv) errs.push(`vaultTele: level '${lid}' does not exist`);
     else if (typeof cell !== 'number' || lv.palette[lv.cells[cell] ?? -1] !== 'nh:scorr')
       errs.push(`vaultTele: ${lid} cell ${String(cell)} is not a secret corridor`);
+  }
+}
+
+/**
+ * The traps a niche's secret corridor may hide (content niche.ts): a level teleporter or falling
+ * rocks (a trap door makes its square a corridor at once).
+ */
+const NICHE_TRAPS = ['nh:level_teleporter', 'nh:falling_rock_trap'];
+
+/**
+ * Every trap still hidden in a niche (`modData.nh.nicheTraps`, `{ [levelId]: { [cellIndex]:
+ * trapId } }`) waits on a secret corridor of an existing level; a level's empty table is dropped.
+ */
+function checkNicheTraps(state: GameState, errs: string[]): void {
+  const nh = state.modData['nh'];
+  const t =
+    nh && typeof nh === 'object' && !Array.isArray(nh)
+      ? (nh as Record<string, unknown>)['nicheTraps']
+      : undefined;
+  if (t === undefined) return;
+  if (!t || typeof t !== 'object' || Array.isArray(t)) {
+    errs.push('modData.nh.nicheTraps is not an object');
+    return;
+  }
+  const table = t as Record<string, unknown>;
+  for (const lid of Object.keys(table).sort()) {
+    const lv = state.levels[lid];
+    const cells = table[lid];
+    if (!lv) {
+      errs.push(`nicheTraps: level '${lid}' does not exist`);
+      continue;
+    }
+    if (!cells || typeof cells !== 'object' || Array.isArray(cells)) {
+      errs.push(`nicheTraps: ${lid} is not an object`);
+      continue;
+    }
+    const entries = Object.entries(cells as Record<string, unknown>);
+    if (entries.length === 0) errs.push(`nicheTraps: ${lid} kept an empty table`);
+    for (const [cell, def] of entries) {
+      if (typeof def !== 'string' || !NICHE_TRAPS.includes(def))
+        errs.push(`nicheTraps: ${lid} cell ${cell} holds '${String(def)}'`);
+      if (lv.palette[lv.cells[Number(cell)] ?? -1] !== 'nh:scorr')
+        errs.push(`nicheTraps: ${lid} cell ${cell} is not a secret corridor`);
+    }
   }
 }
 

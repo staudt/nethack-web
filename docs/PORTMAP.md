@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-277 NetHack files, 6720 citations.
+277 NetHack files, 6735 citations.
 
 ## dat/Arc-fila.lua
 
@@ -2248,29 +2248,33 @@ whole. A missing function may still be ported under a citation this parser canno
 - `add_door()`: `packages/content/src/zoo.ts`
 - `add_room()`: `packages/content/src/orcus.ts`, `packages/content/src/rogue.ts`, `packages/core/src/levelgen/rooms.ts`
 - `add_subroom()`: `packages/core/src/levelgen/sprooms.ts`
-- `bydoor()`: `packages/content/src/mklev.ts`, `packages/core/src/levelgen/corridors.ts`
-- `cardinal_nextto_room()`: `packages/core/src/levelgen/vault.ts`
+- `bydoor()`: `packages/content/src/niche.ts`, `packages/core/src/levelgen/corridors.ts`
+- `cardinal_nextto_room()`: `packages/content/src/niche.ts`, `packages/core/src/levelgen/vault.ts`
 - `count_level_features()`: `packages/content/src/levelfeat.ts`
 - `create_vault()`: `packages/core/src/levelgen/rooms.ts`
 - `do_room_or_subroom()`: `packages/content/src/rogue.ts`, `packages/core/src/levelgen/rooms.ts`, `packages/core/src/levelgen/sprooms.ts`, `packages/core/src/types/mod.ts`
 - `do_vault()`: `packages/core/src/levelgen/vault.ts`, `packages/core/src/types/level.ts`
 - `dodoor()`: `packages/content/src/rogue.ts`, `packages/core/src/levelgen/corridors.ts`
-- `dosdoor()`: `packages/content/src/mklev.ts`, `packages/content/src/terrain.ts`, `packages/core/src/levelgen/corridors.ts`, `packages/core/src/types/level.ts`
+- `dosdoor()`: `packages/content/src/mklev.ts`, `packages/content/src/niche.ts`, `packages/content/src/terrain.ts`, `packages/core/src/levelgen/corridors.ts`, `packages/core/src/types/level.ts`
 - `fill_ordinary_room()`: `packages/content/src/mklev.ts`
 - `find_branch_room()`: `packages/content/src/branchportal.ts`, `packages/content/src/rogue.ts`, `packages/core/src/levelgen/generate.ts`
 - `find_okay_roompos()`: `packages/content/src/mklev.ts`
-- `finddpos()`: `packages/core/src/levelgen/corridors.ts`
+- `finddpos()`: `packages/content/src/niche.ts`, `packages/core/src/levelgen/corridors.ts`
+- `finddpos_shift()`: `packages/content/src/niche.ts`
 - `generate_stairs()`: `packages/content/src/rogue.ts`, `packages/core/src/dungeon.ts`, `packages/core/src/levelgen/generate.ts`
 - `generate_stairs_find_room()`: `packages/content/src/branchportal.ts`, `packages/content/src/rogue.ts`, `packages/core/src/levelgen/generate.ts`
-- `good_rm_wall_doorpos()`: `packages/core/src/levelgen/corridors.ts`
+- `good_rm_wall_doorpos()`: `packages/content/src/niche.ts`, `packages/core/src/levelgen/corridors.ts`
 - `join()`: `packages/core/src/levelgen/corridors.ts`
+- `level_finalize_topology()`: `packages/content/src/mineral.ts`
 - `litstate_rnd()`: `packages/content/src/hellfill.ts`
+- `make_niches()`: `packages/content/src/niche.ts`
 - `makecorridors()`: `packages/core/src/levelgen/corridors.ts`
 - `makelevel()`: `packages/content/src/dungeon.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/mklev.ts`, `packages/content/src/mkroom.ts`, `packages/content/src/quest/index.ts`, `packages/content/src/temperature.ts`, `packages/content/src/vault.ts`, `packages/content/src/zoo.ts`, `packages/core/src/engine.ts`, `packages/core/src/levelgen/generate.ts`, `packages/core/src/levelgen/vault.ts`, `packages/core/src/types/level.ts`, `packages/core/src/types/mod.ts`
-- `makeniche()`: `packages/content/src/vault.ts`, `packages/core/src/levelgen/vault.ts`
+- `makeniche()`: `packages/content/src/niche.ts`, `packages/content/src/vault.ts`, `packages/core/src/levelgen/vault.ts`
 - `makerooms()`: `packages/core/src/levelgen/rooms.ts`
-- `maketrap()`: `packages/content/src/vault.ts`
+- `maketrap()`: `packages/content/src/niche.ts`, `packages/content/src/vault.ts`
 - `maybe_sdoor()`: `packages/core/src/levelgen/corridors.ts`
+- `mineralize()`: `packages/content/src/mineral.ts`, `packages/testkit/src/invariants.ts`
 - `mk_knox_portal()`: `packages/content/src/knoxstate.ts`, `packages/content/src/vault.ts`, `packages/testkit/src/invariants.ts`
 - `mkaltar()`: `packages/content/src/mklev.ts`
 - `mkfount()`: `packages/content/src/mklev.ts`
@@ -2285,11 +2289,14 @@ whole. A missing function may still be ported under a citation this parser canno
 - `occupied()`: `packages/content/src/somexy.ts`, `packages/content/src/sp_lev.ts`
 - `okdoor()`: `packages/core/src/levelgen/corridors.ts`
 - `place_branch()`: `packages/content/src/branchportal.ts`, `packages/content/src/knox.ts`, `packages/content/src/rogue.ts`, `packages/content/src/vault.ts`, `packages/core/src/dungeon.ts`, `packages/core/src/levelgen/generate.ts`, `packages/testkit/src/invariants.ts`
+- `place_niche()`: `packages/content/src/niche.ts`
 - `somexy()`: `packages/core/src/levelgen/generate.ts`
 - `sort_rooms()`: `packages/content/src/rogue.ts`, `packages/core/src/levelgen/rooms.ts`
 - `topologize()`: `packages/core/src/rooms.ts`
+- `trap_engravings()`: `packages/content/src/niche.ts`
 - `traptype_rnd()`: `packages/content/src/mklev.ts`
 - `traptype_roguelvl()`: `packages/content/src/mklev.ts`
+- `water_has_kelp()`: `packages/content/src/mineral.ts`
 
 ## src/mkmap.c
 
@@ -2310,7 +2317,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/mkmaze.c
 
-- (file): `packages/content/src/baalz.ts`, `packages/content/src/bubbles.ts`, `packages/content/src/knox.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/quest/pri.ts`, `packages/core/src/levelgen/maze.ts`, `packages/core/src/types/mod.ts`
+- (file): `packages/content/src/baalz.ts`, `packages/content/src/bubbles.ts`, `packages/content/src/knox.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mineral.ts`, `packages/content/src/quest/pri.ts`, `packages/core/src/levelgen/maze.ts`, `packages/core/src/types/mod.ts`
 - `baalz_fixup()`: `packages/content/src/baalz.ts`
 - `bad_location()`: `packages/content/src/castle.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/levelgen/terrain.ts`
 - `create_maze()`: `packages/content/src/hellfill.ts`, `packages/core/src/levelgen/maze.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`
@@ -2318,6 +2325,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `fix_wall_spines()`: `packages/content/src/terrain.ts`, `packages/core/src/levelgen/mkmap.ts`
 - `fixup_special()`: `packages/content/src/bubbles.ts`, `packages/content/src/castle.ts`, `packages/content/src/dungeon.ts`, `packages/content/src/medusa.ts`, `packages/content/src/orctown.ts`, `packages/content/src/planes.ts`, `packages/content/src/portal.ts`, `packages/content/src/sp_lev.ts`, `packages/content/src/wiztower.ts`, `packages/core/src/types/mod.ts`
 - `fumaroles()`: `packages/content/src/gascloud.ts`
+- `get_level_extends()`: `packages/content/src/mineral.ts`
 - `is_exclusion_zone()`: `packages/content/src/levelflags.ts`
 - `is_solid()`: `packages/core/src/levelgen/mkmap.ts`
 - `iswall()`: `packages/content/src/orctown.ts`, `packages/core/src/levelgen/mkmap.ts`, `packages/core/src/levelgen/special.ts`

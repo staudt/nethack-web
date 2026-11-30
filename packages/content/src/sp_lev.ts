@@ -70,6 +70,7 @@ import { mkgold, removeFromInventory } from './items';
 import { resistsSton } from './stonestate';
 import { STATUE, setHistoric } from './statuestate';
 import { mktrap } from './mklev';
+import { mineralize } from './mineral';
 import { setTer, ter } from './selection';
 import { undestroyableTrap } from './invocation';
 import {
@@ -693,6 +694,8 @@ export function registerSpLev(api: ModApi, fixups: Readonly<Record<DefId, SpLevF
           : placeLregion(ctx, level, [0, 0, level.width - 1, level.height - 1], null),
       );
     if (def.flags?.premapped === true) premapDetect(ctx, level);
+    // level_finalize_topology(): before fill_special_room() (the shop, zoo and vault hooks)
+    mineralize(ctx, level);
   });
 }
 

@@ -76,13 +76,23 @@ const monsOn = (state: GameState, l: Level): Entity[] => on(state, l).filter((e)
 const gear = (state: GameState, id: number): Entity[] => minvent({ state, defs } as never, id);
 const at = (def: LevelDef, l: Level, x: number, y: number) => mapToLevel(def, l, x, y);
 
-/** No monster or object stands in rock (stone, walls, trees, secret doors). */
+/**
+ * No monster or object stands in rock (stone, walls, trees, secret doors), but the gold and gems
+ * mineralize() embeds in stone.
+ */
 function nothingInRock(state: GameState, l: Level): void {
   for (const e of on(state, l)) {
     const pos = e.c.pos;
     if (!pos || (!e.c.monster && !e.c.item)) continue;
     const t = defs.terrain(terrainIdAt(l, pos.x, pos.y)!);
     if (e.c.monster && (defs.monster(e.def).flags as string[]).includes('wallwalk')) continue;
+    // mineralize()'s gold and gems lie embedded in solid rock (m26 step 7)
+    if (
+      e.c.item &&
+      terrainIdAt(l, pos.x, pos.y) === 'nh:stone' &&
+      (e.def === 'nh:gold_piece' || defs.object(e.def).class === 'gem')
+    )
+      continue;
     expect(t.passable || t.liquid !== undefined, `${e.def} at ${pos.x},${pos.y}`).toBe(true);
   }
 }
@@ -205,7 +215,10 @@ describe.each(CASES)("the $role's levels", (c) => {
       expect(home.down).toEqual(at(c.strt, home, ...c.down));
       const mons = monsOn(state, home);
       const leader = mons.find((m) => m.def === c.leader)!;
-      expect(leader.c.pos).toMatchObject(at(c.strt, home, ...c.leaderAt));
+      // placed there; the arrival's turn may have moved it a step (leaders are not rooted)
+      const spot = at(c.strt, home, ...c.leaderAt);
+      const lp = leader.c.pos!;
+      expect(Math.max(Math.abs(lp.x - spot.x), Math.abs(lp.y - spot.y))).toBeLessThanOrEqual(1);
       expect(leader.c.monster?.peaceful).toBe(true);
       expect(
         gear(state, leader.id)

@@ -249,10 +249,12 @@ describe('#quaff from a fountain', () => {
     const n0 = getPlayer(s.state).c.hunger!.nutrition;
     const d = drinks(s.state, (f) => f === 20)[0]!;
     expect(d.text[0]).toBe('The water is foul!  You gag and vomit.');
-    const n = n0 - getPlayer(d.state).c.hunger!.nutrition;
-    // rn1(20, 11), plus the ordinary hunger of the turn that passes while she vomits
+    // rn1(20, 11), plus the ordinary hunger (1 a turn) of the turns that pass while she vomits
+    const turns = d.state.turn - s.state.turn;
+    expect(turns).toBeGreaterThanOrEqual(1);
+    const n = n0 - getPlayer(d.state).c.hunger!.nutrition - turns;
     expect(n).toBeGreaterThanOrEqual(11);
-    expect(n).toBeLessThanOrEqual(31);
+    expect(n).toBeLessThanOrEqual(30);
   });
 
   test('fate 21: contaminated water costs Str and HP, or 1-4 HP with poison resistance', () => {

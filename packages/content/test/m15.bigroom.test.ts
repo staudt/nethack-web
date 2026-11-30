@@ -148,8 +148,8 @@ describe('the big room', () => {
         // six des.trap(): two on the same random spot make one (maketrap() replaces the first)
         expect(level.traps.length).toBeLessThanOrEqual(6);
         if (level.traps.length === 6) sixTraps++;
-        // random things go on DRY spots: never in water or lava
-        for (const e of items.filter((i) => i.def !== 'nh:boulder'))
+        // random things go on DRY spots: never in water or lava (mineralize()'s kelp grows there)
+        for (const e of items.filter((i) => i.def !== 'nh:boulder' && i.def !== 'nh:kelp_frond'))
           expect(liquid(level, e.c.pos?.x ?? 0, e.c.pos?.y ?? 0)).toBe(false);
         for (const t of level.traps) expect(liquid(level, t.x, t.y)).toBe(false);
         const p = playerPos(state);

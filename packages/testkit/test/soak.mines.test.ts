@@ -7,7 +7,11 @@ import { branchStartMod, soak } from '../src/index';
 // invariants checked as it goes.
 describe('soak in the Mines', () => {
   const deepest: number[] = [];
-  // seeds re-picked when the game stream changes; 204 replaced 203 in m26 step 5 (the seven food
+  // seeds re-picked when the game stream changes; 207 and 212 replaced 204 in m26 step 7 (the
+  // niches' and mineralize()'s draws on every new level: 204 died at turn 70 before entering the
+  // Mines with them and reaches Mines level 2 with both off; of 205..240 none goes below the top
+  // level both ways, so the pair covers both: 212 reaches level 2 with them, 207 without, and
+  // both enter the Mines either way); 204 replaced 203 in m26 step 5 (the seven food
   // rows and kicked objects' breaktest() roll: 203 stays on the top level with them and reaches
   // Mines level 2 with both off; of 204..219 only 204, 207 and 211 go below the top level with
   // them, and 204 and 211 do without them); 203 replaced 178 in m26 step 2 (dosounds()'s
@@ -40,7 +44,7 @@ describe('soak in the Mines', () => {
   // picks; 5 did before, since m7f-d step 2's kicking
   // boots; 7 did before, since m7f-c step 2's new objects; 2 did before, since m7f-c step 1's room statue roll; 6 before, 11 before m7f-b step 2, 2 before
   // m7f-a step 3, 16 before m7f-a step 2, 5 before m7e step 6)
-  for (const seed of [1, 77, 120, 204]) {
+  for (const seed of [1, 77, 120, 207, 212]) {
     test(`seed ${seed}: 2000 turns from the Mines staircase`, { timeout: 120000 }, () => {
       const r = soak([vanillaMod, branchStartMod], { seed, turns: 2000, checkEvery: 5 });
       console.log(

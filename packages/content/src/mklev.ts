@@ -5,13 +5,12 @@ import { uHave } from './uhave';
 import { levelDifficulty } from './levdiff';
 import { pruneDoorTraps, setDoorTrapped } from './btrapstate';
 import type { Ctx, DefId, Level, ModApi, Pos, Room } from '@nh/core';
-import { cellIndex, mazexy, trapAt, VANILLA_TERRAIN } from '@nh/core';
+import { mazexy, trapAt, VANILLA_TERRAIN } from '@nh/core';
 import { A_LAWFUL, altarOf, type Aligntyp } from './aligntyp';
 import { BOULDER, boulderAt } from './boulder';
 import { FTN_MAGIC, setFountainBits } from './fountain';
-import { makemon, mkclass } from './generation';
-import { setMimicSym } from './mimicstate';
-import { isGone } from './vanquished';
+import { makemon } from './generation';
+import { bydoor, doorMimic, makeNiches } from './niche';
 import { mkgold } from './items';
 import { mkobj, mkobjAt, mksobjFull } from './mkobj';
 import { mkSpecialRoom } from './mkroom';
@@ -273,26 +272,6 @@ function graffiti(ctx: Ctx, level: Level, room: Room): void {
     makeEngrAt(ctx, level, p.x, p.y, text, pristine, 0, 'mark', { inMklev: true });
 }
 
-const SDOORS: readonly DefId[] = [T.sdoor_v, T.sdoor_h, T.sdoor_locked_v, T.sdoor_locked_h];
-
-/** A door or secret door orthogonally next to x,y. ref: src/mklev.c bydoor() */
-function bydoor(ctx: Ctx, level: Level, x: number, y: number): boolean {
-  for (const [dx, dy] of [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ] as const) {
-    const nx = x + dx;
-    const ny = y + dy;
-    if (nx < 0 || ny < 0 || nx >= level.width || ny >= level.height) continue;
-    const tid = level.palette[level.cells[cellIndex(level, nx, ny)] ?? 0];
-    if (tid !== undefined && (ctx.defs.terrain(tid).door !== undefined || SDOORS.includes(tid)))
-      return true;
-  }
-  return false;
-}
-
 /**
  * A free floor square of the room not next to a door, or null (somexyspace() failing, or 200
  * tries). somexyspace() already leaves out occupied squares. ref: src/mklev.c find_okay_roompos()
@@ -380,9 +359,6 @@ export function mkCorridorBoulders(ctx: Ctx, level: Level): void {
     );
 }
 
-/** ref: src/mklev.c dosdoor(): `svm.mvitals[PM_*_MIMIC].mvflags & G_GONE` for all three */
-const MIMICS: readonly DefId[] = ['nh:small_mimic', 'nh:large_mimic', 'nh:giant_mimic'];
-
 /**
  * Keeps the doors level generation made trapped (`Level.trappedDoorSpots`, core has no door
  * traps) in content state and deletes the request, so no saved level keeps it. A spot that is
@@ -399,21 +375,7 @@ export function keepTrappedDoors(ctx: Ctx, level: Level): void {
   delete level.trappedDoorSpots;
   for (const p of spots) {
     const typ = terrainIdAt(level, p.x, p.y);
-    if (
-      (typ === T.door_closed || typ === T.door_locked) &&
-      levelDifficulty(ctx, level) >= 9 &&
-      !ctx.rng.rn2(5) &&
-      !MIMICS.every((id) => isGone(ctx.state, id))
-    ) {
-      // make a mimic instead
-      setTerrain(level, p.x, p.y, T.doorway);
-      const id = makemon(ctx, mkclass(ctx, 'm', levelDifficulty(ctx, level)), p, {
-        level: level.id,
-        inMklev: true,
-      });
-      if (id !== null) setMimicSym(ctx, id, true);
-      continue;
-    }
+    if ((typ === T.door_closed || typ === T.door_locked) && doorMimic(ctx, level, p)) continue;
     setDoorTrapped(ctx, level.id, p.x, p.y, true);
   }
   pruneDoorTraps(ctx, level);
@@ -424,6 +386,8 @@ export function registerMklev(api: ModApi): void {
   api.on('newLevel', (ctx, level) => {
     mkCorridorBoulders(ctx, level);
     keepTrappedDoors(ctx, level);
+    // make_niches() after makecorridors(), before the vault (not on the Rogue level)
+    if (level.def === undefined) makeNiches(ctx, level);
     mkVault(ctx, level); // after the corridors, before the special room, as do_vault
     if (level.def === undefined) mkSpecialRoom(ctx, level);
     // skip0: "Place multi-dungeon branch." (a portal here; core made any branch stairs)

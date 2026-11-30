@@ -116,13 +116,23 @@ const mapRect = (
   return [a.x, a.y, b.x, b.y];
 };
 
-/** No monster or object stands in rock (stone, walls, trees, secret doors). */
+/**
+ * No monster or object stands in rock (stone, walls, trees, secret doors), but the gold and gems
+ * mineralize() embeds in stone.
+ */
 function nothingInRock(state: GameState, l: Level): void {
   for (const e of on(state, l)) {
     const pos = e.c.pos;
     if (!pos || (!e.c.monster && !e.c.item)) continue;
     const t = defs.terrain(terrainIdAt(l, pos.x, pos.y)!);
     if (e.c.monster && (defs.monster(e.def).flags as string[]).includes('wallwalk')) continue;
+    // mineralize()'s gold and gems lie embedded in solid rock (m26 step 7)
+    if (
+      e.c.item &&
+      terrainIdAt(l, pos.x, pos.y) === 'nh:stone' &&
+      (e.def === 'nh:gold_piece' || defs.object(e.def).class === 'gem')
+    )
+      continue;
     expect(t.passable || t.liquid !== undefined, `${e.def} at ${pos.x},${pos.y}`).toBe(true);
   }
 }
@@ -515,15 +525,21 @@ describe("the Tourist's levels", () => {
         false,
       ]);
       const prisoners = monsOn(state, goal).filter((m) => m.def === 'nh:prisoner');
-      expect(prisoners.map((m) => xy(m.c.pos!)).sort()).toEqual(
-        [
-          [19, 13],
-          [21, 13],
-          [24, 13],
-        ]
-          .map(([x, y]) => xy(at(TOU_GOAL, goal, x!, y!)))
-          .sort(),
-      );
+      // each on its spot or next to it (beside a monster made earlier there, or a step taken)
+      expect(prisoners).toHaveLength(3);
+      for (const [x, y] of [
+        [19, 13],
+        [21, 13],
+        [24, 13],
+      ] as const) {
+        const p = at(TOU_GOAL, goal, x, y);
+        expect(
+          prisoners.some(
+            (m) => Math.max(Math.abs(m.c.pos!.x - p.x), Math.abs(m.c.pos!.y - p.y)) <= 1,
+          ),
+          `${x},${y}`,
+        ).toBe(true);
+      }
       const kops = monsOn(state, goal).filter((m) =>
         ['nh:kop_kaptain', 'nh:kop_lieutenant', 'nh:keystone_kop'].includes(m.def),
       );

@@ -216,21 +216,21 @@ describe('msummon()', () => {
   test('Juiblex brings chaotic demons: a prince now and then, Yeenoghu, mostly minor demons; never a second Juiblex', () => {
     const { s, id } = setup('nh:juiblex');
     const got = new Set<string>();
-    let orcus = 0;
+    let prince = 0;
     for (const o of outcomes(
       s.state,
       (ctx) => void msummon(ctx, ctx.state.entities[String(id)]!),
       400,
     )) {
       for (const e of monsOn(o.state)) if (e.id !== id) got.add(e.def);
-      if (o.text.includes('Orcus appears in a cloud of smoke!')) orcus++;
+      if (o.text.some((t) => /(Orcus|Demogorgon) appears in a cloud of smoke!/.test(t))) prince++;
     }
     // chaotic: a prince 1 in 50 (Orcus or Demogorgon), a lord 1 in 20 (Yeenoghu: Juiblex is
     // here), else a chaotic minor demon (m18 step 4)
     expect(got.has('nh:juiblex')).toBe(false);
     for (const k of got) expect(defs.monster(k as DefId).alignment).toBeLessThan(0);
     expect(got.has('nh:yeenoghu')).toBe(true);
-    expect(orcus).toBeGreaterThan(0);
+    expect(prince).toBeGreaterThan(0); // about 8 in 400
     const minor = [...got].filter((k) => isNdemon(defs.monster(k as DefId)));
     expect(minor.length).toBeGreaterThan(5);
     // with every chaotic prince and lord about, only minor demons come

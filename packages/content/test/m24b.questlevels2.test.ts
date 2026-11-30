@@ -79,13 +79,23 @@ const at = (def: LevelDef, l: Level, x: number, y: number) => mapToLevel(def, l,
 const xy = (p: { x: number; y: number }): [number, number] => [p.x, p.y];
 const levels = (state: GameState): number => state.dungeons.find((d) => d.id === QUEST)!.levels!;
 
-/** No monster or object stands in rock (stone, walls, trees, secret doors). */
+/**
+ * No monster or object stands in rock (stone, walls, trees, secret doors), but the gold and gems
+ * mineralize() embeds in stone.
+ */
 function nothingInRock(state: GameState, l: Level): void {
   for (const e of on(state, l)) {
     const pos = e.c.pos;
     if (!pos || (!e.c.monster && !e.c.item)) continue;
     const t = defs.terrain(terrainIdAt(l, pos.x, pos.y)!);
     if (e.c.monster && (defs.monster(e.def).flags as string[]).includes('wallwalk')) continue;
+    // mineralize()'s gold and gems lie embedded in solid rock (m26 step 7)
+    if (
+      e.c.item &&
+      terrainIdAt(l, pos.x, pos.y) === 'nh:stone' &&
+      (e.def === 'nh:gold_piece' || defs.object(e.def).class === 'gem')
+    )
+      continue;
     expect(t.passable || t.liquid !== undefined, `${e.def} at ${pos.x},${pos.y}`).toBe(true);
   }
 }
@@ -324,7 +334,14 @@ describe("the levels' own pieces", () => {
       const sword = gear(state, arthur.id).find((o) => o.def === 'nh:long_sword')!;
       expect(sword.c.item).toMatchObject({ artifact: 'nh:excalibur', buc: 'blessed', spe: 4 });
       expect(terrainIdAt(home, ...xy(at(KNI_STRT, home, 9, 7)))).toBe(T.throne);
-      expect(home.rooms.filter((r) => r.type === 'nh:court')).toHaveLength(1);
+      // the court (its type cleared once she enters it: a random arrival may land her inside)
+      const hp = getPlayer(state).c.pos!;
+      const court = home.rooms.filter(
+        (r) =>
+          r.type === 'nh:court' ||
+          (r.type === undefined && hp.x >= r.lx && hp.x <= r.hx && hp.y >= r.ly && hp.y <= r.hy),
+      );
+      expect(court).toHaveLength(1);
       const knights = monsOn(state, home).filter((m) => m.def === 'nh:knight');
       expect(knights).toHaveLength(4);
       expect(knights.every((m) => m.c.monster?.peaceful === true)).toBe(true);

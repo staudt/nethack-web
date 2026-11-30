@@ -48,6 +48,8 @@ import { registerQuest } from './quest';
 import { registerShops } from './shknam';
 import { registerZoo } from './zoo';
 import { registerVault } from './vault';
+import { registerMineralize } from './mineral';
+import { registerNiches } from './niche';
 import { registerHarass } from './harass';
 import { registerBubbles } from './bubbles';
 import { registerSounds } from './sounds';
@@ -253,6 +255,8 @@ export const vanillaMod: Mod = {
     registerShops(api); // after the LevelDef contents, as fill_special_room()
     registerZoo(api); // likewise
     registerVault(api); // likewise; the vault is the last room
+    registerMineralize(api); // level_finalize_topology() after makelevel()'s fills
+    registerNiches(api); // the niche traps found in their secret corridors
     registerHarass(api); // amulet(), after invault() by priority
     registerBubbles(api); // movebubbles() after the harassment by priority; after the pets arrive
     registerMapseen(api); // recalc_mapseen() and the level's annotation, as goto_level()

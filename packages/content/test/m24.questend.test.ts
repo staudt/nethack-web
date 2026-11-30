@@ -367,8 +367,16 @@ describe("the quest artifact's other sites", () => {
       if (withMirror) mirror.c.item!.artifact = QUEST_ARTIFACT.knight;
       const h = getPlayer(state).c.pos!;
       let mid: EntityId | null = null;
+      // next to her, on the first square that takes it
       run(state, (ctx) => {
-        mid = makemon(ctx, ctx.defs.monster('nh:hill_orc'), { x: h.x + 1, y: h.y }, {});
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const) {
+          mid ??= makemon(ctx, ctx.defs.monster('nh:hill_orc'), { x: h.x + dx, y: h.y + dy }, {});
+        }
       });
       const m = ent(state, mid!);
       m.c.hp = { cur: 999, max: 999 };
