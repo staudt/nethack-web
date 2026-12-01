@@ -7,7 +7,8 @@
 //
 // Not ported (no offer, DEVIATIONS "Polymorph"): a nymph's removal of an iron ball (no ball and
 // chain), hiding and spinning webs (dohide(), dospinweb()), mind blasts, unicorn horns, vampires
-// and steeds; NetHack's "Any special ability you may have is purely reflexive." for the other
+// and her steed's breath (`pet_ranged_attk()`: pets' ranged attacks are not ported); NetHack's
+// "Any special ability you may have is purely reflexive." for the other
 // forms (nothing is offered); spitting up or down; Medusa's gaze (no Medusa).
 import {
   NORMAL_SPEED,

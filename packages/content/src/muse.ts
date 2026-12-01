@@ -26,7 +26,8 @@
 //
 // Not ported: Pestilence, Fort Ludios (m_next2m(): never reached), deafness (never deaf), tins (no lizard tin), pools (but
 // the wand of create monster's spot), lava, ice and drawbridges, `trycall()` (naming unknown types), the fire and
-// frost horns and the expensive camera (no such objects), Half_spell_damage (no source), steeds.
+// frost horns and the expensive camera (no such objects), Half_spell_damage (no source). The
+// scroll of earth spares her steed, as C's own "TODO: handle steeds" does (it is off the map).
 import { levelDifficulty } from './levdiff';
 import { monHasAmulet, monHasSpecial } from './uhave';
 import { isVlad, monHatesSilver } from './chamstate';
@@ -1576,7 +1577,7 @@ export function useOffensive(ctx: Ctx, id: EntityId, c: MuseChoice<MuseOff>): Mu
  * scroll is used up first, a boulder (rocks when confused) falls on each open square around it
  * (not cursed) and on itself (not blessed), not on her square; then on her when she is next to
  * it and it is not cursed (a hard helmet helps). Returns 1 when it died, else 2.
- * ref: src/muse.c use_offensive() MUSE_SCR_EARTH (no steeds)
+ * ref: src/muse.c use_offensive() MUSE_SCR_EARTH (C's "TODO: handle steeds": the steed is spared)
  */
 function useEarth(ctx: Ctx, mon: Entity, otmp: Entity, oseen: boolean): MuseResult {
   const p = mon.c.pos;
@@ -2242,7 +2243,7 @@ function canletgo(ctx: Ctx, obj: Entity): boolean {
     it.known.buc = true; // set_bknown()
     return false;
   }
-  // (no leashes tied to pets, no saddles)
+  // (no leashes tied to pets; W_SADDLE is never on her own things: a saddle is worn by a monster)
   return true;
 }
 

@@ -10,6 +10,8 @@ import { isPoolOrLava } from './liquid';
 import { MAGIC_PORTAL } from './portal';
 import { isFurnitureId, isObstructedId, terrainIdAt } from './terrain';
 import { flying, levitating } from './trapstate';
+import { uSteed } from './steedstate';
+import { yMonnam } from './perception';
 
 /** The vibrating square's TrapDef id (VIBRATING_SQUARE): never random, never destroyed. */
 export const VIBRATING_SQUARE: DefId = 'nh:vibrating_square';
@@ -87,8 +89,8 @@ export function invocationPos(
 
 /**
  * After she moves onto the vibrating square (not by stairs): "You feel a strange vibration under
- * your feet." ("beneath you" when floating or flying), stopping a run. No Candelabrum yet.
- * ref: src/hack.c invocation_message() (no steed)
+ * your feet." ("beneath you" when floating or flying, "beneath your pony" riding), stopping a
+ * run. No Candelabrum yet. ref: src/hack.c invocation_message()
  */
 export function invocationMessage(ctx: Ctx): void {
   const p = getPlayer(ctx.state).c.pos;
@@ -97,9 +99,17 @@ export function invocationMessage(ctx: Ctx): void {
   const id = terrainIdAt(level, p.x, p.y);
   if (id !== undefined && ctx.defs.terrain(id).stairs !== undefined) return; // !On_stairs()
   ctx.interrupt(); // nomul(0): stop running or travelling
-  ctx.emit({
-    type: 'msg',
-    key: levitating(ctx) || flying(ctx) ? 'invocation.vibration_beneath' : 'invocation.vibration',
-  });
+  const steed = uSteed(ctx.state);
+  if (steed)
+    ctx.emit({
+      type: 'msg',
+      key: 'invocation.vibration_steed',
+      params: { mon: yMonnam(ctx, steed) },
+    });
+  else
+    ctx.emit({
+      type: 'msg',
+      key: levitating(ctx) || flying(ctx) ? 'invocation.vibration_beneath' : 'invocation.vibration',
+    });
   setUvibrated(ctx);
 }

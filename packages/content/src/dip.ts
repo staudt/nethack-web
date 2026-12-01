@@ -5,7 +5,7 @@
 // H2Opotion_dip(), mixtype(), dip_potion_explosion(), hold_potion(), poof();
 // src/do_wear.c inaccessible_equipment(); src/shk.c alter_cost()
 //
-// Not ported (DEVIATIONS "Dipping"): steeds, poisoning weapons in sickness (no
+// Not ported (DEVIATIONS "Dipping"): poisoning weapons in sickness (no
 // `opoisoned`), naming the old potion type after a unicorn horn or amethyst changed it (docall())
 // and trycall(), livelog.
 import { bumpConduct } from './conduct';

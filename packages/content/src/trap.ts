@@ -47,7 +47,6 @@ import {
   type LevelChange,
   type LevelRef,
   type ModApi,
-  type MonsterDef,
   type Msg,
   type Pos,
   type Trap,
@@ -166,7 +165,8 @@ import {
   utrap,
 } from './trapstate';
 import { poolEffects } from './uwater';
-import { MZ_HUGE, humanoid, isClinger, isRider, msize, slithy, strongmonst } from './mondata';
+import { MZ_HUGE, isClinger, isRider, msize, strongmonst } from './mondata';
+import { steedFootKey } from './steedparts';
 import { heroForm, heroFormId } from './upoly';
 import { somexyspace } from './somexy';
 import { vaultRoom } from './vaultstate';
@@ -1662,22 +1662,6 @@ export function steedintrap(ctx: Ctx, trap: Trap, otmp: Entity | null): 0 | 1 | 
 function steedNamed(ctx: Ctx, steed: Entity, poor: boolean): string {
   const n = monNam(ctx, steed, { suppressSaddle: true });
   return poor ? msgParam({ key: 'mon.poor', params: { mon: n } }, n.startsWith('=')) : n;
-}
-
-/**
- * `mbodypart(mon, FOOT)` for the kinds a steed can be (and a few more): a rear hoof for horses,
- * unicorns, centaurs, the ki-rin and the rothe, a rear paw for dogs, cats, rodents and the
- * owlbear, a foot for yetis, cockatrices, the raven and humanoids, a rear region for a slithy one,
- * a rear claw for other animals. ref: src/polyself.c mbodypart()
- */
-function steedFootKey(def: MonsterDef): string {
-  const ch = def.glyph.ch;
-  if ('dfr'.includes(ch) || def.id === 'nh:owlbear') return 'trap.part.rear_paw';
-  if (ch === 'Y' || ch === 'c' || def.id === 'nh:raven') return 'trap.part.foot';
-  if ('Cu'.includes(ch) || def.id === 'nh:ki_rin' || def.id === 'nh:rothe')
-    return 'trap.part.rear_hoof';
-  if (slithy(def)) return 'trap.part.rear_region';
-  return humanoid(def) ? 'trap.part.foot' : 'trap.part.rear_claw';
 }
 
 /** Arrow, dart and falling rock traps on a monster. */

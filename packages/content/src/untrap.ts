@@ -9,8 +9,10 @@
 //
 // Not ported (see DEVIATIONS.md): Sting and fire artifacts on webs (left out of m20), oil and
 // grease for squeaky boards (no can of grease; the potion of oil, m19, is not offered), mimics
-// (they exist since m13, the untrap checks for them are not ported), cockatrices, steeds,
+// (they exist since m13, the untrap checks for them are not ported), cockatrices,
 // polymorphed forms, Fumbling, selling or burying the object of a trap she set (she sets none).
+// Riding (m28): " while mounted" and the unskilled rider's reach (try_disarm()), a web sticking
+// to her throws her off.
 // A shop door she blows up is scheduled for repair, free (C: "probably ought to charge
 // for this").
 import { levelDifficulty } from './levdiff';

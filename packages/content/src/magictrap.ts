@@ -10,7 +10,8 @@
 // magic trap and a trapped box's fire (chesttrap.ts).
 //
 // Not modelled: deafness (the roar is only its message), Half_physical_damage, Half_spell_damage, wall
-// passers, golems, polymorph, steeds and the hero under water.
+// passers, golems, polymorph and the hero under water. (Her steed: C's steedintrap() after
+// domagictrap() does nothing for a magic trap.)
 import { mAt } from './wormstate';
 import {
   getLevel,

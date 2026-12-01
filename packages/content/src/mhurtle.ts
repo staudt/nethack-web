@@ -1,7 +1,8 @@
 // A monster thrown back by a blow: the spell of knock's push. ref: src/dothrow.c mhurtle(),
 // mhurtle_step(); src/mondata.c m_is_steadfast()
 //
-// Not ported: hurtling through regions, the steed, a cockatrice touched
+// Not ported: hurtling through regions, a hurtled steed carrying her along (mhurtle_step()'s
+// `mon == u.usteed`: only knockback hurtles a steed, and knockback is not ported), a cockatrice touched
 // on the way (minstapetrify()), grid bugs' diagonal rule (no grid bugs).
 import {
   cellRules,

@@ -10,7 +10,8 @@
 //
 // Not ported: giants snatching the boulder (no giants),
 // boulders migrating to another level through a level teleporter (no object migration: the
-// boulder is gone), the bones-file launch spot, deafness, steeds, water and lava.
+// boulder is gone), the bones-file launch spot, deafness, water and lava. (A rider: the boulder
+// hits her, as C, whose launch_obj() has no steed case; the steed is off the map.)
 import {
   getPlayer,
   inBounds,

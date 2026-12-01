@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 6994 citations.
+278 NetHack files, 7003 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1537,7 +1537,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/do_wear.c
 
-- (file): `packages/content/src/invis.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/jewelry.ts`
+- (file): `packages/content/src/invis.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/perception.ts`
 - `Amulet_off()`: `packages/content/src/jewelry.ts`
 - `Amulet_on()`: `packages/content/src/jewelry.ts`
 - `Armor_gone()`: `packages/content/src/dowear.ts`
@@ -1589,7 +1589,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `some_armor()`: `packages/content/src/adtyping.ts`, `packages/content/src/seffect.ts`
 - `stuck_ring()`: `packages/content/src/pray.ts`
 - `toggle_displacement()`: `packages/content/src/dowear.ts`, `packages/content/src/items.en.ts`
-- `toggle_stealth()`: `packages/content/src/dowear.ts`, `packages/content/src/items.en.ts`, `packages/content/src/jewelry.ts`
+- `toggle_stealth()`: `packages/content/src/dowear.ts`, `packages/content/src/items.en.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/steed.en.ts`
 - `wornarm_destroyed()`: `packages/content/src/seffect.ts`
 
 ## src/dog.c
@@ -1963,7 +1963,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `in_rooms()`: `packages/content/src/shopdamage.ts`, `packages/content/src/urooms.ts`, `packages/core/src/rooms.ts`
 - `in_town()`: `packages/core/src/rooms.ts`
 - `inv_weight()`: `packages/content/src/stats.ts`
-- `invocation_message()`: `packages/content/src/invocation.ts`, `packages/content/src/trap.en.ts`
+- `invocation_message()`: `packages/content/src/invocation.ts`, `packages/content/src/steed.en.ts`, `packages/content/src/trap.en.ts`
 - `invocation_pos()`: `packages/content/src/invocation.ts`
 - `lookaround()`: `packages/content/src/run.ts`, `packages/content/src/travel.ts`
 - `losehp()`: `packages/content/src/hp.ts`
@@ -2039,7 +2039,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `enlightenment()`: `packages/content/src/attributes.ts`, `packages/content/src/enlightenment.ts`
 - `list_genocided()`: `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/genocide.ts`, `packages/content/src/vanquished.ts`
 - `list_vanquished()`: `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/vanquished.ts`
-- `mstatusline()`: `packages/content/src/zap.ts`
+- `mstatusline()`: `packages/content/src/steed.en.ts`, `packages/content/src/zap.ts`
 - `num_extinct()`: `packages/content/src/vanquished.ts`
 - `num_genocides()`: `packages/content/src/vanquished.ts`
 - `num_gone()`: `packages/content/src/vanquished.ts`
@@ -2050,7 +2050,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `show_achievements()`: `packages/content/src/conduct.en.ts`, `packages/content/src/doconduct.ts`
 - `show_conduct()`: `packages/content/src/conduct.en.ts`, `packages/content/src/doconduct.ts`
 - `sokoban_in_play()`: `packages/content/src/achieve.ts`
-- `status_enlightenment()`: `packages/content/src/enlightenment.en.ts`, `packages/content/src/enlightenment.ts`
+- `status_enlightenment()`: `packages/content/src/enlightenment.en.ts`, `packages/content/src/enlightenment.ts`, `packages/content/src/perception.ts`, `packages/content/src/steed.en.ts`
 - `ustatusline()`: `packages/content/src/zap.en.ts`, `packages/content/src/zap.ts`
 - `vanqsort_cmp()`: `packages/content/src/vanquished.ts`
 
@@ -2886,7 +2886,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dosummon()`: `packages/content/src/monability.ts`
 - `drop_weapon()`: `packages/content/src/polyarmor.ts`
 - `dropp()`: `packages/content/src/polyarmor.ts`
-- `mbodypart()`: `packages/content/src/steal.ts`, `packages/content/src/trap.ts`
+- `mbodypart()`: `packages/content/src/steal.ts`, `packages/content/src/steedparts.ts`, `packages/content/src/trap.ts`
 - `newman()`: `packages/content/src/polyself.ts`
 - `poly_gender()`: `packages/content/src/gender.ts`
 - `polyman()`: `packages/content/src/polyself.ts`

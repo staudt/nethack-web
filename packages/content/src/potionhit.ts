@@ -4,7 +4,9 @@
 // (POT_WATER, "really, all potions")
 //
 // A burning potion of oil explodes (oil.ts); a worn wet towel keeps the vapors off
-// (Half_gas_damage). Not ported: saddles (no steeds), the polymorphed gremlin hero splitting in water vapor (split_mon()
+// (Half_gas_damage). Not ported: a potion hitting a saddled monster's saddle (potionhit()'s
+// `hit_saddle`, 1 in 10: "The jar crashes on the pony's saddle", holy or unholy water changing
+// it), the polymorphed gremlin hero splitting in water vapor (split_mon()
 // is for monsters only), deafness (make_deaf()), Half_physical_damage, trycall()
 // (naming unknown types), hallucinatory bottle names, Pestilence, vampire shapeshifters,
 // body parts of polymorphed forms (always "head"

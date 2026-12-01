@@ -1,7 +1,9 @@
 // English text for riding. ref: src/steed.c doride(), mount_steed(), dismount_steed(),
 // maybewakesteed(), rider_cant_reach(), stucksteed(); src/polyself.c steed_vs_stealth() callers;
 // src/botl.c bl_ride; src/sit.c dosit(); src/do.c legs_in_no_shape(); saddles: src/steed.c
-// use_saddle(), poly_steed(); src/pickup.c loot_mon(); src/worn.c mon_break_armor()
+// use_saddle(), poly_steed(); src/pickup.c loot_mon(); src/worn.c mon_break_armor(); src/insight.c
+// status_enlightenment(), mstatusline(); src/hack.c invocation_message(); src/do_wear.c
+// toggle_stealth()
 export const steedMessagesEn: Record<string, string> = {
   'action.nh:ride': 'Ride',
   'action.nh:ride_mon': 'Ride {target|the}',
@@ -96,4 +98,25 @@ export const steedMessagesEn: Record<string, string> = {
   'zap.saddle_falls_off': '{what|C} falls off.',
   'remove_curse.saddle_glows': '{mon|S} {item} glows {color}.',
   'pray.saddle_glows': '{mon|S} {item} softly glows {color}.',
+  // her steed's legs: mbodypart(u.usteed, LEG), makeplural()
+  'steed.part.leg': 'leg',
+  'steed.part.legs': 'legs',
+  'steed.part.rear_leg': 'rear leg',
+  'steed.part.rear_legs': 'rear legs',
+  'steed.part.rear_limb': 'rear limb',
+  'steed.part.rear_limbs': 'rear limbs',
+  'steed.part.rear_region': 'rear region',
+  'steed.part.rear_regions': 'rear regions',
+  // ref: src/insight.c status_enlightenment() (Riding, youtoo, the trapped steed, the saddle)
+  'enl.riding': 'riding {mon|the}',
+  'enl.you_and_are': 'You and {mon|the} are {what}.',
+  'enl.steed_is': '{mon|The} is {what}.',
+  'enl.stuck_to_saddle': 'stuck to {mon|the_s} saddle',
+  // ref: src/insight.c mstatusline() (mtmp == u.usteed)
+  'zap.probe.flag.carrying_you': ', carrying you{rest}',
+  'zap.probe.flag.injured': ', injured {part}{rest}',
+  // ref: src/hack.c invocation_message()
+  'invocation.vibration_steed': 'You feel a strange vibration beneath {mon|the}.',
+  // ref: src/do_wear.c toggle_stealth() (riding a steed that does not block it)
+  'ring.noisy_steed': 'You and {mon|the} are noisy.',
 };

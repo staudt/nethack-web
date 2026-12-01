@@ -157,6 +157,7 @@ import { isMtrapped, levitating, setMtrapped, setUtrap, utrap } from './trapstat
 import { fixPetrification, isStoned } from './stonestate';
 import { merged, placeOnFloor, removeFromInventory, wornSaddle } from './items';
 import { dismountSteed, isSteed, riding, uSteed, withSteedAt } from './steedstate';
+import { steedLegKey } from './steedparts';
 import { checkUnpaid, costlyAlteration, plname } from './shk';
 import { payForDamage } from './shkpay';
 import { SHOP_DOOR_COST, addDamage, addShopDamage } from './shopdamage';
@@ -507,10 +508,14 @@ export function releaseHold(ctx: Ctx): void {
 // ---------------------------------------------------------------------------------------------
 // probing
 
-/** A short status line: level, HP, AC and the states we track. ref: src/insight.c mstatusline() */
+/**
+ * A short status line: level, HP, AC and the states we track; her steed is ", carrying you" and,
+ * when her (its) legs are wounded, ", injured rear legs" (or one "rear leg").
+ * ref: src/insight.c mstatusline()
+ */
 function monStatus(ctx: Ctx, mon: Entity): Msg {
   const m = mon.c.monster;
-  const flags: string[] = [];
+  const flags: (string | Msg)[] = [];
   if ((m?.tame ?? 0) > 0) flags.push('tame');
   else if (m?.peaceful) flags.push('peaceful');
   if (isMtrapped(ctx, mon.id)) flags.push('trapped');
@@ -520,6 +525,15 @@ function monStatus(ctx: Ctx, mon: Entity): Msg {
   if (isCancelled(ctx, mon.id)) flags.push('cancelled');
   if (isFrozen(ctx, mon.id)) flags.push('cant_move');
   else if (m?.asleep) flags.push('asleep');
+  if (isSteed(ctx.state, mon.id)) {
+    flags.push('carrying_you');
+    // EWounded_legs' side bits (legs.ts) tell one leg from both; they are the steed's legs now
+    if (hasProp(hero(ctx), P.WOUNDED_LEGS)) {
+      const sides = (ctx.state.modData['nh'] as { legSides?: number } | undefined)?.legSides ?? 2;
+      const part = steedLegKey(ctx.defs.monster(mon.def), sides === 3);
+      flags.push({ key: 'zap.probe.flag.injured', params: { part: `@${part}` } });
+    }
+  }
   if (mleashed(ctx, mon.id)) flags.push('leashed');
   return {
     key: 'zap.probe.status',
@@ -534,10 +548,15 @@ function monStatus(ctx: Ctx, mon: Entity): Msg {
   };
 }
 
-const flagChain = (flags: readonly string[]): Msg | '' => {
+const flagChain = (flags: readonly (string | Msg)[]): Msg | '' => {
   let out: Msg | '' = '';
-  for (let i = flags.length - 1; i >= 0; i--)
-    out = { key: `zap.probe.flag.${flags[i] ?? ''}`, params: { rest: out } };
+  for (let i = flags.length - 1; i >= 0; i--) {
+    const f = flags[i] ?? '';
+    out =
+      typeof f === 'string'
+        ? { key: `zap.probe.flag.${f}`, params: { rest: out } }
+        : { key: f.key, params: { ...f.params, rest: out } };
+  }
   return out;
 };
 

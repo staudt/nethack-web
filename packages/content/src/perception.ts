@@ -412,6 +412,23 @@ export function yMonnam(ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic'>, mon: Enti
 }
 
 /**
+ * Her steed as C's `x_monnam(u.usteed, your ? ARTICLE_YOUR : ARTICLE_THE, NULL, SUPPRESS_SADDLE |
+ * SUPPRESS_HALLUCINATION, FALSE)`: "your pony" (a named one is just its name), or with `your`
+ * false the plain kind for a `{mon|the}` modifier ("the pony"). Its real kind even while she
+ * hallucinates. ref: src/insight.c status_enlightenment() `steedname`; src/do_wear.c
+ * toggle_stealth()
+ */
+export function steedName(
+  ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic'>,
+  steed: Entity,
+  your: boolean,
+): string {
+  const n = monNam(ctx, steed, { suppressSaddle: true, suppressHallucination: true });
+  if (!your || !n.startsWith('@') || n === '@pronoun.it') return n;
+  return msgParam({ key: 'mon.your', params: { mon: n } }, true);
+}
+
+/**
  * Whether the monster wears a saddle (W_SADDLE in misc_worn_check), read from
  * `modData.nh.saddled` (items.ts setWornSaddle()) without importing items.ts.
  */
@@ -443,19 +460,23 @@ const saddledParam = (name: string): string =>
  * the `{mon|the}` / `{mon|The}` modifiers ("the newt", "It", "Fido"). A monster wearing a saddle is
  * "the saddled pony" (a message as JSON: never parse it) unless it has a name, she is blind or
  * hallucinating, or `suppressSaddle` (C's SUPPRESS_SADDLE: poly_steed(), loot_mon()).
+ * `suppressHallucination` (C's SUPPRESS_HALLUCINATION) names its real kind while she hallucinates.
  * ref: src/do_name.c mon_nam(), x_monnam() (no "invisible" or adjectives for other monsters; no
  * "called" form)
  */
 export function monNam(
   ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic'>,
   mon: Entity,
-  opts: { suppressSaddle?: boolean } = {},
+  opts: { suppressSaddle?: boolean; suppressHallucination?: boolean } = {},
 ): string {
   // x_monnam(): `do_it = !canspotmon(mtmp) && ... && mtmp != u.usteed && !engulfing_u(mtmp)`
   const engulfing = engulferOf(ctx.state) === mon.id;
   if (!canSpotMon(ctx, mon) && !engulfing && !isSteed(ctx.state, mon.id)) return '@pronoun.it';
   // the end of the game suppresses hallucination
-  const halluc = hasProp(getPlayer(ctx.state), P.HALLUC) && ctx.state.gameOver === null;
+  const halluc =
+    hasProp(getPlayer(ctx.state), P.HALLUC) &&
+    ctx.state.gameOver === null &&
+    !opts.suppressHallucination;
   // priests and minions: priestname() (its own hallucination; engulfing her suppresses
   // "invisible")
   if (epriOf(ctx, mon.id) || isMinion(ctx.state, mon.id))

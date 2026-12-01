@@ -4,7 +4,9 @@
 //
 // Called before every monster move (movemon_singlemon()), once a turn for immobile monsters
 // (m_calcdistress()) and wherever a monster is put on a square by force (hurtled, a gulp's
-// landing). Not ported: steeds, the Plane of Water (no "above the surface" there), vampire
+// landing). Her steed never comes here (it is off the map: C's `mtmp == u.usteed && (Flying ||
+// Levitation)` test has nothing to do; a rider's water is pooleffects()'s, drown.ts). Not
+// ported: the Plane of Water (no "above the surface" there), vampire
 // shapeshifters reverting in the air, deal_with_overcrowding() (a monster with nowhere to go
 // stays where it is), the "You have a sad feeling" for an unseen pet (iflags.sad_feeling).
 import { isWaterLevel } from './levelflags';

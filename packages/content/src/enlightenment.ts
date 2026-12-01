@@ -9,8 +9,10 @@
 // and skill insight, no
 // spellcasting line, no "Miscellaneous" section (the elapsed real time would break
 // determinism), no deaths counted ("You have been killed..."), and nothing for
-// steeds, swallowing, being held, water,
-// infravision, half damage or the other properties the port lacks.
+// swallowing, being held, water,
+// infravision, half damage or the other properties the port lacks. Riding (m28): "You are riding
+// your pony.", "You and your pony are flying.", "Your pony is trapped in a pit.", "You are stuck
+// to your pony's saddle."; the steed's wounded legs are wizard-mode only in C, so not listed.
 // from_what() is wizard-mode only in C and is not ported.
 import { isStoned } from './stonestate';
 import { isSlimed } from './slimestate';
@@ -49,6 +51,9 @@ import {
 import { ENCUMBRANCE_NAMES, UNENCUMBERED, nearCapacity } from './stats';
 import { flying, levAtWill, levitating, utrap } from './trapstate';
 import { heroStealthy, steedBlocksStealth } from './stealth';
+import { uSteed } from './steedstate';
+import { wornSaddle } from './items';
+import { steedName } from './perception';
 import { fingersOrGloves, halfGasDamage, isGlib } from './glib';
 import { heroHatesSilver } from './silver';
 
@@ -158,8 +163,27 @@ export function statusEnlightenment(ctx: Ctx, magic: boolean): Msg[] {
 
   // ---- Status
   line('enl.status');
-  if (levitating(ctx)) are(levAtWill(ctx) && magic ? 'levitating_at_will' : 'levitating');
-  else if (flying(ctx)) are('flying'); // can only fly when not levitating
+  // if she died while dismounting (a riding accident), the steed is still set: ignore it then
+  const steed = uSteed(ctx.state);
+  const over = ctx.state.gameOver;
+  const ridingSteed =
+    steed && !(over?.kind === 'died' && over.killer === '@killer.riding_accident') ? steed : null;
+  const steedname = ridingSteed
+    ? steedName(ctx, ridingSteed, (ridingSteed.c.monster?.tame ?? 0) > 0)
+    : null;
+  // not a trouble, but displayed before maybe reporting the steed as trapped or her stuck to a
+  // cursed saddle
+  if (steedname !== null)
+    line('enl.you_are', { what: { key: 'enl.riding', params: { mon: steedname } } });
+  // "You and your pony are levitating." (youtoo)
+  const youtoo = (what: string): void =>
+    steedname !== null
+      ? line('enl.you_and_are', { mon: steedname, what: `@enl.${what}` })
+      : are(what);
+  if (levitating(ctx)) {
+    if (levAtWill(ctx) && magic) are('levitating_at_will');
+    else youtoo('levitating');
+  } else if (flying(ctx)) youtoo('flying'); // can only fly when not levitating
   if (isStoned(ctx.state)) are('turning_to_stone');
   if (isSlimed(ctx.state)) are('turning_into_slime');
   if (isStrangled(h)) are('strangled');
@@ -182,11 +206,21 @@ export function statusEnlightenment(ctx: Ctx, magic: boolean): Msg[] {
     // trap_predicament(): TT_BEARTRAP or TT_PIT
     const p = h.c.pos;
     const t = p ? ctx.state.levels[p.level]?.traps.find((r) => r.x === p.x && r.y === p.y) : null;
-    if (t) line('enl.you_are', { what: { key: 'enl.trapped_in', params: { trap: `@${t.def}` } } });
-    else are('trapped');
+    const what: Msg = t
+      ? { key: 'enl.trapped_in', params: { trap: `@${t.def}` } }
+      : { key: 'enl.trapped' };
+    // riding, the trap holds her steed: "Your pony is trapped in a pit." (u.usteed, not Riding)
+    if (steed) line('enl.steed_is', { mon: steedname ?? steedName(ctx, steed, true), what });
+    else line('enl.you_are', { what });
   }
-  // Wounded_leg_side: legs.ts keeps the EWounded_legs side bits (1 left, 2 right)
-  if (has(P.WOUNDED_LEGS)) {
+  if (ridingSteed && steedname !== null) {
+    const saddle = wornSaddle(ctx.state, ridingSteed.id);
+    if (saddle?.c.item?.buc === 'cursed')
+      line('enl.you_are', { what: { key: 'enl.stuck_to_saddle', params: { mon: steedname } } });
+  }
+  // Wounded_leg_side: legs.ts keeps the EWounded_legs side bits (1 left, 2 right); while she
+  // rides they are her steed's, which C reports in wizard mode only
+  if (has(P.WOUNDED_LEGS) && !steed) {
     const sides = (ctx.state.modData['nh'] as { legSides?: number } | undefined)?.legSides ?? 2;
     have(sides === 3 ? 'wounded_legs' : sides === 1 ? 'wounded_left_leg' : 'wounded_right_leg');
   }

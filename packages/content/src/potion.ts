@@ -79,6 +79,7 @@ import { aggravate } from './mstate';
 import { roleIs } from './urole';
 import { exercise } from './exercise';
 import { riding } from './steedstate';
+import { healLegs } from './legs';
 
 /**
  * ref: src/potion.c healup(): heals `nhp` and, if that goes past the maximum, raises the maximum
@@ -259,13 +260,18 @@ function peffectExtraHealing(ctx: Ctx, p: Entity): Effect {
   );
   exercise(ctx, 'con', true);
   exercise(ctx, 'str', true);
+  // blessed potion also heals wounded legs unless riding (where leg wounds apply to the steed
+  // rather than to the hero)
+  if (hasProp(heroEntity(ctx), P.WOUNDED_LEGS) && buc === 'blessed' && !riding(ctx.state))
+    healLegs(ctx, 0);
   return { unknown: false };
 }
 
 /**
  * ref: src/potion.c peffect_full_healing(): a blessed one restores one lost level ("when
- * multiple levels have been lost, drinking multiple potions will only get half of them back").
- * Not ported: wounded legs, hallucination.
+ * multiple levels have been lost, drinking multiple potions will only get half of them back");
+ * a blessed one heals wounded legs, her steed's too, an uncursed one only hers.
+ * Not ported: hallucination.
  */
 function peffectFullHealing(ctx: Ctx, p: Entity): Effect {
   const buc = p.c.item?.buc ?? 'uncursed';
@@ -279,6 +285,10 @@ function peffectFullHealing(ctx: Ctx, p: Entity): Effect {
   }
   exercise(ctx, 'str', true);
   exercise(ctx, 'con', true);
+  // blessed potion heals wounded legs even when riding (so heals steed's legs--it's magic);
+  // uncursed potion heals hero's legs unless riding
+  if (hasProp(h, P.WOUNDED_LEGS) && (buc === 'blessed' || (buc !== 'cursed' && !riding(ctx.state))))
+    healLegs(ctx, 0);
   return { unknown: false };
 }
 

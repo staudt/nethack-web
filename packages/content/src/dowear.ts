@@ -8,7 +8,7 @@
 // src/attrib.c uchangealign()
 //
 // Not ported: dragon scales, water (water walking boots do
-// nothing), steeds and BStealth, flying (float_vs_flight()), the
+// nothing), flying (float_vs_flight()), the
 // Astral Plane's Furies, wielding_corpse() when gloves come off,
 // and see_monsters() (the view is rebuilt after every action, so the helms
 // of telepathy and caution show their monsters then). Levitation boots float through
@@ -50,6 +50,8 @@ import {
 } from './props';
 import { flying, levitating } from './trapstate';
 import { steedBlocksStealth } from './stealth';
+import { uSteed } from './steedstate';
+import { steedName } from './perception';
 import { isLava, isPool } from './liquid';
 import { WATER_WALKING_BOOTS, poolEffects, uinwater } from './uwater';
 
@@ -104,6 +106,13 @@ function otherStealth(ctx: WearCtx, obj: Entity): boolean {
   return (!!p && (p.intrinsic || p.timeout > 0)) || otherWorn(ctx, obj, P.STEALTH);
 }
 
+/** "You sure are noisy." / "You and your pony are noisy." (as jewelry.ts noisy()) */
+function noisy(ctx: WearCtx): void {
+  const steed = uSteed(ctx.state);
+  if (steed) say(ctx, 'ring.noisy_steed', { mon: steedName(ctx, steed, true) });
+  else say(ctx, 'ring.noisy');
+}
+
 /**
  * Putting on or taking off an elven cloak or elven boots: the message and the discovery only when
  * her stealth changes (not while riding blocks it, BStealth). ref: src/do_wear.c toggle_stealth()
@@ -111,7 +120,7 @@ function otherStealth(ctx: WearCtx, obj: Entity): boolean {
 function toggleStealth(ctx: WearCtx, obj: Entity, on: boolean): void {
   if (otherStealth(ctx, obj) || steedBlocksStealth(ctx)) return;
   discover(ctx, obj.def); // makeknown(): elven cloak or elven boots
-  if (!on) say(ctx, 'ring.noisy');
+  if (!on) noisy(ctx);
   else if (ctx.defs.object(obj.def).armor?.slot !== 'boots') say(ctx, 'ring.move_quietly');
   else if (levitating(ctx) || hasProp(getPlayer(ctx.state), P.FLYING) || flying(ctx))
     say(ctx, 'wear.float_imperceptibly');

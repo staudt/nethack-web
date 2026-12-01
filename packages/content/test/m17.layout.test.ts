@@ -12,6 +12,7 @@ import {
   depthOf,
   getLevel,
   getPlayer,
+  reindex,
   sortedIds,
   trapAt,
   type Ctx,
@@ -35,6 +36,10 @@ import {
   isValley,
 } from '../src/levelflags';
 import { mksobj } from '../src/items';
+import { initedog } from '../src/dog';
+import { invocationMessage } from '../src/invocation';
+import { putSaddleOnMon } from '../src/saddle';
+import { mountSteed } from '../src/steed';
 import { setIntrinsic } from '../src/props';
 import { digCheck } from '../src/dig';
 import { randomTeleportLevel, teleok } from '../src/teleport';
@@ -291,6 +296,28 @@ describe('the invocation level', () => {
     setIntrinsic(getPlayer(state), P.LEVITATION, true);
     const f = run(state, (ctx) => teleds(ctx, sq.x, sq.y));
     expect(f).toContain('You feel a strange vibration beneath you.');
+  });
+
+  test('riding: "You feel a strange vibration beneath your pony."', () => {
+    const { state, level } = inGehennom(2, -2);
+    const sq = square(level);
+    // a tame saddled pony on the square, the hero next to it, mounted (forced)
+    const id = addMon(state, 'nh:pony', sq.x, sq.y, { peaceful: true });
+    const pony = state.entities[String(id)]!;
+    pony.c.pos!.level = level.id;
+    reindex(state, pony);
+    const h = getPlayer(state);
+    h.c.pos = { level: level.id, x: sq.x - 1, y: sq.y };
+    reindex(state, h);
+    run(state, (ctx) => {
+      initedog(ctx, id, true);
+      putSaddleOnMon(ctx, null, id);
+      pony.c.monster!.tame = 20;
+      mountSteed(ctx, pony, true);
+    });
+    expect(h.c.pos).toMatchObject(sq);
+    const t = run(state, (ctx) => invocationMessage(ctx));
+    expect(t).toEqual(['You feel a strange vibration beneath your pony.']);
   });
 
   test('walking onto it gives the clue too', () => {

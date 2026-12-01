@@ -11,7 +11,8 @@
 // Not ported: revive_nasty() (no Riders), Deafness (she always hears), the iron chains a
 // destroyed bridge scatters (there is no iron chain: the rolls are drawn, nothing is made), the
 // Underwater view (she always sees the bridge "coming"), a long worm's tail riding the bridge (a
-// tail segment stays where it is), steeds.
+// tail segment stays where it is). (A rider: dbridge.c has no steed case; the steed is off the
+// map and goes where she goes.)
 import {
   getPlayer,
   itemsAt,

@@ -38,4 +38,13 @@ Bones (`DISMOUNT_BONES`: m31), knockback (so `DISMOUNT_KNOCKED` never happens), 
 
 ## Status
 
-(not started)
+**m28 done** (steps 1-8, branch `m28` off the m27 tip 2a3e3d3; content only, no core interface change, no save bump): step 1 mounting and dismounting (3250e22), step 2 riding around (9b3c381), step 3 saddles (bd109cc), step 4 jousting, the riding bonuses and kicking the steed (44bd5dc), step 5 the steed in combat (ae66964), step 6 falling off (5e4d78c), step 7 the other steed sites (374fa49), step 8 the last sites and the m28 docs (the commit after 374fa49). Golden `0f4adee4b59e00167871ac9578c9` (677 actions, bot seed 4), unchanged in every step. Soaks: the Knight's role soak plays seed 3 (`roleSoaks()`'s per-role `seeds`), the riding soak (a Knight forced onto her pony) seeds 4 and 8; the others as at the m27 tip. Phone check in TESTPLAN "28 riding"; what is left out is in ROADMAP "From m28" and DEVIATIONS "Riding (m28)".
+
+- Step 1 (mounting and dismounting): done. `#ride` (Alt+R; "Ride the saddled pony", "Dismount"), every refusal of `mount_steed()` and the slip, every dismount reason but knocked, `landing_spot()`, the steed off the map (`steedstate.ts`, `modData.nh.steed`) and drawn as her, "Ride" on the status line, the steed on level changes and teleports, `wiz:ride`.
+- Step 2 (riding around): done. The steed's speed (`u_calc_moveamt()`), `stucksteed()`, riding training, the steed's own turn, Flying/Swimming from it, Stealth, reach, carrying capacity, the steed's legs, a grounded steed in water or lava.
+- Step 3 (saddles): done. `use_saddle()` with its chance, "the saddled pony", "Remove the saddle" (`loot_mon()`), `poly_steed()` and the saddle falling off, the cursed saddle, the wand of opening, wizard genesis "saddled".
+- Step 4 (jousting, the bonuses, kicking): done. `joust()` and the shattered lance, riding's to-hit and damage terms, polearms from the saddle, "Kick your steed" and galloping.
+- Step 5 (the steed in combat): done. `mattacku()`'s steed branch and the steed hitting back, engulfers plucking her off, rays, downward zaps, explosions, her polymorph.
+- Step 6 (falling off): done. `steedintrap()` and the traps' steed lines, the mounted stairs fall, ice and fumbling, levitation, `drown()`, the teleport prompt.
+- Step 7 (the other sites): done. Shopkeepers, boulders, jumping, #chat and the stethoscope down, the leash, naming, detection, the pick's bounce, untrap, taming.
+- Step 8 (the last sites, the docs): done. Enlightenment's riding lines, probing's ", carrying you", the vibrating square, `rndcurse()` on the saddle, the healing potions and the steed's legs, the "noisy" line, the comment sweep, DEVIATIONS, ROADMAP "From m28", ARCHITECTURE's positionless monsters, TESTPLAN "28 riding".

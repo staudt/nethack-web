@@ -67,6 +67,8 @@ import { setSwapWep, swapWep } from './wield';
 import { TOWEL, glovesSimpleName, isGlib } from './glib';
 import { exercise } from './exercise';
 import { steedBlocksStealth } from './stealth';
+import { uSteed } from './steedstate';
+import { steedName } from './perception';
 
 export const PUTON_ID: DefId = 'nh:puton';
 export const REMOVE_ID: DefId = 'nh:remove';
@@ -162,6 +164,16 @@ function otherStealth(ctx: Ctx, obj: Entity): boolean {
 }
 
 /**
+ * Her stealth goes: "You sure are noisy.", or riding (a steed in the air, which does not block
+ * it) "You and your pony are noisy.". ref: src/do_wear.c toggle_stealth()
+ */
+export function noisy(ctx: Ctx): void {
+  const steed = uSteed(ctx.state);
+  if (steed) say(ctx, 'ring.noisy_steed', { mon: steedName(ctx, steed, true) });
+  else say(ctx, 'ring.noisy');
+}
+
+/**
  * Putting on or taking off an item which confers stealth: feedback, and the ring learned, only
  * when her stealth changes (not while riding blocks it, BStealth). ref: src/do_wear.c
  * toggle_stealth() (rings only: no elven cloak or boots)
@@ -169,7 +181,8 @@ function otherStealth(ctx: Ctx, obj: Entity): boolean {
 function toggleStealth(ctx: Ctx, obj: Entity, on: boolean): void {
   if (otherStealth(ctx, obj) || steedBlocksStealth(ctx)) return;
   learnring(ctx, obj, true);
-  say(ctx, on ? 'ring.move_quietly' : 'ring.noisy');
+  if (on) say(ctx, 'ring.move_quietly');
+  else noisy(ctx);
 }
 
 /** HFoo: the property from an intrinsic or a timeout (not from worn items). */

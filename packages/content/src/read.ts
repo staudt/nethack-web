@@ -841,7 +841,7 @@ export function dropBoulderOnMonster(
  * blessed (her helmet does not help against a cursed one); confused, rocks fall instead. It is
  * identified (the return), and it is cheating in Sokoban. On the Rogue level nothing happens and
  * the scroll stays unknown. Every other level has a ceiling here (no endgame or quest; no
- * steeds, no engulfing). ref: src/read.c seffect_earth()
+ * engulfing). Her steed is spared, as C (it is off the map). ref: src/read.c seffect_earth()
  */
 function seffectEarth(ctx: Ctx, scroll: Entity, confused: boolean): boolean {
   const buc = scroll.c.item?.buc;
