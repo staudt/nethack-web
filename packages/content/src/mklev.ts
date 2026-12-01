@@ -4,14 +4,15 @@
 import { uHave } from './uhave';
 import { levelDifficulty } from './levdiff';
 import { pruneDoorTraps, setDoorTrapped } from './btrapstate';
-import type { Ctx, DefId, Level, ModApi, Pos, Room } from '@nh/core';
+import type { Ctx, DefId, EntityId, Level, ModApi, Pos, Room } from '@nh/core';
 import { mazexy, trapAt, VANILLA_TERRAIN } from '@nh/core';
 import { A_LAWFUL, altarOf, type Aligntyp } from './aligntyp';
 import { BOULDER, boulderAt } from './boulder';
 import { FTN_MAGIC, setFountainBits } from './fountain';
 import { makemon } from './generation';
 import { bydoor, doorMimic, makeNiches } from './niche';
-import { mkgold } from './items';
+import { mkgold, mksobj } from './items';
+import { addToBuried } from './buriedstate';
 import { mkobj, mkobjAt, mksobjFull } from './mkobj';
 import { mkSpecialRoom } from './mkroom';
 import { placeBranchPortal } from './branchportal';
@@ -24,6 +25,9 @@ import { canDigDown, inHell, isRogueLevel, levelFlags, singleLevelBranch } from 
 import { T, setTerrain, terrainIdAt } from './terrain';
 import { mkVault } from './vault';
 import { TRAP, canFallThru, isHole, isPit, maketrap } from './trap';
+
+const GOLD_PIECE = 'nh:gold_piece';
+const BELL = 'nh:bell';
 
 /**
  * NetHack's trap numbers 1..25 (include/trap.h), with the kinds this port has; the others are
@@ -312,8 +316,9 @@ export function mkaltar(ctx: Ctx, level: Level, room: Room): void {
 
 /**
  * A grave in an ordinary room, away from its doors, with an epitaph or, 1 time in 10, "Saved by
- * the bell!". What C buries in it (gold 1 time in 3, `rn2(5)` cursed random objects) is made and
- * thrown away, so the stream stays C's: there is no burial, and no bell (no such object).
+ * the bell!" and a bell on top. 1 time in 3 a loose stack of `rnd(20) + level_difficulty() *
+ * rnd(5)` gold pieces is buried in it, then `rn2(5)` cursed random objects (add_to_buried(): no
+ * rot timers); digging the grave up unearths them (the pit's maketrap()).
  * ref: src/mklev.c mkgrave()
  */
 export function mkgrave(ctx: Ctx, level: Level, room: Room): void {
@@ -325,18 +330,38 @@ export function mkgrave(ctx: Ctx, level: Level, room: Room): void {
   makeGrave(ctx, level, m.x, m.y, dobell ? 'Saved by the bell!' : null);
   // Possibly fill it with objects
   if (!ctx.rng.rn2(3)) {
-    // a loose stack of gold, buried: mksobj(GOLD_PIECE, TRUE, FALSE) draws nothing, then
-    // `quan = rnd(20) + level_difficulty() * rnd(5)` (not buried here: DEVIATIONS.md "Graves")
-    ctx.rng.rnd(20);
-    ctx.rng.rnd(5);
+    // a loose, easily buriable, stack (mksobj(GOLD_PIECE, TRUE, FALSE): coins' init does
+    // nothing), no mkgold() formula
+    const quan = ctx.rng.rnd(20) + levelDifficulty(ctx, level) * ctx.rng.rnd(5);
+    const gold = mksobj(ctx, ctx.defs.object(GOLD_PIECE), {
+      init: false,
+      quantity: quan,
+      level: level.id,
+    });
+    buryMade(ctx, gold, level, m);
   }
   for (let tryct = ctx.rng.rn2(5); tryct; tryct--) {
-    // mkobj(RANDOM_CLASS, TRUE), cursed and buried: made for its draws, then thrown away
     const otmp = mkobj(ctx, 'random', { level: level.id, inMklev: true });
     if (otmp === null) return;
-    ctx.remove(otmp);
+    // curse(): its other effects concern carried objects
+    const it = ctx.state.entities[String(otmp)]?.c.item;
+    if (it) it.buc = 'cursed';
+    buryMade(ctx, otmp, level, m);
   }
-  // (no bell "in case we accidentally buried someone alive": mksobj_at(BELL) draws nothing)
+  // Leave a bell, in case we accidentally buried someone alive
+  if (dobell)
+    mksobjFull(
+      ctx,
+      ctx.defs.object(BELL),
+      { at: { level: level.id, x: m.x, y: m.y } },
+      { level: level.id, inMklev: true },
+    );
+}
+
+/** add_to_buried() of a just-made (free) object at `m` of `level`. */
+function buryMade(ctx: Ctx, id: EntityId, level: Level, m: Pos): void {
+  const obj = ctx.state.entities[String(id)];
+  if (obj) addToBuried(ctx, obj, level.id, m.x, m.y);
 }
 
 /**

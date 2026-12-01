@@ -1,6 +1,6 @@
 // The themed rooms' post-level pass: what themerms.lua's fills leave in its `postprocess` list
 // runs once the whole level exists (the garden's walls of trees and arboreal secret doors, the
-// buried treasure's "Dig" engraving spot, the teleportation hub's traps), then the level's walls
+// buried treasure's "Dig" engraving, the teleportation hub's traps), then the level's walls
 // are joined again. The fills (themefill.ts) push their entries here while they are made; the
 // list lives in `modData.nh.themePost` only while the level is made (never saved).
 // ref: dat/themerms.lua post_level_generate(), make_garden_walls(), make_dig_engraving(),
@@ -16,6 +16,7 @@ import {
   type ModApi,
   type Pos,
 } from '@nh/core';
+import { makeEngrAt } from './engr';
 import { mktrap } from './mklev';
 import {
   eachSel,
@@ -69,12 +70,26 @@ function makeGardenWalls(ctx: Ctx, level: Level, room: number): void {
 const floors = (level: Level): Sel => selFilterMapchar(level, selNegate(selNew(level)), '.');
 
 /**
- * The buried treasure's engraving: a random floor spot of the level is drawn, but no "Dig ..."
- * is burned there, as the chest it would point at is not buried (DEVIATIONS.md "Themed rooms
- * (m27)": m30). ref: dat/themerms.lua make_dig_engraving()
+ * The buried treasure's engraving: a random floor spot of the level gets "Dig" and the way from
+ * it to the chest at (x, y), burned ("Dig 3 east 2 south", "Dig 4 west", "Dig here"). The Lua's
+ * `data.x - pos.x - 1` is the column offset, its spot being map-relative (xstart 1).
+ * ref: dat/themerms.lua make_dig_engraving(); src/sp_lev.c lspo_engraving() (type "burn")
  */
-function makeDigEngraving(ctx: Ctx, level: Level): void {
-  selRndcoord(ctx.rng, level, floors(level)); // floors:rndcoord(0)
+function makeDigEngraving(ctx: Ctx, level: Level, x: number, y: number): void {
+  const pos = selRndcoord(ctx.rng, level, floors(level)); // floors:rndcoord(0)
+  if (!pos) return;
+  const text = digText(x - pos.x, y - pos.y);
+  // (guardobjects false and degrade true: as make_engr_at() leaves a text other than Elbereth)
+  makeEngrAt(ctx, level, pos.x, pos.y, text, null, 0, 'burn', { inMklev: true });
+}
+
+/** The engraving's text for a chest `tx` columns east and `ty` rows south of it. */
+export function digText(tx: number, ty: number): string {
+  if (tx === 0 && ty === 0) return 'Dig here';
+  let dig = '';
+  if (tx !== 0) dig = ` ${Math.abs(tx)} ${tx > 0 ? 'east' : 'west'}`;
+  if (ty !== 0) dig += ` ${Math.abs(ty)} ${ty > 0 ? 'south' : 'north'}`;
+  return `Dig${dig}`;
 }
 
 /**
@@ -110,7 +125,7 @@ function makeTeleporter(ctx: Ctx, level: Level, x: number, y: number): void {
 /** Runs one entry. */
 function runThemePost(ctx: Ctx, level: Level, p: ThemePost): void {
   if (p.handler === 'garden') makeGardenWalls(ctx, level, p.room);
-  else if (p.handler === 'dig') makeDigEngraving(ctx, level);
+  else if (p.handler === 'dig') makeDigEngraving(ctx, level, p.x, p.y);
   else makeTeleporter(ctx, level, p.x, p.y);
 }
 

@@ -386,6 +386,17 @@ export function runScenario(
       const t = nh && typeof nh === 'object' && !Array.isArray(nh) ? nh[key] : undefined;
       if (t && typeof t === 'object' && !Array.isArray(t)) delete t[level.id];
     }
+    // and what lay buried there (`modData.nh.buried`, m30): the objects go with their entries
+    // (their contents with them, below)
+    const buried = nh && typeof nh === 'object' && !Array.isArray(nh) ? nh['buried'] : undefined;
+    if (buried && typeof buried === 'object' && !Array.isArray(buried)) {
+      const list = buried[level.id];
+      if (Array.isArray(list))
+        for (const b of list)
+          if (b && typeof b === 'object' && !Array.isArray(b))
+            delete state.entities[String(b['id'])];
+      delete buried[level.id];
+    }
     clearMonsters(level.id);
     const pos = getPlayer(state).c.pos;
     const at = start ?? up ?? down;

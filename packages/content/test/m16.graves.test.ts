@@ -115,7 +115,7 @@ describe('make_grave()', () => {
 });
 
 describe('graves made with the level', () => {
-  test('mkgrave(): away from doors, an epitaph or "Saved by the bell!", 1 in 10 the bell', () => {
+  test('mkgrave(): away from doors, an epitaph or "Saved by the bell!" with a bell, 1 in 10', () => {
     let graves = 0;
     let bells = 0;
     for (let seed = 1; seed <= 40; seed++) {
@@ -132,10 +132,12 @@ describe('graves made with the level', () => {
         if (e.text === 'Saved by the bell!') bells++;
         else expect(EPITAPH_TEXTS).toContain(e.text);
       }
-      // what it buried is gone: nothing lies about
-      expect(
-        sortedIds(s.state).filter((id) => s.state.entities[String(id)]?.c.pos?.level === 'dlvl1'),
-      ).toEqual([s.state.playerId]);
+      // what it buried stays buried (m30): nothing lies about but the bell on the grave
+      const loose = sortedIds(s.state)
+        .map((id) => s.state.entities[String(id)]!)
+        .filter((e) => e.c.pos?.level === 'dlvl1' && e.id !== s.state.playerId);
+      const bell = made[0]?.e.text === 'Saved by the bell!';
+      expect(loose.map((e) => e.def)).toEqual(bell ? ['nh:bell'] : []);
     }
     expect(graves).toBe(40);
     expect(bells).toBeGreaterThan(0);

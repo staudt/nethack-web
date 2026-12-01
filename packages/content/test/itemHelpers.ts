@@ -170,7 +170,7 @@ export function levelSetup(rows: string[] = ['.....', '..@..', '.....'], seed = 
   quiet(state);
   // the replaced level's hidden vault teleporter and niche traps, engravings and disturbed
   // graves are gone
-  for (const key of ['vaultTele', 'nicheTraps', 'engr', 'graves', 'levelFeat'])
+  for (const key of ['vaultTele', 'nicheTraps', 'engr', 'graves', 'levelFeat', 'buried'])
     delete (state.modData['nh'] as Record<string, unknown>)[key];
   for (const k of Object.keys(state.entities)) {
     const e = state.entities[k];

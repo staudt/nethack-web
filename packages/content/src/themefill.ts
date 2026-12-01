@@ -26,6 +26,7 @@ import { levelDifficulty } from './levdiff';
 import { createGasCloudSelection } from './gascloud';
 import { startMeltTimerAt } from './icestate';
 import { beginBurn } from './light';
+import { buryAnObj } from './bury';
 import { isOrganic, objResists } from './material';
 import { mktrap } from './mklev';
 import {
@@ -345,17 +346,22 @@ function buryDraws(ctx: Ctx, obj: Entity): void {
 }
 
 /**
- * ref: dat/themerms.lua "Buried treasure": a buried chest of `d(3,4)` random objects, and an
- * engraving pointing at it. Nothing is buried in this port (m30): the chest and its objects are
- * made for their draws and thrown away, and the engraving's spot is drawn but not burned
- * (DEVIATIONS.md "Themed rooms (m27)").
+ * ref: dat/themerms.lua "Buried treasure": a chest is buried in the room (`buried = true`:
+ * bury_an_obj() once it is made, so it rots away after `250 + rnd(250)` turns unless
+ * `obj_resists(otmp, 5, 95)`, its contents then buried in turn), `d(3,4)` random objects go
+ * into it, and the post-level pass burns an engraving pointing at it ("Dig 3 east 2 south").
+ * ref: src/sp_lev.c create_object() (o->buried), lspo_object() (the contents function after)
  */
 const buriedTreasure: Fill = (ctx, level, room) => {
   const chest = desObject(ctx, level, room, { id: 'nh:chest' });
-  if (!chest) return;
+  const at = chest?.c.pos;
+  if (!chest || !at) return;
   deleteContents(ctx, chest.id); // `contents = function`: SP_OBJ_CONTAINER
-  buryDraws(ctx, chest); // buried = true
-  addThemePost(ctx, { handler: 'dig', x: chest.c.pos?.x ?? 0, y: chest.c.pos?.y ?? 0 });
+  const { x, y } = at;
+  // buried = true; a chest never resists, nor merges into the ground
+  if (buryAnObj(ctx, chest) === 'gone') return;
+  // keep track of the last buried treasure (its ox, oy)
+  addThemePost(ctx, { handler: 'dig', x, y });
   for (let i = 1, n = d(ctx, 3, 4); i <= n; i++) {
     const o = desObject(ctx, level, room, {});
     const it = o?.c.item;
@@ -365,7 +371,6 @@ const buriedTreasure: Fill = (ctx, level, room) => {
     it.placed = ctx.state.seq++;
     reindex(ctx.state, o);
   }
-  ctx.remove(chest.id); // its contents with it
 };
 
 /**

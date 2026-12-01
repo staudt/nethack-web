@@ -102,9 +102,13 @@ describe('shapeshifter soak', () => {
   // nineteen maps gated out of PORTED; 590 replaced 587 in m29 step 8, whose nohands() fix (C
   // counts M1_NOLIMBS, so snakes, worms and eels open no doors) reshapes the monsters' moves: 587
   // died at turn 820 and reaches 2000 with the fix off; of 587..598 only 590, 592 and 593 reach
-  // 2000 with it, and 590 and 593 do without it (585 does both ways)
+  // 2000 with it, and 590 and 593 do without it (585 does both ways); 593 replaced 585 in m30
+  // step 2, whose graves, minerals and buried treasure keep what they bury (and the grave's
+  // bell) on every level: 585 died at turn 1930 and reaches 2000 with the burial off; of
+  // 591..614 only 592, 593, 594, 597, 600, 601, 612 and 613 reach 2000 with it, and 592, 593,
+  // 600, 601, 612 and 613 do without it
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
   // (seed 590 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([585]);
+  shapeshiftSoaks([593]);
 });

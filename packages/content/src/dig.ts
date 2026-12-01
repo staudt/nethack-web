@@ -502,7 +502,8 @@ export function dighole(
  * (an old player monster's, mk_tt_object()), 1 in 5 a zombie ("The grave's owner is very
  * upset!") or a mummy ("You've disturbed a tomb!") comes out next to her, else "The grave is
  * unoccupied.  Strange..."; the grave and its epitaph are gone. No grave is ever empty (no
- * bones), and its buried objects were never made (Q7). ref: src/dig.c dig_up_grave()
+ * bones). What mkgrave() buried in it (gold, cursed objects) was unearthed by the pit dug
+ * first (digactualhole()'s maketrap()). ref: src/dig.c dig_up_grave()
  */
 export function digUpGrave(ctx: Ctx, x: number, y: number): void {
   const level = getLevel(ctx.state);

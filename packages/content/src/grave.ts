@@ -6,7 +6,8 @@
 // wish all make graves the same way. A grave's `disturbed` bit (C's `levl[x][y].disturbed`, which
 // overlays the location's flags) is content state: `modData.nh.graves[levelId]` lists the cell
 // indices of the disturbed graves, sorted.
-// Not ported: buried objects and corpses (no burial), the bell, digging graves up (ROADMAP).
+// mkgrave()'s buried gold and objects and its bell are mklev.ts's (m30), digging a grave up
+// dig.ts's. Not ported: bones' empty graves (`emptygrave`).
 import { cellIndex, getLevel, trapAt, type Ctx, type Json, type Level } from '@nh/core';
 import { delEngrAt, makeEngrAt } from './engr';
 import { exercise } from './exercise';

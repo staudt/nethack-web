@@ -4,8 +4,9 @@
 // levels at the end of sp_lev's fill.
 // ref: src/mklev.c mineralize(), water_has_kelp(), level_finalize_topology(); src/mkmaze.c
 // bound_digging(), get_level_extends()
-import type { Ctx, Level, ModApi } from '@nh/core';
+import type { Ctx, EntityId, Level, ModApi } from '@nh/core';
 import { specialLevelAt } from '@nh/core';
+import { addToBuried } from './buriedstate';
 import { mksobj, placeObject } from './items';
 import {
   inEndgame,
@@ -75,9 +76,9 @@ function levelExtends(
  * leaves diggable with stone all round it, gold comes `rn2(1000) < goldprob` (20 + depth / 3,
  * doubled in the Mines, a quarter in the Quest), `1 + rnd(goldprob * 3)` pieces, and gems `rn2(1000)
  * < gemprob` (goldprob / 4, tripled in the Mines, a sixth in the Quest), `rnd(2 + dunlev / 3)`
- * random gems (rocks thrown away). A third of each is buried in C; the port has no buried
- * objects, so those are made for their draws and thrown away (DEVIATIONS.md "Minerals and
- * kelp"). Each lies on the stone as its own stack (place_object()), out of reach until dug out.
+ * random gems (rocks thrown away). A third of each is buried there (add_to_buried(): digging a
+ * pit or hole there unearths it); the rest lies on the stone as its own stack (place_object()),
+ * out of reach until dug out.
  * ref: src/mklev.c mineralize(-1, -1, -1, -1, FALSE), water_has_kelp()
  */
 export function mineralize(ctx: Ctx, level: Level): void {
@@ -151,27 +152,32 @@ export function mineralize(ctx: Ctx, level: Level): void {
         stone(x - 1, y + 1)
       ) {
         if (ctx.rng.rn2(1000) < goldprob) {
-          const quan = 1 + ctx.rng.rnd(goldprob * 3);
-          // add_to_buried() one time in 3: not made (mksobj(GOLD_PIECE, FALSE) draws nothing)
-          if (ctx.rng.rn2(3)) {
-            const id = mksobj(ctx, ctx.defs.object(GOLD_PIECE), {
-              init: false,
-              quantity: quan,
-              level: level.id,
-            });
-            placeObject(ctx, id, level.id, x, y);
-          }
+          // mksobj(GOLD_PIECE, FALSE, FALSE) draws nothing
+          const id = mksobj(ctx, ctx.defs.object(GOLD_PIECE), {
+            init: false,
+            quantity: 1 + ctx.rng.rnd(goldprob * 3),
+            level: level.id,
+          });
+          if (!ctx.rng.rn2(3)) bury(ctx, id, level, x, y);
+          else placeObject(ctx, id, level.id, x, y);
         }
         if (ctx.rng.rn2(1000) < gemprob)
           for (let cnt = ctx.rng.rnd(2 + Math.trunc(level.dlevel / 3)); cnt > 0; cnt--) {
             const id = mkobj(ctx, 'gem', { level: level.id, artif: false, inMklev: true });
             if (id === null) continue;
-            // a rock is discarded; a third of the rest buried (made, then thrown away)
-            if (ctx.state.entities[String(id)]?.def === ROCK || !ctx.rng.rn2(3)) ctx.remove(id);
+            if (ctx.state.entities[String(id)]?.def === ROCK)
+              ctx.remove(id); // discard it
+            else if (!ctx.rng.rn2(3)) bury(ctx, id, level, x, y);
             else placeObject(ctx, id, level.id, x, y);
           }
       }
     }
+}
+
+/** add_to_buried() of a just-made (free) object at (x, y): no rot timer (gold and gems). */
+function bury(ctx: Ctx, id: EntityId, level: Level, x: number, y: number): void {
+  const obj = ctx.state.entities[String(id)];
+  if (obj) addToBuried(ctx, obj, level.id, x, y);
 }
 
 /**

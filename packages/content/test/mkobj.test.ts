@@ -211,13 +211,9 @@ describe('level objects', () => {
         const t = level.palette[level.cells[p.y * level.width + p.x]!];
         // gold is rolled before the fountain, sink, altar and grave, which may then be put on
         // it (find_okay_roompos() ignores objects, as in C); everything else comes after and
-        // needs plain floor
-        if (
-          t === 'nh:fountain' ||
-          t === 'nh:sink' ||
-          t === 'nh:grave' ||
-          t?.startsWith('nh:altar_') === true
-        )
+        // needs plain floor, but for the bell on a "Saved by the bell!" grave
+        if (t === 'nh:grave') expect(['nh:gold_piece', 'nh:bell']).toContain(e.def);
+        else if (t === 'nh:fountain' || t === 'nh:sink' || t?.startsWith('nh:altar_') === true)
           expect(e.def).toBe('nh:gold_piece');
         else expect(t).toBe('nh:floor');
         piles++;
