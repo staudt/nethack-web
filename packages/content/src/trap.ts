@@ -9,6 +9,7 @@
 // src/pager.c doidtrap(). Also the teleport moves, which the trap code and teleds() share:
 // src/teleport.c teleds(), safe_teleds(), tele(), scrolltele(), level_tele(), rloc(),
 // rloc_to_core(), u_teleport_mon() (the spots come from teleport.ts)
+import { setUmoved } from './steedstate';
 import { monHasAmulet, uHave } from './uhave';
 import { isVampshifter, restoreCham } from './chamstate';
 import { maybeUnhideAt } from './hide';
@@ -1294,6 +1295,7 @@ export function trapmove(ctx: Ctx, dir: Dir, desttrap?: Trap | null): boolean {
       setUtrap(ctx, n, 'lava');
     }
     markUmoved(); // u.umoved = TRUE
+    setUmoved(ctx); // (the steed's speed reads it)
     return false;
   }
   if (u.type === 'infloor') {

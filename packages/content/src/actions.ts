@@ -1,4 +1,6 @@
 import { slipperyIceFumbling } from './fumble';
+import { exerciseSteed, stucksteed } from './steedmove';
+import { setUmoved } from './steedstate';
 import { checkLeashFrom } from './leashstate';
 import {
   DIRS,
@@ -667,6 +669,12 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region'): number {
   const player = getPlayer(ctx.state);
   const pos = player.c.pos;
   if (!pos) throw new Error('Player has no position');
+  // ref: domove_core(): not attacking an animal, so we try to move: a steed asleep or paralyzed
+  // will not go ("Your pony won't move!"; the move is spent)
+  if (!confirmed && stucksteed(ctx, false)) {
+    ctx.interrupt(); // nomul(0)
+    return NORMAL_SPEED;
+  }
   const level = getLevel(ctx.state, pos.level);
   const from = { x: pos.x, y: pos.y };
   const to = { x: from.x + DIRS[dir].x, y: from.y + DIRS[dir].y };
@@ -780,6 +788,9 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region'): number {
     ctx.interrupt();
     return 0;
   }
+  // ref: domove_core(): the tentative move of the hero plus steed trains riding ("if move
+  // attempt ends up being blocked, should training count?")
+  if (check.ok) exerciseSteed(ctx);
   // test_move() still applies: no swapping diagonally through a doorway
   if (vmon && isSafemon(ctx, vmon) && check.ok)
     return smudged(ctx, level, from, to, swapWithPet(ctx, vmon, from, to, dir));
@@ -851,6 +862,8 @@ function stepTo(ctx: Ctx, level: Level, from: Pos, to: Pos): number {
  */
 function smudged(ctx: Ctx, level: Level, from: Pos, to: Pos, cost: number): number {
   const p = getPlayer(ctx.state).c.pos;
+  // ref: domove_core(): `if (u.ux0 != u.ux || u.uy0 != u.uy) u.umoved = TRUE` (kept while riding)
+  if (p && (p.level !== level.id || p.x !== from.x || p.y !== from.y)) setUmoved(ctx);
   if (!p || ctx.state.gameOver) return cost;
   const here = p.level === level.id ? p : to;
   if (here.x === from.x && here.y === from.y) return cost; // she did not move
@@ -1172,6 +1185,8 @@ const down: ActionDef = {
             ]
           : [],
   perform(ctx) {
+    // ref: dodown(): a steed asleep, paralyzed or eating will not go (no time)
+    if (stucksteed(ctx, true)) return 0;
     // ref: dodown(): `HLevitation || ELevitation` (even when a bear trap blocks it): controlled
     // levitation ends, else "You are floating high above the stairs.", no time
     if (hasProp(getPlayer(ctx.state), P.LEVITATION)) {
@@ -1261,6 +1276,7 @@ const up: ActionDef = {
       ctx.emit({ type: 'msg', key: 'stairs.cant_up' });
       return 0;
     }
+    if (stucksteed(ctx, true)) return 0;
     if (uStuckCannotGo(ctx, 'up')) return NORMAL_SPEED;
     const level = getLevel(ctx.state);
     const here = playerAt(ctx);

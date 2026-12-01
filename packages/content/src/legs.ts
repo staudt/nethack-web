@@ -3,7 +3,8 @@ import { getPlayer, type Ctx } from '@nh/core';
 import { encumberMsg } from './itemactions';
 import { nhData } from './items';
 import { P, hasProp, setItimeout, timeoutLeft } from './props';
-import { riding } from './steedstate';
+import { riding, uSteed } from './steedstate';
+import { monNam } from './perception';
 
 const hero = (ctx: Ctx) => getPlayer(ctx.state);
 
@@ -38,10 +39,20 @@ export function woundedLegSides(ctx: Pick<Ctx, 'state'>): number {
 }
 
 /**
- * "Your left leg is in no shape for jumping." (the wounded side, or "legs are" for both).
- * `what` is the activity's message key. ref: src/do.c legs_in_no_shape() (no steed)
+ * "Your left leg is in no shape for jumping." (the wounded side, or "legs are" for both); with
+ * `bySteed` while she rides, wounded legs are the steed's: "The pony is in no shape for jumping.".
+ * `what` is the activity's message key. ref: src/do.c legs_in_no_shape()
  */
-export function legsInNoShape(ctx: Ctx, what: string): void {
+export function legsInNoShape(ctx: Ctx, what: string, bySteed = false): void {
+  const steed = bySteed ? uSteed(ctx.state) : null;
+  if (steed) {
+    ctx.emit({
+      type: 'msg',
+      key: 'steed.legs_no_shape',
+      params: { mon: monNam(ctx, steed), what: `@${what}` },
+    });
+    return;
+  }
   const wl = woundedLegSides(ctx) & BOTH_SIDES;
   const key =
     wl === BOTH_SIDES

@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 6938 citations.
+278 NetHack files, 6959 citations.
 
 ## dat/Arc-fila.lua
 
@@ -583,7 +583,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/context.h
 
-- (file): `packages/content/src/digstate.ts`, `packages/content/src/engrave.ts`, `packages/content/src/run.ts`, `packages/content/src/uhunger.ts`
+- (file): `packages/content/src/digstate.ts`, `packages/content/src/engrave.ts`, `packages/content/src/run.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/uhunger.ts`
 - `no_of_wizards()`: `packages/content/src/wizstate.ts`
 
 ## include/decl.h
@@ -780,7 +780,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `enfolds()`: `packages/content/src/engulfstate.ts`
 - `flaming()`: `packages/content/src/engulfstate.ts`
 - `flesh_petrifies()`: `packages/content/src/stonestate.ts`
-- `grounded()`: `packages/content/src/steed.ts`
+- `grounded()`: `packages/content/src/liquid.ts`
 - `has_head()`: `packages/content/src/mondata.ts`
 - `has_horns()`: `packages/content/src/mondata.ts`
 - `haseyes()`: `packages/content/src/adtyping.ts`, `packages/content/src/muse.ts`, `packages/content/src/musestate.ts`
@@ -1041,7 +1041,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/skills.ts`
 - `P_BARE_HANDED_COMBAT()`: `packages/content/src/skills.ts`
-- `P_BASIC()`: `packages/content/src/skilltab.ts`
+- `P_BASIC()`: `packages/content/src/skilltab.ts`, `packages/content/src/steedstate.ts`
 - `P_ISRESTRICTED()`: `packages/content/src/skills.ts`
 - `P_SKILL_LIMIT()`: `packages/content/src/skills.ts`
 - `martial_bonus()`: `packages/content/src/skills.ts`
@@ -1103,10 +1103,9 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/youprop.h
 
-- (file): `packages/content/src/artitouch.ts`, `packages/content/src/glib.ts`, `packages/content/src/invis.ts`, `packages/content/src/jump.ts`, `packages/content/src/props.ts`, `packages/content/src/steed.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/upoly.ts`, `packages/content/src/uwater.ts`, `packages/core/src/types/entity.ts`
+- (file): `packages/content/src/artitouch.ts`, `packages/content/src/glib.ts`, `packages/content/src/invis.ts`, `packages/content/src/jump.ts`, `packages/content/src/props.ts`, `packages/content/src/stealth.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/upoly.ts`, `packages/content/src/uwater.ts`, `packages/core/src/types/entity.ts`
 - `Half_gas_damage()`: `packages/content/src/glib.ts`
 - `Hate_silver()`: `packages/content/src/silver.ts`
-- `Known_wwalking()`: `packages/content/src/uwater.ts`
 - `Lev_at_will()`: `packages/content/src/trapstate.ts`
 - `Very_fast()`: `packages/content/src/dowear.ts`
 - `maybe_polyd()`: `packages/content/src/race.ts`
@@ -1119,7 +1118,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `interrupt_occupation()`: `packages/content/src/eat.ts`
 - `makedog()`: `packages/core/src/types/mod.ts`
 - `maybe_generate_rnd_mon()`: `packages/content/src/generation.ts`
-- `moveloop_core()`: `packages/content/src/actions.ts`, `packages/content/src/detect.ts`, `packages/content/src/dig.ts`, `packages/content/src/drown.ts`, `packages/content/src/eat.ts`, `packages/content/src/engr.ts`, `packages/content/src/engrave.ts`, `packages/content/src/exerchk.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/lock.ts`, `packages/content/src/polyself.ts`, `packages/content/src/pray.ts`, `packages/content/src/spell.ts`, `packages/content/src/storms.ts`, `packages/content/src/towel.ts`, `packages/content/src/trap.ts`, `packages/content/src/vault.ts`, `packages/content/src/wish.ts`, `packages/content/src/zap.en.ts`, `packages/core/src/turn.ts`
+- `moveloop_core()`: `packages/content/src/actions.ts`, `packages/content/src/detect.ts`, `packages/content/src/dig.ts`, `packages/content/src/drown.ts`, `packages/content/src/eat.ts`, `packages/content/src/engr.ts`, `packages/content/src/engrave.ts`, `packages/content/src/exerchk.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/lock.ts`, `packages/content/src/polyself.ts`, `packages/content/src/pray.ts`, `packages/content/src/spell.ts`, `packages/content/src/steed.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/storms.ts`, `packages/content/src/towel.ts`, `packages/content/src/trap.ts`, `packages/content/src/vault.ts`, `packages/content/src/wish.ts`, `packages/content/src/zap.en.ts`, `packages/core/src/turn.ts`
 - `newgame()`: `packages/app/src/title.ts`, `packages/content/src/gehennom.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `regen_hp()`: `packages/content/src/hero.ts`
 - `regen_pw()`: `packages/content/src/hero.ts`
@@ -1534,10 +1533,11 @@ whole. A missing function may still be ported under a citation this parser canno
 - `some_mon_nam()`: `packages/content/src/perception.ts`
 - `surface()`: `packages/content/src/moverock.ts`
 - `x_monnam()`: `packages/content/src/gender.ts`, `packages/content/src/mname.en.ts`, `packages/content/src/perception.ts`
+- `y_monnam()`: `packages/content/src/messages.en.ts`, `packages/content/src/perception.ts`
 
 ## src/do_wear.c
 
-- (file): `packages/content/src/invis.ts`, `packages/content/src/itemactions.ts`
+- (file): `packages/content/src/invis.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/jewelry.ts`
 - `Amulet_off()`: `packages/content/src/jewelry.ts`
 - `Amulet_on()`: `packages/content/src/jewelry.ts`
 - `Armor_gone()`: `packages/content/src/dowear.ts`
@@ -1838,7 +1838,7 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/engrave.c
 
 - (file): `packages/content/src/engrave.ts`
-- `can_reach_floor()`: `packages/content/src/levitation.ts`, `packages/content/src/reach.ts`
+- `can_reach_floor()`: `packages/content/src/levitation.ts`, `packages/content/src/reach.ts`, `packages/content/src/steedstate.ts`
 - `cant_reach_floor()`: `packages/content/src/engrave.ts`
 - `del_engr()`: `packages/content/src/engr.ts`
 - `del_engr_at()`: `packages/content/src/engr.ts`
@@ -1931,6 +1931,7 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/hack.c
 
 - (file): `packages/content/src/dog.en.ts`, `packages/content/src/drown.ts`, `packages/content/src/eshk.ts`, `packages/content/src/run.ts`, `packages/content/src/shk.en.ts`, `packages/content/src/steed.ts`, `packages/content/src/zoo.ts`, `packages/testkit/src/invariants.ts`
+- `Known_wwalking()`: `packages/content/src/uwater.ts`
 - `accessible()`: `packages/content/src/muse.ts`
 - `air_turbulence()`: `packages/content/src/bubbles.ts`, `packages/content/src/messages.en.ts`
 - `avoid_trap_andor_region()`: `packages/content/src/actions.ts`, `packages/content/src/trap.ts`
@@ -1947,7 +1948,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `distmin()`: `packages/content/src/zoo.ts`
 - `domove()`: `packages/content/src/actions.ts`, `packages/content/src/combat.ts`, `packages/content/src/engr.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/travel.ts`
 - `domove_attackmon_at()`: `packages/content/src/actions.ts`
-- `domove_core()`: `packages/content/src/actions.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/run.ts`, `packages/content/src/travel.ts`
+- `domove_core()`: `packages/content/src/actions.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/run.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/travel.ts`
 - `domove_fight_empty()`: `packages/content/src/actions.ts`
 - `domove_fight_web()`: `packages/content/src/actions.ts`, `packages/content/src/trap.en.ts`, `packages/content/src/web.ts`
 - `domove_swap_with_pet()`: `packages/content/src/actions.ts`
@@ -1989,7 +1990,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `squeezeablylightinvent()`: `packages/content/src/moverock.ts`
 - `swim_move_danger()`: `packages/content/src/actions.ts`, `packages/content/src/drown.ts`
 - `test_move()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.en.ts`, `packages/content/src/moverock.ts`, `packages/content/src/run.ts`, `packages/content/src/travel.ts`, `packages/content/src/worm.en.ts`, `packages/core/src/movement.ts`, `packages/core/src/path.ts`
-- `trapmove()`: `packages/content/src/actions.ts`, `packages/content/src/trap.ts`
+- `trapmove()`: `packages/content/src/actions.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trap.ts`
 - `u_maybe_impaired()`: `packages/content/src/hackmove.ts`
 - `u_simple_floortyp()`: `packages/content/src/drown.ts`
 - `unconscious()`: `packages/content/src/btrapped.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/mcastu.ts`, `packages/content/src/mdig.ts`, `packages/content/src/shapeshift.ts`
@@ -2459,7 +2460,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/mon.c
 
-- (file): `packages/content/src/adtyping.ts`, `packages/content/src/corpses.ts`, `packages/content/src/genocide.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mongear.en.ts`, `packages/content/src/muse.en.ts`, `packages/content/src/peaceful.ts`, `packages/core/src/types/mod.ts`, `packages/testkit/src/invariants.ts`
+- (file): `packages/content/src/adtyping.ts`, `packages/content/src/corpses.ts`, `packages/content/src/genocide.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mongear.en.ts`, `packages/content/src/muse.en.ts`, `packages/content/src/peaceful.ts`, `packages/content/src/steed.ts`, `packages/core/src/types/mod.ts`, `packages/testkit/src/invariants.ts`
 - `BREEDER_EGG()`: `packages/content/src/eggstate.ts`
 - `LEVEL_SPECIFIC_NOCORPSE()`: `packages/content/src/graveyard.ts`
 - `accept_newcham_form()`: `packages/content/src/newcham.ts`
@@ -2497,7 +2498,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `max_mon_load()`: `packages/content/src/mongear.ts`
 - `maybe_mnexto()`: `packages/content/src/dokick.ts`, `packages/testkit/src/invariants.ts`
 - `maybe_unhide_at()`: `packages/content/src/hide.ts`
-- `mcalcmove()`: `packages/content/src/brains.ts`, `packages/content/src/monmove.ts`
+- `mcalcmove()`: `packages/content/src/brains.ts`, `packages/content/src/mcalcmove.ts`
 - `meatbox()`: `packages/content/src/meat.ts`
 - `meatcorpse()`: `packages/content/src/dog.en.ts`, `packages/content/src/meat.ts`
 - `meatmetal()`: `packages/content/src/dog.en.ts`, `packages/content/src/meat.ts`
@@ -2604,7 +2605,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `count_webbing_walls()`: `packages/content/src/web.ts`
 - `distfleeck()`: `packages/content/src/monflee.ts`, `packages/content/src/monmove.ts`
 - `disturb()`: `packages/content/src/monmove.ts`
-- `dochug()`: `packages/content/src/beejelly.ts`, `packages/content/src/brains.ts`, `packages/content/src/demontalk.ts`, `packages/content/src/monflee.ts`, `packages/content/src/monmove.ts`, `packages/content/src/quest.ts`
+- `dochug()`: `packages/content/src/beejelly.ts`, `packages/content/src/brains.ts`, `packages/content/src/demontalk.ts`, `packages/content/src/dogmove.ts`, `packages/content/src/monflee.ts`, `packages/content/src/monmove.ts`, `packages/content/src/quest.ts`
 - `dochugw()`: `packages/content/src/travel.ts`
 - `holds_up_web()`: `packages/content/src/web.ts`
 - `leppie_avoidance()`: `packages/content/src/monmove.ts`
@@ -2883,7 +2884,6 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dosummon()`: `packages/content/src/monability.ts`
 - `drop_weapon()`: `packages/content/src/polyarmor.ts`
 - `dropp()`: `packages/content/src/polyarmor.ts`
-- `float_vs_flight()`: `packages/content/src/trapstate.ts`
 - `mbodypart()`: `packages/content/src/trap.ts`
 - `newman()`: `packages/content/src/polyself.ts`
 - `poly_gender()`: `packages/content/src/gender.ts`
@@ -2892,7 +2892,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `polyself()`: `packages/content/src/polyself.en.ts`, `packages/content/src/polyself.ts`, `packages/content/src/upoly.ts`, `packages/content/src/wizard/polyself.ts`
 - `rehumanize()`: `packages/content/src/polyself.ts`, `packages/content/src/upoly.ts`
 - `set_uasmon()`: `packages/content/src/polyself.ts`, `packages/content/src/props.ts`
-- `steed_vs_stealth()`: `packages/content/src/steed.ts`
+- `steed_vs_stealth()`: `packages/content/src/stealth.ts`
 - `uasmon_maxStr()`: `packages/content/src/polyself.ts`
 - `udeadinside()`: `packages/content/src/genocide.ts`
 - `ugenocided()`: `packages/content/src/vanquished.ts`
@@ -3551,11 +3551,14 @@ whole. A missing function may still be ported under a citation this parser canno
 - `can_saddle()`: `packages/content/src/saddle.ts`
 - `dismount_steed()`: `packages/content/src/steed.en.ts`, `packages/content/src/steed.ts`
 - `doride()`: `packages/content/src/steed.en.ts`, `packages/content/src/steed.ts`, `packages/content/src/wizard/ride.ts`
+- `exercise_steed()`: `packages/content/src/steedmove.ts`
 - `landing_spot()`: `packages/content/src/steed.ts`
 - `maybewakesteed()`: `packages/content/src/steed.ts`
 - `mount_steed()`: `packages/content/src/steed.en.ts`, `packages/content/src/steed.ts`
 - `put_saddle_on_mon()`: `packages/content/src/dog.ts`, `packages/content/src/items.ts`
+- `rider_cant_reach()`: `packages/content/src/reach.ts`
 - `steeds()`: `packages/content/src/saddle.ts`
+- `stucksteed()`: `packages/content/src/steedmove.ts`
 
 ## src/symbols.c
 
@@ -4001,7 +4004,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/worn.c
 
-- (file): `packages/content/src/brains.ts`, `packages/content/src/mongear.en.ts`
+- (file): `packages/content/src/mongear.en.ts`
 - `bypass_obj()`: `packages/content/src/bypass.ts`
 - `clear_bypasses()`: `packages/content/src/bypass.ts`
 - `extra_pref()`: `packages/content/src/mongear.ts`
@@ -4009,11 +4012,11 @@ whole. A missing function may still be ported under a citation this parser canno
 - `m_dowear()`: `packages/content/src/mongear.ts`
 - `m_dowear_type()`: `packages/content/src/mongear.ts`
 - `m_lose_armor()`: `packages/content/src/breakarm.ts`
-- `mon_adjust_speed()`: `packages/content/src/mstate.ts`
+- `mon_adjust_speed()`: `packages/content/src/mcalcmove.ts`, `packages/content/src/mstate.ts`
 - `mon_break_armor()`: `packages/content/src/breakarm.ts`
 - `mon_set_minvis()`: `packages/content/src/invis.ts`
 - `setworn()`: `packages/content/src/jewelry.ts`, `packages/content/src/props.ts`, `packages/content/src/wield.ts`
-- `update_mon_extrinsics()`: `packages/content/src/invis.ts`
+- `update_mon_extrinsics()`: `packages/content/src/invis.ts`, `packages/content/src/mcalcmove.ts`
 - `w_blocks()`: `packages/content/src/props.ts`
 - `which_armor()`: `packages/content/src/buzz.ts`, `packages/content/src/items.ts`, `packages/content/src/mongear.ts`
 

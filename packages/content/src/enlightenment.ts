@@ -48,6 +48,7 @@ import {
 } from './props';
 import { ENCUMBRANCE_NAMES, UNENCUMBERED, nearCapacity } from './stats';
 import { flying, levAtWill, levitating, utrap } from './trapstate';
+import { heroStealthy, steedBlocksStealth } from './stealth';
 import { fingersOrGloves, halfGasDamage, isGlib } from './glib';
 import { heroHatesSilver } from './silver';
 
@@ -274,7 +275,8 @@ export function attributesEnlightenment(ctx: Ctx): Msg[] {
   // ordinarily "visible" is redundant; a special case when invisibility would be expected
   else if (heroInvisSource(ctx.state) && heroInvisBlocked(ctx.state)) are('visible');
   if (has(P.DISPLACED)) are('displaced');
-  if (has(P.STEALTH)) are('stealthy');
+  if (heroStealthy(ctx)) are('stealthy');
+  else if (has(P.STEALTH) && steedBlocksStealth(ctx)) line('enl.would_stealthy_mounted');
   if (has(P.AGGRAVATE_MONSTER)) line('enl.aggravate');
   if (has(P.CONFLICT)) line('enl.conflict');
   // transportation

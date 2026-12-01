@@ -52,6 +52,7 @@ import {
   MTSZ,
   clearPath,
   dist2,
+  disturb,
   getTrack,
   fogUnderDoor,
   mfndpos,
@@ -74,6 +75,7 @@ import { isFrozen, isMConfused, isMStunned, mcansee, setMConfused } from './msta
 import { monInvisible, perceives } from './invis';
 import { monReflects } from './musestate';
 import { stopOccupation } from './eat';
+import { isSteed, withSteedAt } from './steedstate';
 
 const DOG_WEAK = 500;
 const DOG_STARVE = 750;
@@ -167,7 +169,7 @@ export function dogEat(
 function dogStarve(ctx: Ctx, mon: Entity): void {
   const p = mon.c.pos;
   const level = p ? ctx.state.levels[p.level] : undefined;
-  if (mleashed(ctx, mon.id)) say(ctx, 'leash.goes_slack');
+  if (mleashed(ctx, mon.id) && !isSteed(ctx.state, mon.id)) say(ctx, 'leash.goes_slack');
   else if (p && level && isVisible(ctx.state, cellIndex(level, p.x, p.y)))
     say(ctx, 'dog.starves', { mon: monNam(ctx, mon) });
   else say(ctx, heroHas(ctx.state, P.HALLUC) ? 'dog.feel_bummed' : 'dog.feel_sad');
@@ -297,6 +299,38 @@ function dogInvent(ctx: Ctx, mon: Entity, e: Edog, udist: number): 0 | 1 | 2 {
     }
   }
   return 0;
+}
+
+/**
+ * One move of the steed she rides (it has no square: hers is lent for the move, withSteedAt()).
+ * As dochug() a frozen steed does nothing and a sleeping one may wake (disturb()); as m_move() one
+ * in the middle of a meal goes on eating; then dog_move()'s steed branch: hunger (it may starve
+ * under her), Conflict ('thrown': the caller throws her off, "You are thrown off of the pony!"),
+ * and what lies on her square (dog_invent() with udist 1: it eats it, picks it up or drops what
+ * it carries). It never moves of its own will (dog_goal()'s "steeds don't move on their own
+ * will"). Returns what became of it.
+ * ref: src/monmove.c dochug(), m_move(); src/dogmove.c dog_move(), dog_goal(), dog_invent()
+ */
+export function steedTurn(ctx: Ctx, id: EntityId): 'done' | 'died' | 'thrown' {
+  return withSteedAt(ctx, () => {
+    const mon = ctx.state.entities[String(id)];
+    const m = mon?.c.monster;
+    if (!mon || !m) return 'died';
+    if (isFrozen(ctx, id)) return 'done';
+    if (m.asleep && !disturb(ctx, id)) return 'done';
+    // m_move(): still eating
+    const meal = meating(ctx, id);
+    if (meal) {
+      setMeating(ctx, id, meal - 1);
+      return 'done';
+    }
+    const e = edogOf(ctx, id);
+    if (e && dogHunger(ctx, mon, e)) return 'died'; // starved
+    // let steeds eat and maybe throw rider during Conflict
+    if (conflictOn(ctx.state) && !resistConflict(ctx, mon)) return 'thrown';
+    if (e && dogInvent(ctx, mon, e, 1) === 2) return 'died';
+    return 'done';
+  });
 }
 
 /** Whether the hero is on a "room" square (not a corridor or doorway). ref: IS_ROOM() */

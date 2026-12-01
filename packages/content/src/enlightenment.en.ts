@@ -102,6 +102,7 @@ export const enlightenmentMessagesEn: Record<string, string> = {
   'enl.teleport': 'teleport',
   'enl.teleport_control': 'teleport control',
   'enl.would_levitate': 'You would levitate if not trapped.',
+  'enl.would_stealthy_mounted': 'You would be stealthy if not mounted.',
   'enl.would_fly_lev': "You would fly if you weren't levitating.",
   'enl.would_fly_trapped': "You would fly if you weren't trapped.",
   'enl.flying': 'flying',

@@ -1,13 +1,14 @@
-// Riding: #ride, getting on a saddled pet and getting off it, and where she lands.
-// ref: src/steed.c can_ride(), doride(), mount_steed(), landing_spot(), dismount_steed(),
-// maybewakesteed(); src/polyself.c steed_vs_stealth(); src/dog.c keepdogs() (the steed);
-// src/botl.c bl_ride
+// Riding: #ride, getting on a saddled pet and getting off it, where she lands, and the steed's
+// own turn. ref: src/steed.c can_ride(), doride(), mount_steed(), landing_spot(),
+// dismount_steed(), maybewakesteed(); src/dog.c keepdogs() (the steed); src/botl.c bl_ride
 //
 // The steed is a monster with no square while she rides it (steedstate.ts, m28 Q1): mounting takes
 // it off the map (C's remove_monster()) and moves her onto its square; dismounting puts it back on
-// her square and moves her next to it. Its own turn, the speed she gets from it, Flying and
-// Swimming from it and its upkeep come with m28 step 2; saddling with step 3; jousting and kicking
-// it with step 4; the hazards that throw her off with steps 5 and 6 (DEVIATIONS "Pets").
+// her square and moves her next to it. Its own turn runs at the end of the turn (m28 Q2); the speed
+// she gets from it is stats.ts heroMovement(), Flying and Swimming from it trapstate.ts flying() and
+// uwater.ts swimming(), her Stealth stealth.ts, the stuck steed and the riding skill steedmove.ts
+// (m28 step 2). Saddling comes with step 3; jousting and kicking it with step 4; the hazards that
+// throw her off with steps 5 and 6 (DEVIATIONS "Pets").
 // Not ported: the polearm `unweapon` switch (step 4), DISMOUNT_BONES (bones, m31), C's
 // `Punished` (no ball and chain), a greased saddle (no grease), the wizard's "Force the mount to
 // succeed?" question inside #ride (the wizard mod offers `wiz:ride` instead, m28 Q6).
@@ -38,20 +39,26 @@ import {
   type PromptOption,
 } from '@nh/core';
 import {
+  clearUmoved,
   dismountSteed,
+  isSteed,
+  multiTurnMove,
   riding,
   setDismountSteed,
   setSteed,
   steedState,
+  steedStateRw,
   uSteed,
   type DismountReason,
 } from './steedstate';
+import { monMovement } from './mcalcmove';
+import { steedTurn } from './dogmove';
 import { canSaddle } from './saddle';
+import { heroStealthy } from './stealth';
 import {
   cantDrown,
   humanoid,
   isBig,
-  isClinger,
   isFloater,
   isFlyer,
   isSwimmer,
@@ -59,7 +66,7 @@ import {
   slithy,
   verysmall,
 } from './mondata';
-import { P, hasProp, heroHas, maybeHalfPhys, timeoutLeft, wornIn } from './props';
+import { P, hasProp, maybeHalfPhys, timeoutLeft, wornIn } from './props';
 import { heroForm } from './upoly';
 import { raceMonId } from './race';
 import { legsInNoShape, healLegs, setWoundedLegs, BOTH_SIDES } from './legs';
@@ -96,9 +103,8 @@ import { mdropSpecialObjs, monkilled } from './mondeath';
 import { mgivenname, msgParam, givenNameParam } from './mname';
 import { boulderAt, sokobanBoulder } from './boulder';
 import { isSokoban, sokobanGuilt } from './sokoban';
-import { isPool, isLava } from './liquid';
+import { grounded, isPool, isLava } from './liquid';
 import { surfaceKey } from './terrain';
-import { isAirLevel, isWaterLevel } from './levelflags';
 import { killedByHero } from './buzz';
 import { adjalign } from './luck';
 import { mnextoPos } from './generation';
@@ -138,20 +144,6 @@ export function canRide(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity): boolean 
     (!uinwater(ctx) || isSwimmer(ctx.defs.monster(mon.def)))
   );
 }
-
-/**
- * Riding blocks her Stealth unless she and her steed fly or she levitates (C sets BStealth).
- * Only the mount and dismount messages read it so far; the other Stealth tests learn it with m28
- * step 2. ref: src/polyself.c steed_vs_stealth()
- */
-export function steedBlocksStealth(ctx: Pick<Ctx, 'state'>): boolean {
-  const st = steedState(ctx.state);
-  return st !== null && !(flying(ctx) || st.flyer === true) && !levitating(ctx);
-}
-
-/** ref: include/youprop.h Stealth (`(HStealth || EStealth) && !BStealth`) */
-const heroStealthy = (ctx: Pick<Ctx, 'state'>): boolean =>
-  heroHas(ctx.state, P.STEALTH) && !steedBlocksStealth(ctx);
 
 /** Rock or wall she cannot pass; boulders only in Sokoban. ref: src/hack.c bad_rock() */
 function badRock(ctx: Ctx, level: Level, x: number, y: number): boolean {
@@ -525,12 +517,6 @@ function accessible(ctx: Ctx, level: Level, x: number, y: number): boolean {
   return t.door !== undefined || (t.passable && t.liquid === undefined);
 }
 
-/** ref: include/mondata.h grounded(): neither flying, floating, nor clinging under a ceiling */
-function grounded(ctx: Ctx, def: MonsterDef): boolean {
-  const hasCeiling = !isAirLevel(ctx.state) && !isWaterLevel(ctx.state);
-  return !isFlyer(def) && !isFloater(def) && (!isClinger(def) || !hasCeiling);
-}
-
 /**
  * She leaves the saddle. By `reason`: thrown or fallen off ("You are thrown off of the pony!",
  * "You fall off of the pony!", "You float off..." levitating), which costs rn1(10, 10) hit points
@@ -821,6 +807,35 @@ function steedChangesLevel(ctx: Ctx, from: string, fromPos: { x: number; y: numb
   mdropSpecialObjs(ctx, steed.id, { level: from, x: fromPos.x, y: fromPos.y }); // drop Amulet
 }
 
+/**
+ * The steed's own turn, after the other monsters' (m28 Q2; C moves it in movemon() among them):
+ * its movement from mcalcmove() (faster galloping while she runs or travels), then one move
+ * (dogmove.ts steedTurn()) per NORMAL_SPEED of it. Conflict throws her off ("You are thrown off
+ * of the pony!"). The gallop counts down first ("The pony stops galloping.").
+ * ref: src/allmain.c moveloop_core() (`mtmp->movement += mcalcmove(mtmp, TRUE)`); src/mon.c
+ * movemon_singlemon(); src/timeout.c nh_timeout() (u.ugallop)
+ */
+function steedOwnTurn(ctx: Ctx): void {
+  const st = steedStateRw(ctx);
+  const steed = uSteed(ctx.state);
+  if (!st || !steed) return;
+  if (st.gallop) {
+    if (--st.gallop === 0) {
+      delete st.gallop;
+      say(ctx, 'steed.stops_galloping', { mon: monNam(ctx, steed) });
+    }
+  }
+  const a = steed.c.actor;
+  if (!a) return;
+  a.energy += monMovement(ctx, steed.id, (st.gallop ?? 0) > 0 && multiTurnMove(ctx.state));
+  while (a.energy >= NORMAL_SPEED) {
+    a.energy -= NORMAL_SPEED;
+    const r = steedTurn(ctx, steed.id);
+    if (r === 'thrown') dismountSteed(ctx, 'thrown');
+    if (r !== 'done' || ctx.state.gameOver || !isSteed(ctx.state, steed.id)) return;
+  }
+}
+
 export function registerSteed(api: ModApi): void {
   setDismountSteed(dismountSteedImpl);
   api.defineAction(rideAction);
@@ -833,4 +848,10 @@ export function registerSteed(api: ModApi): void {
   api.on('levelChange', (ctx, c) => {
     if (c.from !== null && c.fromPos !== null) steedChangesLevel(ctx, c.from, c.fromPos);
   });
+  // u.umoved = FALSE before each command (kept only while riding)
+  api.on('beforeAction', (ctx) => {
+    clearUmoved(ctx);
+    return 'continue';
+  });
+  api.on('endOfTurn', steedOwnTurn);
 }

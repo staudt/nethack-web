@@ -34,7 +34,9 @@ export type DismountReason =
  * `modData.nh.steed`: the steed's id (u.usteed), the riding turns toward the next skill
  * exercise (u.urideturns), the gallop's turns left (u.ugallop) and the steed's is_flyer() and
  * is_swimmer() bits, cached at mount and when it changes shape so Flying and Swimming can be read
- * from the state alone (m28 Q10).
+ * from the state alone (m28 Q10). `umoved` is C's u.umoved for the action in progress, kept only
+ * while she rides (its one reader is the speed she gets from the steed): cleared before each
+ * command, set when her move changed her square.
  */
 export interface SteedState {
   id: EntityId;
@@ -42,6 +44,7 @@ export interface SteedState {
   gallop?: number;
   flyer?: true;
   swimmer?: true;
+  umoved?: true;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -75,6 +78,47 @@ export const isSteed = (state: Readonly<GameState>, id: EntityId): boolean => st
 
 /** ref: include/youprop.h Riding (`u.usteed != 0`): she is in the saddle. */
 export const riding = (state: Readonly<GameState>): boolean => steedId(state) !== null;
+
+/** u.umoved while riding: her last command moved her (or tried to pull her out of lava). */
+export const steedMoved = (state: Readonly<GameState>): boolean =>
+  steedState(state)?.umoved === true;
+
+/** `u.umoved = TRUE` (kept only while riding). ref: src/hack.c domove_core(), trapmove() */
+export function setUmoved(ctx: Pick<Ctx, 'state'>): void {
+  const s = steedStateRw(ctx);
+  if (s) s.umoved = true;
+}
+
+/** `u.umoved = FALSE` before each command. ref: src/allmain.c moveloop_core() */
+export function clearUmoved(ctx: Pick<Ctx, 'state'>): void {
+  const s = steedStateRw(ctx);
+  if (s) delete s.umoved;
+}
+
+/**
+ * `svc.context.mv`: she is in the middle of a multi-turn move (running or travelling), when a
+ * galloping steed goes faster. ref: include/context.h context.mv
+ */
+export function multiTurnMove(state: Readonly<GameState>): boolean {
+  const occ = state.occupation?.action;
+  return occ?.type === 'mod' && (occ.action === 'nh:run' || occ.action === 'nh:travel');
+}
+
+/** ref: include/skills.h P_BASIC */
+const P_BASIC = 2;
+
+/**
+ * `u.usteed && P_SKILL(P_RIDING) < P_BASIC`: a restricted or unskilled rider cannot reach the
+ * floor from the saddle. Reads the skill table (`modData.nh.skills`, skills.ts skillLevel())
+ * directly so the floor-reach test stays a leaf. ref: src/engrave.c can_reach_floor()
+ */
+export function unskilledRider(state: Readonly<GameState>): boolean {
+  if (!riding(state)) return false;
+  const nh = state.modData['nh'];
+  const skills = isObj(nh) ? nh['skills'] : undefined;
+  const lv = isObj(skills) ? skills['riding'] : undefined;
+  return (typeof lv === 'number' ? lv : 0) < P_BASIC;
+}
 
 /** Starts riding (`u.usteed = mtmp`, the cached bits) or stops (`u.usteed = 0`, u.ugallop = 0). */
 export function setSteed(ctx: Pick<Ctx, 'state'>, s: SteedState | null): void {

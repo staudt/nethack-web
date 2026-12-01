@@ -12,6 +12,8 @@
 // while confused, bags of tricks, ice boxes, Schroedinger's cat, billing a shop's
 // bag of holding that explodes on its floor, the weight check when taking things out of a carried container, the
 // "Continue?" confirmation for heavy items, water (an oilskin sack only matters there).
+import { riderCantReach } from './reach';
+import { unskilledRider } from './steedstate';
 import { isUniqueRelic } from './uhave';
 import { leashMon } from './leashstate';
 import { fatalCorpseMistake } from './stonetouch';
@@ -624,8 +626,13 @@ function doloot(ctx: Ctx, box: Entity): number {
       return NORMAL_SPEED; // costs a turn
     }
   }
-  // able_to_loot(): !can_reach_floor() -> cant_reach_floor() (floating, so not the pit's bottom)
+  // able_to_loot(): !can_reach_floor() -> rider_cant_reach() for an unskilled rider, else
+  // cant_reach_floor() (floating, so not the pit's bottom)
   const p = hero(ctx).c.pos;
+  if (p && unskilledRider(ctx.state)) {
+    riderCantReach(ctx);
+    return 0;
+  }
   if (p && levitating(ctx)) {
     say(ctx, 'lev.cant_reach_floor', {
       surface: surfaceKey(ctx, getLevel(ctx.state, p.level), p.x, p.y),

@@ -21,6 +21,7 @@ import {
 import { isUndetected } from './hidestate';
 import { isClinger, isEel, isFlyer, isFloater, isSwimmer, likesLava } from './mondata';
 import { T, terrainIdAt } from './terrain';
+import { isAirLevel, isWaterLevel } from './levelflags';
 
 type Defs = Pick<Ctx, 'defs'>;
 
@@ -115,6 +116,15 @@ export function waterbodyName(ctx: Defs, level: Readonly<Level>, x: number, y: n
     default:
       return isPool(ctx, level, x, y) ? 'liquid.name.moat' : 'liquid.name.water';
   }
+}
+
+/**
+ * A creature of `def` stands on the ground: it neither flies nor floats, nor clings to a ceiling
+ * (the Planes of Air and Water have none). ref: include/mondata.h grounded()
+ */
+export function grounded(ctx: Pick<Ctx, 'state'>, def: MonsterDef): boolean {
+  const hasCeiling = !isAirLevel(ctx.state) && !isWaterLevel(ctx.state);
+  return !isFlyer(def) && !isFloater(def) && (!isClinger(def) || !hasCeiling);
 }
 
 /**

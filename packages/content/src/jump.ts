@@ -32,6 +32,7 @@ import { setUstuck, ustuck } from './hackmove';
 import { losehp } from './hp';
 import { morehungry, nutritionOf } from './hunger';
 import { LEFT_SIDE, RIGHT_SIDE, legsInNoShape, setWoundedLegs } from './legs';
+import { riding } from './steedstate';
 import { whichArmor } from './mongear';
 import { isMConfused } from './mstate';
 import { wakeNearto } from './noise';
@@ -312,7 +313,7 @@ export function jump(ctx: Ctx, magic: number, spell?: { force: boolean }): numbe
     say(ctx, 'jump.lack_strength');
     return 0;
   } else if (!magic && hasProp(h, P.WOUNDED_LEGS)) {
-    legsInNoShape(ctx, 'legs.jumping');
+    legsInNoShape(ctx, 'legs.jumping', riding(ctx.state));
     return 0;
   }
   const data: JumpData = { magic, ...(spell ? { spell } : {}) };

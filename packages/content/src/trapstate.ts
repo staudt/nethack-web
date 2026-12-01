@@ -21,6 +21,7 @@ import {
   type Trap,
 } from '@nh/core';
 import { P, hasExtrinsic, hasInvoked, hasProp } from './props';
+import { steedState } from './steedstate';
 
 type Table = { [k: string]: Json };
 
@@ -119,13 +120,16 @@ export function levAtWill(ctx: Pick<Ctx, 'state'>): boolean {
 }
 
 /**
- * The hero flies: her form flies (no amulet of flying exists), and neither levitation (any
- * source, even blocked) nor being stuck in the floor blocks it (BFlying, float_vs_flight()).
- * ref: include/youprop.h Flying; src/polyself.c float_vs_flight()
+ * The hero flies: her form flies (no amulet of flying exists) or she rides a flying steed (its
+ * is_flyer() bit cached in `modData.nh.steed`, m28 Q10), and neither levitation (any source, even
+ * blocked) nor being stuck in the floor blocks it (BFlying, float_vs_flight()).
+ * ref: include/youprop.h Flying (`u.usteed && is_flyer(u.usteed->data)`); src/polyself.c
+ * float_vs_flight()
  */
 export function flying(ctx: Pick<Ctx, 'state'>): boolean {
   const h = getPlayer(ctx.state);
-  if (!hasProp(h, P.FLYING) || hasProp(h, P.LEVITATION)) return false;
+  if (!(hasProp(h, P.FLYING) || steedState(ctx.state)?.flyer === true)) return false;
+  if (hasProp(h, P.LEVITATION)) return false;
   const u = utrap(ctx);
   return !u || u.type === 'pit';
 }

@@ -10,7 +10,8 @@ import { floorEffectsLate } from './floorfx';
 import { cantWieldCorpse, fatalCorpseMistake } from './stonetouch';
 import { digests, engulferOf, isSwallowed, uswallow } from './engulfstate';
 import { readEngrAt } from './engrread';
-import { canReachFloor } from './reach';
+import { canReachFloor, riderCantReach } from './reach';
+import { unskilledRider } from './steedstate';
 import { monNam } from './perception';
 import {
   NORMAL_SPEED,
@@ -664,9 +665,9 @@ function floorHere(ctx: Ctx): Entity[] {
 }
 
 /**
- * Why a floating hero cannot pick up what is here: the bottom of a seen pit she is not in,
- * nothing when blind, else the floor (the edge of a hole, a trap door).
- * ref: src/hack.c pickup_checks() !can_reach_floor() (no steed)
+ * Why she cannot pick up what is here: the bottom of a seen pit she is not in, an unskilled rider
+ * (rider_cant_reach()), nothing when blind, else the floor (the edge of a hole, a trap door).
+ * ref: src/hack.c pickup_checks() !can_reach_floor()
  */
 function cantReachPickup(ctx: Ctx): void {
   const pos = hero(ctx).c.pos;
@@ -677,7 +678,10 @@ function cantReachPickup(ctx: Ctx): void {
   let surface: string = surfaceKey(ctx, level, pos.x, pos.y);
   // uteetering_at_seen_pit()
   if (t && isPit(t.def) && t.seen && utrap(ctx)?.type !== 'pit') key = 'pickup.cant_reach_pit';
-  else if (hasProp(hero(ctx), P.BLINDED)) key = 'pickup.cant_reach_anything';
+  else if (unskilledRider(ctx.state)) {
+    riderCantReach(ctx);
+    return;
+  } else if (hasProp(hero(ctx), P.BLINDED)) key = 'pickup.cant_reach_anything';
   else if (t && isHole(t.def))
     surface = t.def === 'nh:hole' ? '@pickup.edge_of_hole' : '@nh:trap_door';
   ctx.emit({ type: 'msg', key, params: { surface } });
@@ -774,7 +778,8 @@ const pickup: ActionDef = {
       ctx.emit({ type: 'msg', key: 'pickup.nothing' });
       return 0;
     }
-    if (levitating(ctx)) {
+    // !can_reach_floor(): floating, or an unskilled rider
+    if (levitating(ctx) || unskilledRider(ctx.state)) {
       cantReachPickup(ctx);
       return 0;
     }

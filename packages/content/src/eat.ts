@@ -58,6 +58,7 @@ import { outrumorCookie } from './rumors';
 import { bumpConduct } from './conduct';
 import { encumberMsg } from './itemactions';
 import { levitating } from './trapstate';
+import { riding } from './steedstate';
 import {
   carnivorous,
   herbivorous,
@@ -116,11 +117,15 @@ function foodName(ctx: Ctx, e: Entity): Msg {
 
 const isCorpse = (e: Entity): boolean => e.def === 'nh:corpse';
 
-/** Whether the item is carried by the hero or lies on her square. */
-function reachable(ctx: Ctx, e: Entity): boolean {
+/**
+ * Whether the item is carried by the hero or lies on her square. `feeding`: choosing what to eat,
+ * when a rider eats only what she carries (floorfood()'s `feeding && u.usteed`).
+ */
+function reachable(ctx: Ctx, e: Entity, feeding = false): boolean {
   const it = e.c.item;
   if (!it) return false;
   if (it.carriedBy !== null) return it.carriedBy === ctx.state.playerId;
+  if (feeding && riding(ctx.state)) return false;
   const hp = hero(ctx).c.pos;
   const p = e.c.pos;
   // a floating or swallowed hero cannot reach the floor (floorfood(), eatfood():
@@ -947,7 +952,7 @@ const ANIMAL_PRODUCTS: readonly string[] = [
 function doeat(ctx: Ctx, e: Entity): number {
   const it = e.c.item;
   const def = ctx.defs.object(e.def);
-  if (!it || !reachable(ctx, e)) return 0;
+  if (!it || !reachable(ctx, e, true)) return 0;
   if (!isEdible(ctx, e)) {
     say(ctx, 'eat.cannot');
     return 0;
@@ -1065,7 +1070,7 @@ const eat: ActionDef = {
     if (!pos) return [];
     // "There is a X here; eat it?": one offer per food item on the floor
     return itemsAt(ctx.defs, ctx.state, pos.level, pos.x, pos.y)
-      .filter((e) => isEdible(ctx, e) && reachable(ctx, e))
+      .filter((e) => isEdible(ctx, e) && reachable(ctx, e, true))
       .map((e) => ({
         ...eatOffer(e.id, 'action.nh:eat_here', { item: ctx.defs.itemName(ctx.state, e) }),
         priority: HERE,

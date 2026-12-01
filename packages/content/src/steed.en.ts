@@ -1,5 +1,6 @@
 // English text for riding. ref: src/steed.c doride(), mount_steed(), dismount_steed(),
-// maybewakesteed(); src/polyself.c steed_vs_stealth() callers; src/botl.c bl_ride
+// maybewakesteed(), rider_cant_reach(), stucksteed(); src/polyself.c steed_vs_stealth() callers;
+// src/botl.c bl_ride; src/sit.c dosit(); src/do.c legs_in_no_shape()
 export const steedMessagesEn: Record<string, string> = {
   'action.nh:ride': 'Ride',
   'action.nh:ride_mon': 'Ride {target|the}',
@@ -52,4 +53,10 @@ export const steedMessagesEn: Record<string, string> = {
   'steed.less_noisy': 'You seem less noisy now.',
   'steed.falls_into': '{mon|The} falls into the {surface}!',
   'steed.pulled_into_lava': '{mon|The} is pulled into the lava!',
+  'steed.rider_cant_reach': "You aren't skilled enough to reach from {mon}.",
+  'steed.wont_move': "{mon|C} won't move!",
+  'steed.still_eating': '{mon|C} is still eating.',
+  'steed.already_sitting': 'You are already sitting on {mon|the}.',
+  'steed.stops_galloping': '{mon|The} stops galloping.',
+  'steed.legs_no_shape': '{mon|The} is in no shape for {what}.',
 };

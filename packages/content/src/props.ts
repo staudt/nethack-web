@@ -32,6 +32,7 @@ import { ROLES_TAB } from './roletab';
 import { addWeaponSkill, loseWeaponSkill } from './skills';
 import { roleIs, urace, urole } from './urole';
 import { exercise } from './exercise';
+import { riding } from './steedstate';
 
 /** Property names used by the vanilla mod (ref: include/prop.h enum prop_types). */
 export const P = {
@@ -675,8 +676,9 @@ function timeoutExpired(ctx: Ctx, hero: Entity, name: string): void {
       });
       break;
     case P.WOUNDED_LEGS:
-      // ref: src/do.c heal_legs(0): "Your leg feels better." (only the right leg is ever hurt)
-      ctx.emit({ type: 'msg', key: 'timeout.legs_better' });
+      // ref: src/do.c heal_legs(0): "Your leg feels better." (only the right leg is ever hurt);
+      // nothing while she rides: the wounded legs were the steed's
+      if (!riding(ctx.state)) ctx.emit({ type: 'msg', key: 'timeout.legs_better' });
       break;
     case P.ACID_RES:
       if (!hasProp(hero, P.ACID_RES)) ctx.emit({ type: 'msg', key: 'timeout.acid_unsafe' });

@@ -13,7 +13,8 @@
 // into an air bubble when she leaves it, never touches bottom and crawls out without dropping
 // anything (m23 step 10).
 //
-// Not ported: steeds, leashes, the ball and chain, a ceiling-hiding form, the
+// Riding, a grounded steed walking into water or lava throws her off (m28 step 2; the steed's
+// other hazards are step 6). Not ported: leashes, the ball and chain, a ceiling-hiding form, the
 // teleport-away spell route and check_capacity() of dotele(), a polymorphed gremlin multiplying,
 // switch_terrain() (walls of water and lava do not block levitation and flight: they are entered
 // whatever holds her up), hallucinatory liquids.
@@ -46,14 +47,16 @@ import { losehp } from './hp';
 import { morehungry } from './hunger';
 import { nhData } from './items';
 import { dropx, welded } from './itemactions';
-import { isLava, isPool, isPoolOrLava, isWaterwall, waterbodyName } from './liquid';
+import { grounded, isLava, isPool, isPoolOrLava, isWaterwall, waterbodyName } from './liquid';
+import { dismountSteed, uSteed } from './steedstate';
+import { checkSpecialRoom } from './rooms';
 import { luckOf } from './luck';
 import { stealIds, unmulNow } from './nomul';
 import { P, hasProp, setItimeout, timeoutLeft, wornIn } from './props';
 import { invWeight, nearCapacity, weightCap } from './stats';
 import { removeWornItem } from './steal';
 import { noteleportLevel, goodposHero, SOKOBAN_DUNGEON } from './teleport';
-import { isWaterLevel } from './levelflags';
+import { isAirLevel, isWaterLevel } from './levelflags';
 import { T, surfaceKey, terrainIdAt } from './terrain';
 import { safeTeleds, teleds } from './trap';
 import { XDIR, YDIR, flying, levitating, setUtrap, takeUmoved, utrap } from './trapstate';
@@ -213,7 +216,9 @@ function rescuedFromDrowning(ctx: Ctx): void {
  * the square she stepped from. True when she moved while surviving, so the rest of
  * spoteffects() is skipped.
  * On the Plane of Water she stays in the water ("You pop into an air bubble." out of it).
- * ref: src/hack.c pooleffects() (no steed or ceiling hiders)
+ * Riding, a steed that flies, floats or clings keeps her dry; a grounded one walks in and she
+ * is dismounted (it drowns or burns, or swims, on its own: dismount_steed()), which is a move.
+ * ref: src/hack.c pooleffects() (no ceiling hiders)
  */
 export function pooleffects(ctx: Ctx, newspot: boolean, from?: Pos): boolean {
   const { level, x, y } = heroAt(ctx);
@@ -239,6 +244,19 @@ export function pooleffects(ctx: Ctx, newspot: boolean, from?: Pos): boolean {
     (wall || (!levitating(ctx) && !flying(ctx))) &&
     isPoolOrLava(ctx, level, x, y)
   ) {
+    const steed = uSteed(ctx.state);
+    if (steed && !grounded(ctx, ctx.defs.monster(steed.def))) {
+      // floating or clinging steed keeps hero safe
+      return false;
+    } else if (steed) {
+      // steed enters pool: dismount_steed() -> float_down() does the trap and pickup actions of
+      // spoteffects() (not on the Planes of Air and Water)
+      dismountSteed(ctx, uinwater(ctx) ? 'fell' : 'generic');
+      if (isAirLevel(ctx.state) || waterLevel) return false;
+      if (newspot && !ctx.state.gameOver) checkSpecialRoom(ctx, false, from); // spoteffects
+      return true;
+    }
+    // not mounted
     if (isLava(ctx, level, x, y)) {
       if (lavaEffects(ctx)) return true;
     } else if (

@@ -5,13 +5,15 @@
 //
 // `modData.nh.uinwater` is written only while she is in the water, so dry games keep their
 // state. Her form is the polymorphed form, else her own (a human: no swimming).
-// Not ported: steeds, the swimming intrinsic from anything but a form (HSwimming has no other
+// A swimming steed makes her Swimming (its is_swimmer() bit cached in `modData.nh.steed`, m28
+// Q10). Not ported: the swimming intrinsic from anything but a form (HSwimming has no other
 // source here).
 import { getPlayer, type Ctx, type Json } from '@nh/core';
 import { isWaterLevel } from './levelflags';
 import { isKnown } from './o_init';
 import { P, hasProp, wornIn } from './props';
 import { flying, levitating } from './trapstate';
+import { steedState } from './steedstate';
 import { heroForm } from './upoly';
 
 type S = Pick<Ctx, 'state'>;
@@ -35,8 +37,9 @@ export function setUinwater(ctx: S, on: boolean): void {
 
 const formHas = (ctx: SD, flag: string): boolean => heroForm(ctx)?.flags.includes(flag) === true;
 
-/** ref: youprop.h Swimming: her form swims (no steed) */
-export const swimming = (ctx: SD): boolean => formHas(ctx, 'swim');
+/** ref: youprop.h Swimming: her form swims, or her steed does (`is_swimmer(u.usteed->data)`) */
+export const swimming = (ctx: SD): boolean =>
+  formHas(ctx, 'swim') || steedState(ctx.state)?.swimmer === true;
 
 /** ref: youprop.h Breathless: magical breathing or a breathless form */
 export const breathless = (ctx: SD): boolean =>
@@ -49,10 +52,14 @@ export const amphibious = (ctx: SD): boolean => breathless(ctx) || formHas(ctx, 
 export const wwalking = (ctx: S): boolean =>
   hasProp(getPlayer(ctx.state), P.WWALKING) && !isWaterLevel(ctx.state);
 
-/** ref: youprop.h Known_wwalking: worn water walking boots she knows by name (no steed) */
+/**
+ * Worn water walking boots she knows by name, on foot (the steed's feet are in the water).
+ * ref: src/hack.c Known_wwalking
+ */
 export const knownWwalking = (ctx: SD): boolean =>
   wornIn(ctx.state, ctx.state.playerId, 'boots')?.def === WATER_WALKING_BOOTS &&
-  isKnown(ctx.state, ctx.defs, WATER_WALKING_BOOTS);
+  isKnown(ctx.state, ctx.defs, WATER_WALKING_BOOTS) &&
+  steedState(ctx.state) === null;
 
 /**
  * pooleffects() and drown() (drown.ts), for the modules below it that move the hero or take

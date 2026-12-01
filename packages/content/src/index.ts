@@ -907,7 +907,8 @@ export { glowStrength, seeMonstersWarn } from './artiglow';
 export { artiLightRadius } from './light';
 export { maybeHalfPhys, maybeHalfSpell, refreshWornProps, warnOfMonFlags } from './props';
 export { warnOfMonSenses } from './perception';
-export { RIDE_ID, canRide, doride, mountSteed, steedBlocksStealth } from './steed';
+export { RIDE_ID, canRide, doride, mountSteed } from './steed';
+export { heroStealthy, steedBlocksStealth } from './stealth';
 export {
   dismountSteed,
   isSteed,

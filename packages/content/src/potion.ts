@@ -78,6 +78,7 @@ import { cantSeeSelf, heroInvisBlocked, heroInvisible, selfInvisMessage } from '
 import { aggravate } from './mstate';
 import { roleIs } from './urole';
 import { exercise } from './exercise';
+import { riding } from './steedstate';
 
 /**
  * ref: src/potion.c healup(): heals `nhp` and, if that goes past the maximum, raises the maximum
@@ -646,7 +647,8 @@ function peffectSpeed(ctx: Ctx, p: Entity): Effect {
   const h = heroEntity(ctx);
   const buc = p.c.item?.buc ?? 'uncursed';
   const isSpeed = p.def === 'nh:potion_of_speed'; // not the spell of haste self
-  if (isSpeed && hasProp(h, P.WOUNDED_LEGS) && buc !== 'cursed') {
+  // skip when mounted; heal_legs() would heal steed's legs
+  if (isSpeed && hasProp(h, P.WOUNDED_LEGS) && buc !== 'cursed' && !riding(ctx.state)) {
     // heal_legs(0) (only the right leg is ever hurt)
     setItimeout(ctx.state, h, P.WOUNDED_LEGS, 0);
     msg(ctx, 'timeout.legs_better');

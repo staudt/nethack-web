@@ -396,6 +396,16 @@ export function rndmonnam(ctx: Pick<Ctx, 'defs' | 'cosmetic'>): DefId {
 }
 
 /**
+ * y_monnam(): monNam() with "your" in place of the article for a tame monster ("your pony"; a
+ * named one is just its name). ref: src/do_name.c y_monnam() (ARTICLE_YOUR)
+ */
+export function yMonnam(ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic'>, mon: Entity): string {
+  const n = monNam(ctx, mon);
+  if (!((mon.c.monster?.tame ?? 0) > 0) || !n.startsWith('@') || n === '@pronoun.it') return n;
+  return msgParam({ key: 'mon.your', params: { mon: n } }, true);
+}
+
+/**
  * A monster's name as a message param, as the hero perceives it: '@pronoun.it' when she can't see or
  * sense it (Monnam's "it"); a priest's or minion's name with its god (epri.ts priestname():
  * "priest of Odin", "renegade Angel of Set", in JSON for the ui); a random monster while

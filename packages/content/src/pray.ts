@@ -85,6 +85,7 @@ import { swapWep, uTwoweap } from './wield';
 import { heroClouds, levelClouds, regionDanger, removeCloud } from './region';
 import { safeTeledsPos } from './teleport';
 import { teleds } from './trap';
+import { riding } from './steedstate';
 
 export const PRAY_ID: DefId = 'nh:pray';
 const PRAYER_DONE: DefId = 'nh:prayer_done';
@@ -235,7 +236,7 @@ export function inTrouble(ctx: Ctx): number {
   )
     return TROUBLE_BLIND;
   if (ATTRS.some((k) => abase(ctx.state, k) < amax(ctx.state, k))) return TROUBLE_POISONED;
-  if (hasProp(h, P.WOUNDED_LEGS)) return TROUBLE_WOUNDED_LEGS;
+  if (hasProp(h, P.WOUNDED_LEGS) && !riding(ctx.state)) return TROUBLE_WOUNDED_LEGS;
   if (uhs(ctx) >= HUNGER_RANK.hungry!) return TROUBLE_HUNGRY;
   if (timeoutLeft(ctx.state, h, P.STUNNED) > 0) return TROUBLE_STUNNED;
   if (timeoutLeft(ctx.state, h, P.CONFUSION) > 0) return TROUBLE_CONFUSED;

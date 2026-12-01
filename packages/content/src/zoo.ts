@@ -37,7 +37,7 @@ import { setCorpsenm } from './corpses';
 import { mkobj, mkobjAt, mksobjCorpse, mksobjFull, mksobjStatue } from './mkobj';
 import { heroSees, mongets } from './mongear';
 import { monNam } from './perception';
-import { P, heroHas } from './props';
+import { heroStealthy } from './stealth';
 import { antholemon, courtmon, morguemon, squadmon } from './roommon';
 import { cellsEdgeWhere, isIrregular, somexyspaceTry } from './somexy';
 import { T, setTerrain, terrainIdAt } from './terrain';
@@ -461,7 +461,7 @@ export function enterZoo(ctx: Ctx, roomno: number): void {
     // C's `roomno == levl[mx][my].roomno`: its own squares, walls and doors (an irregular room's
     // edge), not a subroom's
     if (!inRooms(level, p.x, p.y).includes(roomno)) continue;
-    if (heroHas(ctx.state, P.STEALTH) || ctx.rng.rn2(3) !== 0) continue;
+    if (heroStealthy(ctx) || ctx.rng.rn2(3) !== 0) continue;
     if (m.asleep && heroSees(ctx, p))
       ctx.emit({ type: 'msg', key: 'mon.wakes_up_calm', params: { mon: monNam(ctx, e) } });
     m.asleep = false;

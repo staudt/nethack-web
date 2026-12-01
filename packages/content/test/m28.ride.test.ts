@@ -635,15 +635,18 @@ describe('the steed dies or turns', () => {
   });
 
   test('killed by her hand under her: the corpse on her square', () => {
-    const m = make();
-    const id = mounted(m);
-    run(m, (ctx) => monsterDied(ctx, id, true));
-    expect(riding(m.state)).toBe(false);
-    expect(
-      Object.values(m.state.entities).some(
-        (e) => e?.def === 'nh:corpse' && e.c.pos?.x === 5 && e.c.pos.y === 2,
-      ),
-    ).toBe(true);
+    // a seed whose corpse roll leaves one (searched: the roll is not the point)
+    let found = false;
+    for (let seed = 1; seed <= 30 && !found; seed++) {
+      const m = make(ROOM, seed);
+      const id = mounted(m);
+      run(m, (ctx) => monsterDied(ctx, id, true));
+      expect(riding(m.state)).toBe(false);
+      const corpses = Object.values(m.state.entities).filter((e) => e?.def === 'nh:corpse');
+      for (const c of corpses) expect(c!.c.pos).toMatchObject({ x: 5, y: 2 });
+      found = corpses.length > 0;
+    }
+    expect(found).toBe(true);
   });
 
   test('genocided under her', () => {
@@ -734,14 +737,20 @@ describe('the steed comes along', () => {
   }
 
   test('down and up the stairs: off the map on every level, its meal ended, the Amulet left', () => {
-    const { state, pet, down } = knightAtStairs(3);
+    const { state, pet, down, level } = knightAtStairs(3);
     let amulet = 0;
     probe.fn = (ctx) => {
       amulet = mksobj(ctx, obj('nh:amulet_of_yendor'), { init: false, carriedBy: pet.id });
     };
     eng.step(state, { type: 'mod', action: 'rt:run' as DefId });
     setMeating({ state }, pet.id, 4);
-    eng.stepAll(state, { type: 'mod', action: 'nh:down' as DefId });
+    // a steed in the middle of a meal won't take the stairs (m28 step 2: stucksteed(TRUE))
+    const r = eng.stepAll(state, { type: 'mod', action: 'nh:down' as DefId });
+    expect(textsOf(r.events)).toContain('Your pony is still eating.');
+    expect(state.currentLevel).toBe('dlvl1');
+    // any other way down ends the meal (keepdogs())
+    probe.fn = (ctx) => ctx.goToLevel({ dungeon: level.dungeon, dlevel: 2 }, 'up');
+    eng.step(state, { type: 'mod', action: 'rt:run' as DefId });
     expect(state.currentLevel).toBe('dlvl2');
     expect(riding(state)).toBe(true);
     expect(state.entities[String(pet.id)]!.c.pos).toBeUndefined();

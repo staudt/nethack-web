@@ -32,6 +32,7 @@ import { openingTin, popeye } from './tins';
 import { polyWhenStoned } from './golem';
 import { isGenocided } from './vanquished';
 import { exercise } from './exercise';
+import { riding } from './steedstate';
 
 export { instapetrify, fatalCorpseMistake, cantWieldCorpse, bareCorpseTouch } from './stonetouch';
 
@@ -168,8 +169,9 @@ function stoningTimeout(ctx: Ctx): void {
     case 3: // limbs turned to stone
       stopOccupation(ctx);
       nomulNow(ctx, 3, 'helpless.stoned', { key: 'eat.can_move_again' }); // can't move anymore
-      // "your limbs have turned to stone" so terminate wounded legs: heal_legs(2), silently
-      if (hasProp(h, P.WOUNDED_LEGS)) {
+      // "your limbs have turned to stone" so terminate wounded legs: heal_legs(2), silently (not
+      // the steed's while she rides)
+      if (hasProp(h, P.WOUNDED_LEGS) && !riding(ctx.state)) {
         setItimeout(ctx.state, h, P.WOUNDED_LEGS, 0);
         delete (nhData(ctx) as { legSides?: number }).legSides;
       }

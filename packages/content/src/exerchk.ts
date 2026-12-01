@@ -19,6 +19,7 @@ import { P, clairvoyanceBlocked, hasFromForm, hasProp, timeoutLeft } from './pro
 import { nearCapacity } from './stats';
 import { roleIs } from './urole';
 import { encumberMsg } from './itemactions';
+import { riding } from './steedstate';
 
 /** HFoo & (INTRINSIC | TIMEOUT): held permanently, by the form or on a timer (not worn). */
 function hIntrinsic(ctx: Ctx, name: string): boolean {
@@ -90,8 +91,12 @@ function exerper(ctx: Ctx): void {
     if (hIntrinsic(ctx, P.REGENERATION)) exercise(ctx, 'str', true);
     if (sickOrVomiting(ctx)) exercise(ctx, 'con', false);
     if (hasProp(hero, P.CONFUSION) || hasProp(hero, P.HALLUC)) exercise(ctx, 'wis', false);
-    // no steeds: Wounded_legs always counts
-    if (hasProp(hero, P.WOUNDED_LEGS) || hasProp(hero, P.FUMBLING) || hIntrinsic(ctx, P.STUNNED))
+    // while she rides, Wounded_legs are the steed's
+    if (
+      (hasProp(hero, P.WOUNDED_LEGS) && !riding(state)) ||
+      hasProp(hero, P.FUMBLING) ||
+      hIntrinsic(ctx, P.STUNNED)
+    )
       exercise(ctx, 'dex', false);
   }
 }

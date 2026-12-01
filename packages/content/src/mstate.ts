@@ -36,6 +36,7 @@ import { thiefdead } from './nomul';
 import { strayWorms, wormgone } from './wormstate';
 import { inWTower } from './levelflags';
 import { chamOf } from './chamstate';
+import { isSteed, withSteedAt } from './steedstate';
 
 type Table = { [k: string]: Json };
 
@@ -547,17 +548,23 @@ export function registerMState(api: ModApi): void {
     const counted = new Set<string>();
     for (const id of sortedIds(ctx.state)) {
       const e = ctx.state.entities[String(id)];
-      if (!e?.c.monster || e.c.pos?.level !== ctx.state.currentLevel) continue;
+      // the steed she rides has no square but is on her level (C's fmon holds it)
+      const steed = isSteed(ctx.state, id);
+      if (!e?.c.monster || (e.c.pos?.level !== ctx.state.currentLevel && !steed)) continue;
       // ref: m_calcdistress(): "must check non-moving monsters once/turn in case they managed
-      // to end up in water or lava"
-      if (ctx.defs.monster(e.def).speed === 0 && minliquidHook?.(ctx, e)) continue;
+      // to end up in water or lava" (not the steed: it is where she is)
+      if (!steed && ctx.defs.monster(e.def).speed === 0 && minliquidHook?.(ctx, e)) continue;
       monRegen(ctx, id);
       countDown(String(id));
       counted.add(String(id));
-      // possibly polymorph shapechangers and lycanthropes
-      if (chamOf(ctx, id) !== null) shapeshiftHook?.(ctx, e);
-      if (!ctx.state.entities[String(id)]?.c.monster) continue;
-      wereChangeHook?.(ctx, e);
+      // possibly polymorph shapechangers and lycanthropes (the steed on her square)
+      const change = (): void => {
+        if (chamOf(ctx, id) !== null) shapeshiftHook?.(ctx, e);
+        if (!ctx.state.entities[String(id)]?.c.monster) return;
+        wereChangeHook?.(ctx, e);
+      };
+      if (steed) withSteedAt(ctx, change);
+      else change();
     }
     // the others (on other levels, or dead) count down here as before
     const su = table(ctx, 'mspecUsed', false);

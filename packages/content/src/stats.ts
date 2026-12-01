@@ -16,6 +16,8 @@ import { flying, levitating } from './trapstate';
 import { uState } from './luck';
 import { uspellOf } from './uenergy';
 import { heroForm } from './upoly';
+import { monMovement } from './mcalcmove';
+import { multiTurnMove, steedMoved, steedState, uSteed } from './steedstate';
 
 /** ref: include/you.h AC_MAX */
 const AC_MAX = 99;
@@ -105,10 +107,16 @@ export function acurrstr(str: number): number {
  * Carrying capacity: 25 * (Str + Con) + 50, at most 1000. A polymorphed hero carries as her form
  * does (as can_carry()): a nymph the most, a form without a corpse weight by its size, a weak or
  * heavy form by its weight against a human's; floating she carries the most; wounded legs lower
- * it unless she flies. ref: src/hack.c weight_cap() (no steeds, no air level)
+ * it unless she flies; riding a strong steed she carries the most too. ref: src/hack.c weight_cap()
+ * (no air level)
  */
 export function weightCap(state: Readonly<GameState>, defs: Registry, id: EntityId): number {
-  if (id === state.playerId && levitating({ state })) return MAX_CARR_CAP;
+  if (id === state.playerId) {
+    // levitating she carries the most, and so she does on a strong steed
+    if (levitating({ state })) return MAX_CARR_CAP;
+    const steed = uSteed(state);
+    if (steed && strongmonst(defs.monster(steed.def))) return MAX_CARR_CAP;
+  }
   const a = state.entities[String(id)]?.c.attributes;
   let carrcap =
     WT_WEIGHTCAP_STRCON * (acurrstr(a?.str ?? 10) + (a?.con ?? 10)) + WT_WEIGHTCAP_SPARE;
@@ -168,26 +176,34 @@ export const nearCapacity = (state: Readonly<GameState>, defs: Registry, id: Ent
   calcCapacity(state, defs, id, 0);
 
 /**
- * Movement the hero gains per turn. ref: src/allmain.c u_calc_moveamt(): the base speed (her
- * form's while polymorphed), a free
- * action on 2 turns in 3 when Very_fast (a timed or worn Fast: speed boots) or on 1 turn in 3 when
- * intrinsically Fast
- * (the Valkyrie at experience level 7, ref: src/attrib.c val_abil { 7, HFast }), then reduced by
- * encumbrance.
+ * Movement the hero gains per turn. ref: src/allmain.c u_calc_moveamt(): riding, when her last
+ * command moved her (u.umoved), the steed's speed (mcalcmove(u.usteed, TRUE): her own speed does
+ * not augment it; a galloping steed is faster while she runs or travels); else her base speed (her
+ * form's while polymorphed), a free action on 2 turns in 3 when Very_fast (a timed or worn Fast:
+ * speed boots) or on 1 turn in 3 when intrinsically Fast (the Valkyrie at experience level 7,
+ * ref: src/attrib.c val_abil { 7, HFast }); then either is reduced by her encumbrance.
  */
 export function heroMovement(ctx: Ctx, hero: EntityId): number {
   const e = ctx.state.entities[String(hero)];
-  // youmonst.data->mmove: a polymorphed hero moves at her form's speed (0 for a mold: turns pass
-  // until the form ends)
-  const form = hero === ctx.state.playerId ? heroForm(ctx) : null;
-  let moveamt = form ? form.speed : (e?.c.actor?.speed ?? 12);
-  const fast = e?.c.props?.[P.FAST];
-  if ((fast && fast.timeout > 0) || hasExtrinsic(e, P.FAST)) {
-    // Very_fast: gain a free action on 2/3 of turns
-    if (ctx.rng.rn2(3) !== 0) moveamt += NORMAL_SPEED;
-  } else if (fast?.intrinsic) {
-    // Fast (intrinsic): gain a free action on 1/3 of turns
-    if (ctx.rng.rn2(3) === 0) moveamt += NORMAL_SPEED;
+  const steed = hero === ctx.state.playerId ? uSteed(ctx.state) : null;
+  let moveamt: number;
+  if (steed && steedMoved(ctx.state)) {
+    // your speed doesn't augment steed's speed
+    const gallop = (steedState(ctx.state)?.gallop ?? 0) > 0 && multiTurnMove(ctx.state);
+    moveamt = monMovement(ctx, steed.id, gallop);
+  } else {
+    // youmonst.data->mmove: a polymorphed hero moves at her form's speed (0 for a mold: turns
+    // pass until the form ends)
+    const form = hero === ctx.state.playerId ? heroForm(ctx) : null;
+    moveamt = form ? form.speed : (e?.c.actor?.speed ?? 12);
+    const fast = e?.c.props?.[P.FAST];
+    if ((fast && fast.timeout > 0) || hasExtrinsic(e, P.FAST)) {
+      // Very_fast: gain a free action on 2/3 of turns
+      if (ctx.rng.rn2(3) !== 0) moveamt += NORMAL_SPEED;
+    } else if (fast?.intrinsic) {
+      // Fast (intrinsic): gain a free action on 1/3 of turns
+      if (ctx.rng.rn2(3) === 0) moveamt += NORMAL_SPEED;
+    }
   }
   switch (nearCapacity(ctx.state, ctx.defs, hero)) {
     case 1:

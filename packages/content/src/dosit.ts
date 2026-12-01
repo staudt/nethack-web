@@ -5,8 +5,8 @@
 // sitting in water (on top of it with water walking, or on the muddy bottom when in it), on lava
 // and on ice, sitting on the top object of a pile, being stuck in a bear trap, pit or web,
 // setting off the trap she sits on (VIASITTING), sinks, altars (altar_wrath()), graves, stairs,
-// thrones (throne.ts) and laying eggs.
-// Not ported: no steeds, hiding heroes, ladders or drawbridges exist; the gremlin
+// thrones (throne.ts), laying eggs and "You are already sitting on the pony." while she rides.
+// Not ported: no hiding heroes, ladders or drawbridges exist; the gremlin
 // splitting in a fountain or pool; burning away slime on lava; lava traps (TT_LAVA, m15 step 3);
 // Half_physical_damage (no source); a squelched shop pie is not billed.
 import {
@@ -34,6 +34,7 @@ import { mksobj, placeOnFloor } from './items';
 import { canReachFloor } from './levitation';
 import { amorphous, humanoid } from './mondata';
 import { monNam } from './perception';
+import { uSteed } from './steedstate';
 import { LAST } from './priority';
 import { sellobj, sellobjState } from './shk';
 import { T, surfaceKey, terrainIdAt } from './terrain';
@@ -154,6 +155,11 @@ export function dosit(ctx: Ctx): number {
   const trap = trapAt(level, p.x, p.y);
   const form = heroForm(ctx);
 
+  const steed = uSteed(ctx.state);
+  if (steed) {
+    say(ctx, 'steed.already_sitting', { mon: monNam(ctx, steed) });
+    return 0;
+  }
   if (!canReachFloor(ctx)) {
     if (engulferOf(ctx.state) !== null) say(ctx, 'sit.no_seats');
     else if (levitating(ctx)) say(ctx, 'sit.tumble');

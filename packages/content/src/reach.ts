@@ -4,13 +4,15 @@
 // A leaf (state, the swallow and hold records, the trap state, the form): the engraving code
 // (engr.ts u_wipe_engr(), engrread.ts), levitation.ts (which re-exports it) and every caller that
 // only asks "can she touch the floor here" import it.
-// Not ported: steeds (no riding), the hero hiding on the ceiling (no u.uundetected), the air and
-// water levels (Levitation always lifts her).
+// Not ported: the hero hiding on the ceiling (no u.uundetected), the air and water levels
+// (Levitation always lifts her).
 import { getPlayer, trapAt, type Ctx, type Trap } from '@nh/core';
 import { engulferOf, ustuck } from './engulfstate';
 import { MZ_HUGE, msize, sticks } from './mondata';
 import { flying, isHole, isPit, levitating, utrap } from './trapstate';
 import { heroForm } from './upoly';
+import { unskilledRider, uSteed } from './steedstate';
+import { yMonnam } from './perception';
 
 /**
  * She escaped a seen pit and stands on its edge. ref: src/trap.c uteetering_at_seen_pit()
@@ -24,7 +26,8 @@ export const uescapedShaft = (t: Trap | null): boolean => !!t && isHole(t.def) &
 
 /**
  * Whether the hero can reach something at ground level: not while swallowed, held by a hugger
- * (unless she is the sticky one), or levitating; flying or a huge form always reaches; with
+ * (unless she is the sticky one), levitating, or riding without at least Basic skill in riding;
+ * flying or a huge form always reaches; with
  * `checkPit`, not from the edge of a seen pit or over a seen hole.
  * ref: src/engrave.c can_reach_floor()
  */
@@ -41,6 +44,8 @@ export function canReachFloor(ctx: Pick<Ctx, 'state' | 'defs'>, checkPit = false
   )
     return false;
   if (levitating(ctx)) return false;
+  // restricted/unskilled riders can't reach the floor
+  if (unskilledRider(ctx.state)) return false;
   if (flying(ctx) || (form !== null && msize(form) >= MZ_HUGE)) return true;
   if (checkPit) {
     const pos = getPlayer(ctx.state).c.pos;
@@ -49,4 +54,14 @@ export function canReachFloor(ctx: Pick<Ctx, 'state' | 'defs'>, checkPit = false
     if (uteeteringAtSeenPit(ctx, t) || uescapedShaft(t)) return false;
   }
   return true;
+}
+
+/**
+ * "You aren't skilled enough to reach from your pony." (said where C tests `u.usteed &&
+ * P_SKILL(P_RIDING) < P_BASIC` after can_reach_floor() failed). ref: src/steed.c rider_cant_reach()
+ */
+export function riderCantReach(ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic' | 'emit'>): void {
+  const steed = uSteed(ctx.state);
+  if (steed)
+    ctx.emit({ type: 'msg', key: 'steed.rider_cant_reach', params: { mon: yMonnam(ctx, steed) } });
 }
