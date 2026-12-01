@@ -356,8 +356,13 @@ function proceed(ctx: Ctx, shk: Entity, resident: EntityId | null): number {
   // pay debt, if any, first
   if (e.debit) {
     const dtmp = e.debit;
+    const loan = e.loan ?? 0;
     const umoney = moneyCnt(ctx, ctx.state.playerId);
-    say(ctx, 'pay.owe_debit', { shk: name, n: dtmp, zm: zorkmids(dtmp) });
+    say(
+      ctx,
+      loan ? (loan === dtmp ? 'pay.owe_debit_loan' : 'pay.owe_debit_loan_use') : 'pay.owe_debit',
+      { shk: name, n: dtmp, zm: zorkmids(dtmp) },
+    );
     if (umoney + e.credit < dtmp) {
       say(ctx, 'pay.not_enough_debit', {
         seem: stashed ? '@pay.seem_to' : '',
@@ -378,6 +383,7 @@ function proceed(ctx: Ctx, shk: Entity, resident: EntityId | null): number {
       say(ctx, 'pay.remainder');
     }
     e.debit = 0;
+    delete e.loan;
     data.paid = true;
   }
   // now check items on bill

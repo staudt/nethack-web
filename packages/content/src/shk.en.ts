@@ -1,8 +1,8 @@
 // English text for shops and shopkeepers. ref: src/shknam.c shtypes[] names; src/hack.c
 // domove_swap_with_pet(); src/shk.c u_entered_shop(), deserted_shop(), u_left_shop(),
 // addtobill(), append_honorific(), shk_names_obj(), dopay() and its helpers, sellobj(),
-// stolen_value(), check_unpaid_usage(), rob_shop(), call_kops(), make_happy_shk(),
-// make_angry_shk(), shk_move(), shk_chat(), Izchak_speaks[], price_quote(), shk_embellish();
+// stolen_value(), costly_gold(), donate_gold(), check_unpaid_usage(), rob_shop(), call_kops(),
+// make_happy_shk(), make_angry_shk(), shk_move(), shk_chat(), Izchak_speaks[], price_quote(), shk_embellish();
 // src/mkobj.c costly_alteration(); src/role.c Hello(); shop damage: src/shk.c shopdig(), getcad(),
 // pay_for_damage(), cad(), shk_fixes_damage(), repair_damage()
 export const shkMessagesEn: Readonly<Record<string, string>> = {
@@ -130,6 +130,16 @@ export const shkMessagesEn: Readonly<Record<string, string>> = {
   'shk.credit_remaining': 'You have {n} {zm} credit remaining.',
   'shk.no_credit_remaining': 'You have no credit remaining.',
   'shk.owe': 'You {still}owe {shk|the} {n} {zm}{forwhat}!',
+  'shk.credit_reduced': 'Your credit is reduced by {n} {zm}.',
+  'shk.credit_erased': 'Your credit is erased.',
+  'shk.debt_increases': 'Your debt increases by {n} {zm}.',
+  'shk.owe_gold': 'You owe {shk|the} {n} {zm}.',
+  'shk.debt_partially_paid': 'Your debt is partially paid off.',
+  'shk.debt_paid_off': 'Your debt is paid off.',
+  'shk.credit_established': 'You have established {n} {zm} credit.',
+  'shk.credit_reestablished': 'You have re-established {n} {zm} credit.',
+  'shk.credit_added': '{n} {zm} added to your credit; total is now {total} {tzm}.',
+  'shk.credit_added_back': '{n} {zm} added back to your credit; total is now {total} {tzm}.',
   'shk.still': 'still ',
   'shk.for_it': ' for it',
   'shk.for_them': ' for them',
@@ -224,6 +234,9 @@ export const shkMessagesEn: Readonly<Record<string, string>> = {
   'pay.or_credit': ' or credit',
   'pay.left': ' left',
   'pay.owe_debit': 'You owe {shk|the} {n} {zm} for the use of merchandise.',
+  'pay.owe_debit_loan': 'You owe {shk|the} {n} {zm} you picked up in the store.',
+  'pay.owe_debit_loan_use':
+    'You owe {shk|the} {n} {zm} for gold picked up and the use of merchandise.',
   'pay.not_enough_debit': "But you don't{seem} have enough gold{credit}.",
   'pay.debt_covered': 'Your debt is covered by your credit.',
   'pay.debt_paid': 'You pay that debt.',

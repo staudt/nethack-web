@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 7006 citations.
+278 NetHack files, 7008 citations.
 
 ## dat/Arc-fila.lua
 
@@ -3268,12 +3268,14 @@ whole. A missing function may still be ported under a citation this parser canno
 - `corpsenm_price_adj()`: `packages/content/src/price.ts`
 - `cost_per_charge()`: `packages/content/src/shk.ts`
 - `costly_adjacent()`: `packages/content/src/shk.ts`
+- `costly_gold()`: `packages/content/src/shk.ts`
 - `costly_spot()`: `packages/content/src/eshk.ts`
 - `currency()`: `packages/content/src/objnam.ts`
 - `delete_contents()`: `packages/core/src/objects.ts`
 - `deserted_shop()`: `packages/content/src/shk.ts`
 - `discard_damage_owned_by()`: `packages/content/src/shopdamage.ts`
 - `discard_damage_struct()`: `packages/content/src/shopdamage.ts`
+- `donate_gold()`: `packages/content/src/shk.ts`
 - `dopay()`: `packages/content/src/pay.ts`
 - `dopayobj()`: `packages/content/src/pay.ts`
 - `dropped_container()`: `packages/content/src/shk.ts`

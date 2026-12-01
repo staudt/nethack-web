@@ -266,7 +266,7 @@ function inContainer(ctx: Ctx, box: Entity, obj: Entity, data: LootData): -1 | 0
   let wasUnpaid = false;
   const hp = hero(ctx).c.pos;
   if (!held(ctx, box) && hp && costlySpot(ctx, hp.x, hp.y)) {
-    // defer gold until after put-in message (gold is never sold here: no credit for gold)
+    // defer gold until after put-in message
     if (ctx.defs.object(obj.def).class !== 'coin') {
       // sellobj() will take an unpaid item off the shop bill
       wasUnpaid = !!it.unpaid;
@@ -304,6 +304,10 @@ function inContainerRest(ctx: Ctx, box: Entity, obj: Entity, wasUnpaid: boolean)
     item: ctx.defs.itemName(ctx.state, obj),
     box: xnameOf(ctx.state, ctx.defs, box),
   });
+  // gold in container always needs to be added to credit
+  const bp = box.c.pos;
+  if (!held(ctx, box) && bp && ctx.defs.object(obj.def).class === 'coin')
+    sellobj(ctx, obj, bp.x, bp.y, sellobjState('normal'));
   addToContainer(ctx, box, obj);
   return 1;
 }

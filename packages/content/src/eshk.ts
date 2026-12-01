@@ -59,7 +59,7 @@ export interface BillEntry {
   gone?: { def: DefId; item: ItemComponent };
 }
 
-/** ref: include/mextra.h struct eshk (no loan, no billct: `bill.length`) */
+/** ref: include/mextra.h struct eshk (no billct: `bill.length`) */
 export interface Eshk {
   /** The shop's index in `Level.rooms`. */
   shoproom: number;
@@ -72,6 +72,11 @@ export interface Eshk {
   robbed: number;
   credit: number;
   debit: number;
+  /**
+   * The part of `debit` that is the shop's gold she picked up (absent = 0, m29 step 2).
+   * ref: struct eshk loan
+   */
+  loan?: number;
   following: boolean;
   surcharge: boolean;
   bill: BillEntry[];

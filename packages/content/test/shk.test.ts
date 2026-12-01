@@ -57,7 +57,7 @@ import { messagesEn } from '../src/messages.en';
 import { P, setIntrinsic, setItimeout } from '../src/props';
 import { tamedog } from '../src/dog';
 import { wakeup } from '../src/peaceful';
-import { shkArrivals } from '../src/shk';
+import { makeAngryShk, shkArrivals } from '../src/shk';
 import { setGenocided } from '../src/vanquished';
 import { mappearance } from '../src/mimicstate';
 import { addMon, playAs, setup } from './helpers';
@@ -1208,16 +1208,18 @@ describe('prices', () => {
       }
     });
 
-    test('gold she drops in a shop is marked no charge until she picks it up again', () => {
+    test('gold she drops in a shop is credit, and picking it up again uses the credit (m29)', () => {
       const t = bare(15);
       const gold = own(t, 'nh:gold_piece');
       if (gold.c.item) gold.c.item.quantity = 5;
       const d = t.step({ type: 'mod', action: 'nh:drop', args: { item: gold.id } });
       expect(d.prompt ?? null).toBeNull();
-      expect(gold.c.item?.noCharge).toBe(true);
-      expect(t.e.credit).toBe(0);
-      // ref: invent.c addinv_core0(): never no_charge in her inventory (addtobill() skips gold)
-      t.pickup();
+      expect(t.lines(d)).toContain('You have established 5 zorkmids credit.');
+      expect(gold.c.item?.noCharge).toBeUndefined();
+      expect(t.e.credit).toBe(5);
+      // ref: invent.c addinv_core0(): never no_charge in her inventory
+      expect(t.lines(t.pickup())).toContain('Your credit is erased.');
+      expect(t.e).toMatchObject({ credit: 0, debit: 0 });
       expect(cash(t, t.s.state.playerId)).toBe(5);
       const carried = inventoryOf(t.s.state, t.s.state.playerId).find(
         (o) => o.def === 'nh:gold_piece',
@@ -1781,6 +1783,197 @@ describe('prices', () => {
         'a food ration, 45 zorkmids',
         '2 apples, 7 zorkmids each',
       ]);
+    });
+  });
+
+  // m29 step 2: the shop's gold she takes is owed (debit and loan), gold she gives him is
+  // credit. ref: src/shk.c costly_gold(), donate_gold(), dopay(), make_angry_shk(), setpaid()
+  describe('shop gold: credit and loans (m29)', () => {
+    type T = ReturnType<typeof bare>;
+    const shkn = (t: T) => render(shkName(t.e));
+    const cash = (t: T, id: number) => moneyCnt(ctxOf(t.s), id);
+    const outOfTheWay = (t: T) => Object.assign(t.shk.c.pos ?? {}, { x: 1, y: 1 });
+    const heroAt = (t: T, x: number, y: number) => {
+      Object.assign(getPlayer(t.s.state).c.pos ?? {}, { x, y });
+      checkSpecialRoom(ctxOf(t.s), false);
+    };
+    /** `n` of the shop's gold on x,y (default her square). */
+    const shopGold = (t: T, n: number, at = { x: 3, y: 2 }): Entity =>
+      t.s.state.entities[String(mkgold(ctxOf(t.s), n, { level: 'dlvl1', ...at }))] as Entity;
+    const carriedGold = (t: T): Entity | undefined =>
+      t.inv().find((o) => o.def === 'nh:gold_piece');
+    const drop = (t: T, o: Entity) =>
+      t.step({ type: 'mod', action: 'nh:drop', args: { item: o.id } });
+    /** A shop sack on x,y holding `n` of his gold. */
+    const goldSack = (t: T, n: number, at = { x: 3, y: 2 }): Entity => {
+      const sack = t.make('nh:sack', { at });
+      const g = mkgold(ctxOf(t.s), n, { level: 'dlvl1', x: 9, y: 2 });
+      delete t.s.state.entities[String(g)]?.c.pos;
+      putIn(defs, t.s.state, sack.id, g);
+      return sack;
+    };
+
+    test('picking up his gold uses her credit first, then is a debt and a loan', () => {
+      const t = bare(15);
+      t.e.credit = 50;
+      shopGold(t, 20);
+      expect(t.lines(t.pickup())).toContain('Your credit is reduced by 20 zorkmids.');
+      expect(t.e).toMatchObject({ credit: 30, debit: 0 });
+      shopGold(t, 40);
+      let r = t.pickup();
+      expect(t.lines(r)).toContain('Your credit is erased.');
+      expect(t.lines(r)).toContain(`You owe ${shkn(t)} 10 zorkmids.`);
+      expect(t.e).toMatchObject({ credit: 0, debit: 10, loan: 10 });
+      shopGold(t, 5);
+      r = t.pickup();
+      expect(t.lines(r)).toContain('Your debt increases by 5 zorkmids.');
+      expect(t.e).toMatchObject({ credit: 0, debit: 15, loan: 15 });
+      // gold never goes on the bill
+      expect(t.e.bill).toEqual([]);
+      expect(cash(t, t.s.state.playerId)).toBe(65);
+    });
+
+    test('dropping gold pays off the debt and the loan, then is credit', () => {
+      const t = bare(15);
+      t.e.debit = 20;
+      t.e.loan = 20;
+      t.gold(5);
+      const gold = carriedGold(t) as Entity;
+      expect(t.lines(drop(t, gold))).toContain('Your debt is partially paid off.');
+      expect(t.e).toMatchObject({ debit: 15, loan: 15, credit: 0 });
+      t.gold(25);
+      expect(t.lines(drop(t, carriedGold(t) as Entity))).toEqual([
+        'You drop 25 gold pieces.',
+        'Your debt is paid off.',
+        'You have established 10 zorkmids credit.',
+      ]);
+      expect(t.e).toMatchObject({ debit: 0, credit: 10 });
+      expect(t.e.loan).toBeUndefined();
+      t.gold(4);
+      expect(t.lines(drop(t, carriedGold(t) as Entity))).toContain(
+        '4 zorkmids added to your credit; total is now 14 zorkmids.',
+      );
+      expect(t.e.credit).toBe(14);
+      // the dropped gold is his: picking it up again uses the credit
+      // (all 34 lie in one pile: 14 of credit, 20 owed)
+      expect(t.lines(t.pickup())).toEqual([
+        'Your credit is erased.',
+        `You owe ${shkn(t)} 20 zorkmids.`,
+        expect.stringMatching(/34 gold pieces\.$/),
+      ]);
+      expect(t.e).toMatchObject({ credit: 0, debit: 20, loan: 20 });
+    });
+
+    test('#pay with a loan outstanding', () => {
+      const t = bare(15);
+      t.step({ type: 'wait' }); // she sees him
+      t.e.debit = 20;
+      t.e.loan = 20;
+      t.gold(30);
+      const had = cash(t, t.id);
+      expect(t.lines(t.payNow()).slice(0, 2)).toEqual([
+        `You owe ${shkn(t)} 20 zorkmids you picked up in the store.`,
+        'You pay that debt.',
+      ]);
+      expect(t.e.debit).toBe(0);
+      expect(t.e.loan).toBeUndefined();
+      expect(cash(t, t.id)).toBe(had + 20);
+      // part loan, part usage fees
+      t.e.debit = 8;
+      t.e.loan = 5;
+      expect(t.lines(t.payNow())[0]).toBe(
+        `You owe ${shkn(t)} 8 zorkmids for gold picked up and the use of merchandise.`,
+      );
+      expect(t.e.loan).toBeUndefined();
+    });
+
+    test('leaving with his gold is robbery; his anger counts the loan', () => {
+      const t = bare(15);
+      noKops(t);
+      outOfTheWay(t);
+      heroAt(t, 4, 2);
+      shopGold(t, 30, { x: 4, y: 2 });
+      t.pickup();
+      expect(t.e).toMatchObject({ debit: 30, loan: 30 });
+      t.step({ type: 'move', dir: 'e' });
+      t.step({ type: 'move', dir: 'e' }); // the door: "Please pay before leaving."
+      const lines = t.lines(t.step({ type: 'move', dir: 'e' }));
+      expect(lines.slice(0, 2)).toEqual([
+        'You escaped the shop without paying!',
+        'You stole 30 zorkmids worth of merchandise.',
+      ]);
+      expect(t.e).toMatchObject({ robbed: 30, debit: 0, credit: 0, following: true });
+      expect(t.e.loan).toBeUndefined();
+      // make_angry_shk(): the bill, the debit and the loan (part of the debit too) are robbed
+      const u = bare(15);
+      u.e.debit = 20;
+      u.e.loan = 20;
+      u.e.credit = 5;
+      makeAngryShk(ctxOf(u.s), u.id);
+      expect(u.e).toMatchObject({ robbed: 35, debit: 0, credit: 0 });
+      expect(u.e.loan).toBeUndefined();
+    });
+
+    test('a container with his gold in it: picked up it is owed, thrown back it is repaid', () => {
+      const t = bare(15);
+      const sack = goldSack(t, 10);
+      const r = t.pickup();
+      expect(t.lines(r)).toContain(`You owe ${shkn(t)} 10 zorkmids.`);
+      expect(t.e).toMatchObject({ debit: 10, loan: 10 });
+      expect(t.e.bill.map((b) => b.oid)).toEqual([sack.id]);
+      // thrown back onto his floor: off the bill, the gold repays the loan
+      outOfTheWay(t);
+      const th = t.step({ type: 'mod', action: 'nh:throw', args: { item: sack.id } });
+      const back = t.answer(th, 'w');
+      expect(t.lines(back)).toContain('Your debt is paid off.');
+      expect(t.e).toMatchObject({ debit: 0, credit: 0, bill: [] });
+      expect(t.e.loan).toBeUndefined();
+    });
+
+    test('gold she puts into his container on his floor is credit', () => {
+      const t = bare(15);
+      const sack = t.make('nh:sack');
+      t.gold(12);
+      const gold = carriedGold(t) as Entity;
+      let r = t.step({ type: 'mod', action: 'nh:loot', args: { box: sack.id } });
+      for (let i = 0; i < 4 && r.prompt; i++) {
+        const o = r.prompt;
+        if (o.id === 'loot-in') r = t.answer(r, [gold.id]);
+        else if (o.options?.some((x) => x.value === 'i')) r = t.answer(r, 'i');
+        else r = t.answer(r, true);
+      }
+      expect(t.lines(r)).toEqual([
+        'You put 12 gold pieces into the bag.',
+        'You have established 12 zorkmids credit.',
+      ]);
+      expect(t.e.credit).toBe(12);
+    });
+
+    test('gold kicked out of the shop is owed; her unpaid bag kicked back in repays it', () => {
+      const t = bare(15);
+      outOfTheWay(t);
+      const coin = shopGold(t, 1, { x: 4, y: 2 });
+      const k = t.step({ type: 'mod', action: 'nh:kick', args: { dir: 'e' } });
+      expect(coin.c.pos?.x).toBeGreaterThan(6);
+      expect(t.lines(k)).toContain(`You owe ${shkn(t)} 1 zorkmid.`);
+      expect(t.e).toMatchObject({ debit: 1, loan: 1 });
+      // a sack of his with 10 gold, picked up (owed) and dropped on his own spot (not costly:
+      // still unpaid), kicked back into the shop from the door
+      const u = bare(15);
+      outOfTheWay(u);
+      const sack = goldSack(u, 10);
+      u.pickup();
+      expect(u.e).toMatchObject({ debit: 10, loan: 10 });
+      heroAt(u, 5, 2);
+      drop(u, sack);
+      expect(sack.c.item?.unpaid).toBe(true);
+      heroAt(u, 6, 2);
+      const r = u.step({ type: 'mod', action: 'nh:kick', args: { dir: 'w' } });
+      expect(sack.c.pos?.x).toBeLessThan(5);
+      expect(u.lines(r)).toContain('Your debt is paid off.');
+      expect(u.e).toMatchObject({ debit: 0, credit: 0, bill: [] });
+      expect(u.e.loan).toBeUndefined();
+      expect(sack.c.item?.unpaid).toBeUndefined();
     });
   });
 });

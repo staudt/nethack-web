@@ -15,11 +15,11 @@
 // src/mkobj.c costly_alteration(), bill_dummy_object(); src/invent.c count_contents();
 // src/dothrow.c check_shop_obj(); src/role.c Hello(); src/dog.c losedogs() (dismiss_kops)
 //
-// Not ported: deafness and mute keepers, globs,
-// gold picked up in a shop (no loan: costly_gold()), gold dropped in a shop (no credit for gold:
-// donate_gold(); DEVIATIONS), remembered price quotes (record_price_quote()), special_stock()
-// (Izchak refusing the Candelabrum: m23 leaves it out), balls and chains, the spellbook, oil, horn and bag usage fees (no callers
-// yet), remote_burglary(). The Keystone Kops are kops.ts's (call_kops(), kops_gone()).
+// Shop gold (m29 step 2): costly_gold(), donate_gold(), the loan.
+// Not ported: deafness and mute keepers, globs, remembered price quotes (record_price_quote()),
+// special_stock() (Izchak refusing the Candelabrum: m23 leaves it out), balls and chains, the
+// spellbook, oil, horn and bag usage fees (no callers yet), remote_burglary(). The Keystone
+// Kops are kops.ts's (call_kops(), kops_gone()).
 import { recordAchievement } from './achieve';
 import { apAsThing } from './mimicstate';
 import {
@@ -542,7 +542,11 @@ export function addtobill(
   const e = shk === null ? null : eshkOf(ctx, shk);
   const it = obj.c.item;
   if (shk === null || !e || !it) return;
-  if (ctx.defs.object(obj.def).class === 'coin') return; // costly_gold(): no loan (DEVIATIONS)
+  if (ctx.defs.object(obj.def).class === 'coin') {
+    const at = objXY(ctx, obj);
+    costlyGold(ctx, at.x, at.y, it.quantity, silent);
+    return;
+  }
   if (e.bill.length >= BILLSZ) {
     if (!silent) ctx.emit({ type: 'msg', key: 'shk.free' });
     return;
@@ -563,7 +567,11 @@ export function addtobill(
     if (cltmp) billBoxContent(ctx, obj, dummy, shk);
     pickedContainer(ctx, obj); // reset contained obj->no_charge
     ltmp += cltmp;
-    if (gltmp && !ltmp) return; // costly_gold(): no loan
+    if (gltmp) {
+      const at = objXY(ctx, obj);
+      costlyGold(ctx, at.x, at.y, gltmp, silent);
+      if (!ltmp) return;
+    }
     delete it.noCharge;
     contentscount = countUnpaid(ctx.state, obj);
   } else addOneTobill(ctx, obj, dummy, shk);
@@ -625,6 +633,103 @@ export function addtobill(
   else if (!e.surcharge)
     ctx.emit({ type: 'msg', key: 'shk.for_you', params: { ...params, ...honorific(ctx) } });
   else ctx.emit({ type: 'msg', key: 'shk.for_you_plain', params });
+}
+
+/**
+ * Where the object is, as C's `obj->ox, obj->oy`: its own square, its outermost container's, or
+ * (taken off the floor before billing, as pick_obj() does) the hero's.
+ */
+function objXY(ctx: Ctx, obj: Entity): Pos {
+  const p = obj.c.pos ?? topContainer(ctx.state, obj).c.pos ?? getPlayer(ctx.state).c.pos;
+  return p ? { x: p.x, y: p.y } : { x: -1, y: -1 };
+}
+
+/**
+ * She takes `amount` of the shop's gold from x,y (a costly spot): it comes off her credit
+ * ("Your credit is reduced by 10 zorkmids.", "Your credit is erased."), and what the credit does
+ * not cover is a debt and a loan ("Your debt increases by 5 zorkmids.", "You owe Izchak 23
+ * zorkmids."). Gold never goes on the bill. ref: src/shk.c costly_gold()
+ */
+export function costlyGold(ctx: Ctx, x: number, y: number, amount: number, silent: boolean): void {
+  if (!costlySpot(ctx, x, y)) return;
+  const level = getLevel(ctx.state);
+  const room = shopRoomAt(level, x, y);
+  const shk = room === undefined ? null : shopKeeper(ctx, level.id, room);
+  const e = shk === null ? null : eshkOf(ctx, shk);
+  if (!e) return;
+  if (e.credit >= amount) {
+    if (!silent) {
+      if (e.credit > amount)
+        ctx.emit({
+          type: 'msg',
+          key: 'shk.credit_reduced',
+          params: { n: amount, zm: zorkmids(amount) },
+        });
+      else ctx.emit({ type: 'msg', key: 'shk.credit_erased' });
+    }
+    e.credit -= amount;
+    return;
+  }
+  const delta = amount - e.credit;
+  if (!silent) {
+    if (e.credit) ctx.emit({ type: 'msg', key: 'shk.credit_erased' });
+    if (e.debit)
+      ctx.emit({
+        type: 'msg',
+        key: 'shk.debt_increases',
+        params: { n: delta, zm: zorkmids(delta) },
+      });
+    else
+      ctx.emit({
+        type: 'msg',
+        key: 'shk.owe_gold',
+        params: { shk: shkname(ctx, e), n: delta, zm: zorkmids(delta) },
+      });
+  }
+  e.debit += delta;
+  e.loan = (e.loan ?? 0) + delta;
+  e.credit = 0;
+}
+
+/**
+ * The opposite of costlyGold(): she has dropped (`selling`) or kicked `amount` of gold into
+ * `shk`'s shop. It pays off her debt, the loan first ("Your debt is partially paid off.", "Your
+ * debt is paid off."); the rest is credit ("You have established 20 zorkmids credit.", "5
+ * zorkmids added to your credit; total is now 25 zorkmids."; kicked: "re-established", "added
+ * back"). ref: src/shk.c donate_gold()
+ */
+export function donateGold(ctx: Ctx, amount: number, shk: EntityId, selling: boolean): void {
+  const e = eshkOf(ctx, shk);
+  if (!e) return;
+  if (e.debit >= amount) {
+    if (e.loan) {
+      // you carry shop's gold
+      if (e.loan > amount) e.loan -= amount;
+      else delete e.loan;
+    }
+    e.debit -= amount;
+    ctx.emit({ type: 'msg', key: e.debit ? 'shk.debt_partially_paid' : 'shk.debt_paid_off' });
+    return;
+  }
+  const delta = amount - e.debit;
+  e.credit += delta;
+  if (e.debit) {
+    e.debit = 0;
+    delete e.loan;
+    ctx.emit({ type: 'msg', key: 'shk.debt_paid_off' });
+  }
+  if (e.credit === delta)
+    ctx.emit({
+      type: 'msg',
+      key: selling ? 'shk.credit_established' : 'shk.credit_reestablished',
+      params: { n: delta, zm: zorkmids(delta) },
+    });
+  else
+    ctx.emit({
+      type: 'msg',
+      key: selling ? 'shk.credit_added' : 'shk.credit_added_back',
+      params: { n: delta, zm: zorkmids(delta), total: e.credit, tzm: zorkmids(e.credit) },
+    });
 }
 
 /**
@@ -917,7 +1022,8 @@ function shopRoomAt(level: Level, x: number, y: number): number | undefined {
  * An unpaid one goes back off the bill; one of hers he wants he offers to buy: null when that
  * is settled, else the question to ask (sellAnswer() takes the reply). An angry keeper takes
  * it ("Thank you, scum!"); one who does not deal in it "seems uninterested" and it stays hers
- * (no charge); one with no gold offers credit. ref: src/shk.c sellobj()
+ * (no charge); one with no gold offers credit. Gold (loose or in a container) pays her debt or
+ * becomes credit (donateGold()) and is his. ref: src/shk.c sellobj()
  */
 export function sellobj(
   ctx: Ctx,
@@ -942,8 +1048,10 @@ export function sellobj(
     subOneFrombill(ctx, obj, shk);
     return null;
   }
-  // the price of content before subfrombill (contained gold buys nothing: no credit for gold)
+  // find the price of content before subfrombill, and the value of contained gold
   const cltmp = container ? containedSellCost(ctx.state, ctx.defs, obj, e, shk, 0) : 0;
+  let gltmp = container ? containedGold(ctx.state, ctx.defs, obj) : 0;
+  const cgold = gltmp > 0;
   const saleitem = saleable(ctx, e, obj);
   const ltmp = !isgold && !it.unpaid && saleitem ? setCost(ctx.state, ctx.defs, obj, shk) : 0;
   let offer = ltmp + cltmp;
@@ -956,13 +1064,8 @@ export function sellobj(
     subfrombill(ctx, obj, shk);
     return null;
   }
-  if (isgold) {
-    // gold stays hers: no credit for gold dropped in a shop (DEVIATIONS)
-    it.noCharge = true;
-    return null;
-  }
-  // get one case out of the way: nothing to sell
-  if (offer === 0 || st.how === 'dontsell') {
+  // get one case out of the way: nothing to sell, and no gold
+  if (!(isgold || cgold) && (offer === 0 || st.how === 'dontsell')) {
     const unpaid = isUnpaid(ctx.state, obj);
     if (container) {
       droppedContainer(ctx, obj, e, false);
@@ -975,11 +1078,23 @@ export function sellobj(
   }
   if (e.robbed) {
     // shop robbed by previous customer. C's `(robbed -= offer < 0L)` subtracts nothing and then
-    // clears it: any contribution makes up for the robbery
+    // clears it: any contribution (gold too, the gold then his) makes up for the robbery
     e.robbed = 0;
     ctx.emit({ type: 'msg', key: 'shk.restock_thanks' });
     subfrombill(ctx, obj, shk);
     return null;
+  }
+  if (isgold || cgold) {
+    if (!cgold) gltmp = it.quantity;
+    donateGold(ctx, gltmp, shk, true);
+    if (!offer || st.how === 'dontsell') {
+      if (!isgold) {
+        if (container) droppedContainer(ctx, obj, e, false);
+        if (!it.unpaid) it.noCharge = true;
+        subfrombill(ctx, obj, shk);
+      }
+      return null;
+    }
   }
   if (
     (!saleitem && !(container && cltmp > 0)) ||
@@ -1271,16 +1386,19 @@ export function stolenValue(
     if (!bp && !uCount) return 0;
   }
   let value = 0;
-  // (gold: no loan, so shop gold is never charged here)
-  if (ctx.defs.object(obj.def).class !== 'coin') {
+  let gvalue = 0;
+  if (ctx.defs.object(obj.def).class === 'coin') gvalue += it.quantity;
+  else {
     if (billamt) value += billamt;
     else if (!it.noCharge) value += it.quantity * getCost(ctx.state, ctx.defs, obj, e);
     if (container) {
       const ininv = it.carriedBy === ctx.state.playerId || (it.carriedBy === null && !obj.c.pos);
       value += stolenContainer(ctx, obj, shk, e, 0, ininv);
+      if (!ininv) gvalue += containedGold(ctx.state, ctx.defs, obj);
     }
   }
-  if (value === 0) return 0;
+  if (gvalue + value === 0) return 0;
+  value += gvalue;
 
   const shkMon = ctx.state.entities[String(shk)];
   if (peaceful) {
@@ -1366,8 +1484,11 @@ export function checkShopObj(ctx: Ctx, obj: Entity, x: number, y: number, broken
     if (broken) it.noCharge = true;
     return;
   }
-  if (isUnpaid(ctx.state, obj)) subfrombill(ctx, obj, shk);
-  else {
+  if (isUnpaid(ctx.state, obj)) {
+    const gtg = containedGold(ctx.state, ctx.defs, obj);
+    subfrombill(ctx, obj, shk);
+    if (gtg > 0) donateGold(ctx, gtg, shk, true);
+  } else {
     const sp = ctx.state.entities[String(shk)]?.c.pos;
     if (!sp || x !== sp.x || y !== sp.y) sellobj(ctx, obj, x, y, sellobjState('normal'));
   }
@@ -1548,6 +1669,7 @@ export function setpaid(ctx: Ctx, shk: EntityId): void {
   e.bill = [];
   e.credit = 0;
   e.debit = 0;
+  delete e.loan;
 }
 
 /** Makes him angry and puts the anger surcharge on the bill. ref: src/shk.c rile_shk() */
@@ -1773,8 +1895,9 @@ export function makeAngryShk(ctx: Ctx, shk: EntityId): void {
   const mon = ctx.state.entities[String(shk)];
   const e = eshkOf(ctx, shk);
   if (!mon?.c.monster || !e) return;
-  if (e.bill.length || e.debit || e.credit) {
-    e.robbed = Math.max(0, e.robbed + addupbill(e) + e.debit - e.credit);
+  if (e.bill.length || e.debit || e.loan || e.credit) {
+    // (C counts the loan twice: it is part of the debit too)
+    e.robbed = Math.max(0, e.robbed + addupbill(e) + e.debit + (e.loan ?? 0) - e.credit);
     setpaid(ctx, shk);
   }
   ctx.emit({

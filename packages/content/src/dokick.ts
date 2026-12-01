@@ -8,7 +8,8 @@
 // misses small monsters wildly, cannot break doors or reach the floor's objects, but is never
 // pushed back (no hurtle(), DEVIATIONS.md "Levitation"). Shop goods kicked out of
 // a shop are owed (stolen_value()), and a shop door broken by a kick is damage he wants paid for
-// (add_damage(), pay_for_damage()); kicked gold (costly_gold(): no loan) is not.
+// (add_damage(), pay_for_damage()); kicked gold out of the shop is a loan (costly_gold()), and
+// gold in a box kicked back into it is credit again (donate_gold(), m29 step 2).
 // Thrones: kickThrone() (ref: dokick() IS_THRONE); sinks: kickSink() (ref: kick_nondoor() IS_SINK).
 // Fountains, graves and iron bars (m26 step 3): kickFountain(), kickGrave() (ref: kick_nondoor());
 // boxes and their contents (ref: really_kick_object(), boxdmg.ts container_impact_dmg()); objects
@@ -124,7 +125,16 @@ import { thitmonst } from './dothrow';
 import { scatter } from './scatter';
 import { stuckInWeb } from './web';
 import { costlySpot, eshkOf, inAnyShop, isShopType } from './eshk';
-import { addtobill, costlyAdjacent, findObjowner, stolenValue, subfrombill } from './shk';
+import { containedGold } from './price';
+import {
+  addtobill,
+  costlyAdjacent,
+  costlyGold,
+  donateGold,
+  findObjowner,
+  stolenValue,
+  subfrombill,
+} from './shk';
 import { payForDamage } from './shkpay';
 import { SHOP_DOOR_COST, addDamage } from './shopdamage';
 import { canSpotMon, monNam, revealUnseenAt } from './perception';
@@ -844,18 +854,26 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
   }
   // the object lands where it stopped (on the monster's square if one was hit, even a dead one)
   if (!ctx.state.entities[String(id)]) return true;
+  let inside = false;
   if (costly && shk !== null) {
     const peaceful = !!ctx.state.entities[String(shk)]?.c.monster?.peaceful;
     if (
       !costlySpot(ctx, land.x, land.y) ||
       shopRoomAt(level, x, y) !== shopRoomAt(level, land.x, land.y)
     ) {
-      // kicked from inside shop to somewhere outside shop (gold: no loan, never billed)
-      if (!isgold) stolenValue(ctx, obj, x, y, peaceful, false);
-    } else if (obj.c.item?.unpaid && eshkOf(ctx, shk)) subfrombill(ctx, obj, shk);
+      // kicked from inside shop to somewhere outside shop
+      if (isgold) costlyGold(ctx, x, y, obj.c.item?.quantity ?? 0, false);
+      else stolenValue(ctx, obj, x, y, peaceful, false);
+    } else inside = true; // must be inside shop
   }
   // flooreffects(): water or lava where it lands
   if (flooreffects(ctx, obj, land.x, land.y, 'fall', { thrown: true })) return true;
+  if (inside && shk !== null && eshkOf(ctx, shk)) {
+    if (obj.c.item?.unpaid) subfrombill(ctx, obj, shk);
+    // if billed for contained gold during kick, get a refund now
+    const gtg = containedGold(ctx.state, ctx.defs, obj);
+    if (gtg > 0) donateGold(ctx, gtg, shk, false);
+  }
   placeOnFloor(ctx, id, level.id, land.x, land.y);
   return true;
 }
