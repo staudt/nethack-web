@@ -3,6 +3,7 @@
 // dog_hunger(), dog_starve(), can_reach_location(), could_reach_item(); src/mhitm.c
 // max_passive_dmg()
 import { monSound } from './questmon';
+import { findPortal } from './portal';
 import { isLava, isPool } from './liquid';
 import { isSwimmer, likesLava, throwsRocks } from './mondata';
 import { resistsSton, touchPetrifies } from './stonestate';
@@ -345,7 +346,7 @@ function heroInRoom(ctx: Ctx, level: Level, hp: Pos): boolean {
  * Where the pet wants to go, and whether to approach (1), keep away (-1) or wander (0) toward
  * it; -2 means stay. ref: src/dogmove.c dog_goal(). Not ported: the hero's trail (gettrack)
  * and the "want a door" search when the hero is out of sight (the pet heads for her, or its
- * previous goal), magic portals.
+ * previous goal).
  */
 function dogGoal(
   ctx: Ctx,
@@ -441,7 +442,8 @@ function dogGoal(
       )
         appr = 1;
     }
-    // if the hero has dog food (or stands on stairs) it follows more closely
+    // if the hero has dog food it follows more closely; if she is on stairs (or a ladder) or on
+    // or next to a magic portal, it behaves as if she had dog food
     if (appr === 0) {
       const here = level.palette[level.cells[cellIndex(level, hp.x, hp.y)] ?? 0];
       if (here && ctx.defs.terrain(here).stairs !== undefined) appr = 1;
@@ -451,6 +453,9 @@ function dogGoal(
             appr = 1;
             break;
           }
+        // "assume at most one magic portal per level" (seen or not, as C)
+        const t = appr === 0 ? findPortal(level) : null;
+        if (t && dist2(t.x, t.y, hp.x, hp.y) <= 2) appr = 1;
       }
     }
   } else appr = 1;

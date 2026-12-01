@@ -702,6 +702,8 @@ describe('wiz:wish and wiz:identify', () => {
       ['hole', 'nh:hole', 'A hole.'],
       ['magic trap', 'nh:magic_trap', 'A magic trap.'],
       ['anti-magic field', 'nh:anti_magic_field', 'An anti-magic field.'],
+      // (m29 step 7) a wished-for portal has no destination
+      ['magic portal', 'nh:magic_portal', 'A magic portal to nowhere.'],
     ] as const) {
       Object.assign(hp, spot);
       const before = { ...hp };

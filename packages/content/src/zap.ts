@@ -143,7 +143,7 @@ import { rockOnHead, surfaceKey, zapDig } from './dig';
 import { SPELL_INFO, spellDamageBonus } from './spellcalc';
 import { findAc, findMac } from './stats';
 import { T, isFurnitureId, isSdoorId, isWallId } from './terrain';
-import { cvtSdoorToDoor, isQstart, isRogueLevel } from './levelflags';
+import { cvtSdoorToDoor, invocationLev, isQstart, isRogueLevel } from './levelflags';
 import { isLadder } from './ladder';
 import { okToQuest } from './questgate';
 import { draftMessage } from './mdig';
@@ -1395,6 +1395,8 @@ function bhit(ctx: Ctx, src: ZapSource, dir: Dir): void {
         learn(ctx, src);
       } else if (isRogueLevel(level)) draftMessage(ctx, false);
     }
+    // zap_map(): probing reveals undiscovered traps
+    if (otyp === WAN.probing && probeTrap(ctx, level, x, y)) learn(ctx, src);
     const typIsSdoor = isSdoor(cellId(level, x, y));
     const before = terrainAt(ctx, level, x, y);
     const mon = monAt(ctx, x, y);
@@ -1425,6 +1427,26 @@ function bhit(ctx: Ctx, src: ZapSource, dir: Dir): void {
     if (!zapPos(before) || closedDoor(terrainAt(ctx, level, x, y))) break;
   }
   if (shopdoor) payForDamage(ctx, 'destroy', false);
+}
+
+/**
+ * Probing finds the trap at (x, y): "You find a teleportation trap.", or "You find the vibrating
+ * square!" on the invocation level. A hallucinating hero is told of it even when she knew it
+ * ("the" 1 time in 4; no hallucinatory trap names here, as in find_trap()). True when the wand
+ * is learned (a new trap, not hallucinating). ref: src/zap.c zap_map() (probing's `t_at()` block)
+ */
+function probeTrap(ctx: Ctx, level: Level, x: number, y: number): boolean {
+  const t = trapHere(level, x, y);
+  if (!t) return false;
+  const already = t.seen;
+  const hallu = hasProp(hero(ctx), P.HALLUC);
+  t.seen = true; // seetrap()
+  if (already && !hallu) return false;
+  const useThe = hallu
+    ? ctx.rng.rn2(4) === 0
+    : t.def === TRAP.vibrating && invocationLev(ctx.state, level);
+  say(ctx, useThe ? 'zap.probe.find_the_trap' : 'zap.probe.find_trap', { trap: `@${t.def}` });
+  return !hallu;
 }
 
 /**
@@ -1497,7 +1519,9 @@ function zapUpdown(ctx: Ctx, src: ZapSource, dir: 'up' | 'down'): boolean {
       if (dir === 'up') say(ctx, 'zap.probe_up', { ceiling: ceiling() });
       else {
         ptmp += bhitpile(ctx, src, x, y);
-        // zap_map() has nothing to map under her; display_binventory(): nothing is buried
+        // zap_map(): the trap under her is revealed (its learnwand() is weffects()' disclose
+        // here, which this case always sets); display_binventory(): nothing is buried
+        probeTrap(ctx, level, x, y);
         if (isFurniture(ctx, level, x, y)) say(ctx, 'zap.probe_beneath_it');
         else say(ctx, 'zap.probe_beneath', { surface: surfaceKey(ctx, level, x, y) });
       }

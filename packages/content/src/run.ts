@@ -22,6 +22,7 @@ import { isLava, isPool } from './liquid';
 import { T } from './terrain';
 import { flying, levitating } from './trapstate';
 import { knownWwalking } from './uwater';
+import { VIBRATING_SQUARE } from './invocation';
 import {
   beginSession,
   disturbed,
@@ -127,9 +128,10 @@ function lookaround(ctx: Ctx, s: Session, run: number): boolean {
       if (t.id === 'nh:stone') continue; // stone is never interesting
       if (x === ux - s.dx && y === uy - s.dy) continue; // the square we are moving away from
       let corridor: boolean;
-      // ref: lookaround(): "stop for traps, sometimes" (avoid_moving_on_trap())
+      // ref: lookaround(): "stop for traps, sometimes" (avoid_moving_on_trap(): "the vibrating
+      // square is implemented as a trap but treated as if it were a type of terrain")
       const trap = trapAt(level, x, y);
-      const knownTrap = trap?.seen === true;
+      const knownTrap = trap?.seen === true && trap.def !== VIBRATING_SQUARE;
       if (knownTrap && run !== 1 && infront) return true;
       if (knownTrap && run === 1) {
         corridor = true; // goto bcorr: "if you must"

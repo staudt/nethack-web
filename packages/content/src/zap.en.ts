@@ -13,6 +13,7 @@ export const zapMessagesEn: Record<string, string> = {
   'wish.oops.plural': 'Oops!  {item|The} drop to the floor!',
   // wizterrainwish() (wizard mode)
   'wish.wiz_trap': '{trap|An}.',
+  'wish.wiz_portal': '{trap|An} to nowhere.',
   'wish.wiz_trap_failed': 'Creation of {trap|an} failed.',
 
   // undead turning: revive(), unturn_dead(), unturn_you(), bhito(); shk_your()
@@ -142,6 +143,9 @@ export const zapMessagesEn: Record<string, string> = {
   'zap.probe.contents': 'Contents',
   'zap.probe.empty': 'The {item} is empty.',
   'zap.probe.sdoor': 'Probing reveals a secret door.',
+  // zap_map(): probing reveals a trap ("the" for the invocation level's vibrating square)
+  'zap.probe.find_trap': 'You find {trap|an}.',
+  'zap.probe.find_the_trap': 'You find {trap|the}!',
   'zap.hear_shatter': 'You hear something shatter!',
   'zap.boulder_falls_apart': 'The boulder falls apart.',
   'zap.mon_shatters': 'The {mon} shatters.',

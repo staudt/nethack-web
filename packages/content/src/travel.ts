@@ -28,6 +28,7 @@ import { onscary, scareCells } from './scary';
 import { unmapInvisible } from './invis';
 import { flying, levitating } from './trapstate';
 import { heroForm } from './upoly';
+import { VIBRATING_SQUARE } from './invocation';
 
 export function heroPos(ctx: Ctx): Pos {
   const pos = getPlayer(ctx.state).c.pos;
@@ -207,7 +208,8 @@ function travelMatrix(
   const { width } = level;
   const rules = cellRules(known, ctx.defs);
   // ref: test_move() with context.run == 8: a seen trap is never entered (TEST_TRAV) and, like a
-  // closed door, delays the search (TEST_TRAP); the hero's own square is exempt
+  // closed door, delays the search (TEST_TRAP); the hero's own square is exempt, and so is the
+  // vibrating square (seenTraps())
   const traps = seenTraps(level);
   // ref: test_move() TEST_TRAV: water and lava she remembers count as traps unless she
   // levitates, flies or clings
@@ -326,10 +328,17 @@ function stepToward(ctx: Ctx, here: Pos, goal: Pos): Pos | null {
   return travelMatrix(ctx, level, known, see, goal, false, here, here).step;
 }
 
-/** Cell indices of the traps the hero has seen on `level`. */
+/**
+ * A seen trap travel steers around: not the vibrating square, "treated as if it were a type of
+ * terrain". ref: src/hack.c test_move() (`t->tseen && t->ttyp != VIBRATING_SQUARE`)
+ */
+const avoidedTrap = (t: { seen: boolean; def: string } | undefined): boolean =>
+  t?.seen === true && t.def !== VIBRATING_SQUARE;
+
+/** Cell indices of the traps the hero has seen on `level` that travel avoids. */
 function seenTraps(level: Level): Set<number> {
   const out = new Set<number>();
-  for (const t of level.traps) if (t.seen) out.add(t.y * level.width + t.x);
+  for (const t of level.traps) if (avoidedTrap(t)) out.add(t.y * level.width + t.x);
   return out;
 }
 
@@ -345,7 +354,7 @@ function firstStep(ctx: Ctx, here: Pos, target: Pos): Pos | null {
   const level = getLevel(ctx.state);
   // core's path knows nothing of Sokoban's boulders either: the travel search does
   if (isSokoban(level)) return stepToward(ctx, here, target);
-  const crosses = path.slice(0, -1).some((p) => trapAt(level, p.x, p.y)?.seen === true);
+  const crosses = path.slice(0, -1).some((p) => avoidedTrap(trapAt(level, p.x, p.y)));
   // core's path knows nothing of boulders: two in a row send it to the travel search too
   const boulders = boulderCells(ctx, level);
   const at = (p: Pos): number => p.y * level.width + p.x;

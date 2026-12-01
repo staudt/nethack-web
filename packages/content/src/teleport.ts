@@ -54,6 +54,7 @@ import { heroForm } from './upoly';
 import { mInAir, monLiquidOk } from './liquid';
 import { T } from './terrain';
 import { VIBRATING_SQUARE } from './invocation';
+import { flying, isHole, isPit, levitating } from './trapstate';
 import { findTerrain } from './ladder';
 import { isWiz } from './wizstate';
 
@@ -295,9 +296,20 @@ export function goodposMon(
 }
 
 /**
+ * The trap at (x, y), if any, does not keep the hero from teleporting there: the vibrating square
+ * ("it's not a real trap"), and pits and holes while she levitates or flies.
+ * ref: src/teleport.c teleok() (the `!trapok` part)
+ */
+function teleTrapOk(ctx: Pick<Ctx, 'state'>, level: Level, x: number, y: number): boolean {
+  const t = inBounds(level, x, y) ? trapAt(level, x, y) : undefined;
+  if (!t || t.def === VIBRATING_SQUARE) return true;
+  return (isPit(t.def) || isHole(t.def)) && (levitating(ctx) || flying(ctx));
+}
+
+/**
  * The hero may land at (x, y) of her level: not on a trap unless `trapok` (the vibrating square,
- * "not a real trap", is always fine), and a good position.
- * ref: src/teleport.c teleok() (no Levitation or Flying exemption for pits and holes yet)
+ * "not a real trap", is always fine, and so are pits and holes while she levitates or flies), and
+ * a good position. ref: src/teleport.c teleok()
  */
 export function teleok(
   ctx: Pick<Ctx, 'state' | 'defs'>,
@@ -306,10 +318,7 @@ export function teleok(
   y: number,
   trapok: boolean,
 ): boolean {
-  if (!trapok && inBounds(level, x, y)) {
-    const t = trapAt(level, x, y);
-    if (t && t.def !== VIBRATING_SQUARE) return false;
-  }
+  if (!trapok && !teleTrapOk(ctx, level, x, y)) return false;
   return goodpos(occupancy(ctx, level), x, y, ctx.state.playerId);
 }
 
@@ -385,8 +394,9 @@ function collectCoords(
 export function safeTeledsPos(ctx: Pick<Ctx, 'state' | 'defs' | 'rng'>, level: Level): Pos | null {
   const o = occupancy(ctx, level);
   const me = ctx.state.playerId;
+  // teleok() (its occupancy made once)
   const ok = (x: number, y: number, trapok: boolean): boolean =>
-    (trapok || !trapAt(level, x, y)) && goodpos(o, x, y, me);
+    (trapok || teleTrapOk(ctx, level, x, y)) && goodpos(o, x, y, me);
   for (let tcnt = 0; tcnt < 40; ++tcnt) {
     const nux = ctx.rng.rnd(level.width - 1);
     const nuy = ctx.rng.rn2(level.height);

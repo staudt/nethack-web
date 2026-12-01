@@ -1421,7 +1421,8 @@ export function trapmove(ctx: Ctx, dir: Dir, desttrap?: Trap | null): boolean {
 /**
  * The seen trap at `to` the hero must confirm stepping onto, or null. Rust traps are harmless
  * when she wears nothing rustprone, the ground traps while she floats (not Sokoban's pits and
- * holes), and the teleportation traps on the Planes or with the Amulet. ref: src/hack.c avoid_trap_andor_region() with
+ * holes), the teleportation traps on the Planes or with the Amulet, and the vibrating square
+ * always. ref: src/hack.c avoid_trap_andor_region() with
  * paranoid_confirm:trap (on by default) and immune_to_trap(); never when stunned or confused.
  */
 export function trapToConfirm(ctx: Ctx, to: Pos): Trap | null {
@@ -1430,6 +1431,8 @@ export function trapToConfirm(ctx: Ctx, to: Pos): Trap | null {
   const level = getLevel(ctx.state);
   const t = trapAt(level, to.x, to.y);
   if (!t?.seen) return null;
+  // immune_to_trap(): the vibrating square has "no adverse effects" (TRAP_CLEARLY_IMMUNE)
+  if (t.def === TRAP.vibrating) return null;
   // immune_to_trap(): ground-based traps, which can be evaded by levitation or flight
   if (
     uInAir(ctx) &&

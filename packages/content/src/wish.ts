@@ -414,8 +414,8 @@ export function askWish(ctx: Ctx, action: DefId, data: WishData): void {
 /**
  * Wizard mode: a wish whose words start with a trap's name ("teleportation trap", "level
  * teleporter", "pit"...) makes that trap at the hero's feet, unseen and not set off: "A
- * teleportation trap." ("Creation of a pit failed." on stairs, furniture or a doorway, and for a
- * level teleporter on Fort Ludios); a hole or
+ * teleportation trap.", "A magic portal to nowhere." ("Creation of a pit failed." on stairs,
+ * furniture or a doorway, and for a level teleporter on Fort Ludios); a hole or
  * trap door where one cannot fall through is a falling rock trap. True when a trap name matched.
  * ref: src/objnam.c wizterrainwish() (the trap part; the wizard mod's terrainwish.ts has the
  * terrain), src/trap.c maketrap() (no trap on furniture)
@@ -437,7 +437,9 @@ function wizTrapWish(ctx: Ctx, buf: string): boolean {
       !(kind === TRAP.levelTele && singleLevelBranch(level))
     ) {
       maketrap(ctx, p.level, p.x, p.y, kind);
-      ctx.emit({ type: 'msg', key: 'wish.wiz_trap', params: { trap: `@${kind}` } });
+      // a wished-for magic portal leads nowhere (no destination): "A magic portal to nowhere."
+      const key = kind === TRAP.portal ? 'wish.wiz_portal' : 'wish.wiz_trap';
+      ctx.emit({ type: 'msg', key, params: { trap: `@${kind}` } });
     } else ctx.emit({ type: 'msg', key: 'wish.wiz_trap_failed', params: { trap: `@${kind}` } });
     return true;
   }

@@ -1009,13 +1009,25 @@ function answer(ctx: Ctx, value: Json, raw: Json): number {
 // ---------------------------------------------------------------------------------------------
 // the action
 
-/** Whether anything near her could be untrapped: a seen trap, a box she has not cleared, a door. */
+/**
+ * The seen trap at `pos` an Untrap offer names: not the vibrating square (C's command menus offer
+ * no "Attempt to disarm trap" on it). ref: src/cmd.c here_cmd_menu(), there_cmd_menu_next2u()
+ */
+function offeredTrap(ctx: Ctx, level: string, pos: { x: number; y: number }): Trap | null {
+  const t = ctx.query.trapAt(level, pos);
+  return t && t.def !== TRAP.vibrating ? t : null;
+}
+
+/**
+ * Whether anything near her could be untrapped: a seen trap (not the vibrating square), a box
+ * she has not cleared, a door.
+ */
 function somethingToUntrap(ctx: Ctx): boolean {
   const p = heroPos(ctx);
   if (uncheckedBoxes(ctx).length > 0) return true;
   for (const d of [{ x: 0, y: 0 }, ...DIR_LIST.map((k) => DIRS[k])]) {
     const pos = { x: p.x + d.x, y: p.y + d.y };
-    if (ctx.query.trapAt(p.level, pos)) return true;
+    if (offeredTrap(ctx, p.level, pos)) return true;
     if (d.x === 0 && d.y === 0) continue;
     if (ctx.query.describe(pos).terrain === T.door_closed) return true;
   }
@@ -1025,7 +1037,8 @@ function somethingToUntrap(ctx: Ctx): boolean {
 /**
  * #untrap. Offered on herself (the direction question, "here" included) while a seen trap, an
  * unchecked box or a closed door is within reach, and directly on an adjacent seen trap or
- * closed door. ref: src/trap.c dountrap()
+ * closed door; never for the vibrating square (#untrap on it still says "You cannot disable this
+ * trap."). ref: src/trap.c dountrap(); src/cmd.c here_cmd_menu(), there_cmd_menu_next2u()
  */
 const untrapAct: ActionDef = {
   id: UNTRAP_ID,
@@ -1042,7 +1055,7 @@ const untrapAct: ActionDef = {
     const dy = target.pos.y - p.y;
     const dir = DIR_LIST.find((k) => DIRS[k].x === dx && DIRS[k].y === dy);
     if (!dir) return [];
-    const t = ctx.query.trapAt(p.level, target.pos);
+    const t = offeredTrap(ctx, p.level, target.pos);
     if (t)
       return [
         {
