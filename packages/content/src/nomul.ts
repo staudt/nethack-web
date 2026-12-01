@@ -29,9 +29,11 @@ export function setAfternmvKey(ctx: Pick<Ctx, 'state'>, key: string | null): voi
 /**
  * Makes the hero helpless for `turns` more moves after the current action, and returns the
  * extra energy the caller must add to the action's cost (`turns * 12`), so monsters get their
- * turns while she is occupied. `reasonKey` says why (ref: multi_reason); `finish` is shown when
- * it ends (ref: nomovemsg); `after` names a function registered with `setAfternmv()` to run
- * then (ref: afternmv). The helpless component is cleared at the end of the last turn.
+ * turns while she is occupied; already helpless, she keeps the longer of the two and only the
+ * moves added cost energy (C's `if (gm.multi < nval) return`). `reasonKey` says why
+ * (ref: multi_reason); `finish` is shown when it ends (ref: nomovemsg); `after` names a function
+ * registered with `setAfternmv()` to run then (ref: afternmv). The helpless component is cleared
+ * at the end of the last turn.
  * Example: `return NORMAL_SPEED + nomul(ctx, delay, 'helpless.dressing', finishMsg)`.
  */
 export function nomul(
@@ -43,10 +45,17 @@ export function nomul(
 ): number {
   if (turns <= 0) return 0;
   const hero = getPlayer(ctx.state);
-  hero.c.helpless = { until: ctx.state.turn + 1 + turns, reasonKey };
+  const until = ctx.state.turn + 1 + turns;
+  // "if (gm.multi < nval) return": already helpless for longer, she stays so; a longer
+  // helplessness costs only the moves it adds (a monster's sleep or paralysis while she is
+  // helpless must not stack its whole length onto her energy). The callers' multi_reason and
+  // nomovemsg are set either way.
+  const was = hero.c.helpless;
+  const extra = was ? Math.min(turns, Math.max(0, until - was.until)) : turns;
+  hero.c.helpless = { until: Math.max(until, was?.until ?? 0), reasonKey };
   nhData(ctx).nomovemsg = finish;
   if (after !== undefined) setAfternmvKey(ctx, after);
-  return turns * NORMAL_SPEED;
+  return extra * NORMAL_SPEED;
 }
 
 /**

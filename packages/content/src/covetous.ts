@@ -17,6 +17,7 @@ import { questMonDef } from './questmon';
 import {
   getPlayer,
   inventoryOf,
+  sortedEntities,
   sortedIds,
   type Ctx,
   type DefId,
@@ -110,10 +111,18 @@ function onGround(ctx: Pick<Ctx, 'state'>, levelId: string, want: Wanted): Entit
 
 /** Another monster of the level carrying one. ref: src/wizard.c other_mon_has_arti() */
 function otherMonHasArti(ctx: Pick<Ctx, 'state'>, mon: Entity, want: Wanted): Entity | null {
+  // the carriers of a wanted item first, in one pass (`carries()` per monster lists the whole
+  // entity table each time: a crowded Plane of Water with a monster holding the Amulet)
+  const carriers = new Set<EntityId>();
+  for (const o of sortedEntities(ctx.state)) {
+    const by = o.c.item?.carriedBy;
+    if (by !== undefined && by !== null && want(o)) carriers.add(by);
+  }
+  if (carriers.size === 0) return null;
   for (const id of sortedIds(ctx.state)) {
     const m = ent(ctx, id);
     if (id === mon.id || !m?.c.monster || m.c.pos?.level !== mon.c.pos?.level) continue;
-    if (carries(ctx, id, want)) return m;
+    if (carriers.has(id)) return m;
   }
   return null;
 }
