@@ -244,8 +244,9 @@ const LOCA_FIXUP: SpLevFixup = {
     // local floor = selection.match("."):grow(); des.terrain({ selection = floor, typ = ".",
     // lit = 1 })
     setSel(level, selGrow(level, selMatch(level, '.')), '.', { lit: 1 });
-    // des.terrain({ selection = selection.rect(00,00,78,20), typ = " " })
-    setSel(level, selRect(level, 0, 0, 78, 20), ' ');
+    // des.terrain({ selection = selection.rect(00,00,78,20), typ = " " }): the whole level (C's
+    // 79 columns; this port's level has one more, which the mines-style caves may reach)
+    setSel(level, selRect(level, 0, 0, level.width - 1, level.height - 1), ' ');
     // wu wei: des.map({ halign = "center", valign = "center", map = formation, lit = 1 })
     desMap(level, FORMATION, { halign: 'center', valign: 'center', lit: true });
     wallifyMap(level, LOCA_PLACED);

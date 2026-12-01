@@ -7,7 +7,11 @@ import { branchStartMod, soak } from '../src/index';
 // invariants checked as it goes.
 describe('soak in the Mines', () => {
   const deepest: number[] = [];
-  // seeds re-picked when the game stream changes; none in m26 step 8 (minefill's either/or monster
+  // seeds re-picked when the game stream changes; 277 replaced 212 in m27 step 1, whose
+  // themed-room draw reshapes every Dungeons of Doom level (all five died on Mines level 1 with
+  // it; of 213..390 only 238, 255, 263, 267, 274, 277, 282, 291, 294, 309, 345, 385 and 390 go
+  // below the top level with it, and of those only 277 and 385 do with the step's level changes
+  // off, where 120 does too; every one enters the Mines both ways); none in m26 step 8 (minefill's either/or monster
   // became one percent(50) draw: 120 now reaches Mines level 2 and 212 stays on the top level,
   // with the two old entries the other way round, so the set covers both); 207 and 212 replaced 204 in m26 step 7 (the
   // niches' and mineralize()'s draws on every new level: 204 died at turn 70 before entering the
@@ -46,7 +50,7 @@ describe('soak in the Mines', () => {
   // picks; 5 did before, since m7f-d step 2's kicking
   // boots; 7 did before, since m7f-c step 2's new objects; 2 did before, since m7f-c step 1's room statue roll; 6 before, 11 before m7f-b step 2, 2 before
   // m7f-a step 3, 16 before m7f-a step 2, 5 before m7e step 6)
-  for (const seed of [1, 77, 120, 207, 212]) {
+  for (const seed of [1, 77, 120, 207, 277]) {
     test(`seed ${seed}: 2000 turns from the Mines staircase`, { timeout: 120000 }, () => {
       const r = soak([vanillaMod, branchStartMod], { seed, turns: 2000, checkEvery: 5 });
       console.log(

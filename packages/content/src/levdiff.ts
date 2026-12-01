@@ -62,9 +62,13 @@ function sanctumDepth(state: Readonly<GameState>): number | null {
  * by default: C always uses u.uz, which is the level being made during level creation), two
  * more per level climbed into a dungeon that builds upward (Sokoban, Vlad's Tower). A worn ring
  * of aggravate monster (EAggravate_monster) doubles it, 50 past 25.
+ * `level` may be one being made (m27's themed rooms: only its depth, dungeon and dlevel).
  * ref: src/dungeon.c level_difficulty()
  */
-export function levelDifficulty(ctx: Pick<Ctx, 'state'>, level?: Readonly<Level>): number {
+export function levelDifficulty(
+  ctx: Pick<Ctx, 'state'>,
+  level?: Readonly<Pick<Level, 'depth' | 'dungeon' | 'dlevel'>>,
+): number {
   const { state } = ctx;
   const lev = level ?? state.levels[state.currentLevel];
   if (!lev) return 1;

@@ -34,6 +34,7 @@ import {
   WIZ_CAST,
   WIZ_MKROOM,
   WIZ_BORN,
+  WIZ_THEMERM,
   WIZ_LEVELCHANGE,
   WIZ_POLYSELF,
   WIZ_TELEPORT,
@@ -83,6 +84,7 @@ describe('the wizard mod', () => {
       WIZ_CAST,
       WIZ_MKROOM,
       WIZ_BORN,
+      WIZ_THEMERM,
     ]);
   });
 

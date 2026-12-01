@@ -27,6 +27,7 @@ import type {
   LevelContent,
   LevelDef,
   SymsetDef,
+  ThemeRoomsDef,
   ItemNamer,
 } from './types/mod';
 import { contentLists, specialLevelIssues } from './levelgen/spdef';
@@ -157,6 +158,7 @@ export function loadMods(mods: readonly Mod[]): Registry {
   const traps = new Map<string, TrapDef>();
   const dungeons = new Map<string, DungeonDef & { mod: string }>();
   const levels = new Map<string, LevelDef & { mod: string }>();
+  const themeRooms = new Map<string, ThemeRoomsDef>();
   const symsets = new Map<string, SymsetDef & { mod: string }>();
   let itemNamer: ItemNamer = defaultItemNamer;
   const actions: (ActionDef & { mod: string })[] = [];
@@ -606,7 +608,13 @@ export function loadMods(mods: readonly Mod[]): Registry {
                   issue(`roleFiller.byRole.${role}`, 'must be [above, below] LevelDef ids', d.id);
           }
         }
+        if (d.themeRooms !== undefined) str(d.themeRooms, 'themeRooms', d.id);
         dungeons.set(d.id, { ...d, mod: modId });
+      },
+      defineThemeRooms(d) {
+        if (!guard('defineThemeRooms') || !checkId(d.id, 'themeRooms')) return;
+        fn(d.generate, 'generate', d.id);
+        themeRooms.set(d.id, d);
       },
       defineLevel(d) {
         if (!guard('defineLevel') || !checkId(d.id, 'level')) return;
@@ -705,6 +713,14 @@ export function loadMods(mods: readonly Mod[]): Registry {
         defId: d.id,
         path: 'filler',
         reason: `unknown level '${d.filler}'`,
+      });
+  for (const d of dungeons.values())
+    if (typeof d.themeRooms === 'string' && !themeRooms.has(d.themeRooms))
+      issues.push({
+        modId: d.mod,
+        defId: d.id,
+        path: 'themeRooms',
+        reason: `unknown themeRooms '${d.themeRooms}'`,
       });
   for (const d of dungeons.values()) {
     const def: unknown = d.mazeFiller?.def;
@@ -927,6 +943,11 @@ export function loadMods(mods: readonly Mod[]): Registry {
       return d;
     },
     dungeons: dungeonList,
+    themeRooms(id) {
+      const t = themeRooms.get(id);
+      if (!t) throw new Error(`Unknown themeRooms '${id}'`);
+      return t;
+    },
     level(id) {
       const l = levels.get(id);
       if (!l) throw new Error(`Unknown level '${id}'`);

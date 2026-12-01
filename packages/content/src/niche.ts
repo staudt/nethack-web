@@ -105,10 +105,10 @@ const inRoom = (r: Readonly<Room>, x: number, y: number): boolean =>
   x >= r.lx && x <= r.hx && y >= r.ly && y <= r.hy;
 
 /**
- * A good door spot on the room's wall: a wall, door or secret door square not next to another
- * door, with the room's own unobstructed floor one step inwards. finddpos_shift()'s walk into
- * irregular rooms never applies (random rooms are rectangles).
- * ref: src/mklev.c good_rm_wall_doorpos(), finddpos_shift()
+ * A good door spot on the room's wall: none on an unjoined room (`needjoining`), else a wall,
+ * door or secret door square not next to another door, with the room's own unobstructed floor
+ * one step inwards. finddpos_shift()'s walk into irregular rooms never applies (random rooms
+ * are rectangles). ref: src/mklev.c good_rm_wall_doorpos(), finddpos_shift()
  */
 function goodRmWallDoorpos(
   ctx: Pick<Ctx, 'defs'>,
@@ -118,7 +118,7 @@ function goodRmWallDoorpos(
   inward: number,
   room: Readonly<Room>,
 ): boolean {
-  if (!inBounds(level, x, y)) return false;
+  if (!inBounds(level, x, y) || room.joined === false) return false;
   const id = terrainIdAt(level, x, y);
   if (!(isWallId(id) || isDoorOrSdoor(ctx, id))) return false;
   if (bydoor(ctx, level, x, y)) return false;
@@ -225,7 +225,7 @@ export function makeniche(ctx: Ctx, level: Level, trapType: DefId | null): void 
   const rooms = level.rooms.filter((r) => r.parent === undefined);
   for (let vct = 8; vct-- > 0;) {
     const aroom = rooms[ctx.rng.rn2(rooms.length)];
-    if (!aroom || aroom.type !== undefined) continue; // not an ordinary room
+    if (!aroom || aroom.type !== undefined || aroom.themed) continue; // not an ordinary room
     if (doorct(ctx, level, aroom) === 1 && ctx.rng.rn2(5)) continue;
     const spot = placeNiche(ctx, level, aroom);
     if (!spot) continue;

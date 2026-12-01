@@ -25,6 +25,7 @@ import {
 import { describe, expect, test } from 'vitest';
 import { vanillaMod } from '../src/index';
 import { makemon, peaceMinded } from '../src/generation';
+import { MILKY, SMOKY, objdescrIs } from '../src/bottle';
 import { amulet } from '../src/harass';
 import { gethungry } from '../src/hunger';
 import { mksobj } from '../src/items';
@@ -493,7 +494,13 @@ describe('leaving the dungeon from the first level', () => {
 
   test('a cursed potion of gain level on the first level: an uneasy feeling without the Amulet', () => {
     // (with it she rises to the Plane of Earth: m23.planes.test.ts)
-    const s = levelSetup();
+    // a seed where it is neither milky nor smoky (no ghost or djinni in the bottle)
+    const pick = (seed: number): ReturnType<typeof levelSetup> => {
+      const t = levelSetup(undefined, seed);
+      const app = (a: DefId): boolean => objdescrIs(t.state, 'nh:potion_of_gain_level', a);
+      return app(MILKY) || app(SMOKY) ? pick(seed + 1) : t;
+    };
+    const s = pick(1);
     setU({ state: s.state }, { amuletWish: true });
     const pot = s.carry('nh:potion_of_gain_level');
     s.state.entities[String(pot)]!.c.item!.buc = 'cursed';

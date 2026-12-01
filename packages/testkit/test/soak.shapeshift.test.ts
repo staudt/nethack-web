@@ -85,9 +85,12 @@ describe('shapeshifter soak', () => {
   // 2000 with the draws, and only 467 and 495 do without them; 475 replaced 495 in m26 step 5,
   // whose seven food rows and kicked objects' breaktest() roll shift the stream: 495 died at turn
   // 971 and reaches 2000 with both off; of 463, 466 and 468..475 only 471, 474 and 475 reach 2000
-  // with them, and only 475 does without them (467 does both ways)
+  // with them, and only 475 does without them (467 does both ways); 491 replaced 467 in m27 step
+  // 1, whose themed-room draw reshapes every Dungeons of Doom level: 467 died at turn 970 and
+  // reaches 2000 with the step's level changes off; of 476..523 only 491, 493, 507, 516 and 523
+  // reach 2000 with them, and all five do without them (475 does both ways)
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
   // (seed 475 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([467]);
+  shapeshiftSoaks([491]);
 });

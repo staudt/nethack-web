@@ -38,6 +38,7 @@ import { ORACLE_LEVEL } from './oracle';
 import { ORCUS_TOWN, ORCUS_TOWN_FIXUP } from './orcus';
 import { PLANE_FIXUPS, PLANE_LEVEL_DEFS, PLANE_STANDIN } from './planes';
 import { ROGUE_FIXUP, ROGUE_LEVEL } from './rogue';
+import { THEMERMS_ID } from './themetable';
 import { SOKOBAN_VARIANTS } from './sokoban';
 import { makeContents, type SpLevFixup } from './sp_lev';
 import { SOKOBAN_PRIZE_FIXUPS } from './sokoprize';
@@ -270,6 +271,8 @@ export const DUNGEONS: readonly DungeonDef[] = [
     ],
     // ref: src/mklev.c makelevel(): `rn2(5) && depth > depth(&medusa_level)` makes a maze
     mazeFiller: { below: 'nh:medusa', def: MAZEFILL.id, roomsOneIn: 5 },
+    // ref: dat/dungeon.lua `themerooms = "themerms.lua"` (the Dungeons of Doom only)
+    themeRooms: THEMERMS_ID,
   },
   {
     id: GEHENNOM,

@@ -216,18 +216,24 @@ describe('kicking boulders', () => {
   };
 
   test('"Ouch! That hurts!": hit points lost, the boulder stays', () => {
-    const s = levelSetup(['.@..', '....'], 2); // seed: no HP regained in the kick's turn
-    const h = getPlayer(s.state);
-    h.c.attributes = { str: 18, int: 10, wis: 10, dex: 14, con: 18, cha: 10 };
-    const b = mksobj(s.ctx, obj(BOULDER), { init: false, at: { level: 'dlvl1', x: 2, y: 0 } });
-    const hp0 = h.c.hp!.cur;
-    const t0 = s.state.turn;
-    const r = kick(s, 'e');
-    expect(textOf(r.events)).toContain('Ouch!  That hurts!');
-    expect(hp0 - h.c.hp!.cur).toBeGreaterThanOrEqual(1);
-    expect(hp0 - h.c.hp!.cur).toBeLessThanOrEqual(3);
-    expect(s.state.turn).toBeGreaterThan(t0);
-    expect(s.state.entities[String(b)]?.c.pos).toMatchObject({ x: 2, y: 0 });
+    // rnd(3) lost (Con 18), and the turn's regen_hp() may give 1 back: over several seeds
+    let most = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const s = levelSetup(['.@..', '....'], seed);
+      const h = getPlayer(s.state);
+      h.c.attributes = { str: 18, int: 10, wis: 10, dex: 14, con: 18, cha: 10 };
+      const b = mksobj(s.ctx, obj(BOULDER), { init: false, at: { level: 'dlvl1', x: 2, y: 0 } });
+      const hp0 = h.c.hp!.cur;
+      const t0 = s.state.turn;
+      const r = kick(s, 'e');
+      expect(textOf(r.events)).toContain('Ouch!  That hurts!');
+      expect(hp0 - h.c.hp!.cur).toBeGreaterThanOrEqual(0);
+      expect(hp0 - h.c.hp!.cur).toBeLessThanOrEqual(3);
+      most = Math.max(most, hp0 - h.c.hp!.cur);
+      expect(s.state.turn).toBeGreaterThan(t0);
+      expect(s.state.entities[String(b)]?.c.pos).toMatchObject({ x: 2, y: 0 });
+    }
+    expect(most).toBeGreaterThanOrEqual(2);
   });
 
   test('standing on a boulder: "There\'s not enough room to kick in here.", no time', () => {

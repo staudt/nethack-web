@@ -112,7 +112,7 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
    * New level `ref`: its special level (the hero's role's `roleVariants` when it has some), else
    * its dungeon's `roleFiller` for the hero's role, else its filler LevelDef, else (below the
    * dungeon's `mazeFiller.below`, most of the time) the maze filler, else the rooms-and-corridors
-   * generator.
+   * generator (with the dungeon's themed rooms, m27).
    */
   const makeLevel = (
     state: GameState,
@@ -164,7 +164,14 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
     // && depth(&u.uz) > depth(&medusa_level)` makes a maze (makemaz(""))
     if (mazes && below && rng.rn2(mazes.roomsOneIn) !== 0 && ref.dlevel > below.dlevel)
       return buildLevel(rng, opts, registry.level(mazes.def));
-    return generateLevel(rng, opts);
+    // m27: the dungeon's themed rooms, for its rooms-and-corridors levels only (ref: makerooms())
+    const themes = dungeon.themeRooms;
+    return generateLevel(
+      rng,
+      themes === undefined
+        ? opts
+        : { ...opts, themes: { def: registry.themeRooms(themes), state } },
+    );
   };
 
   /** A creature (not an object) stands on x,y, other than `except`. ref: src/mon.c m_at() */

@@ -340,6 +340,90 @@ export interface DungeonDef {
    * qlocate_level.dlevel`
    */
   roleFiller?: { split: DefId; byRole: Readonly<Record<DefId, readonly [DefId, DefId]>> };
+  /**
+   * m27: the ThemeRoomsDef its rooms-and-corridors levels draw their rooms from (not its
+   * fillers, mazes or special levels): each room pass of the generator is one call of its
+   * `generate`. Omitted: plain random rooms. ref: dat/dungeon.lua `themerooms`
+   */
+  themeRooms?: DefId;
+}
+
+/**
+ * m27: themed rooms (NetHack 5.0's dat/themerms.lua), registered with
+ * `ModApi.defineThemeRooms()` and named by `DungeonDef.themeRooms`. Core's room loop calls
+ * `generate` once per room pass of a rooms-and-corridors level, where C calls
+ * themerooms_generate(); it makes zero or more rooms through `g`, whose calls mirror the `des.*`
+ * calls a theme makes. It runs inside level generation: it must draw only from `g.rng` and
+ * must not change `g.state`. ref: src/mklev.c makerooms(); dat/themerms.lua
+ */
+export interface ThemeRoomsDef {
+  id: DefId;
+  /** One room pass of makerooms(). ref: dat/themerms.lua themerooms_generate() */
+  generate(g: ThemeGen): void;
+}
+
+/**
+ * A room as a theme sees it, in Level coordinates (ref: src/sp_lev.c l_push_mkroom_table()).
+ * `index` is a handle in creation order: the room's `Level.rooms` index is known only once the
+ * rooms are sorted.
+ */
+export interface ThemeRoom {
+  index: number;
+  lx: number;
+  ly: number;
+  hx: number;
+  hy: number;
+  /** `1 + hx - lx` and `1 + hy - ly`. */
+  width: number;
+  height: number;
+  lit: boolean;
+  irregular: boolean;
+  joined: boolean;
+}
+
+/**
+ * A `des.room()` while themed rooms are made (ref: src/sp_lev.c lspo_room()). `type`: an
+ * ordinary room (it can become a special room) or a themed one (never). `x`,`y` (1..5) and
+ * `w`,`h` put it on the 5x5 grid (both of each pair or neither; omitted: random). `lit`
+ * omitted is random (litstate_rnd()). `filled` (ordinary contents) defaults to false, as C's
+ * themed default; `joined` (corridors) to true. `chance` (0..100, default 100) is drawn
+ * (`rn2(100)`) unless 0: a failed roll makes an ordinary room.
+ */
+export interface ThemeRoomOpts {
+  type?: 'ordinary' | 'themed';
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+  lit?: boolean;
+  filled?: boolean;
+  joined?: boolean;
+  chance?: number;
+}
+
+/**
+ * What a theme pass works with (C's `des` table while `in_mk_themerooms`). Rooms are made in
+ * core, with C's draws in C's order; what a fill puts in a room is recorded with `fill()` and
+ * made by the owning mod once the level exists (`Level.themeFills`).
+ */
+export interface ThemeGen {
+  readonly rng: Rng;
+  /** The game the level is made for, read-only (level difficulty, wizard-mode choices). */
+  readonly state: Readonly<GameState>;
+  readonly level: Readonly<Pick<Level, 'id' | 'depth' | 'dungeon' | 'dlevel' | 'width' | 'height'>>;
+  /** A room of this pass failed (C's `themeroom_failed`); further `room()` calls do nothing. */
+  readonly failed: boolean;
+  /**
+   * Makes a room (ref: lspo_room(), build_room(), create_room()) and runs `contents` with it
+   * as the current room; null (and `failed`) when it does not fit. A room inside `contents` (a
+   * subroom) is not supported yet.
+   */
+  room(o: ThemeRoomOpts, contents?: (rm: ThemeRoom) => void): ThemeRoom | null;
+  /**
+   * Records fill `id` (with `data`) for the current room: the mod that owns `id` makes it once
+   * the level exists (`Level.themeFills`). Only inside a room's `contents`.
+   */
+  fill(id: DefId, data?: Json): void;
 }
 
 /**
@@ -1018,6 +1102,8 @@ export interface ModApi {
   defineTrap(d: TrapDef): void;
   defineDungeon(d: DungeonDef): void;
   defineLevel(d: LevelDef): void;
+  /** m27: themed rooms for the dungeons that name them (`DungeonDef.themeRooms`). */
+  defineThemeRooms(d: ThemeRoomsDef): void;
   defineSymset(d: SymsetDef): void;
   /** Replaces the item namer; the last mod to set it wins. */
   setItemNamer(fn: ItemNamer): void;
@@ -1062,6 +1148,8 @@ export interface Registry {
    * `[DEFAULT_DUNGEON]` when no mod defines one.
    */
   readonly dungeons: readonly DungeonDef[];
+  /** m27: a registered ThemeRoomsDef. */
+  themeRooms(id: DefId): ThemeRoomsDef;
   level(id: DefId): LevelDef;
   /** In registration order. */
   readonly levels: readonly LevelDef[];

@@ -67,7 +67,7 @@ const topRooms = (level: Level): number[] =>
  * An unused room, preferably with only one door: starting at a random room and wrapping round,
  * the first ordinary room with no up stairs (not strict: down stairs only 1 time in 3; strict:
  * none) that has one door, or else passes a 1 in 5 roll; the vault is a typed room, passed
- * over. ref: src/mkroom.c pick_room() (no wizard shortcut)
+ * over, and so are themed rooms (m27). ref: src/mkroom.c pick_room() (no wizard shortcut)
  */
 export function pickRoom(ctx: Ctx, level: Level, strict: boolean): number | null {
   const rooms = topRooms(level);
@@ -78,7 +78,7 @@ export function pickRoom(ctx: Ctx, level: Level, strict: boolean): number | null
     if (k === nroom) k = 0;
     const idx = rooms[k] as number;
     const sroom = level.rooms[idx] as Room;
-    if (sroom.type !== undefined) continue; // rtype != OROOM
+    if (sroom.type !== undefined || sroom.themed) continue; // rtype != OROOM
     if (!strict) {
       if (hasUpstairs(level, sroom) || (hasDnstairs(level, sroom) && ctx.rng.rn2(3))) continue;
     } else if (hasUpstairs(level, sroom) || hasDnstairs(level, sroom)) continue;
@@ -165,7 +165,12 @@ export function mkswamp(ctx: Ctx, level: Level): void {
     // turn up to 5 rooms swampy
     const idx = rooms[ctx.rng.rn2(nroom)] as number;
     const sroom = level.rooms[idx] as Room;
-    if (sroom.type !== undefined || hasUpstairs(level, sroom) || hasDnstairs(level, sroom))
+    if (
+      sroom.type !== undefined || // rtype != OROOM
+      sroom.themed ||
+      hasUpstairs(level, sroom) ||
+      hasDnstairs(level, sroom)
+    )
       continue;
     // satisfied; make a swamp
     sroom.type = SWAMP;

@@ -135,8 +135,12 @@ describe('polymorph soak', () => {
   // past turn 200 both ways; 793 and 797 replaced them in m26 step 7, whose niches' and
   // mineralize()'s draws on every new level shift the stream: 786 died at turn 47 and 782 at turn
   // 17, both lasting past turn 200 with both off; of 776..810, 779, 783..785, 788, 791, 793, 796,
-  // 797, 800..804, 806, 809 and 810 pass both ways, and 793 and 797 last 400 turns both ways)
-  for (const seed of [793, 797]) {
+  // 797, 800..804, 806, 809 and 810 pass both ways, and 793 and 797 last 400 turns both ways;
+  // 801 replaced 793 in m27 step 1, whose themed-room draw reshapes every Dungeons of Doom level:
+  // 793 died at turn 32 and lasts 400 turns with the step's level changes off; of 776..815, 777,
+  // 779, 784, 790, 791, 797, 799, 801, 803, 806, 809 and 811..814 pass both ways, and 777, 779,
+  // 790, 797 and 801 last 400 turns both ways)
+  for (const seed of [801, 797]) {
     test(`seed ${seed}: 400 turns of polymorphing monsters and objects`, { timeout: 60000 }, () => {
       changed = 0;
       wallwalk = wallwalkRecord();

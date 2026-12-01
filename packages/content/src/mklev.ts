@@ -304,7 +304,7 @@ export function mksink(ctx: Ctx, level: Level, room: Room): void {
  * ref: src/mklev.c mkaltar()
  */
 export function mkaltar(ctx: Ctx, level: Level, room: Room): void {
-  if (room.type !== undefined) return; // croom->rtype != OROOM
+  if (room.type !== undefined || room.themed) return; // croom->rtype != OROOM
   const m = findOkayRoompos(ctx, level, room);
   if (!m) return;
   setTerrain(level, m.x, m.y, altarOf((ctx.rng.rn2(A_LAWFUL + 2) - 1) as Aligntyp));
@@ -318,7 +318,7 @@ export function mkaltar(ctx: Ctx, level: Level, room: Room): void {
  */
 export function mkgrave(ctx: Ctx, level: Level, room: Room): void {
   const dobell = !ctx.rng.rn2(10);
-  if (room.type !== undefined) return; // croom->rtype != OROOM
+  if (room.type !== undefined || room.themed) return; // croom->rtype != OROOM
   const m = findOkayRoompos(ctx, level, room);
   if (!m) return;
   // Put a grave at <m.x,m.y>
@@ -384,6 +384,7 @@ export function keepTrappedDoors(ctx: Ctx, level: Level): void {
 /** Registers level population: ordinary levels and `rooms` LevelDefs (see sp_lev.ts for the rest). */
 export function registerMklev(api: ModApi): void {
   api.on('newLevel', (ctx, level) => {
+    delete level.themeFills; // m27: fills no mod made (themefill.ts reads them first, step 2)
     mkCorridorBoulders(ctx, level);
     keepTrappedDoors(ctx, level);
     // make_niches() after makecorridors(), before the vault (not on the Rogue level)
@@ -398,11 +399,28 @@ export function registerMklev(api: ModApi): void {
 }
 
 /**
- * Every ordinary room's contents, in room order: not subrooms, nor special rooms
- * (ROOM_IS_FILLABLE). The Rogue level's fixup (rogue.ts) runs it once its rooms exist.
+ * Every ordinary room's contents, in room order (NetHack's `svr.rooms[]`, each with its
+ * subrooms first). The Rogue level's fixup (rogue.ts) runs it once its rooms exist.
  * ref: src/mklev.c makelevel() ("for each room: put things inside")
  */
 export function fillOrdinaryRooms(ctx: Ctx, level: Level): void {
-  for (const room of level.rooms)
-    if (room.parent === undefined && room.type === undefined) fillOrdinaryRoom(ctx, level, room);
+  level.rooms.forEach((room, i) => {
+    if (room.parent === undefined) fillRoomAndSubrooms(ctx, level, i);
+  });
+}
+
+/**
+ * fill_ordinary_room() over a room and its subrooms: nothing in a special room; else the
+ * subrooms first (an unfilled room must not keep a filled subroom empty), then the room's own
+ * contents unless it has none (`filled: false`, C's FILL_NONE: ROOM_IS_FILLABLE).
+ * ref: src/mklev.c fill_ordinary_room()
+ */
+function fillRoomAndSubrooms(ctx: Ctx, level: Level, index: number): void {
+  const room = level.rooms[index];
+  if (!room || room.type !== undefined) return; // rtype != OROOM && rtype != THEMEROOM
+  level.rooms.forEach((r, j) => {
+    if (r.parent === index) fillRoomAndSubrooms(ctx, level, j);
+  });
+  if (room.filled === false) return; // needfill != FILL_NORMAL
+  fillOrdinaryRoom(ctx, level, room);
 }

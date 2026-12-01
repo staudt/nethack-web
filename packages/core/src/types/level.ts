@@ -18,8 +18,23 @@ export interface Room {
    * `svr.rooms[]`) filters `parent === undefined`.
    */
   parent?: number;
-  /** false = a typed room left empty (ref: sp_lev.c `filled`, fill_special_room()). */
+  /**
+   * false = no contents: a typed room left empty (ref: sp_lev.c `filled`, fill_special_room()),
+   * or (m27) an untyped room made by a theme without ordinary contents (C's `needfill`
+   * FILL_NONE, a themed room's default; ref: mklev.c ROOM_IS_FILLABLE).
+   */
   filled?: boolean;
+  /**
+   * m27: a themed room (ref: mkroom.h THEMEROOM): never made a special room, a niche's or the
+   * vault teleporter's room, and stairs go in it only when no ordinary room will do (ref:
+   * mklev.c generate_stairs_room_good()). Absent for every other room.
+   */
+  themed?: true;
+  /**
+   * m27: false = joined to nothing (ref: mkroom.h `needjoining`): no corridor, door spot or niche
+   * is made for it, and stairs go in it only as a last resort. Absent = joined.
+   */
+  joined?: false;
   /**
    * For a room built from a `RoomDef`: its indexes, `LevelDef.rooms[a].rooms[b]...` = [a, b, ...],
    * in the LevelDef named by `Level.def` (see `levelDefRoom`).
@@ -121,4 +136,11 @@ export interface Level {
    * teleportation trap into the vault; same lifetime as `vaultSpot`. Absent when none was made.
    */
   vaultTeleSpot?: Pos;
+  /**
+   * m27, transient: the fills themed rooms asked for (`ThemeGen.fill()`), in the order asked,
+   * each with the `rooms` index of its room. Core makes no monsters or objects, so the mod that
+   * owns the fills makes them in its first `newLevel` hook and deletes the field, like
+   * `boulderSpots`; a level in a save never has it. Absent when there are none.
+   */
+  themeFills?: { room: number; fill: DefId; data?: Json }[];
 }

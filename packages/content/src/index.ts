@@ -115,6 +115,7 @@ import { registerEnd } from './disclose';
 import { registerBotl } from './botl';
 import { QUIT_ACTIONS } from './quit';
 import { DUNGEONS, LEVELS, SPLEV_FIXUPS } from './dungeon';
+import { THEMERMS } from './themerms';
 import { SYMSETS } from './symset';
 
 /** Potion and scroll effects, attached to the object defs (ObjectDef.use). */
@@ -130,6 +131,7 @@ export const vanillaMod: Mod = {
     for (const l of LEVELS) api.defineLevel(l);
     for (const s of SYMSETS) api.defineSymset(s);
     for (const d of DUNGEONS) api.defineDungeon(d);
+    api.defineThemeRooms(THEMERMS);
     for (const r of RACES) api.defineRace(r);
     for (const r of ROLES) api.defineRole(r);
     for (const a of ACTIONS) api.defineAction(a);
@@ -286,6 +288,7 @@ export {
   WIZ_POLYSELF,
   WIZ_MKROOM,
   WIZ_BORN,
+  WIZ_THEMERM,
   WIZ_TELEPORT,
   parseGenesis,
   OPEN_DUNGEON_LEVELS,

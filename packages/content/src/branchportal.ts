@@ -45,9 +45,9 @@ export function portalBranchDest(
 }
 
 /**
- * A room for the branch: an ordinary top-level room without stairs, else an ordinary one, else
- * any (no themed rooms here, and every room is joined, so phases 2 and 1 and phases 0 and -1 are
- * alike). ref: src/mklev.c generate_stairs_find_room()
+ * A room for the branch: a joined ordinary top-level room without stairs, else a themed one too,
+ * else one with stairs too, else any. ref: src/mklev.c generate_stairs_find_room(),
+ * generate_stairs_room_good() (its phase -1 is never asked)
  */
 function branchRoom(ctx: Pick<Ctx, 'rng'>, level: Readonly<Level>): Room | null {
   const rooms = level.rooms.filter((r) => r.parent === undefined);
@@ -55,7 +55,11 @@ function branchRoom(ctx: Pick<Ctx, 'rng'>, level: Readonly<Level>): Room | null 
   const stairs = [level.up, level.down, level.branch?.pos].filter((p): p is Pos => !!p);
   for (let phase = 2; phase > -1; phase--) {
     const ok = rooms.filter(
-      (r) => r.type === undefined && (phase < 1 || !stairs.some((p) => insideRoom(r, p.x, p.y))),
+      (r) =>
+        r.joined !== false &&
+        r.type === undefined &&
+        (r.themed !== true || phase < 2) &&
+        (phase < 1 || !stairs.some((p) => insideRoom(r, p.x, p.y))),
     );
     if (ok.length > 0) return ok[ctx.rng.rn2(ok.length)] as Room;
   }

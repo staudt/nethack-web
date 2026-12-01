@@ -502,6 +502,7 @@ describe('monster blindness', () => {
   test('a blind floating eye cannot defend itself', () => {
     const s = room();
     const eye = mon(s.state, 'nh:floating_eye');
+    eye.c.actor!.speed = 0; // keep it next to her
     setMblinded(s.ctx, eye.id, 50);
     let seen = false;
     for (let i = 0; i < 30 && !seen; i++) {

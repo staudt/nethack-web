@@ -352,7 +352,11 @@ describe('offering on the high altar', () => {
       expect(state.gameOver).toBeNull();
       // the corpse is not consumed
       expect(state.entities[String(corpse)]).toBeDefined();
-      for (const m of monsOn(state, level).filter((e) => !before.has(e.id))) {
+      // his servants come next to her (a monster the turn makes at random comes out of sight)
+      const h = hero(state).c.pos!;
+      const near = (e: Entity): boolean =>
+        Math.max(Math.abs(e.c.pos!.x - h.x), Math.abs(e.c.pos!.y - h.y)) <= 4;
+      for (const m of monsOn(state, level).filter((e) => !before.has(e.id) && near(e))) {
         expect(emin(state, m.id)?.minAlign).toBe(A_NONE);
         minions++;
       }

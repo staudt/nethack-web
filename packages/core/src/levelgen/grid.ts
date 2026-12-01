@@ -44,6 +44,12 @@ export interface IRoom extends NhRect {
   lit: boolean;
   /** Subrooms (special levels only); their cells and walls are not part of this room. */
   sub?: IRoom[];
+  /** A themed room (C's THEMEROOM rtype): never made a special room (see `Room.themed`). */
+  themed?: boolean;
+  /** false: joined by no corridor (C's `needjoining` false; see `Room.joined`). */
+  joined?: boolean;
+  /** false: no ordinary contents (C's `needfill` FILL_NONE; see `Room.filled`). */
+  filled?: boolean;
 }
 
 /** In `r` or on its walls. ref: src/mkroom.c inside_room() */

@@ -412,7 +412,7 @@ export function mkshop(ctx: Ctx, level: Level): number | null {
   for (let i = 0; i < level.rooms.length; i++) {
     const r = level.rooms[i];
     if (!r || r.parent !== undefined) continue;
-    if (r.type !== undefined) continue; // not an ordinary room
+    if (r.type !== undefined || r.themed) continue; // not an ordinary room (rtype != OROOM)
     if (hasStairs(level, r)) continue;
     const doors = shopDoors(ctx.defs, level, i);
     const door = doors[0];

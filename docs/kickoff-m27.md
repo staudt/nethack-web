@@ -37,3 +37,5 @@ Buried objects (the buried treasure's chest and its "Dig" engraving, the buried 
 ## Status
 
 (m27 in progress: the step agents fill this in.)
+
+- Step 1 (the hook, the theme draw, the default room): done. Dungeons of Doom random levels draw their rooms through `nh:themerms` (only the default room is ported); themed `check_room()`, the chance roll, the stairs' room phases (stairs now made before the corridors), `fill_ordinary_room()`'s FILL_NONE and subroom recursion, `wiz:themerm`.

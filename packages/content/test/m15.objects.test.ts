@@ -275,6 +275,8 @@ describe('the hero in lava', () => {
 describe('fire and cold over water', () => {
   test('fire boils a pool into a pit', () => {
     const m = make();
+    // out of reach of the steam cloud (rnd(5) squares), whose "enveloped" line replaces it
+    place(m.state, { x: 10, y: 3 });
     const t = withCtx(m.state, (ctx) => void zapOverFloor(ctx, 'fire', POOL.x, POOL.y));
     expect(t).toContain('The water evaporates.');
     expect(terrain(m.state, POOL.x, POOL.y)).toBe(T.floor);

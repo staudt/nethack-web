@@ -22,9 +22,17 @@ interface RoomBox {
 
 /**
  * Shrink/shift a candidate room until it fits in stone, or give up. A vault keeps one more
- * square of stone around it. ref: src/sp_lev.c check_room() (no themed rooms)
+ * square of stone around it. While themed rooms are made (`themed`, C's `in_mk_themerooms`) a
+ * room is never shrunk: anything but stone round it fails it (after the `rn2(3)` roll), and so
+ * does a room whose four bounds the edge clamps all moved. ref: src/sp_lev.c check_room()
  */
-export function checkRoom(g: Grid, rng: Rng, box: RoomBox, vault = false): RoomBox | null {
+export function checkRoom(
+  g: Grid,
+  rng: Rng,
+  box: RoomBox,
+  vault = false,
+  themed = false,
+): RoomBox | null {
   const { colno: COLNO, rowno: ROWNO } = g;
   const xlim = XLIM + (vault ? 1 : 0);
   const ylim = YLIM + (vault ? 1 : 0);
@@ -37,6 +45,7 @@ export function checkRoom(g: Grid, rng: Rng, box: RoomBox, vault = false): RoomB
   if (hiy > ROWNO - 3) hiy = ROWNO - 3;
   for (;;) {
     if (hix <= lowx || hiy <= lowy) return null;
+    // (C's themed test here compares *ddx, which is only set after the scan: it never fails)
     let retry = false;
     scan: for (let x = lowx - xlim; x <= hix + xlim; x++) {
       if (x <= 0 || x >= COLNO) continue;
@@ -44,6 +53,7 @@ export function checkRoom(g: Grid, rng: Rng, box: RoomBox, vault = false): RoomB
       for (let y = Math.max(lowy - ylim, 0); y <= ymax; y++) {
         if (g.get(x, y) === T.STONE) continue;
         if (rng.rn2(3) === 0) return null;
+        if (themed) return null;
         if (x < lowx) lowx = x + xlim + 1;
         else hix = x - xlim - 1;
         if (y < lowy) lowy = y + ylim + 1;
@@ -52,8 +62,18 @@ export function checkRoom(g: Grid, rng: Rng, box: RoomBox, vault = false): RoomB
         break scan; // C: goto chk
       }
     }
-    if (!retry) return { lowx, ddx: hix - lowx, lowy, ddy: hiy - lowy };
+    if (!retry) break;
   }
+  const out = { lowx, ddx: hix - lowx, lowy, ddy: hiy - lowy };
+  if (
+    themed &&
+    out.lowx !== box.lowx &&
+    out.ddx !== box.ddx &&
+    out.lowy !== box.lowy &&
+    out.ddy !== box.ddy
+  )
+    return null;
+  return out;
 }
 
 /**
@@ -108,9 +128,10 @@ const SPLEV_RIGHT = 5;
 
 /**
  * Try to create one room: a totally random one from the free-rectangle list, or one on the 5x5
- * grid (special levels) where `x`,`y` (1..5), `w`,`h` and the aligns may each be random. Returns
- * the new room (pushed to `g.rooms`), or null. The grid uses COLNO/5 and ROWNO/5, so it scales
- * with the level. ref: src/sp_lev.c create_room() (no themed rooms; vaults: {@link createVault})
+ * grid (special levels, themed rooms) where `x`,`y` (1..5), `w`,`h` and the aligns may each be
+ * random. Returns the new room (pushed to `g.rooms`), or null. The grid uses COLNO/5 and
+ * ROWNO/5, so it scales with the level. `themed`: made while themed rooms are made (check_room()
+ * never shrinks it). ref: src/sp_lev.c create_room() (vaults: {@link createVault})
  */
 export function createRoom(
   g: Grid,
@@ -119,9 +140,10 @@ export function createRoom(
   depth: number,
   p: RoomParams = ALL_RANDOM,
   lit?: boolean,
+  themed = false,
 ): IRoom | null {
   const rlit = lit ?? litstateRnd(rng, depth);
-  const r = placeRoom(g, rects, rng, p, false);
+  const r = placeRoom(g, rects, rng, p, false, themed);
   if (!r) return null;
   const nroom = g.rooms.length;
   g.smeq[nroom] = nroom;
@@ -137,7 +159,7 @@ export function createRoom(
  */
 export function createVault(g: Grid, rects: RectList, rng: Rng): Pos | null {
   // create_room(-1, -1, 2, 2, -1, -1, VAULT, TRUE): litstate_rnd(TRUE) draws nothing
-  const r = placeRoom(g, rects, rng, { x: -1, y: -1, w: 2, h: 2, xal: -1, yal: -1 }, true);
+  const r = placeRoom(g, rects, rng, { x: -1, y: -1, w: 2, h: 2, xal: -1, yal: -1 }, true, false);
   return r && { x: r.xabs, y: r.yabs };
 }
 
@@ -148,6 +170,7 @@ function placeRoom(
   rng: Rng,
   p: RoomParams,
   vault: boolean,
+  themed: boolean,
 ): { xabs: number; yabs: number; wtmp: number; htmp: number } | null {
   const { colno: COLNO, rowno: ROWNO } = g;
   const div = (a: number, b: number): number => Math.trunc(a / b);
@@ -198,7 +221,7 @@ function placeRoom(
         yabs = rng.rn2(3) + 2; // rn1(3, 2)
         if (nroom < 4 && dy > 1) ddy--;
       }
-      const box = checkRoom(g, rng, { lowx: xabs, ddx: dx, lowy: yabs, ddy }, vault);
+      const box = checkRoom(g, rng, { lowx: xabs, ddx: dx, lowy: yabs, ddy }, vault, themed);
       if (!box) {
         r1 = null;
         continue;
@@ -237,7 +260,13 @@ function placeRoom(
       r2 = { lx: xabs - 1, ly: yabs - 1, hx: xabs + wtmp + rndpos, hy: yabs + htmp + rndpos };
       r1 = rects.find(r2);
       if (r1) {
-        const box = checkRoom(g, rng, { lowx: xabs, ddx: wtmp, lowy: yabs, ddy: htmp }, vault);
+        const box = checkRoom(
+          g,
+          rng,
+          { lowx: xabs, ddx: wtmp, lowy: yabs, ddy: htmp },
+          vault,
+          themed,
+        );
         if (!box) r1 = null;
         else {
           // C keeps wtmp, htmp: only the corner moves
@@ -255,22 +284,33 @@ function placeRoom(
 /**
  * Make rooms until the rectangle list or the room cap is exhausted. Once there are a sixth of
  * the room cap, each pass flips a coin for the vault, which is tried once: its spot is returned
- * (not a room yet; see makeVault). ref: src/mklev.c makerooms() (no themed rooms)
+ * (not a room yet; see makeVault). With `themes` (the level's dungeon has themed rooms) each
+ * other pass is one theme pass instead of one random room: it returns whether it failed
+ * (`themeroom_failed`), and the 12th failure, or any failure once there are a sixth of the
+ * room cap, ends the loop. A pass that neither made a room nor failed counts as failed (C would
+ * loop for ever; vanilla's themes always do one or the other). ref: src/mklev.c makerooms()
  */
 export function makeRooms(
   g: Grid,
   rng: Rng,
   depth: number,
   maxRoomCount: number,
+  themes?: (rects: RectList) => boolean,
 ): { rects: RectList; vault: Pos | null } {
   const rects = new RectList(g.colno, g.rowno);
   let triedVault = false;
   let vault: Pos | null = null;
+  let themeroomTries = 0;
   while (g.rooms.length < maxRoomCount - 1 && rects.rnd(rng)) {
     // C: nroom >= MAXNROFROOMS / 6 && rn2(2) && !tried_vault (the coin is drawn every pass)
     if (g.rooms.length >= Math.trunc(maxRoomCount / 6) && rng.rn2(2) !== 0 && !triedVault) {
       triedVault = true;
       vault = createVault(g, rects, rng);
+    } else if (themes) {
+      const before = g.rooms.length;
+      const failed = themes(rects) || g.rooms.length === before;
+      if (failed && (themeroomTries++ > 10 || g.rooms.length >= Math.trunc(maxRoomCount / 6)))
+        break;
     } else if (!createRoom(g, rects, rng, depth)) break;
   }
   return { rects, vault };

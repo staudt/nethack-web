@@ -21,6 +21,7 @@ export function makeVault(
   depth: number,
   rects: RectList,
   spot: Pos,
+  stairs: readonly Pos[] = [],
 ): { vault: Pos; tele: Pos | null } | null {
   let box = checkRoom(g, rng, { lowx: spot.x, ddx: 1, lowy: spot.y, ddy: 1 }, true);
   if (!box && rects.rnd(rng)) {
@@ -32,7 +33,7 @@ export function makeVault(
   g.rooms.pop(); // drawn, but the owning mod adds the room
   const nroom = g.rooms.length + 1; // the vault is the last of C's rooms[]
   // fill_special_room(VAULT) (the gold) is the owning mod's; !level.flags.noteleport holds here
-  const tele = rng.rn2(3) === 0 ? makeniche(g, rng, depth, nroom) : null;
+  const tele = rng.rn2(3) === 0 ? makeniche(g, rng, depth, nroom, stairs) : null;
   return { vault: { x: box.lowx, y: box.lowy }, tele };
 }
 
@@ -62,16 +63,23 @@ function cardinalNexttoRoom(r: IRoom, x: number, y: number): boolean {
 }
 
 /**
- * The vault teleporter's niche: up to 8 tries at a random room (the vault and rooms with one door
- * 4 times in 5 are passed over), a door spot on its top or bottom wall with stone behind; that
- * square becomes a secret corridor behind a secret door. Returns the niche square (where the
- * once-only teleportation trap goes), or null. ref: src/mklev.c makeniche(TELEP_TRAP),
- * place_niche() (no "ad aerarium" engraving)
+ * The vault teleporter's niche: up to 8 tries at a random room (the vault, themed rooms and
+ * rooms with one door 4 times in 5 are passed over), a door spot on its top or bottom wall with
+ * stone behind and no stairs in front (finddpos() finds none on an unjoined room); that square
+ * becomes a secret corridor behind a secret door. Returns the niche square (where the once-only
+ * teleportation trap goes), or null. ref: src/mklev.c makeniche(TELEP_TRAP), place_niche() (no
+ * "ad aerarium" engraving)
  */
-function makeniche(g: Grid, rng: Rng, depth: number, nroom: number): Pos | null {
+function makeniche(
+  g: Grid,
+  rng: Rng,
+  depth: number,
+  nroom: number,
+  stairs: readonly Pos[],
+): Pos | null {
   for (let vct = 8; vct-- > 0;) {
     const aroom = g.rooms[rng.rn2(nroom)];
-    if (!aroom) continue; // the vault: not an ordinary room
+    if (!aroom || aroom.themed === true) continue; // the vault, a themed room: not OROOM
     if (doorct(g, aroom) === 1 && rng.rn2(5) !== 0) continue;
     // place_niche()
     const dy = rng.rn2(2) !== 0 ? 1 : -1;
@@ -82,7 +90,8 @@ function makeniche(g: Grid, rng: Rng, depth: number, nroom: number): Pos | null 
       g.isok(xx, yy + dy) &&
       g.get(xx, yy + dy) === T.STONE &&
       g.isok(xx, yy - dy) &&
-      g.get(xx, yy - dy) !== T.FURN && // !IS_POOL && !IS_FURNITURE
+      g.get(xx, yy - dy) !== T.FURN && // !IS_POOL && !IS_FURNITURE (the stairs too)
+      !stairs.some((p) => p.x === xx && p.y === yy - dy) &&
       cardinalNexttoRoom(aroom, xx, yy)
     ))
       continue;

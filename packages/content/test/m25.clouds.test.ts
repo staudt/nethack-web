@@ -266,7 +266,9 @@ describe('the Plane of Fire', () => {
   };
 
   test('it is hot, and its lava sends up clouds of gas, never her fault', () => {
-    for (const seed of [9, 10]) {
+    // (m27 step 1: seed 10's Plane of Fire put one of its random fire traps on its one-square
+    // arrival region, where no random arrival is possible, as in NetHack: seed 11 instead)
+    for (const seed of [9, 11]) {
       const { state } = engine.newGame({ seed });
       setU({ state }, { amuletWish: true });
       getPlayer(state).c.hp = { cur: 9999, max: 9999 };

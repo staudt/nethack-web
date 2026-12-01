@@ -51,12 +51,13 @@ const inside = (r: IRoom, x: number, y: number): boolean =>
   x >= r.lx && x <= r.hx && y >= r.ly && y <= r.hy;
 
 /**
- * ref: src/mklev.c good_rm_wall_doorpos() (needjoining is always true). The cell inside must be
- * the room's own (`roomno`), not a subroom's. finddpos_shift()'s walk into irregular rooms never
- * applies: rooms here are rectangles, so the wall is always on the room's edge.
+ * ref: src/mklev.c good_rm_wall_doorpos(): never on an unjoined room (`needjoining`). The cell
+ * inside must be the room's own (`roomno`), not a subroom's. finddpos_shift()'s walk into
+ * irregular rooms never applies: rooms here are rectangles, so the wall is always on the room's
+ * edge.
  */
 function goodDoorPos(g: Grid, x: number, y: number, dir: Dir, room: IRoom): boolean {
-  if (!g.isok(x, y)) return false;
+  if (!g.isok(x, y) || room.joined === false) return false;
   const t = g.get(x, y);
   if (t !== T.HWALL && t !== T.VWALL && t !== T.DOOR && t !== T.SDOOR) return false;
   if (bydoor(g, x, y)) return false;
@@ -252,6 +253,7 @@ function join(g: Grid, rng: Rng, depth: number, a: number, b: number, nxcor: boo
   const troom = g.rooms[b] as IRoom;
   let dx: number, dy: number;
   let cc: Pt | null, tt: Pt | null;
+  if (croom.joined === false || troom.joined === false) return; // !needjoining
 
   if (troom.lx > croom.hx) {
     dx = 1;
@@ -408,7 +410,8 @@ function connectOne(g: Grid, room: IRoom, label: Int32Array, main: number): void
   const targets = new Map<number, Pt>();
   for (const r of g.rooms) {
     const c0 = roomCell(r);
-    if ((label[g.idx(c0.x, c0.y)] as number) === main) doorCandidates(g, r, targets);
+    if (r.joined !== false && (label[g.idx(c0.x, c0.y)] as number) === main)
+      doorCandidates(g, r, targets);
   }
   const parent = new Int32Array(g.colno * g.rowno).fill(-1);
   const queue: number[] = [];
@@ -447,21 +450,23 @@ function connectOne(g: Grid, room: IRoom, label: Int32Array, main: number): void
 }
 
 /**
- * Guarantee that every room can reach every other room.
+ * Guarantee that every joined room can reach every other joined room (an unjoined room,
+ * `needjoining` false, is left as made).
  * Deviation (DEVIATIONS.md): NetHack can leave rooms disconnected (e.g. when forced joins fail);
  * we add a deterministic shortest corridor (breadth-first, no RNG) with plain doorways.
  */
 export function ensureConnected(g: Grid): void {
+  const joined = g.rooms.filter((r) => r.joined !== false);
   for (;;) {
     const label = labelComponents(g);
-    const first = g.rooms[0];
+    const first = joined[0];
     if (!first) return;
     const at = (r: IRoom): number => {
       const c0 = roomCell(r);
       return label[g.idx(c0.x, c0.y)] as number;
     };
     const main = at(first);
-    const stray = g.rooms.find((r) => at(r) !== main);
+    const stray = joined.find((r) => at(r) !== main);
     if (!stray) return;
     connectOne(g, stray, label, main);
   }

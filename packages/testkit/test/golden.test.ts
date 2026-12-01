@@ -40,7 +40,9 @@ const CHANGED_MESSAGE =
 // all 400 after m26 step 5 (the seven new food rows and the kicked object's breaktest() roll; the
 // old hash with both off) and after m26 step 7 (the niches' and mineralize()'s draws on every new
 // level; the old hash with both off; of bot seeds 1..20 all but 1, 8, 12, 15 and 16 play 400
-// turns). Re-pick it the same way if a stream shift ends the run early again.
+// turns); all of bot seeds 1..20 play 400 turns after m27 step 1 (the themed-room draw and the
+// stairs made before the corridors on every Dungeons of Doom level; the old hash with both off),
+// so 4 stays. Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 
 describe('golden replay', () => {

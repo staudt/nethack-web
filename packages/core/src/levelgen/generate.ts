@@ -2,9 +2,10 @@ import type { Level, LevelRef, Room } from '../types/level';
 import type { Pos } from '../types/common';
 import type { Rng } from '../types/rng';
 import { ensureConnected, makeCorridors } from './corridors';
-import { D_CLOSED, D_LOCKED, D_HORIZ, D_ISOPEN, Grid, T, type IRoom } from './grid';
+import { D_CLOSED, D_LOCKED, D_HORIZ, D_ISOPEN, Grid, T, inRoomBox, type IRoom } from './grid';
 import { maxRooms, makeRooms, sortRooms } from './rooms';
 import { PAL, PALETTE_KEYS, type LevelTerrain } from './terrain';
+import { themeCoder, themeFillsOut, type ThemeSource } from './theme';
 import { makeVault } from './vault';
 import type { DefId, LevelId } from '../types/common';
 import { DEFAULT_DUNGEON } from '../dungeon';
@@ -34,6 +35,11 @@ export interface GenOptions {
   width: number;
   height: number;
   terrain: LevelTerrain;
+  /**
+   * m27: the dungeon's themed rooms (`DungeonDef.themeRooms`) and the game they are made for:
+   * each room pass is one theme pass. Omitted: plain random rooms. ref: src/mklev.c makerooms()
+   */
+  themes?: ThemeSource;
 }
 
 /** ref: src/mklev.c somexy() for plain (non-irregular, subroom-free) rooms */
@@ -42,59 +48,90 @@ function somexy(rng: Rng, r: IRoom): Pos {
 }
 
 /**
- * Choose rooms and cells for down and up stairs (each only when wanted).
- * ref: src/mklev.c generate_stairs() / generate_stairs_find_room(): down stairs in any room, up stairs
- * in a different room when one exists, else the same room (on a different cell).
+ * Whether stairs may go in the room in `phase`: 2 a joined ordinary room without stairs, 1 a
+ * themed one too, 0 one with stairs too, -1 an unjoined one too (never asked: phase 0 is the
+ * last, then any room). `stairs`: the stairs made so far (has_upstairs(), has_dnstairs()).
+ * ref: src/mklev.c generate_stairs_room_good()
+ */
+function stairsRoomGood(r: IRoom, phase: number, stairs: readonly Pos[]): boolean {
+  return (
+    (r.joined !== false || phase < 0) &&
+    (phase < 1 || !stairs.some((p) => inRoomBox(r, p.x, p.y))) &&
+    (r.themed !== true || phase < 2)
+  );
+}
+
+/**
+ * A room for stairs: one picked at random among the rooms good in the first phase that has
+ * any, else any room. ref: src/mklev.c generate_stairs_find_room()
+ */
+function findStairsRoom(g: Grid, rng: Rng, stairs: readonly Pos[]): IRoom {
+  for (let phase = 2; phase > -1; phase--) {
+    const ok = g.rooms.filter((r) => stairsRoomGood(r, phase, stairs));
+    if (ok.length > 0) return ok[rng.rn2(ok.length)] as IRoom;
+  }
+  return g.rooms[rng.rn2(g.rooms.length)] as IRoom;
+}
+
+/**
+ * somexyspace() before anything is on the level: up to 101 squares of the room until one is
+ * floor and holds no stairs; the last one tried and whether it was free. ref: src/mkroom.c
+ * somexyspace(), occupied() (the stairs are furniture)
+ */
+function somexyspace(
+  g: Grid,
+  rng: Rng,
+  r: IRoom,
+  taken: readonly Pos[],
+): { pos: Pos; ok: boolean } {
+  for (let trycnt = 0; ; trycnt++) {
+    const pos = somexy(rng, r);
+    if (g.get(pos.x, pos.y) === T.ROOM && !taken.some((p) => p.x === pos.x && p.y === pos.y))
+      return { pos, ok: true };
+    if (trycnt >= 100) return { pos, ok: false };
+  }
+}
+
+/** `p`, or (where C would stack them) the room's first square without stairs: no draws. */
+function offStairs(r: IRoom, p: Pos, taken: readonly Pos[]): Pos {
+  const free = (x: number, y: number): boolean => !taken.some((s) => s.x === x && s.y === y);
+  if (free(p.x, p.y)) return p;
+  for (let y = r.ly; y <= r.hy; y++)
+    for (let x = r.lx; x <= r.hx; x++) if (free(x, y)) return { x, y };
+  throw new Error('generateLevel: no free cell for stairs');
+}
+
+/**
+ * Down stairs, then up stairs (each only when wanted), each in a room by
+ * generate_stairs_find_room() (so in different rooms when there are two good ones) on a
+ * somexyspace() square, else on somex(), somey(). ref: src/mklev.c generate_stairs()
  */
 function placeStairs(
   g: Grid,
   rng: Rng,
   want: { up: boolean; down: boolean },
 ): { down: Pos | null; up: Pos | null } {
-  const n = g.rooms.length;
-  let downIdx = -1;
-  let down: Pos | null = null;
-  if (want.down) {
-    downIdx = rng.rn2(n); // phase 2: every room is eligible
-    down = somexy(rng, g.rooms[downIdx] as IRoom);
-  }
-  if (!want.up) return { down, up: null };
-
-  const others: number[] = [];
-  for (let i = 0; i < n; i++) if (i !== downIdx) others.push(i);
-  const upIdx = others.length ? (others[rng.rn2(others.length)] as number) : downIdx;
-  const upRoom = g.rooms[upIdx] as IRoom;
-  let up = somexy(rng, upRoom);
-  // Same-room case: avoid stacking both stairs on one cell (C would hit an impossible() here).
-  for (let tries = 0; down && upIdx === downIdx && up.x === down.x && up.y === down.y; tries++) {
-    if (tries < 100) {
-      up = somexy(rng, upRoom);
-    } else {
-      up = { x: up.x === upRoom.hx ? upRoom.lx : up.x + 1, y: up.y };
-    }
-  }
+  const made: Pos[] = [];
+  const one = (): Pos => {
+    const room = findStairsRoom(g, rng, made);
+    const s = somexyspace(g, rng, room, made);
+    const p = offStairs(room, s.ok ? s.pos : somexy(rng, room), made);
+    made.push(p);
+    return p;
+  };
+  const down = want.down ? one() : null;
+  const up = want.up ? one() : null;
   return { down, up };
 }
 
 /**
- * A cell for branch stairs: in a random room without stairs (any room if every room has some),
- * on a free floor cell. ref: src/mklev.c find_branch_room(), generate_stairs_find_room(),
- * src/mkroom.c somexyspace() (100 tries, then the first free cell)
+ * A cell for branch stairs: a room found as for stairs, on its somexyspace() square (the last
+ * one tried when none was free: "Can't place branch!"). ref: src/mklev.c find_branch_room()
  */
 function placeBranch(g: Grid, rng: Rng, stairs: readonly (Pos | null)[]): Pos {
-  const has = (r: IRoom, p: Pos | null): boolean =>
-    p !== null && p.x >= r.lx && p.x <= r.hx && p.y >= r.ly && p.y <= r.hy;
-  const free = g.rooms.filter((r) => !stairs.some((p) => has(r, p)));
-  const pool = free.length ? free : g.rooms;
-  const room = pool[rng.rn2(pool.length)] as IRoom;
-  const ok = (p: Pos): boolean => !stairs.some((s) => s?.x === p.x && s.y === p.y);
-  for (let tries = 0; tries <= 100; tries++) {
-    const p = somexy(rng, room);
-    if (ok(p)) return p;
-  }
-  for (let y = room.ly; y <= room.hy; y++)
-    for (let x = room.lx; x <= room.hx; x++) if (ok({ x, y })) return { x, y };
-  throw new Error('generateLevel: no free cell for branch stairs');
+  const taken = stairs.filter((p): p is Pos => p !== null);
+  const room = findStairsRoom(g, rng, taken);
+  return offStairs(room, somexyspace(g, rng, room, taken).pos, taken);
 }
 
 /** Palette index for an internal cell. */
@@ -138,10 +175,20 @@ export function generateLevel(rng: Rng, opts: GenOptions): Level {
     );
   }
 
+  const level = {
+    id: opts.id,
+    depth,
+    dungeon: opts.dungeon ?? DEFAULT_DUNGEON.id,
+    dlevel: opts.dlevel ?? depth,
+    width,
+    height,
+  };
   let g = new Grid(width, height);
   let made: ReturnType<typeof makeRooms>;
+  let themes: ReturnType<typeof themeCoder> | null;
   for (let attempt = 0; ; attempt++) {
-    made = makeRooms(g, rng, depth, maxRooms(width, height));
+    themes = opts.themes ? themeCoder(g, rng, opts.themes, level) : null;
+    made = makeRooms(g, rng, depth, maxRooms(width, height), themes ? themes.pass : undefined);
     if (g.rooms.length > 0) break;
     if (attempt + 1 >= MAX_ATTEMPTS) {
       throw new Error(
@@ -151,11 +198,22 @@ export function generateLevel(rng: Rng, opts: GenOptions): Level {
     g = new Grid(width, height);
   }
   sortRooms(g);
+  const themeFills = themes && themeFillsOut(g, themes.fills);
+  // ref: makelevel(): generate_stairs() right after sort_rooms(), then makecorridors()
+  const { up, down } = placeStairs(g, rng, { up: opts.up ?? true, down: opts.down ?? true });
   makeCorridors(g, rng, depth);
   ensureConnected(g);
-  const { up, down } = placeStairs(g, rng, { up: opts.up ?? true, down: opts.down ?? true });
   // ref: makelevel(): the vault after the stairs and corridors, before the branch stairs
-  const vault = made.vault && makeVault(g, rng, depth, made.rects, made.vault);
+  const vault =
+    made.vault &&
+    makeVault(
+      g,
+      rng,
+      depth,
+      made.rects,
+      made.vault,
+      [up, down].filter((p): p is Pos => p !== null),
+    );
   // ref: makelevel(): place_branch() after the corridors and special rooms
   const branchPos = opts.branch ? placeBranch(g, rng, [up, down]) : null;
 
@@ -180,15 +238,13 @@ export function generateLevel(rng: Rng, opts: GenOptions): Level {
     hx: r.hx - 1,
     hy: r.hy,
     lit: r.lit,
+    ...(r.filled === false && { filled: false }),
+    ...(r.themed === true && { themed: true }),
+    ...(r.joined === false && { joined: false }),
   }));
 
   return {
-    id: opts.id,
-    depth,
-    dungeon: opts.dungeon ?? DEFAULT_DUNGEON.id,
-    dlevel: opts.dlevel ?? depth,
-    width,
-    height,
+    ...level,
     palette: PALETTE_KEYS.map((k) => opts.terrain[k]),
     cells,
     lit,
@@ -206,5 +262,6 @@ export function generateLevel(rng: Rng, opts: GenOptions): Level {
     }),
     ...(vault && { vaultSpot: { x: vault.vault.x - 1, y: vault.vault.y } }),
     ...(vault?.tele && { vaultTeleSpot: { x: vault.tele.x - 1, y: vault.tele.y } }),
+    ...(themeFills && { themeFills }),
   };
 }
