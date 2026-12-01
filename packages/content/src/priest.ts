@@ -66,6 +66,7 @@ import { isFleeing } from './monflee';
 import { canSpotMon, monNam } from './perception';
 import { monLearnsTraps } from './trapstate';
 import { exercise } from './exercise';
+import { mhis } from './pronoun';
 
 /** ref: include/hack.h BOLT_LIM */
 const BOLT_LIM = 8;
@@ -532,7 +533,7 @@ export function priestTalk(ctx: Ctx, id: EntityId): PriestOffer | null {
   const helpless = m.asleep || isFrozen(ctx, id);
   if (!inhistemple(ctx, id) || !m.peaceful || helpless) {
     if (helpless) {
-      say(ctx, 'priest.reverie', { mon });
+      say(ctx, 'priest.reverie', { mon, his: mhis(ctx, priest) });
       m.asleep = false;
       unfreezeMonst(ctx, id);
     }

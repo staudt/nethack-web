@@ -20,8 +20,8 @@
 // cover her in frost; the AD_MAGM one (a shower of missiles) scuffs the engraving under her
 // (mon_spell_hits_spot()).
 // Clone wizard is the Wizard's alone, while he is the only one ("Double Trouble..."). Insects are
-// always "insects" (no hallucinated names); no melting ice. The touch of
-// death's "he"/"she" follows the kind's gender flag, else "it" (monsters have no gender here).
+// always "insects" (no hallucinated names); no melting ice. The touch of death's "he"/"she" is
+// mhe() (pronoun.ts).
 import {
   NORMAL_SPEED,
   cellRules,
@@ -89,6 +89,7 @@ import {
   seeInvisible,
   setMinvis,
 } from './invis';
+import { mhe } from './pronoun';
 
 /** ref: include/mcastu.h MONSPELL() names, in their enum order */
 export type McastSpell =
@@ -709,15 +710,7 @@ function mcastDisappear(ctx: Ctx, mon: Entity): void {
 
 /** ref: src/mcastu.c mcast_death_touch() */
 function mcastDeathTouch(ctx: Ctx, mon: Entity): void {
-  const def = ctx.defs.monster(mon.def);
-  const he = !canSpotMon(ctx, mon)
-    ? 'pronoun.it'
-    : def.flags.includes('female')
-      ? 'pronoun.she'
-      : def.flags.includes('male')
-        ? 'pronoun.he'
-        : 'pronoun.it';
-  say(ctx, 'mcastu.death_touch', { he: `@${he}` });
+  say(ctx, 'mcastu.death_touch', { he: mhe(ctx, mon) });
   const hero = getPlayer(ctx.state);
   const form = heroForm(ctx);
   if (form && (nonliving(form) || isDemon(form))) {

@@ -213,9 +213,18 @@ export const messagesEn: Record<string, string> = {
   'mon.mutters_incantation': '{mon|The} mutters an incantation.',
   'mon.mutters_prayer': '{mon|The} mutters a prayer.',
   'mon.boulder_falls_apart': 'The boulder falls apart.',
-  // a monster the hero can't see or sense (Monnam's "it"); see monNam() and {mon|The}
+  // a monster the hero can't see or sense (Monnam's "it"); see monNam() and {mon|The}; the
+  // pronouns of pronoun.ts (genders[]: he/him/his, she/her/her, it/it/its, they/them/their for
+  // hallucination and a plural artifact name)
   'pronoun.it': 'it',
   'pronoun.he': 'he',
+  'pronoun.she': 'she',
+  'pronoun.they': 'they',
+  'pronoun.their': 'their',
+  'pronoun.himself': 'himself',
+  'pronoun.herself': 'herself',
+  'pronoun.itself': 'itself',
+  'pronoun.themselves': 'themselves',
   // warning digits (ref: src/drawing.c def_warnsyms[])
   'nh:warning_0': 'unknown creature causing you worry',
   'nh:warning_1': 'unknown creature causing you concern',

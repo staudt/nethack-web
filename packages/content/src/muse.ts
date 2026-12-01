@@ -113,7 +113,6 @@ import {
 import { migrateToLevel } from './migrate';
 import { beginBurn } from './burnstate';
 import { POT_OIL } from './dilute';
-import { monGender } from './gender';
 import {
   amorphous,
   canBlowDef,
@@ -213,6 +212,7 @@ import { bhito, doorlock, learnwand } from './zap';
 import { swapWep, uTwoweap } from './wield';
 import { mAt, wormRec } from './wormstate';
 import { isWiz, noOfWizards } from './wizstate';
+import { mhe, mhim } from './pronoun';
 
 /** The defensive choices. ref: src/muse.c MUSE_* (the defensive ones; no ladders) */
 export type MuseDef =
@@ -966,7 +966,7 @@ export function useDefensive(ctx: Ctx, id: EntityId, c: MuseChoice<MuseDef>): Mu
         if (vismon)
           say(ctx, 'muse.mysterious_force', {
             mon: name(),
-            him: ['@pronoun.him', '@pronoun.her', '@pronoun.it'][monGender(ctx, mon)] ?? '',
+            him: mhim(ctx, mon),
           });
         // "simpler than for the player; this will usually be the Wizard and he'll immediately go
         // right to the upstairs, so there's not much point in having any chance for a random
@@ -1689,7 +1689,8 @@ function mplayhorn(ctx: Ctx, mon: Entity, otmp: Entity, self: boolean): void {
 function mreadmsg(ctx: Ctx, mon: Entity, otmp: Entity): void {
   const it = otmp.c.item;
   const one: Entity = it ? { ...otmp, c: { ...otmp.c, item: { ...it, quantity: 1 } } } : otmp;
-  if (canseemon(ctx, mon)) {
+  const vismon = canseemon(ctx, mon);
+  if (vismon) {
     say(ctx, 'muse.reads', { mon: monNam(ctx, mon), item: doname(ctx.state, ctx.defs, one) });
   } else {
     const p = mon.c.pos;
@@ -1709,7 +1710,8 @@ function mreadmsg(ctx: Ctx, mon: Entity, otmp: Entity): void {
       item: xnameOf(ctx.state, ctx.defs, one),
     });
   }
-  if (isMConfused(ctx, mon.id)) say(ctx, 'muse.mispronounces', { mon: monNam(ctx, mon) });
+  if (isMConfused(ctx, mon.id))
+    say(ctx, 'muse.mispronounces', { mon: vismon ? monNam(ctx, mon) : mhe(ctx, mon) });
 }
 
 /**
@@ -1981,15 +1983,11 @@ function museUnslime(
     beginBurn(ctx, one, wasLit);
     vis = vis || canseemon(ctx, mon); // burning potion may improve visibility
     if (vis) {
-      const g = monGender(ctx, mon);
-      say(
-        ctx,
-        sawLit ? `muse.quaffs_burning_${['he', 'she', 'it'][g] ?? 'it'}` : 'muse.quaffs_burning',
-        {
-          mon: monNam(ctx, mon),
-          item: name(),
-        },
-      );
+      // "He quaffs a burning potion of oil" after "The gnome lord ignites ..."
+      say(ctx, sawLit ? 'muse.quaffs_burning_he' : 'muse.quaffs_burning', {
+        mon: sawLit ? mhe(ctx, mon) : monNam(ctx, mon),
+        item: name(),
+      });
       discover(ctx, POT_OIL);
     }
     dmg = ctx.rng.d(3, 4); // [**TEMP** (different from hero)]
@@ -2393,8 +2391,8 @@ function museNewchamMon(ctx: Ctx, mon: Entity): MonsterDef | null {
  * empties), each it can carry; "The gnome removes a dagger from a sack." next to her, "The gnome
  * rummages through a sack." further away (seen only). The hero no longer knows what is inside.
  * Returns 2 when something was taken, else 0. ref: src/muse.c mloot_container() (no cursed bag
- * of holding special case beyond C's refusal, no ice boxes or Schroedinger's box; the further
- * items' "He removes ..." names the monster again: monsters have no gender here)
+ * of holding special case beyond C's refusal, no ice boxes or Schroedinger's box); the further
+ * items' "He removes ..." takes one mhe() drawn before the first.
  */
 function mlootContainer(ctx: Ctx, mon: Entity, container: Entity, vismon: boolean): MuseResult {
   const cit = container.c.item;
@@ -2406,6 +2404,8 @@ function mlootContainer(ctx: Ctx, mon: Entity, container: Entity, vismon: boolea
   const p = mon.c.pos;
   const hp = getPlayer(ctx.state).c.pos;
   const howfar = p && hp ? dist2(p.x, p.y, hp.x, hp.y) : Infinity; // mdistu()
+  // "do this once so that when hallucinating it won't change from one item to the next"
+  const pronoun = vismon ? mhe(ctx, mon) : '';
   let res: MuseResult = 0;
   let rummaged = false;
   for (let indx = 0; indx < takeoutCount; ++indx) {
@@ -2432,11 +2432,7 @@ function mlootContainer(ctx: Ctx, mon: Entity, container: Entity, vismon: boolea
             item: doname(ctx.state, ctx.defs, xobj),
             container: cname,
           });
-        else
-          say(ctx, 'muse.removes', {
-            mon: monNam(ctx, mon),
-            item: doname(ctx.state, ctx.defs, xobj),
-          });
+        else say(ctx, 'muse.removes', { mon: pronoun, item: doname(ctx.state, ctx.defs, xobj) });
       }
       mpickobj(ctx, mon.id, xobj);
       res = 2;

@@ -120,6 +120,8 @@ export const eatMessagesEn: Record<string, string> = {
   'sick.text.0': 'Your sickness feels worse.',
   'sick.text.1': 'Your sickness is severe.',
   'sick.text.2': "You are at Death's door.",
+  'sick.text.2.hallu': "You are at Death's door.  {he|C} is inviting you in.",
+  'sick.text.2.hallu.plural': "You are at Death's door.  {he|C} are inviting you in.",
   'sick.recovered': 'You have recovered from your illness.',
   'sick.die': 'You die from your illness.',
   'vomit.text.14': 'You are feeling mildly nauseated.',

@@ -26,7 +26,6 @@ import {
 import {
   LEASH,
   MAXLEASHED,
-  hisOf,
   leashMon,
   leashesInUse,
   mUnleash,
@@ -46,6 +45,7 @@ import { experienceFor, gainExperience } from './hero';
 import { rawDir } from './stethoscope';
 import { ZAP_DIRECTIONS } from './zap';
 import { monPos, uSteed } from './steedstate';
+import { mhis } from './pronoun';
 
 export { LEASH };
 
@@ -298,10 +298,12 @@ export function leashUpkeep(ctx: Ctx): void {
 
 /** m_unleash(mtmp, TRUE): "The kitten pulls free of its leash!" or "Your leash falls slack." */
 export function mUnleashFeedback(ctx: Ctx, mtmp: Entity): void {
-  mUnleash(ctx, mtmp, { seen: canseemon(ctx, mtmp), name: monNam(ctx, mtmp) });
+  mUnleash(ctx, mtmp, {
+    seen: canseemon(ctx, mtmp),
+    name: monNam(ctx, mtmp),
+    his: () => mhis(ctx, mtmp),
+  });
 }
-
-export { hisOf };
 
 export function registerLeash(api: ModApi): void {
   setCheckLeash(checkLeash);

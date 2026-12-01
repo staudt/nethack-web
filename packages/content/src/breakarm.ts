@@ -25,7 +25,6 @@ import { P, hasProp } from './props';
 import { touchPetrifies } from './stonestate';
 import { instapetrify } from './stonetouch';
 import { bypassObj } from './bypass';
-import { eshkOf } from './eshk';
 import { updateMonInvis } from './invis';
 import { placeOnFloor } from './items';
 import { monWep, whichArmor } from './mongear';
@@ -42,6 +41,7 @@ import {
   verysmall,
   wrappingAllowed,
 } from './mondata';
+import { mhim, mhis } from './pronoun';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -57,16 +57,6 @@ export const cloakName = (obj: Entity): string =>
     : obj.def === 'nh:mummy_wrapping'
       ? '@monarm.cloak.wrapping'
       : '@monarm.cloak.cloak';
-
-/** mhis()/mhim() from the species (no monster has a gender here), a shopkeeper's own. */
-function pronouns(ctx: Ctx, mon: Entity, def: MonsterDef): { his: string; him: string } {
-  const e = eshkOf(ctx, mon.id);
-  const female = e ? e.female === true : has(def, 'female');
-  if (!e && has(def, 'neuter')) return { his: '@pronoun.its', him: '@pronoun.it' };
-  return female
-    ? { his: '@pronoun.her', him: '@pronoun.her' }
-    : { his: '@pronoun.his', him: '@pronoun.him' };
-}
 
 /**
  * The worn item comes off the monster: used up (m_useup()) or dropped where it stands
@@ -105,7 +95,9 @@ export function monBreakArmor(ctx: Ctx, mon: Entity, polyspot: boolean): void {
   const mdat = ctx.defs.monster(mon.def);
   const vis = cansee(ctx, p.level, p.x, p.y);
   const handlessOrTiny = nohands(mdat) || verysmall(mdat);
-  const { his, him } = pronouns(ctx, mon, mdat);
+  // both drawn up front (in this order) while hallucinating, as C's declarations
+  const him = mhim(ctx, mon);
+  const his = mhis(ctx, mon);
   const name = (): string => monNam(ctx, mon);
   const worn = (slot: 'body' | 'cloak' | 'shirt' | 'helm' | 'gloves' | 'boots' | 'shield') =>
     whichArmor(ctx, mon.id, slot);

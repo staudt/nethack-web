@@ -5,7 +5,6 @@
 // `modData.nh.leash: { [leashItemId]: monsterId }`; a monster is leashed (mleashed) when a leash
 // names it. Only the hero's leashes are ever attached, and the table is created on write.
 import { type Ctx, type Entity, type EntityId, type Json, type Msg } from '@nh/core';
-import { monGender } from './gender';
 
 export const LEASH = 'nh:leash';
 
@@ -81,25 +80,21 @@ const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
 /**
  * The monster is about to die or become untame: its leash comes off; with `feedback`, "The
  * kitten pulls free of its leash!" when she sees it, else "Your leash falls slack."
- * `seen` and `name` are canseemon() and Monnam() (the caller's perception helpers).
+ * `seen` and `name` are canseemon() and Monnam(), `his` mhis() (the caller's perception and
+ * pronoun.ts helpers, called only when the line is said).
  * ref: src/apply.c m_unleash()
  */
 export function mUnleash(
   ctx: Ctx,
   mon: Entity,
-  feedback: false | { seen: boolean; name: string },
+  feedback: false | { seen: boolean; name: string; his: () => string },
 ): void {
   if (feedback) {
-    if (feedback.seen) say(ctx, 'leash.pulls_free', { mon: feedback.name, his: hisOf(ctx, mon) });
+    if (feedback.seen) say(ctx, 'leash.pulls_free', { mon: feedback.name, his: feedback.his() });
     else say(ctx, 'leash.falls_slack');
   }
   const l = getMleash(ctx, mon.id);
   if (l !== null) oUnleash(ctx, l);
-}
-
-/** mhis(): "his", "her" or "its" as a message param. ref: include/extern.h mhis() */
-export function hisOf(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity): string {
-  return ['@pronoun.his', '@pronoun.her', '@pronoun.its'][monGender(ctx, mon)] ?? '@pronoun.its';
 }
 
 /** Every leash comes off (the hero is about to die, for bones). ref: src/apply.c unleash_all() */

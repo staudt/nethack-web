@@ -14,9 +14,6 @@ export const questPgrMessagesEn: Record<string, string> = {
   // %x: `Blind ? "sense" : "see"`
   'quest.sense': 'sense',
   'quest.see': 'see',
-  // a plural artifact name's pronouns (the Eyes of the Overworld)
-  'pronoun.they': 'they',
-  'pronoun.their': 'their',
   // quest.c's and goto_level()'s own lines
   'quest.descend_blocked': 'A mysterious force prevents you from descending.',
   'quest.stairs_ripple': 'The stairs seem to ripple momentarily.',

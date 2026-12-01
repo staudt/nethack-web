@@ -26,7 +26,7 @@ export const priestMessagesEn: Record<string, string> = {
   'helpless.terrified_ghost': 'being terrified of a ghost',
   // ref: src/priest.c priest_talk(), src/minion.c bribe()
   'priest.nothing_to_do': "{mon|The} doesn't want anything to do with you!",
-  'priest.reverie': '{mon|The} breaks out of his reverie!',
+  'priest.reverie': '{mon|The} breaks out of {his} reverie!',
   'priest.cranky.words': '"Thou wouldst have words, eh?  I\'ll give thee a word or two!"',
   'priest.cranky.talk': '"Talk?  Here is what I have to say!"',
   'priest.cranky.no_longer': '"Pilgrim, I would speak no longer with thee."',

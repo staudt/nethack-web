@@ -40,6 +40,7 @@ import { noteleportLevel } from '../src/teleport';
 import { rlocTo } from '../src/trap';
 import { addMon } from './helpers';
 import { defs, levelSetup, render } from './itemHelpers';
+import { monFemale } from '../src/gender';
 
 const probe: { fn: (ctx: Ctx) => void } = { fn: () => undefined };
 const probeMod: Mod = {
@@ -515,8 +516,10 @@ describe('the high mage spells', () => {
     const missed = res.filter((o) => o.text.includes("Lucky for you, it didn't work!"));
     expect(hit.length).toBeGreaterThan(0);
     expect(missed.length).toBeGreaterThan(0);
+    // mhe(): the arch-lich is a humanoid, "he" or "she" by its own gender
+    const he = monFemale({ state: s.state, defs }, e) ? 'she' : 'he';
     for (const o of hit) {
-      expect(o.text[0]).toBe("Oh no, it's using the touch of death!");
+      expect(o.text[0]).toBe(`Oh no, ${he}'s using the touch of death!`);
       const hp = getPlayer(o.state).c.hp!;
       const dmg = 500 - hp.cur;
       expect(dmg).toBeGreaterThanOrEqual(58);
@@ -538,7 +541,7 @@ describe('the high mage spells', () => {
     const mr = structuredClone(s.state);
     setIntrinsic(getPlayer(mr), P.ANTIMAGIC, true);
     expect(run(mr, cast)).toEqual([
-      "Oh no, it's using the touch of death!",
+      `Oh no, ${he}'s using the touch of death!`,
       "Lucky for you, it didn't work!",
     ]);
     // an undead form
@@ -546,7 +549,7 @@ describe('the high mage spells', () => {
     for (const o of inventoryOf(und, und.playerId)) delete und.entities[String(o.id)];
     run(und, (ctx) => void polymon(ctx, 'nh:human_zombie' as DefId, false));
     expect(run(und, cast)).toEqual([
-      "Oh no, it's using the touch of death!",
+      `Oh no, ${he}'s using the touch of death!`,
       'You seem no deader than before.',
     ]);
   });

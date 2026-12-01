@@ -60,6 +60,7 @@ import { wakeup } from '../src/peaceful';
 import { makeAngryShk, shkArrivals } from '../src/shk';
 import { setGenocided } from '../src/vanquished';
 import { mappearance } from '../src/mimicstate';
+import { monFemale } from '../src/gender';
 import { addMon, playAs, setup } from './helpers';
 import { ctxFor, defs, obj, render } from './itemHelpers';
 
@@ -193,8 +194,9 @@ describe('stock_room()', () => {
       // a name from the list; his sex from its prefix where it has one
       const shp = shopType(type);
       expect([...(shp?.names ?? []), '-Lucrezia', '+Dirk']).toContain(e.shknam);
-      if ('-_'.includes(e.shknam.charAt(0))) expect(e.female).toBe(true);
-      if ('+|'.includes(e.shknam.charAt(0))) expect(e.female).toBe(false);
+      const female = monFemale(ctxOf(s), shk);
+      if ('-_'.includes(e.shknam.charAt(0))) expect(female).toBe(true);
+      if ('+|'.includes(e.shknam.charAt(0))) expect(female).toBe(false);
       // nothing in the column by the door, something it sells (or, one time in 100 per level of
       // depth, a mimic) on the 12 other squares
       for (let y = 1; y <= 3; y++) expect(itemsAt(s, 5, y)).toEqual([]);
@@ -313,8 +315,8 @@ describe('nameshk()', () => {
       const [a] = shkOn(town);
       expect(a === undefined ? null : eshkOf(town, a)).toMatchObject({
         shknam: '+Izchak',
-        female: false,
       });
+      expect(monFemale(ctxOf(town), town.state.entities[String(a)]!)).toBe(false);
       const s = shop(seed, 'nh:candle_shop');
       s.state.seed = seed * 2571;
       stockShops(ctxOf(s), s.level);

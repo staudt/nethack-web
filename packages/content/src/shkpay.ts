@@ -41,7 +41,6 @@ import {
   mnearto,
   pacifyShk,
   rileShk,
-  shkPronouns,
   shkname,
   subfrombill,
 } from './shk';
@@ -49,6 +48,7 @@ import { damageList, shopRoomsAt, type ShopDamage } from './shopdamage';
 import { utrap } from './trapstate';
 import { roleIs } from './urole';
 import { isSwapWep, uTwoweap } from './wield';
+import { noitMhis } from './pronoun';
 
 export const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -373,7 +373,7 @@ export function answerPayForDamage(ctx: Ctx, value: Json, raw: Json): number {
     if (p.x !== sx || p.y !== sy) {
       const isSeen = canSpotMon(ctx, mon);
       if (wasOutside && isSeen)
-        say(ctx, 'shk.returns_home', { shk: shkname(ctx, e), his: shkPronouns(e).his });
+        say(ctx, 'shk.returns_home', { shk: shkname(ctx, e), his: noitMhis(ctx, mon) });
       else if (isSeen || wasSeen)
         say(
           ctx,
@@ -385,7 +385,7 @@ export function answerPayForDamage(ctx: Ctx, value: Json, raw: Json): number {
   }
   say(ctx, muteshk(ctx, shk) ? 'shk.damage.lunges' : 'shk.damage.youll_pay', {
     shk: shkname(ctx, e),
-    his: shkPronouns(e).his,
+    his: noitMhis(ctx, mon),
   });
   hotPursuit(ctx, shk);
   adjalign(ctx, -alignSgn(ctx));

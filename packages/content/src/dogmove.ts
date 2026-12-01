@@ -67,7 +67,8 @@ import { isRogueLevel } from './levelflags';
 import { mintrap, trapRemovedMon } from './trap';
 import { doname } from './objnam';
 import { canSpotMon, monNam } from './perception';
-import { getMleash, hisOf, mleashed, oUnleash } from './leashstate';
+import { getMleash, mleashed, oUnleash } from './leashstate';
+import { mhis } from './pronoun';
 import { P, conflictOn, heroHas, resistConflict } from './props';
 import { isMinion } from './emin';
 import { loseGuardianAngel } from './minion';
@@ -720,7 +721,7 @@ export function dogMove(ctx: Ctx, id: EntityId): DogMoveStatus {
       // play it safe
       const l = getMleash(ctx, id);
       if (l !== null) {
-        say(ctx, 'leash.breaks_loose', { mon: monNam(ctx, mon), his: hisOf(ctx, mon) });
+        say(ctx, 'leash.breaks_loose', { mon: monNam(ctx, mon), his: mhis(ctx, mon) });
         oUnleash(ctx, l);
       }
       // mattacku(): while she rides, it may go for her steed instead

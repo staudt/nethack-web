@@ -21,6 +21,7 @@ import { CHARGED_RINGS } from './objects';
 import { P, hasProp, hasPropBesidesInvoked, wornIn } from './props';
 import { adjattrib, rawAttr, setRawAttr } from './attrstate';
 import { raceIs, roleIs, urole } from './urole';
+import { HE, pronounGender } from './pronoun';
 
 export type { HungerData, Sick, Victual } from './uhunger';
 export { SICK_ALL, SICK_NONVOMITABLE, SICK_VOMITABLE } from './uhunger';
@@ -354,7 +355,17 @@ function sicknessTimeout(ctx: Ctx): void {
   const j = sick.remaining;
   const i = Math.trunc(j / 2);
   if (i > 0 && i <= 3 && j % 2 !== 0) {
-    ctx.emit({ type: 'msg', key: `sick.text.${3 - i}` });
+    const you = getPlayer(ctx.state);
+    if (i === 1 && hasProp(you, P.HALLUC)) {
+      // "You are at Death's door.  He is inviting you in." (mhe(&youmonst): hallucinating, so
+      // only its rn2(4) matters)
+      const g = pronounGender(ctx, you, { hallu: true });
+      ctx.emit({
+        type: 'msg',
+        key: g === 3 ? 'sick.text.2.hallu.plural' : 'sick.text.2.hallu',
+        params: { he: HE[g] },
+      });
+    } else ctx.emit({ type: 'msg', key: `sick.text.${3 - i}` });
   }
   exercise(ctx, 'con', false);
   sick.remaining -= 1;

@@ -270,7 +270,6 @@ describe('dosounds(): the shop and the temple', () => {
       visitct: 0,
       customer: false,
       shknam: '+Izchak',
-      female: false,
     } satisfies Eshk);
     return { s, shk };
   }

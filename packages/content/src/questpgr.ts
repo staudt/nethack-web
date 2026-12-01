@@ -29,16 +29,14 @@ import { QUEST_FALLBACKS, QUEST_TEXT, type QuestText } from './questtxt';
 import { roleNameKey } from './roletab';
 import { urole } from './urole';
 import { buriedLoc } from './buriedstate';
+import { HE, HIM, HIS } from './pronoun';
 
-/** ref: src/gender.c genders[] he/him/his (0 male, 1 female, 2 neuter) */
+/** ref: src/role.c genders[] he/him/his (0 male, 1 female, 2 neuter; pronoun.ts) */
 type Pronouns = readonly [string, string, string];
-const GENDERS: readonly [Pronouns, Pronouns, Pronouns] = [
-  ['@pronoun.he', '@pronoun.him', '@pronoun.his'],
-  ['@pronoun.she', '@pronoun.her', '@pronoun.her'],
-  ['@pronoun.it', '@pronoun.it', '@pronoun.its'],
-];
+const row = (g: 0 | 1 | 2 | 3): Pronouns => [HE[g], HIM[g], HIS[g]];
+const GENDERS: readonly [Pronouns, Pronouns, Pronouns] = [row(0), row(1), row(2)];
 /** An artifact with a plural name ("the Eyes of the Overworld"). ref: qtext_pronoun() */
-const PLURAL: Pronouns = ['@pronoun.they', '@pronoun.them', '@pronoun.their'];
+const PLURAL: Pronouns = row(3);
 
 /** `{qX_he}`, `{qX_him}`, `{qX_his}` of one subject. */
 const pronouns = (p: Params, who: string, g: Pronouns): void => {

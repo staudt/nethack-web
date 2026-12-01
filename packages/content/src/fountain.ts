@@ -70,6 +70,7 @@ import { delEngrAt } from './engr';
 import { swapWepCursed } from './wield';
 import { exercise } from './exercise';
 import { setSinkBits } from './sinkstate';
+import { mhe, mhis } from './pronoun';
 
 /** blessedftn: a magic fountain. */
 export const FTN_MAGIC = 1;
@@ -251,7 +252,7 @@ function dowaterdemon(ctx: Ctx, action: DefId, at: Pos): boolean {
   else say(ctx, 'fountain.presence_of_evil');
   // give those on low levels a (slightly) better chance of survival
   if (ctx.rng.rnd(100) > 80 + levelDifficulty(ctx)) {
-    say(ctx, 'fountain.grateful');
+    say(ctx, 'fountain.grateful', { his: mhis(ctx, mon), he: mhe(ctx, mon) });
     mongone(ctx, id);
     const data: FountainWishData = { tries: 0, wizard: false, fountain: { x: at.x, y: at.y } };
     askWish(ctx, action, data);

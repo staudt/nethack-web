@@ -83,6 +83,7 @@ import { shadeMiss } from './shade';
 import { resists } from './mresist';
 import { isSteed, uSteed, withSteedAt } from './steedstate';
 import { zombieForm, zombieMaker } from './zombify';
+import { mhe, mhis } from './pronoun';
 
 export { M_ATTK };
 
@@ -125,7 +126,7 @@ function noises(ctx: Ctx, magr: Entity): void {
  * form ("The kitten grows up into a housecat."). With no victim (`null`: a wraith corpse, as a
  * potion of gain level would) it always goes up a level, a killer bee into a queen bee. The
  * bigger form is little_to_big()'s; growing into a genocided one kills it. Returns false if it
- * died. ref: src/makemon.c grow_up() (home elementals are not special here; no gender change)
+ * died. ref: src/makemon.c grow_up() (home elementals are not special here)
  */
 export function growUp(ctx: Ctx, id: EntityId, victimLevel: number | null): boolean {
   const mon = ent(ctx, id);
@@ -176,12 +177,13 @@ export function growUp(ctx: Ctx, id: EntityId, victimLevel: number | null): bool
         ? true
         : female;
     if (isGenocided(ctx.state, newDef.id)) {
-      // "As <mon> grows up into <a newtype>, it dies!" (allow G_EXTINCT): the new kind named by
-      // her present gender (pmname(ptr, Mgender(mtmp)))
+      // "As <mon> grows up into <a newtype>, he dies!" (allow G_EXTINCT): the new kind named by
+      // her present gender (pmname(ptr, Mgender(mtmp))), the pronoun by the old kind's
       if (canSpotMon(ctx, mon))
         say(ctx, nonliving(newDef) ? 'mhitm.grows_up_expires' : 'mhitm.grows_up_dies', {
           mon: monNam(ctx, mon),
           into: `@${pmNameKey(newDef.id, female ? 1 : 0)}`,
+          he: mhe(ctx, mon),
         });
       mon.def = newDef.id; // set_mon_data(): keep the counts accurate
       mondied(ctx, mon.id);
@@ -370,7 +372,7 @@ function gazemm(ctx: Ctx, magr: Entity, mdef: Entity, atk: AttackDef, vis: boole
         if (canseemon(ctx, magr))
           say(ctx, 'mhitm.gaze_unnoticed', {
             mon: monNam(ctx, magr),
-            his: pa.flags.includes('female') ? '@pronoun.her' : '@pronoun.his',
+            his: mhis(ctx, magr),
           });
         return M_ATTK.MISS;
       }
@@ -743,8 +745,9 @@ export function mattackm(ctx: Ctx, magrId: EntityId, mdefId: EntityId): number {
               const wdef = ctx.defs.object(mwep.def);
               say(ctx, `mhitm.${wdef.weapon?.kind === 'pierce' ? 'thrusts' : 'swings'}`, {
                 magr: monNam(ctx, magr),
-                mdef: monNam(ctx, mdef),
+                his: mhis(ctx, magr),
                 weapon: xnameOf(ctx.state, ctx.defs, mwep),
+                mdef: monNam(ctx, mdef),
               });
             }
             tmp += hitval(mwep, ctx.defs.object(mwep.def), ctx.defs.monster(mdef.def), {

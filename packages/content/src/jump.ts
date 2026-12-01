@@ -55,6 +55,7 @@ import { T, isObstructedId, isStwallId, terrainIdAt } from './terrain';
 import { TRAP, cansee, deltrap, dotrap, teleds } from './trap';
 import { isHole, isPit, levitating, setUtrap, utrap } from './trapstate';
 import { UNENCUMBERED, invWeight, nearCapacity, weightCap } from './stats';
+import { noitMhim } from './pronoun';
 
 export const JUMP_ID: DefId = 'nh:jump';
 export const JUMPING_BOOK: DefId = 'nh:spellbook_of_jumping';
@@ -403,7 +404,8 @@ function hurtleJumpStep(
     const spotted = canSpotMon(ctx, mon);
     const known = spotted || markedUnseen(ctx, x, y);
     const name = someMonNam(ctx, mon);
-    say(ctx, known ? 'jump.bump_mon' : 'jump.find_mon', { mon: name });
+    if (known) say(ctx, 'jump.bump_mon', { mon: name });
+    else say(ctx, 'jump.find_mon', { mon: name, him: noitMhim(ctx, mon) });
     mon.c.monster.asleep = false; // wakeup(mon, FALSE)
     if (!spotted) mapInvisible(ctx, x, y);
     setmangry(ctx, mon.id, false); // setmangry(mon, FALSE): a bump, not an attack

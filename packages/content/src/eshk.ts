@@ -91,8 +91,8 @@ export interface Eshk {
   /** He has met the hero (C's `customer`: there is only one hero per game). */
   customer: boolean;
   /** With its prefix: '-' / '_' female, '+' / '|' male, '=' unspecified; '-+=' personal. */
+  /** (His sex is the monster's, C's `shk->female`: nameshk() sets it, gender.ts.) */
   shknam: string;
-  female: boolean;
   /** Paid off on another level and sent home: the Watch here calms down on her next arrival. */
   dismissKops?: true;
 }

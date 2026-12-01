@@ -38,7 +38,7 @@ export const jumpMessagesEn: Record<string, string> = {
   'jump.bump_boulder': 'You bump into a boulder.  Ouch!',
   'jump.wedged': 'You and all your belongings get forcefully wedged into a crevice.',
   'jump.bump_mon': 'You bump into {mon|an}.',
-  'jump.find_mon': 'You find {mon|an} by bumping into it.',
+  'jump.find_mon': 'You find {mon|an} by bumping into {him}.',
   'jump.abrupt_halt': 'You come to an abrupt halt!',
   'jump.pass_over': 'You pass right over {trap|an}.',
   'helpless.jumping': 'jumping around',

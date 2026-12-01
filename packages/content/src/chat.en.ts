@@ -85,7 +85,7 @@ export const chatMessagesEn: Record<string, string> = {
   'chat.threatens': '{mon|The} threatens you.',
   'chat.doomed': '"We\'re all doomed."',
   'chat.not_too_late': '"It\'s not too late."',
-  'chat.boast.gems': '{mon|The} boasts about its gem collection.',
+  'chat.boast.gems': '{mon|The} boasts about {his} gem collection.',
   'chat.boast.mutton': '{mon|The} complains about a diet of mutton.',
   'chat.boast.fee_fie': '{mon|The} shouts "Fee Fie Foe Foo!" and guffaws.',
   // ref: src/wizard.c cuss(); dat/quest.lua demon_cuss

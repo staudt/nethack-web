@@ -61,6 +61,7 @@ import { roleIs } from './urole';
 import { monSound } from './questmon';
 import { questChat } from './quest';
 import { CONSULT_ACTIONS, doconsult } from './consult';
+import { mhis } from './pronoun';
 
 export const CHAT_ID = 'nh:chat';
 
@@ -370,7 +371,10 @@ export function domonnoise(ctx: Ctx, id: EntityId): ChatResult {
     case 'humanoid': {
       if (msound === 'boast' && !m.peaceful) {
         const r = ctx.rng.rn2(4);
-        if (r === 0) return pline('chat.boast.gems');
+        if (r === 0) {
+          say(ctx, 'chat.boast.gems', { mon: name, his: mhis(ctx, mon) });
+          return NORMAL_SPEED;
+        }
         if (r === 1) return pline('chat.boast.mutton');
         const p = mon.c.pos;
         if (p) wakeNearto(ctx, p.x, p.y, 7 * 7);

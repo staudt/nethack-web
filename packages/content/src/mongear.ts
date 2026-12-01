@@ -52,6 +52,7 @@ import { mspeed } from './mstate';
 import { questMonDef } from './questmon';
 import { roleIs, type RoleKey } from './urole';
 import { rndDefensiveItem, rndMiscItem, rndOffensiveItem, searchesForItem } from './musestate';
+import { mhis } from './pronoun';
 
 /** What these functions need: a Ctx without the hero-facing parts. */
 export type GearCtx = ItemCtx;
@@ -1203,7 +1204,7 @@ export function monWield(ctx: GearCtx, monId: EntityId, obj: Entity, exclaim = t
       ctx.emit({
         type: 'msg',
         key: (cur.c.item?.quantity ?? 1) > 1 ? 'mon.weapon_welded_plural' : 'mon.weapon_welded',
-        params: { mon: `@${def.id}`, obj: xnameOf(ctx.state, ctx.defs, cur) },
+        params: { mon: `@${def.id}`, obj: xnameOf(ctx.state, ctx.defs, cur), his: mhis(ctx, e) },
       });
     }
     setMonFlag(ctx, 'nowep', monId, true);

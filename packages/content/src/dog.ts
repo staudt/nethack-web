@@ -64,6 +64,7 @@ import { isMtrapped } from './trapstate';
 import { eshkOf } from './eshk';
 import { clearEmin, isMinion } from './emin';
 import { makeHappyShk } from './shk';
+import { mhis } from './pronoun';
 
 /** ref: include/dog.h dogfood() results, best first */
 export const DOGFOOD = 0;
@@ -550,7 +551,11 @@ export function abuseDog(ctx: Ctx, id: EntityId): void {
     if (e) e.abuse++;
   } else delete m.tame;
   if (!m.tame && mleashed(ctx, id))
-    mUnleash(ctx, mon, { seen: canseemon(ctx, mon), name: monNam(ctx, mon) });
+    mUnleash(ctx, mon, {
+      seen: canseemon(ctx, mon),
+      name: monNam(ctx, mon),
+      his: () => mhis(ctx, mon),
+    });
   if (m.tame && ctx.rng.rn2(m.tame)) yelp(ctx, mon);
   else growl(ctx, mon);
 }

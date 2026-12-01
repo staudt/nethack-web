@@ -95,7 +95,7 @@ import { wornSaddle } from './items';
 import { touchPetrifies } from './stonestate';
 import { instapetrify } from './stonetouch';
 import { isMinion } from './emin';
-import { monGender, monNameKey } from './gender';
+import { monNameKey } from './gender';
 import { monNam } from './perception';
 import { roleIs } from './urole';
 import { mUnleash, mleashed } from './leashstate';
@@ -116,6 +116,7 @@ import { mnextoPos } from './generation';
 import { canseemon, mintrap, rlocTo, teleds } from './trap';
 import { floatDown } from './levitation';
 import { encumberMsg } from './itemactions';
+import { mhe, mhis, pronounGender, SELF } from './pronoun';
 
 export const RIDE_ID = 'nh:ride';
 
@@ -196,10 +197,6 @@ export function maybewakesteed(ctx: Ctx, steed: Entity): void {
   // regardless of waking, terminate any meal in progress
   setMeating(ctx, steed.id, 0);
 }
-
-/** "he", "she" or "it" for the monster. ref: mhe() */
-const heOf = (ctx: Ctx, mon: Entity): string =>
-  ['@pronoun.he', '@pronoun.she', '@pronoun.it'][monGender(ctx, mon)] ?? '@pronoun.it';
 
 /**
  * The killer of a slip: "slipped while mounting a saddled pony" ("... called Dobbin"), never
@@ -314,7 +311,7 @@ export function mountSteed(
     const t = trapAt(level, mp.x, mp.y);
     say(ctx, 'steed.trapped', {
       mon: monNam(ctx, mon),
-      he: heOf(ctx, mon),
+      he: mhe(ctx, mon),
       trap: `@${t?.def ?? 'nh:pit'}`, // (C reads t_at() unchecked)
     });
     return false;
@@ -697,7 +694,7 @@ export function kickSteed(ctx: Ctx): void {
   if (!steed || !m || !st) return;
   // [ALI] Various effects of kicking sleeping/paralyzed steeds
   if (helpless(ctx, steed.id)) {
-    const he = heOf(ctx, steed);
+    const he = mhe(ctx, steed); // drawn before the rn2(2), as C
     const canmove = !isFrozen(ctx, steed.id);
     const mfrozen = frozenTime(ctx, steed.id);
     if ((canmove || mfrozen) && !ctx.rng.rn2(2)) {
@@ -705,7 +702,12 @@ export function kickSteed(ctx: Ctx): void {
       else if (mfrozen > 2) setMfrozen(ctx, steed.id, mfrozen - 2);
       else unfreezeMonst(ctx, steed.id); // mfrozen = 0, mcanmove = 1
       if (helpless(ctx, steed.id)) say(ctx, 'steed.stirs', { he });
-      else say(ctx, `steed.rouses.${monGender(ctx, steed)}`);
+      else {
+        // monverbself(): "He rouses himself!" ("They rouse themselves!" while hallucinating:
+        // its own pronoun draw, so "She rouses himself" can happen, as C)
+        const g = pronounGender(ctx, steed, { hallu: true });
+        say(ctx, g === 3 ? 'steed.rouses.plural' : 'steed.rouses', { he, self: SELF[g] });
+      }
     } else say(ctx, 'steed.does_not_respond', { he });
     return;
   }
@@ -715,7 +717,11 @@ export function kickSteed(ctx: Ctx): void {
     if (m.tame === 0) delete m.tame;
   }
   if (!m.tame && mleashed(ctx, steed.id))
-    mUnleash(ctx, steed, { seen: canseemon(ctx, steed), name: monNam(ctx, steed) });
+    mUnleash(ctx, steed, {
+      seen: canseemon(ctx, steed),
+      name: monNam(ctx, steed),
+      his: () => mhis(ctx, steed),
+    });
   const ulevel = hero(ctx).c.experience?.level ?? 1;
   if (!m.tame || ulevel + m.tame < ctx.rng.rnd(Math.trunc(MAXULEV / 2) + 5)) {
     dismountSteed(ctx, 'thrown');

@@ -41,6 +41,7 @@ import { rlocMon } from './trap';
 import { pwOf, setPw } from './uenergy';
 import { heroFormId, ownHp, upolyd } from './upoly';
 import { exercise } from './exercise';
+import { mhe, noitMhim } from './pronoun';
 
 /** The action whose answer() goes on with the seduction after each question (offered nowhere). */
 export const SEDUCE_ID: DefId = 'nh:seduce';
@@ -106,14 +107,6 @@ function who(ctx: Ctx, d: Sed, mon: Entity): string {
 /** noit_mon_nam(): her name even unseen ("by this point you have discovered mon's identity") */
 const noitMonNam = (ctx: Ctx, mon: Entity): string =>
   canSpotMon(ctx, mon) ? monNam(ctx, mon) : `@${monNameKey(ctx, mon)}`;
-
-/** mhe(): "it" when she can't spot it. ref: src/mondata.c pronoun_gender() (no hallucination) */
-const mhe = (ctx: Ctx, mon: Entity): string =>
-  !canSpotMon(ctx, mon) ? '@pronoun.it' : monFemale(ctx, mon) ? '@pronoun.she' : '@pronoun.he';
-
-/** noit_mhim() */
-const noitMhim = (ctx: Ctx, mon: Entity): string =>
-  monFemale(ctx, mon) ? '@pronoun.her' : '@pronoun.him';
 
 /** yname(): "your <xname>" */
 const yname = (ctx: Ctx, obj: Entity): Msg => ({

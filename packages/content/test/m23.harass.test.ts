@@ -34,6 +34,7 @@ import { tactics } from '../src/covetous';
 import { cuss } from '../src/cuss';
 import { demonTalk } from '../src/demontalk';
 import { makemon, spawnOdds } from '../src/generation';
+import { monFemale } from '../src/gender';
 import { amulet, intervene, resurrect, wizdeadorgone } from '../src/harass';
 import { mksobj } from '../src/items';
 import { GEHENNOM, PLANES } from '../src/levelflags';
@@ -287,7 +288,6 @@ describe('monsters carrying the Amulet', () => {
           ctx.remove(id);
       const id = makemon(ctx, ctx.defs.monster('nh:gnome_lord' as DefId), up, {
         adjacentOk: true,
-        female: false, // "surrounds him"
       })!;
       spot = { ...ent(ctx.state, id).c.pos! };
       ent(ctx.state, id).c.pos = { level: level.id, ...up };
@@ -313,10 +313,13 @@ describe('monsters carrying the Amulet', () => {
     expect(down.length + upd.length).toBe(res.length);
     expect(down.length).toBeGreaterThan(5);
     expect(down.length).toBeLessThan(res.length / 2);
+    // "him" or "her" by the gnome lord's own gender (a female one is a "gnome lady")
+    const female = monFemale({ state, defs }, g);
+    const name = female ? 'gnome lady' : 'gnome lord';
     expect(down[0]!.text).toContain(
-      'As the gnome lord climbs the stairs, a mysterious force momentarily surrounds him...',
+      `As the ${name} climbs the stairs, a mysterious force momentarily surrounds ${female ? 'her' : 'him'}...`,
     );
-    expect(upd[0]!.text).toContain('The gnome lord escapes upstairs!');
+    expect(upd[0]!.text).toContain(`The ${name} escapes upstairs!`);
   });
 
   test('a demon prince with the Amulet asks more than she has', () => {

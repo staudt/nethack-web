@@ -42,10 +42,10 @@ import {
   setpaid,
   shkNamesObj,
   shkPay,
-  shkPronouns,
   shkname,
   shopNameParam,
 } from './shk';
+import { noitMhe, noitMhim, noitMhis } from './pronoun';
 
 export const PAY_ID: DefId = 'nh:pay';
 
@@ -279,7 +279,6 @@ function proceed(ctx: Ctx, shk: Entity, resident: EntityId | null): number {
     say(ctx, ctx.rng.rn2(2) ? 'pay.napping' : 'pay.no_respond', { shk: name });
     return 0;
   }
-  const pr = shkPronouns(e);
   if (shk.id !== resident && !angry(shk)) {
     const umoney = moneyCnt(ctx, ctx.state.playerId);
     if (!ltmp) say(ctx, 'pay.not_owe', { shk: name });
@@ -292,7 +291,7 @@ function proceed(ctx: Ctx, shk: Entity, resident: EntityId | null): number {
           shk: name,
           n: ltmp,
           gp: ltmp === 1 ? '@shk.gold_piece' : '@shk.gold_pieces',
-          he: pr.he,
+          he: noitMhe(ctx, shk),
         });
         shkPay(ctx, ltmp, shk.id, e);
       } else {
@@ -301,7 +300,7 @@ function proceed(ctx: Ctx, shk: Entity, resident: EntityId | null): number {
         if (stashed) say(ctx, 'pay.hidden_gold');
       }
       if (umoney < ltmp / 2 || (umoney < ltmp && stashed))
-        say(ctx, 'pay.not_satisfied', { he: pr.he });
+        say(ctx, 'pay.not_satisfied', { he: noitMhe(ctx, shk) });
       else makeHappyShk(ctx, shk.id);
     }
     return NORMAL_SPEED;
@@ -311,7 +310,7 @@ function proceed(ctx: Ctx, shk: Entity, resident: EntityId | null): number {
     const umoney = moneyCnt(ctx, ctx.state.playerId);
     const tooPoor = (): void => {
       if (!umoney) say(ctx, 'pay.no_money', { seem: stashed ? '@pay.seem_to' : '' });
-      else say(ctx, 'pay.not_enough_interest', { him: pr.him });
+      else say(ctx, 'pay.not_enough_interest', { him: noitMhim(ctx, shk) });
     };
     if (!ltmp && !angry(shk)) {
       say(ctx, 'pay.not_owe', { shk: name });
@@ -322,11 +321,11 @@ function proceed(ctx: Ctx, shk: Entity, resident: EntityId | null): number {
         tooPoor();
         return NORMAL_SPEED;
       }
-      say(ctx, 'pay.robbed_recently', { his: pr.his });
+      say(ctx, 'pay.robbed_recently', { his: noitMhis(ctx, shk) });
       say(ctx, 'pay.compensate', {
         partially: umoney < ltmp ? '@pay.partially' : '',
         shk: name,
-        his: pr.his,
+        his: noitMhis(ctx, shk),
       });
       shkPay(ctx, umoney < ltmp ? umoney : ltmp, shk.id, e);
       makeHappyShk(ctx, shk.id);
@@ -339,7 +338,7 @@ function proceed(ctx: Ctx, shk: Entity, resident: EntityId | null): number {
       }
       say(ctx, canSpotMon(ctx, shk) ? 'pay.appease_angry' : 'pay.appease', {
         shk: name,
-        him: pr.him,
+        him: noitMhim(ctx, shk),
       });
       shkPay(ctx, 1000, shk.id, e);
       if (!e.customer || ctx.rng.rn2(3)) makeHappyShk(ctx, shk.id);

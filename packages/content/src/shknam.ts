@@ -28,6 +28,7 @@ import {
 } from '@nh/core';
 import { SHOPKEEPER, eshkOf, insideShop, setEshk, shopDoors, type Eshk } from './eshk';
 import { makeEngrAt } from './engr';
+import { setMonFemale } from './gender';
 import { makemon, mkclass, rlocPos } from './generation';
 import { mkobj, mksobjFull } from './mkobj';
 import { placeOnFloor } from './items';
@@ -269,7 +270,6 @@ export function shkinit(ctx: Ctx, level: Level, room: number, shp: ShopType): En
     visitct: 0,
     customer: false,
     shknam: '',
-    female: false,
   };
   setEshk(ctx, id, eshk);
   mkmonmoney(ctx, id, 1000 + 30 * ctx.rng.rnd(100)); // initial capital
@@ -279,7 +279,9 @@ export function shkinit(ctx: Ctx, level: Level, room: number, shp: ShopType): En
     mongets(ctx, id, 'nh:touchstone');
     ctx.rng.rn2(2);
   } else if (shp.names === SHK_GENERAL) ctx.rng.rn2(5);
-  Object.assign(eshk, nameshk(ctx, level, id, shp.names));
+  const named = nameshk(ctx, level, id, shp.names);
+  eshk.shknam = named.shknam;
+  setMonFemale(ctx, id, named.female); // shk->female
   return id;
 }
 

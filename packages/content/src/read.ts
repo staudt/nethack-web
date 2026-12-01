@@ -34,7 +34,6 @@ import {
   type EntityId,
   type Json,
   type Level,
-  type MonsterDef,
   type Msg,
   type ObjectDef,
   type Offer,
@@ -112,6 +111,7 @@ import { isReadableWear, readWear } from './shirt';
 import { roleIs } from './urole';
 import { isSwapWep, swapWepCursed, uTwoweap } from './wield';
 import { exercise } from './exercise';
+import { mhim } from './pronoun';
 
 export const READ_ID: DefId = 'nh:read';
 
@@ -742,14 +742,6 @@ const monsterOn = (ctx: Ctx, x: number, y: number): Entity | null => {
   return id === null || id === ctx.state.playerId ? null : (ctx.state.entities[String(id)] ?? null);
 };
 
-/** ref: src/do_name.c mhim() from the species (no monster instance has a gender here) */
-const mhim = (def: MonsterDef): string =>
-  def.flags.includes('neuter')
-    ? '@pronoun.it'
-    : def.flags.includes('female')
-      ? '@pronoun.her'
-      : '@pronoun.him';
-
 /**
  * A boulder (rocks when confused) falls on the hero: "You are hit by a boulder!", the damage
  * (a hard helmet caps it at 2 when `helmetProtects`), nearby monsters woken, the boulder lands
@@ -813,7 +805,7 @@ export function dropBoulderOnMonster(
         msg(ctx, 'earth.mon_no_protect', {
           mon: monNam(ctx, mtmp),
           obj: xnameOf(ctx.state, ctx.defs, helmet),
-          him: mhim(mdef),
+          him: mhim(ctx, mtmp),
         });
       }
     }

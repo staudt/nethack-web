@@ -22,10 +22,10 @@ import { isMinion } from './emin';
 import { engulferOf } from './engulfstate';
 import { epriOf } from './epri';
 import { eshkOf } from './eshk';
-import { monGender, polyGender } from './gender';
+import { polyGender } from './gender';
 import { askPosition, positionAnswer } from './getpos';
 import { isUndetected } from './hidestate';
-import { hisOf } from './leashstate';
+import { mhe, mhis } from './pronoun';
 import { mappearance } from './mimicstate';
 import { christenMonst, mgivenname } from './mname';
 import { isRider } from './mondata';
@@ -358,7 +358,7 @@ function alreadynamed(ctx: Ctx, mon: Entity, name: string): boolean {
     ctx.emit({
       type: 'msg',
       key: nameNotTitle ? 'mname.keep_name' : 'mname.keep_title',
-      params: { mon: mnam, his: isRider(def) ? '@pronoun.its' : hisOf(ctx, mon) },
+      params: { mon: mnam, his: isRider(def) ? '@pronoun.its' : mhis(ctx, mon) },
     });
     return true;
   }
@@ -371,7 +371,7 @@ function alreadynamed(ctx: Ctx, mon: Entity, name: string): boolean {
         type: 'msg',
         key: 'mname.already',
         params: {
-          he: ['@pronoun.he', '@pronoun.she', '@pronoun.it'][monGender(ctx, mon)] ?? '@pronoun.it',
+          he: mhe(ctx, mon),
           mon: mnam,
         },
       });

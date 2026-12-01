@@ -179,7 +179,10 @@ describe('#quaff from a fountain', () => {
     expect(texts(r).length).toBeGreaterThan(0);
     // (a granted wish asks first: the move is taken once it is answered)
     if (!s.state.pendingPrompt) expect(s.state.turn).toBeGreaterThan(before);
-    else expect(texts(r)).toContain('Grateful for his release, he grants you a wish!');
+    else
+      expect(texts(r)).toContainEqual(
+        expect.stringMatching(/^Grateful for (his|her) release, s?he grants you a wish!$/),
+      );
     // off the fountain
     const t = room();
     getPlayer(t.state).c.pos!.x = 2;
@@ -307,10 +310,12 @@ describe('#quaff from a fountain', () => {
     expect(hostile!.state.entities[String(demon[0])]?.c.monster?.peaceful).toBe(false);
     expect(fountainGone(hostile!)).toBe(true);
 
-    expect(wish!.text).toEqual([
-      'You unleash a water demon!',
-      'Grateful for his release, he grants you a wish!',
-    ]);
+    // the demon's own gender ("her release, she grants")
+    expect(wish!.text).toHaveLength(2);
+    expect(wish!.text[0]).toBe('You unleash a water demon!');
+    expect(wish!.text[1]).toMatch(
+      /^Grateful for (his release, he|her release, she) grants you a wish!$/,
+    );
     expect(wish!.cost).toBe(0);
     expect(monsOf(wish!.state, 'nh:water_demon')).toEqual([]); // he leaves the game
     expect(fountainGone(wish!)).toBe(false); // not before the wish

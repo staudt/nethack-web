@@ -152,6 +152,7 @@ import { isArt, isQuestArtifact, uWieldArt } from './artistate';
 import { XDIR, YDIR, xytodir } from './trapstate';
 import { unmapInvisible } from './invis';
 import { setU } from './luck';
+import { mhis } from './pronoun';
 
 export { isBig, nonliving, dmgval, dmgvalSized };
 
@@ -1374,8 +1375,8 @@ export function monsterToHit(
 }
 
 /**
- * "The dwarf swings its mattock." ref: src/mhitu.c mswings(), mswings_verb(): pierce-only
- * weapons thrust (dual-purpose ones would randomize), the rest swing. No gender, so "its".
+ * "The dwarf swings her mattock." ref: src/mhitu.c mswings(), mswings_verb(): pierce-only
+ * weapons thrust (dual-purpose ones would randomize), the rest swing.
  */
 function mswings(ctx: Ctx, mon: Entity, weapon: Entity): void {
   const wdef = ctx.defs.object(weapon.def);
@@ -1383,7 +1384,11 @@ function mswings(ctx: Ctx, mon: Entity, weapon: Entity): void {
   ctx.emit({
     type: 'msg',
     key: `mon.${wdef.weapon?.kind === 'pierce' ? 'thrusts' : 'swings'}${one}`,
-    params: { mon: monNam(ctx, mon), weapon: xnameOf(ctx.state, ctx.defs, weapon) },
+    params: {
+      mon: monNam(ctx, mon),
+      his: mhis(ctx, mon),
+      weapon: xnameOf(ctx.state, ctx.defs, weapon),
+    },
   });
 }
 

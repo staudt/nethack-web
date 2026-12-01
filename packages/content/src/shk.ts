@@ -94,6 +94,7 @@ import { roleIs, urole } from './urole';
 import { exercise } from './exercise';
 import { heroSeqNum } from './heroseq';
 import { buriedLoc } from './buriedstate';
+import { noitMhe, noitMhim, noitMhis } from './pronoun';
 
 const MATTOCK = 'nh:dwarvish_mattock';
 const PICK_AXE = 'nh:pick_axe';
@@ -1716,13 +1717,6 @@ export function hiddenGold(ctx: Pick<Ctx, 'state' | 'defs'>): number {
 // ---------------------------------------------------------------------------------------------
 // robbery, anger and making up
 
-/** His pronouns as message params. ref: noit_mhis(), noit_mhe(), noit_mhim() */
-export function shkPronouns(e: Eshk): { his: string; he: string; him: string } {
-  return e.female
-    ? { his: '@shk.pron.her', he: '@shk.pron.she', him: '@shk.pron.her' }
-    : { his: '@shk.pron.his', he: '@shk.pron.he', him: '@shk.pron.him' };
-}
-
 /** What the bill comes to. ref: src/shk.c addupbill() */
 export function addupbill(e: Eshk): number {
   let total = 0;
@@ -1999,7 +1993,7 @@ export function makeHappyShk(ctx: Ctx, shk: EntityId): void {
         ctx.emit({
           type: 'msg',
           key: 'shk.returns_home',
-          params: { shk: shkname(ctx, e), his: shkPronouns(e).his },
+          params: { shk: shkname(ctx, e), his: noitMhis(ctx, mon) },
         });
         vanished = false; // don't give 'Shk disappears' message
       }
@@ -2127,11 +2121,10 @@ export function shkChat(ctx: Ctx, shk: EntityId): void {
     return;
   }
   const shkn = shkname(ctx, e);
-  const pr = shkPronouns(e);
   if (!mon.c.monster.peaceful) {
     say('shk.chat.dislikes', {
       shk: shkn,
-      he: pr.he,
+      he: noitMhe(ctx, mon),
       which: e.robbed ? '@shk.chat.non_paying' : '@shk.chat.rude',
     });
   } else if (e.following) {
@@ -2141,13 +2134,18 @@ export function shkChat(ctx: Ctx, shk: EntityId): void {
     const total = addupbill(e) + e.debit;
     say('shk.chat.bill', { shk: shkn, n: total, zm: zorkmids(total) });
   } else if (e.debit) {
-    say('shk.chat.debit', { shk: shkn, him: pr.him, n: e.debit, zm: zorkmids(e.debit) });
+    say('shk.chat.debit', {
+      shk: shkn,
+      him: noitMhim(ctx, mon),
+      n: e.debit,
+      zm: zorkmids(e.debit),
+    });
   } else if (e.credit) {
     say('shk.chat.credit', { shk: shkn, n: e.credit, zm: zorkmids(e.credit) });
   } else if (e.robbed) {
     say('shk.chat.robbery', { shk: shkn });
   } else if (e.surcharge) {
-    say('shk.chat.watching', { shk: shkn, he: pr.he });
+    say('shk.chat.watching', { shk: shkn, he: noitMhe(ctx, mon) });
   } else {
     const shkmoney = moneyCnt(ctx, shk);
     if (shkmoney < 50) say('shk.chat.business_bad', { shk: shkn });

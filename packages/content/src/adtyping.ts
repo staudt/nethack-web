@@ -140,6 +140,7 @@ import { drainWeaponSkill } from './skills';
 import { isKnown } from './o_init';
 import { roleIs } from './urole';
 import { resists, resistsDrli } from './mresist';
+import { mhis } from './pronoun';
 export { resistsDrli };
 
 /** ref: include/mhitm.h M_ATTK_* */
@@ -2357,7 +2358,11 @@ const adDrin: Handler = (ctx, magr, _atk, mdef, mhm, env) => {
     }
     const helmet = whichArmor(ctx, mdef.id, 'helm');
     if (helmet && ctx.rng.rn2(8)) {
-      say(ctx, 'drin.mon_helmet_blocks_u', { mon: monNam(ctx, mdef), helm: helmName(ctx, helmet) });
+      say(ctx, 'drin.mon_helmet_blocks_u', {
+        mon: monNam(ctx, mdef),
+        helm: helmName(ctx, helmet),
+        his: mhis(ctx, mdef),
+      });
       return;
     }
     const amu = whichArmor(ctx, mdef.id, 'amulet');
@@ -2419,7 +2424,11 @@ const adDrin: Handler = (ctx, magr, _atk, mdef, mhm, env) => {
   }
   if (whichArmor(ctx, mdef.id, 'helm') && ctx.rng.rn2(8)) {
     if (env.vis && canSpotMon(ctx, magr) && canseemon(ctx, mdef))
-      say(ctx, 'drin.mon_helmet_blocks', { mon: monNam(ctx, mdef), agr: monNam(ctx, magr) });
+      say(ctx, 'drin.mon_helmet_blocks', {
+        mon: monNam(ctx, mdef),
+        agr: monNam(ctx, magr),
+        his: mhis(ctx, mdef),
+      });
     return;
   }
   const amu = whichArmor(ctx, mdef.id, 'amulet');

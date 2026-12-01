@@ -55,7 +55,6 @@ export const stealMessagesEn: Record<string, string> = {
   'mhitm.seductively': 'seductively',
   'mhitm.pretends_friendly': '{magr|The} pretends to be friendly to {mdef|the}.',
   'helpless.taking_off_clothes': 'taking off clothes',
-  'pronoun.she': 'she',
   'pronoun.someone': 'someone',
   'pronoun.something': 'something',
   'chat.cajoles': '{mon|The} cajoles you.',

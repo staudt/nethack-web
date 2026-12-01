@@ -41,7 +41,7 @@ import {
   uwepOf,
 } from './combat';
 import { passive, type PassiveTarget } from './uhitm_passive';
-import { heroForm, rehumanize, upolyd } from './upoly';
+import { heroForm, rehumanize, upolyd, upolyOf } from './upoly';
 import { exercise } from './exercise';
 import { cantwield, isDemon, isRider } from './mondata';
 import { done } from './end';
@@ -73,12 +73,13 @@ import { instapetrify } from './stonetouch';
 import { holdAnotherObject } from './wish';
 import { possiblyUnwield } from './were';
 import { doname } from './objnam';
-import { heroFemale } from './gender';
+import { heroFemale, monGender } from './gender';
 import { ustuck } from './hackmove';
 import { mlifesaver, monsterDied } from './mondeath';
 import { experienceFor, gainExperience } from './hero';
 import { isFrozen } from './mstate';
 import { isShade } from './shade';
+import { mhe, mhis } from './pronoun';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -386,13 +387,6 @@ const canBlndEngulf = (ctx: Ctx, mdef: Entity): boolean =>
   !(!mcansee(ctx, mdef.id) && mblinded(ctx, mdef.id) === 0) &&
   !mdef.c.monster?.asleep;
 
-/** Pronoun params for a monster (monsters have no gender of their own: DEVIATIONS "Theft"). */
-function pronouns(ctx: Ctx, mon: Entity): { he: string; He: string; his: string } {
-  const f = ctx.defs.monster(mon.def).flags;
-  const g = f.includes('female') ? 'f' : f.includes('neuter') ? 'n' : 'm';
-  return { he: `@uhitm.pron.he.${g}`, He: `@uhitm.pron.He.${g}`, his: `@uhitm.pron.his.${g}` };
-}
-
 /**
  * A nymph form's theft: one item from the monster's inventory (never its gold), or, when she
  * can seduce it and it can move, everything, its suit last ("You seduce the gnome lord and he
@@ -415,16 +409,21 @@ function stealIt(ctx: Ctx, mdef: Entity, mattk: AttackDef): void {
   if (ustealo) {
     // we will be taking everything
     const form = heroForm(ctx);
-    const p = pronouns(ctx, mdef);
-    const mfemale = ctx.defs.monster(mdef.def).flags.includes('female');
-    if (mfemale === heroFemale(ctx.state) && form && isNymph(form))
+    // "this uses hero's base gender rather than nymph femininity" (u.mfemale)
+    const umfemale = upolyOf(ctx.state)?.mfemale ?? heroFemale(ctx.state);
+    if (monGender(ctx, mdef) === (umfemale ? 1 : 0) && form && isNymph(form))
       say(ctx, 'uhitm.charm', {
         mon: monNam(ctx, mdef),
-        He: p.He,
-        his: p.his,
+        he: mhe(ctx, mdef),
         most: gold ? '@uhitm.most_of' : '',
+        his: mhis(ctx, mdef),
       });
-    else say(ctx, 'uhitm.seduce', { mon: monNam(ctx, mdef), he: p.he, his: p.his });
+    else
+      say(ctx, 'uhitm.seduce', {
+        mon: monNam(ctx, mdef),
+        he: mhe(ctx, mdef),
+        his: mhis(ctx, mdef),
+      });
   }
   for (;;) {
     if (!upolyd(ctx.state)) break; // no longer have ability to steal
@@ -435,7 +434,7 @@ function stealIt(ctx: Ctx, mdef: Entity, mattk: AttackDef): void {
     const wasWielded = otmp.c.item?.equipped === 'weapon';
     removeFromInventory(ctx, otmp.id); // extract_from_minvent()
     if (ustealo && otmp.id === ustealo.id)
-      say(ctx, 'uhitm.finishes_suit', { mon: monNam(ctx, mdef), his: pronouns(ctx, mdef).his });
+      say(ctx, 'uhitm.finishes_suit', { mon: monNam(ctx, mdef), his: mhis(ctx, mdef) });
     holdAnotherObject(
       ctx,
       otmp.id,

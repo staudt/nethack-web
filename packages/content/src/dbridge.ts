@@ -66,6 +66,7 @@ import { amphibious, breathless, swimming, wwalking } from './uwater';
 import { mAt, wormRec } from './wormstate';
 import type { DbDir } from './dbstate';
 import { delEngrAt } from './engr';
+import { mhe } from './pronoun';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -252,12 +253,6 @@ function eJumps(ctx: Ctx, run: Run, e: Occupant): boolean {
   if (isDbWall(run.level, e.x, e.y)) tmp -= 2; // less room to maneuver
   return tmp >= ctx.rng.rnd(10);
 }
-
-/** Pronoun params of a monster ('@uhitm.pron.he.m' ...; monsters have no gender of their own). */
-const mhe = (ctx: Ctx, m: Entity): string => {
-  const f = ctx.defs.monster(m.def).flags;
-  return `@uhitm.pron.he.${f.includes('female') ? 'f' : f.includes('neuter') ? 'n' : 'm'}`;
-};
 
 /**
  * The hero's kill (xkilled(): "You kill it!" with `givemsg`, experience) or, when a monster

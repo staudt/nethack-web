@@ -130,7 +130,7 @@ describe('weapons in combat', () => {
           delete t.state.entities[k];
     }
     expect(text.some((x) => /^The dwarf wields an? [a-z ]+!$/.test(x))).toBe(true);
-    expect(text.some((x) => /^The dwarf swings its [a-z ]+\.$/.test(x))).toBe(true);
+    expect(text.some((x) => /^The dwarf swings (his|her) [a-z ]+\.$/.test(x))).toBe(true);
     expect(max).toBeGreaterThan(8); // d8 alone could never do this
     expect(wielded).toBeGreaterThanOrEqual(0);
   });

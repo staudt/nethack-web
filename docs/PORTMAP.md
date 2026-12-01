@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 7123 citations.
+277 NetHack files, 7130 citations.
 
 ## dat/Arc-fila.lua
 
@@ -657,10 +657,6 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/engr.ts`
 
-## include/extern.h
-
-- `mhis()`: `packages/content/src/leashstate.ts`
-
 ## include/flag.h
 
 - (file): `packages/content/src/generation.ts`, `packages/content/src/knoxstate.ts`, `packages/content/src/magic.ts`
@@ -1100,6 +1096,12 @@ whole. A missing function may still be ported under a citation this parser canno
 - `Race_if()`: `packages/content/src/urole.ts`
 - `Role_if()`: `packages/content/src/urole.ts`
 - `SICK_VOMITABLE()`: `packages/content/src/uhunger.ts`
+- `mhe()`: `packages/content/src/pronoun.ts`
+- `mhim()`: `packages/content/src/pronoun.ts`
+- `mhis()`: `packages/content/src/pronoun.ts`
+- `noit_mhe()`: `packages/content/src/pronoun.ts`
+- `noit_mhim()`: `packages/content/src/pronoun.ts`
+- `noit_mhis()`: `packages/content/src/pronoun.ts`
 - `uhim()`: `packages/content/src/gender.ts`
 - `uhis()`: `packages/content/src/gender.ts`
 
@@ -1532,8 +1534,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `docallcmd()`: `packages/content/src/call.ts`
 - `ghostnames()`: `packages/content/src/generation.ts`
 - `hcolor()`: `packages/content/src/hcolor.ts`
-- `mhim()`: `packages/content/src/read.ts`
 - `mon_nam()`: `packages/content/src/perception.ts`
+- `mon_nam_too()`: `packages/content/src/pronoun.ts`
 - `mon_pmname()`: `packages/content/src/gender.ts`
 - `name_from_player()`: `packages/content/src/call.ts`
 - `name_ok()`: `packages/content/src/call.ts`
@@ -1934,7 +1936,6 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/gender.c
 
 - (file): `packages/testkit/src/convert/questlua.ts`
-- `genders()`: `packages/content/src/questpgr.ts`
 
 ## src/getpos.c
 
@@ -2608,7 +2609,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `num_horns()`: `packages/content/src/mondata.ts`
 - `olfaction()`: `packages/content/src/mondata.ts`
 - `on_fire()`: `packages/content/src/adtyping.ts`, `packages/content/src/minliquid.ts`
-- `pronoun_gender()`: `packages/content/src/seduce.ts`
+- `pronoun_gender()`: `packages/content/src/pronoun.ts`
 - `resist_conflict()`: `packages/content/src/props.ts`
 - `resists_blnd()`: `packages/content/src/adtyping.ts`, `packages/content/src/buzz.ts`
 - `resists_blnd_by_arti()`: `packages/content/src/adtyping.ts`
@@ -3219,7 +3220,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `Hello()`: `packages/content/src/role.en.ts`, `packages/content/src/shk.ts`
 - `aligns()`: `packages/content/src/disclose.ts`, `packages/core/src/character.ts`, `packages/core/src/registry.ts`
 - `build_plselection_prompt()`: `packages/app/src/character.ts`
-- `genders()`: `packages/content/src/role.en.ts`, `packages/core/src/registry.ts`, `packages/core/src/types/entity.ts`
+- `genders()`: `packages/content/src/questpgr.ts`, `packages/content/src/role.en.ts`, `packages/core/src/registry.ts`, `packages/core/src/types/entity.ts`
 - `genl_player_setup()`: `packages/app/src/character.ts`
 - `ok_align()`: `packages/content/src/gods.ts`, `packages/core/src/character.ts`
 - `ok_gend()`: `packages/core/src/character.ts`

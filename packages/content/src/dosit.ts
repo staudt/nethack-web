@@ -47,6 +47,7 @@ import { isIce, isLava, isPool } from './liquid';
 import { likesLavaId, uinwater } from './uwater';
 import { waterDamage } from './water';
 import { P, hasProp, wornIn } from './props';
+import { mhis } from './pronoun';
 
 export const SIT_ID: DefId = 'nh:sit';
 
@@ -55,12 +56,6 @@ const say = (ctx: Ctx, key: string, params?: Record<string, Msg | string | numbe
 
 /** ref: include/mondata.h slithy() */
 const slithy = (def: MonsterDef | null): boolean => !!def?.flags.includes('slithy');
-
-/** mhis() of a monster from its species (no monster genders here). */
-function mhis(def: MonsterDef): string {
-  if (def.flags.includes('neuter')) return '@pronoun.its';
-  return def.flags.includes('female') ? '@pronoun.her' : '@pronoun.his';
-}
 
 /**
  * A female oviparous form lays an egg of her kind (laid by her: it hatches tame) at the cost of
@@ -170,11 +165,9 @@ export function dosit(ctx: Ctx): number {
   const stuckMon = stuck === null ? undefined : ctx.state.entities[String(stuck)];
   if (stuckMon && !(form && sticks(form))) {
     // holding monster is next to hero rather than beneath
-    const sdef = ctx.defs.monster(stuckMon.def);
-    say(ctx, humanoid(sdef) ? 'sit.no_lap_offer' : 'sit.no_lap', {
-      mon: monNam(ctx, stuckMon),
-      his: mhis(sdef),
-    });
+    if (humanoid(ctx.defs.monster(stuckMon.def)))
+      say(ctx, 'sit.no_lap_offer', { mon: monNam(ctx, stuckMon), his: mhis(ctx, stuckMon) });
+    else say(ctx, 'sit.no_lap', { mon: monNam(ctx, stuckMon) });
     return 0;
   }
 

@@ -20,7 +20,7 @@ import {
 import { haseyes } from './adtyping';
 import { isVampire, isVampshifter } from './chamstate';
 import { uswallow } from './engulfstate';
-import { monGender, polyGender } from './gender';
+import { polyGender } from './gender';
 import { hcolor } from './hcolor';
 import { MAXULEV } from './hero';
 import { isSick } from './hunger';
@@ -45,6 +45,7 @@ import { heroForm } from './upoly';
 import { uinwater } from './uwater';
 import { mAt } from './wormstate';
 import { ZAP_DIRECTIONS } from './zap';
+import { mhe, mhis, pronounGender, SELF } from './pronoun';
 
 export const MIRROR: DefId = 'nh:mirror';
 
@@ -283,10 +284,15 @@ function mirrorAtMonster(
     setMConfused(ctx, mon.id, true);
   } else if (monable && (mlet === 'n' || AMOROUS_DEMONS.includes(mon.def))) {
     if (vis) {
-      // "<mon> admires herself in your mirror." "She takes it!"
-      const g = monGender(ctx, mon);
-      say(ctx, `mirror.admires.${g}`, { mon: name, mirror });
-      say(ctx, `mirror.takes_it.${g}`);
+      // "<mon> admires herself in your mirror." "She takes it!" (monverbself(): a pronoun draw
+      // of its own while hallucinating, "admire themselves"; then mhe()'s)
+      const g = pronounGender(ctx, mon, { hallu: true });
+      say(ctx, g === 3 ? 'mirror.admires.plural' : 'mirror.admires', {
+        mon: name,
+        self: SELF[g],
+        mirror,
+      });
+      say(ctx, 'mirror.takes_it', { he: mhe(ctx, mon) });
     } else say(ctx, 'mirror.steals', { mirror });
     // setnotworn(): in case mirror was wielded
     if (obj.c.item?.equipped) removeWornItem(ctx, obj);
@@ -310,7 +316,8 @@ function mirrorAtMonster(
   } else if (!hasProp(h, P.BLINDED)) {
     if (minvis && !seeInvisible(ctx.state)) {
       // (nothing)
-    } else if (minvis && !perceives(def)) say(ctx, 'mirror.doesnt_notice', { mon: name });
-    else say(ctx, 'mirror.ignores', { mon: name });
+    } else if (minvis && !perceives(def))
+      say(ctx, 'mirror.doesnt_notice', { mon: name, his: mhis(ctx, mon) });
+    else say(ctx, 'mirror.ignores', { mon: name, his: mhis(ctx, mon) });
   }
 }
