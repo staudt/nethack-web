@@ -476,7 +476,7 @@ const WT_SPLASH_THRESHOLD = 9;
  * "Splash!" for something heavy (or "Plop!" when floating) at her blind or floating feet. True
  * when the object is gone, else the caller places it. `verb` is C's: '' for no boulder message;
  * `thrown` is C's thrownobj/kickedobj for lava's message.
- * ref: src/do.c flooreffects() (the boulder, lava and pool parts; no Underwater view)
+ * ref: src/do.c flooreffects() (the boulder, lava and pool parts)
  */
 export function flooreffects(
   ctx: Ctx,
@@ -503,7 +503,12 @@ export function flooreffects(
     // reasonably bulky objects (arbitrary) splash when dropped; if you're floating above the
     // water even small things make noise
     const floating = levitating(ctx) || flying(ctx);
-    if ((heroBlind(ctx.defs, ctx.state) || floating) && !deaf(ctx.state) && heroAtXY(ctx, x, y)) {
+    if (
+      (heroBlind(ctx.defs, ctx.state) || floating) &&
+      !deaf(ctx.state) &&
+      heroAtXY(ctx, x, y) &&
+      !uinwater(ctx)
+    ) {
       if (weight(ctx.defs, obj, ctx.state) > WT_SPLASH_THRESHOLD) say(ctx, 'flooreffects.splash');
       else if (floating) say(ctx, 'flooreffects.plop');
     }

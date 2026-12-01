@@ -14,6 +14,7 @@ export const liquidMessagesEn: Record<string, string> = {
   'liquid.name.water': 'water',
   // surface()
   'surface.water': 'water',
+  'surface.bottom': 'bottom',
   'surface.ice': 'ice',
   'surface.lava': 'lava',
   'surface.cloud': 'cloud',

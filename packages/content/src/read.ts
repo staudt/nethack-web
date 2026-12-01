@@ -9,6 +9,7 @@ import { deaf } from './deaf';
 import { youHear } from './hear';
 import { bumpConduct } from './conduct';
 import { EGG, learnEggType } from './eggstate';
+import { uinwater } from './uinwater';
 import {
   doMapping,
   foodDetect,
@@ -641,8 +642,9 @@ export function clearArea(ctx: Ctx, radius: 5 | 7 | 8 | 9): number[] {
  * range), in a corridor a stretch of it. Darkening douses the hero's lit lamps first. On the
  * Rogue level the whole room she is in (walls included) is lit or darkened, and nothing in a
  * corridor ("hallways remain dark on the rogue level"), where lighting says nothing. `sunsword`
- * (Sunsword's #invoke up or down) lights only her spot. Not ported: artifact lights, gremlins, being swallowed or underwater, light-sensitive monsters
- * (lightdamage).
+ * (Sunsword's #invoke up or down) lights only her spot. Under water or on the Plane of Water it
+ * does nothing ("A lit field briefly surrounds you!"). Not ported: artifact lights, gremlins,
+ * being swallowed, light-sensitive monsters (lightdamage).
  */
 export function litroom(ctx: Ctx, on: boolean, blessed: boolean, sunsword = false): void {
   if (!on) {
@@ -651,10 +653,12 @@ export function litroom(ctx: Ctx, on: boolean, blessed: boolean, sunsword = fals
   const pos = heroEntity(ctx).c.pos;
   const level: Level | undefined = pos ? ctx.state.levels[pos.level] : undefined;
   const rogue = isRogueLevel(level);
+  // no-op when in water
+  const noOp = uinwater(ctx) || (!!level && isWaterLevel(ctx.state, level));
   if (!on) msg(ctx, 'light.darkness');
   else if (!rogue || !pos || !level || terrainIdAt(level, pos.x, pos.y) !== T.corr)
-    msg(ctx, 'light.lit_field');
-  if (!level || !pos) return;
+    msg(ctx, noOp ? 'light.lit_field_briefly' : 'light.lit_field');
+  if (!level || !pos || noOp) return;
   if (rogue) {
     // ref: litroom(): "rogue lighting must light the entire room" (`roomno - ROOMOFFSET`: none
     // on a shared wall; the Rogue level's rooms are rectangles)
@@ -686,7 +690,7 @@ export { hardHelmet };
  * What is above (x, y) of the hero's level, as a message key. ref: src/dig.c ceiling(), for the
  * places that exist here: temples, shops, the Planes of Water, Air and Fire, room floors, doors
  * and walls ("ceiling") and corridors and the Plane of Earth ("rock cavern"), the Quest ("expanse
- * above"); no vaults or Underwater.
+ * above"), under water "water's surface"; no vaults.
  */
 export function ceilingKey(ctx: Ctx, level: Level, x: number, y: number): string {
   const rooms = inRooms(level, x, y);
@@ -699,6 +703,7 @@ export function ceilingKey(ctx: Ctx, level: Level, x: number, y: number): string
   if (isFireLevel(ctx.state, level)) return 'earth.ceiling.flames_above';
   // m24: "just in case; try to avoid in caller if you can"
   if (inQuest(ctx.state, level)) return 'earth.ceiling.expanse_above';
+  if (uinwater(ctx)) return 'earth.ceiling.water_surface';
   // (IS_ROOM() && !Is_earthlevel()) || walls || doors: "ceiling", else "rock cavern"
   return t.id === 'nh:corr' || isEarthLevel(ctx.state, level)
     ? 'earth.ceiling.rock_cavern'

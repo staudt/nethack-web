@@ -12,13 +12,15 @@
 // src/mon.c wake_nearby(), wake_nearto_core() (petcall); src/teleport.c tele_to_rnd_pet();
 // src/vault.c vault_summon_gd() (a cursed tin whistle)
 //
-// Not ported (see DEVIATIONS.md): the tools outside the subset, being underwater,
+// Not ported (see DEVIATIONS.md): the tools outside the subset,
 // stasis, and the combined one-sentence report of a known magic whistle (each kind of move is
 // its own sentence here).
 import { deaf } from './deafstate';
 import { levelDifficulty } from './levdiff';
 import { retouchObject } from './artitouch';
 import { vaultSummonGd } from './vaultstate';
+import { uinwater } from './uinwater';
+import { yname } from './twoweapon';
 import {
   NORMAL_SPEED,
   getLevel,
@@ -203,6 +205,10 @@ function wakeNearby(ctx: Ctx): void {
 
 /** ref: src/apply.c use_whistle() */
 function useWhistle(ctx: Ctx, obj: Entity): void {
+  if (uinwater(ctx)) {
+    say(ctx, 'whistle.bubbles', { item: yname(ctx, obj) });
+    return;
+  }
   if (deaf(ctx.state))
     say(ctx, 'whistle.tickle'); // You_feel(): she is awake
   else
@@ -341,7 +347,8 @@ function useLeaf(ctx: Ctx, obj: Entity): void {
 /** ref: src/apply.c use_magic_whistle() */
 function useMagicWhistle(ctx: Ctx, obj: Entity): void {
   if (obj.c.item?.buc === 'cursed' && !ctx.rng.rn2(2)) {
-    say(ctx, deaf(ctx.state) ? 'whistle.high_vibration' : 'whistle.humming');
+    const very = uinwater(ctx) ? '_very' : '';
+    say(ctx, deaf(ctx.state) ? `whistle.high_vibration${very}` : `whistle.humming${very}`);
     wakeNearby(ctx);
     const level = ctx.state.levels[hero(ctx).c.pos?.level ?? ''];
     if (!ctx.rng.rn2(2) && level && !noteleportLevel(ctx, level, ctx.state.playerId))
@@ -350,7 +357,13 @@ function useMagicWhistle(ctx: Ctx, obj: Entity): void {
   }
   // it's magic!  it works underwater too (at a higher pitch)
   say(ctx, deaf(ctx.state) ? 'whistle.vibration' : 'whistle.sound', {
-    how: { key: heroHas(ctx.state, P.HALLUC) ? 'whistle.normal' : 'whistle.strange' },
+    how: {
+      key: heroHas(ctx.state, P.HALLUC)
+        ? 'whistle.normal'
+        : uinwater(ctx) && !deaf(ctx.state)
+          ? 'whistle.strange_high'
+          : 'whistle.strange',
+    },
   });
   magicWhistled(ctx, obj);
 }
@@ -361,8 +374,8 @@ function useMagicWhistle(ctx: Ctx, obj: Entity): void {
 const NYMPHS: readonly DefId[] = ['nh:wood_nymph', 'nh:water_nymph', 'nh:mountain_nymph'];
 
 /**
- * Ringing a bell: "You ring the bell."; inside an engulfer an ordinary bell's "But the sound is
- * muffled."; an uncharged Bell of Opening on the vibrating square "But it makes no sound."; an
+ * Ringing a bell: "You ring the bell."; under water any bell's and inside an engulfer an ordinary
+ * bell's "But the sound is muffled."; an uncharged Bell of Opening on the vibrating square "But it makes no sound."; an
  * ordinary bell (or an uncharged Bell) when cursed 1 time in 4 summons a nymph next to her ("You
  * summon a water nymph!", while none of the three kinds is gone), and then shatters ("The bell
  * has shattered!") unless it resists (93%), else the nymph may be fast (1 in 3) or she is stunned
@@ -371,8 +384,8 @@ const NYMPHS: readonly DefId[] = ['nh:wood_nymph', 'nh:water_nymph', 'nh:mountai
  * it "issues an unsettling shrill sound..." and is primed for the invocation (`age`); blessed, it
  * opens what she could see within 8 squares ("Something opens...", "Things open around you...");
  * uncursed, it finds hidden things (findit()). The monsters nearby wake up (wake_nearby(TRUE):
- * pets come), but not after a blessed or uncursed Bell. ref: src/apply.c use_bell() (no
- * underwater, no ball and chain, no sound)
+ * pets come), but not after a blessed or uncursed Bell. ref: src/apply.c use_bell() (no ball and
+ * chain, no sound)
  */
 function useBell(ctx: Ctx, obj: Entity): void {
   const it = obj.c.item;
@@ -389,7 +402,7 @@ function useBell(ctx: Ctx, obj: Entity): void {
   let wakem = false;
   let learno = false;
   say(ctx, 'bell.ring', { item: xnameOf(ctx.state, ctx.defs, obj) });
-  if (uswallow(ctx) && ordinary) say(ctx, 'bell.muffled');
+  if (uinwater(ctx) || (uswallow(ctx) && ordinary)) say(ctx, 'bell.muffled');
   else if (invoking && ordinary) {
     // needs to be recharged...
     say(ctx, 'bell.no_sound');

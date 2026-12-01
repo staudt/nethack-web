@@ -43,6 +43,8 @@ export const digMessagesEn: Record<string, string> = {
   'action.nh:dig_down': 'Dig down',
   'dig.direction': 'In what direction do you want to dig?',
   'dig.no_leverage': "You don't have enough leverage.",
+  'dig.turbulence_digging': 'Turbulence torpedoes your digging attempts.',
+  'dig.turbulence_chopping': 'Turbulence torpedoes your chopping attempts.',
   'dig.cant_reach_ceiling': "You can't reach the {ceiling}.",
   'dig.hit_yourself': 'You hit yourself with your {pick}.',
   'dig.clash': 'Clash!',

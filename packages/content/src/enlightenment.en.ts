@@ -107,6 +107,7 @@ export const enlightenmentMessagesEn: Record<string, string> = {
   'enl.would_fly_lev': "You would fly if you weren't levitating.",
   'enl.would_fly_trapped': "You would fly if you weren't trapped.",
   'enl.flying': 'flying',
+  'enl.underwater': 'underwater',
   'enl.infravision': 'infravision',
   'enl.breathless': 'survive without air',
   'enl.unchanging': 'not change from your current form',

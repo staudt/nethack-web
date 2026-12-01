@@ -12,6 +12,7 @@
 // the rings and amulets outside our subset.
 import { unaware } from './aware';
 import { retouchObject } from './artitouch';
+import { amphibious, drownLate, swimming, uinwater } from './uwater';
 import {
   NORMAL_SPEED,
   getPlayer,
@@ -434,6 +435,14 @@ export function amuletOff(ctx: Ctx, amul: Entity): void {
       // avoid clobbering an intrinsic (no amulet of restful sleep can be eaten here)
       if (!hasExtrinsic(h, P.SLEEPY) && !hasIntrinsic(h, P.SLEEPY))
         setItimeout(ctx.state, h, P.SLEEPY, 0);
+      break;
+    case 'nh:amulet_of_magical_breathing':
+      // under water, a form that cannot drown or swims is fine (cant_drown(), Swimming)
+      if (uinwater(ctx) && !amphibious(ctx) && !swimming(ctx)) {
+        say(ctx, 'amulet.inhale_water');
+        discover(ctx, amul.def); // in case of life-saving
+        drownLate(ctx);
+      }
       break;
     default:
       break;

@@ -69,6 +69,7 @@ import { HERE } from './priority';
 import { costlySpot } from './eshk';
 import { scatter } from './scatter';
 import { surfaceKey } from './terrain';
+import { isLava, isPool } from './liquid';
 import { levitating } from './trapstate';
 import {
   addtobill,
@@ -641,6 +642,12 @@ function doloot(ctx: Ctx, box: Entity): number {
     say(ctx, 'lev.cant_reach_floor', {
       surface: surfaceKey(ctx, getLevel(ctx.state, p.level), p.x, p.y),
     });
+    return 0;
+  }
+  // able_to_loot(): "at present, can't loot in water even when Underwater"
+  const lv = p ? getLevel(ctx.state, p.level) : null;
+  if (p && lv && (isPool(ctx, lv, p.x, p.y) || isLava(ctx, lv, p.x, p.y))) {
+    say(ctx, isLava(ctx, lv, p.x, p.y) ? 'loot.deep_lava' : 'loot.deep_water');
     return 0;
   }
   if (!freehand(ctx)) {

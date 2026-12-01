@@ -45,6 +45,8 @@ export const invisMessagesEn: Record<string, string> = {
     '{mon|The} smiles engagingly at your invisible displaced image...',
   'combat.displaced_smile_seductively_inv':
     '{mon|The} smiles seductively at your invisible displaced image...',
+  'combat.distorted_image': '{mon|The} reaches towards your distorted image.',
+  'combat.water_reflections': '{mon|The} is fooled by water reflections and misses!',
   'combat.wild_swings': '{mon|The} swings wildly and misses!',
   'combat.wild_snaps': '{mon|The} snaps wildly and misses!',
   'combat.wild_kicks': '{mon|The} kicks wildly and misses!',

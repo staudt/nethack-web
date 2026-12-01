@@ -21,6 +21,7 @@ export const jewelryMessagesEn: Record<string, string> = {
 
   'amulet.constricts': 'It constricts your throat!',
   'amulet.breathe_easier': 'You can breathe more easily!',
+  'amulet.inhale_water': 'You suddenly inhale an unhealthy amount of water!',
   'amulet.neck_unconstricted': 'Your neck is no longer constricted!',
   'ring.move_quietly': 'You move very quietly.',
   'ring.noisy': 'You sure are noisy.',

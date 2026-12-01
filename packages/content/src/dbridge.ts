@@ -9,12 +9,13 @@
 // code and needs drowning (drown.ts), monsters in water (minliquid.ts) and deaths, so the zap,
 // kick and music code call it directly and lower modules late-bind it.
 // Not ported: revive_nasty() (no Riders), the iron chains a
-// destroyed bridge scatters (there is no iron chain: the rolls are drawn, nothing is made), the
-// Underwater view (she always sees the bridge "coming"), a long worm's tail riding the bridge (a
+// destroyed bridge scatters (there is no iron chain: the rolls are drawn, nothing is made), a
+// long worm's tail riding the bridge (a
 // tail segment stays where it is). (A rider: dbridge.c has no steed case; the steed is off the
 // map and goes where she goes.)
 import { deaf } from './deaf';
 import { youHear } from './hear';
+import { uinwater } from './uinwater';
 import {
   getPlayer,
   itemsAt,
@@ -535,7 +536,8 @@ export function closeDrawbridge(ctx: Ctx, x: number, y: number, opts: DbOpts = {
   const w = wallForDb(d.dir, x, y);
   const hp = getPlayer(ctx.state).c.pos;
   if (cansee(ctx, level.id, x, y) || cansee(ctx, level.id, w.x, w.y)) {
-    const coming = hp?.x === x || hp?.y === y || distu(hp, w.x, w.y) < distu(hp, x, y);
+    const coming =
+      ((hp?.x === x || hp?.y === y) && !uinwater(ctx)) || distu(hp, w.x, w.y) < distu(hp, x, y);
     say(ctx, coming ? 'dbridge.see_up_coming' : 'dbridge.see_up_going');
   } else youHear(ctx, 'dbridge.hear_chains_gears'); // "5 gears turn" for castle drawbridge tune
   setTerrain(level, x, y, raisedTerrain(d.under));

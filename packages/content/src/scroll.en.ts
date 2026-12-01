@@ -81,6 +81,8 @@ export const scrollMessagesEn: Record<string, string> = {
   'scroll.stinking.never_mind': 'Never mind.',
   'scroll.stinking.cheese': 'Ugh... someone cut the cheese.',
   'scroll.stinking.whiff': 'The scroll crumbles with a whiff of rotten eggs.',
+  'scroll.fire.vaporize_little': 'A little water around you vaporizes.',
+  'scroll.fire.vaporize': 'The water around you vaporizes violently!',
   'scroll.fire.tower': 'The scroll erupts in a tower of flame!',
   'scroll.fire.pretty_fire': 'Oh, look, what a pretty fire in your hands.',
   'scroll.fire.pleasant_warmth': 'You feel a pleasant warmth in your hands.',

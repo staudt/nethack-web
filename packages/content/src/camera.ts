@@ -2,7 +2,7 @@
 // ref: src/apply.c use_camera(), do_blinding_ray(); src/zap.c bhit() FLASHED_LIGHT,
 // zapyourself() EXPENSIVE_CAMERA, lightdamage(), flashburn(); src/uhitm.c flash_hits_mon()
 //
-// Not ported: being underwater ("would void the warranty"), see_monster_closeup() (no monster
+// Not ported: see_monster_closeup() (no monster
 // encyclopedia), the light shown along the beam, a gremlin hero's light damage (as the broken
 // wand of light), monster blindness (flash_hits_mon() as zap.ts has it).
 import {
@@ -20,6 +20,7 @@ import {
   type Msg,
 } from '@nh/core';
 import { flashburn } from './buzz';
+import { uinwater } from './uinwater';
 import { uswallow } from './engulfstate';
 import { monInvisible } from './invis';
 import { mApType } from './mimicstate';
@@ -43,8 +44,15 @@ export const isCameraData = (data: Json): data is { camera: number } =>
   !Array.isArray(data) &&
   typeof data['camera'] === 'number';
 
-/** Applying a camera: "In what direction?". ref: src/apply.c use_camera() */
+/**
+ * Applying a camera: "In what direction?" (under water "Using your camera underwater would void
+ * the warranty."). ref: src/apply.c use_camera()
+ */
 export function useCamera(ctx: Ctx, obj: Entity, handler: DefId): number {
+  if (uinwater(ctx)) {
+    say(ctx, 'camera.underwater');
+    return 0;
+  }
   ctx.ask(
     {
       id: 'camera-direction',

@@ -25,6 +25,7 @@
 // in.").
 import { isHighAltar } from './highaltar';
 import { destroyDrawbridge } from './dbridge';
+import { uinwater } from './uinwater';
 import {
   findDrawbridge,
   isDbWall,
@@ -588,6 +589,8 @@ export function zapDig(ctx: Ctx, dir: Dir | 'up' | 'down'): void {
   const level = getLevel(ctx.state);
   const hp = heroPos(ctx);
   if (dir === 'up' || dir === 'down') {
+    // nothing on the Planes of Air and Water or under water
+    if (isAirLevel(ctx.state, level) || isWaterLevel(ctx.state, level) || uinwater(ctx)) return;
     const hereId = terrainIdAt(level, hp.x, hp.y);
     const onStairs = hereId !== undefined && ctx.defs.terrain(hereId).stairs !== undefined;
     if (dir === 'up' || onStairs) {
@@ -1172,7 +1175,7 @@ export function usePickAxe(ctx: Ctx, pick: Entity): number {
  * at herself (`rnd(2) + dbon() + spe`), at a monster (do_attack()), sideways (the dig starts or
  * continues if diggable, else what it hit) or down (a seen pit she stands at the edge of first
  * takes her in; floating, the floor is out of reach). ref: src/dig.c use_pick_axe2() after
- * getdir() (no water; a web there entangles the pick and holds her `d(2, 2)` turns; iron bars'
+ * getdir() (under water "Turbulence torpedoes your digging attempts."; a web there entangles the pick and holds her `d(2, 2)` turns; iron bars'
  * "Clang!" is kept; the debris between two pits is cleared, conjoining them)
  */
 export function usePickAxe2(ctx: Ctx, pick: Entity, dir: DigDir): number {
@@ -1184,6 +1187,13 @@ export function usePickAxe2(ctx: Ctx, pick: Entity, dir: DigDir): number {
   if (engulfer) {
     const r = doAttack(ctx, engulfer, 'nh:move');
     if (r !== null) return r;
+  }
+  if (uinwater(ctx)) {
+    say(
+      ctx,
+      isPick(ctx.defs.object(pick.def)) ? 'dig.turbulence_digging' : 'dig.turbulence_chopping',
+    );
+    return NORMAL_SPEED;
   }
   if (dir === 'up') {
     if (levitating(ctx)) say(ctx, 'dig.no_leverage');

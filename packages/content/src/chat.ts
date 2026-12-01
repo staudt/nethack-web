@@ -11,6 +11,7 @@ import { heroForm, heroFormId } from './upoly';
 import { raceMonId, sameRace } from './race';
 import { apAsThing } from './mimicstate';
 import { isUndetected } from './hidestate';
+import { uinwater } from './uinwater';
 import {
   DIRS,
   DIR_LIST,
@@ -558,6 +559,10 @@ const chat: ActionDef = {
   perform(ctx, action) {
     if (isStrangled(getPlayer(ctx.state))) {
       say(ctx, 'chat.choking');
+      return 0;
+    }
+    if (uinwater(ctx)) {
+      say(ctx, 'chat.underwater');
       return 0;
     }
     // standing on something in a shop and chatting causes the shopkeeper to describe the

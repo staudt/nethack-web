@@ -11,6 +11,8 @@ export const pickupMessagesEn: Record<string, string> = {
   'loot.nothing_here': "You don't find anything here to loot.",
   'loot.confused': 'Being confused, you find nothing to loot.',
   'loot.no_free_hand': 'You have no free hand.',
+  'loot.deep_water': 'You cannot loot things that are deep in the water.',
+  'loot.deep_lava': 'You cannot loot things that are deep in the lava.',
   'loot.no_free_hand_loot': 'Without a free hand, you cannot loot anything.',
   'loot.turns_out_locked': 'Hmmm, {box|the} turns out to be locked.',
   'loot.is_locked': '{box|The} is locked.',

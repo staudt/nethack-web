@@ -5,6 +5,7 @@ export const chatMessagesEn: Record<string, string> = {
   'chat.direction': 'Talk to whom? (in what direction)',
   'chat.dir.self': 'yourself',
   'chat.choking': "You can't speak.  You're choking!",
+  'chat.underwater': 'Your speech is unintelligible underwater.',
   'chat.self': 'Talking to yourself is a bad habit for a dungeoneer.',
   'chat.wont_hear_up': "They won't hear you up there.",
   'chat.wont_hear_down': "They won't hear you down there.",

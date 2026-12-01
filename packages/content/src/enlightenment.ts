@@ -27,6 +27,7 @@ import { urole } from './urole';
 import { exercise } from './exercise';
 import { getPlayer, type Ctx, type Msg, sortedEntities } from '@nh/core';
 import { alignGname } from './align';
+import { uinwater } from './uinwater';
 import {
   cantSeeSelf,
   heroInvisBlocked,
@@ -185,6 +186,7 @@ export function statusEnlightenment(ctx: Ctx, magic: boolean): Msg[] {
     if (levAtWill(ctx) && magic) are('levitating_at_will');
     else youtoo('levitating');
   } else if (flying(ctx)) youtoo('flying'); // can only fly when not levitating
+  if (uinwater(ctx)) are('underwater');
   if (isStoned(ctx.state)) are('turning_to_stone');
   if (isSlimed(ctx.state)) are('turning_into_slime');
   if (isStrangled(h)) are('strangled');

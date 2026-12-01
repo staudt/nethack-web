@@ -49,7 +49,7 @@ import { addToInventory, isWornSaddle, splitStack } from './items';
 import { M_ATTK, mattackSteed, mattackm, mondied } from './mhitm';
 import { fleeTime, halveFleeTime, isFleeing } from './monflee';
 import { canCarry, minvent, relobj } from './mongear';
-import { monsterAttack } from './combat';
+import { monsterAttack, outOfReachUnderwater } from './combat';
 import {
   MTSZ,
   clearPath,
@@ -726,8 +726,8 @@ export function dogMove(ctx: Ctx, id: EntityId): DogMoveStatus {
         say(ctx, 'leash.breaks_loose', { mon: monNam(ctx, mon), his: mhis(ctx, mon) });
         oUnleash(ctx, l);
       }
-      // mattacku(): while she rides, it may go for her steed instead
-      if (mattackSteed(ctx, id) === null) monsterAttack(ctx, id);
+      // mattacku(): not under water unless it swims; while she rides, it may go for her steed
+      if (!outOfReachUnderwater(ctx, mon) && mattackSteed(ctx, id) === null) monsterAttack(ctx, id);
       return 'done';
     }
     const wasseen = canSpotMon(ctx, mon);

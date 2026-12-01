@@ -2,6 +2,7 @@ import { slipperyIceFumbling } from './fumble';
 import { exerciseSteed, stucksteed } from './steedmove';
 import { dismountSteed, riding, setUmoved } from './steedstate';
 import { checkLeashFrom } from './leashstate';
+import { uinwater } from './uinwater';
 import {
   DIRS,
   DIR_LIST,
@@ -30,7 +31,7 @@ import {
   trapAt,
   reindex,
 } from '@nh/core';
-import { mInAir, monLiquidOk } from './liquid';
+import { isPool, mInAir, monLiquidOk } from './liquid';
 import { mApType, seemimic } from './mimicstate';
 import { stumbleOnDoorMimic, stumbleOntoMimic } from './mimic';
 import { heroAttack, monsterIdAt } from './combat';
@@ -58,7 +59,7 @@ import { epriOf } from './epri';
 import { eshkOf } from './eshk';
 import { P, hasProp, protFromShapeChangers, wornIn } from './props';
 import { T, isSdoorId, setTerrain, surfaceKey, terrainIdAt } from './terrain';
-import { cvtSdoorToDoor } from './levelflags';
+import { cvtSdoorToDoor, isWaterLevel } from './levelflags';
 import { questDescentBlocked } from './questgate';
 import { isLadder, ladderArrival } from './ladder';
 import { markStairsTraversed, noteStairsArrival } from './stairs';
@@ -243,14 +244,17 @@ export function doAttack(ctx: Ctx, vmon: Entity, handler: DefId, hit?: Pos): num
 /**
  * Nothing to fight at `to` (a forced fight, or walking into a remembered `I` with no monster
  * there): the `I` goes, and "You harmlessly attack a boulder." (the hero learns it is there:
- * map_object()), "You harmlessly attack the wall." or "You attack thin air.". The move is spent.
+ * map_object()), "You harmlessly attack the wall." or "You attack thin air.". Under water no
+ * boulder is found, and what is not water is "nothing" ("an air bubble" on the Plane of Water):
+ * she can't reach out far enough to tell the terrain. The move is spent.
  * ref: src/hack.c domove_fight_empty()
  */
 function fightEmpty(ctx: Ctx, level: Level, to: Pos): number {
   const inb = inBounds(level, to.x, to.y);
-  let boulder = inb ? boulderAt(ctx, level.id, to.x, to.y) : null;
+  const under = uinwater(ctx);
+  let boulder = inb && !under ? boulderAt(ctx, level.id, to.x, to.y) : null;
   // if a statue is displayed at the target location, the hero is attacking it
-  if (inb && rememberedStatue(ctx.state, level.id, cellIndex(level, to.x, to.y)))
+  if (inb && !under && rememberedStatue(ctx.state, level.id, cellIndex(level, to.x, to.y)))
     boulder = statueAt(ctx, level.id, to.x, to.y);
   unmapInvisible(ctx, to.x, to.y); // "about to become known empty -- remove 'I' if present"
   if (boulder) {
@@ -267,7 +271,14 @@ function fightEmpty(ctx: Ctx, level: Level, to: Pos): number {
   const solid =
     !inBounds(level, to.x, to.y) ||
     !cellRules(level, ctx.defs).passable[level.cells[cellIndex(level, to.x, to.y)] ?? 0];
-  if (solid) {
+  if (under && inb && !isPool(ctx, level, to.x, to.y)) {
+    const bubble = isWaterLevel(ctx.state, level) && terrainIdAt(level, to.x, to.y) === T.air;
+    ctx.emit({
+      type: 'msg',
+      key: solid ? 'fight.harmless_what' : 'fight.attack_what',
+      params: { what: bubble ? '@fight.air_bubble' : '@fight.nothing' },
+    });
+  } else if (solid) {
     const id = inBounds(level, to.x, to.y)
       ? level.palette[level.cells[cellIndex(level, to.x, to.y)] ?? 0]
       : undefined;
@@ -890,6 +901,7 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region', nopick = false)
   if (vmon && isSafemon(ctx, vmon) && check.ok)
     return smudged(ctx, level, from, to, swapWithPet(ctx, vmon, from, to, dir));
   if (check.ok) return smudged(ctx, level, from, to, stepTo(ctx, level, from, to));
+  if (underwaterObstacle(ctx, level, to, check.reason)) return 0;
   switch (check.reason) {
     case 'closedDoor': {
       // ref: src/hack.c test_move() flags.autoopen -> src/lock.c doopen_indir()
@@ -913,6 +925,31 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region', nopick = false)
     case 'bounds':
       return 0;
   }
+}
+
+/**
+ * test_move() under water: a wall, rock, tree or iron bars and a closed door (she cannot open it
+ * from the water) are "There is an obstacle there."; a doorway diagonally "You can't move
+ * diagonally into an intact doorway." (said under water even without mention_walls). True when
+ * the move is refused here (no time passes). ref: src/hack.c test_move()
+ */
+function underwaterObstacle(
+  ctx: Ctx,
+  level: Level,
+  to: Pos,
+  reason: 'bounds' | 'blocked' | 'closedDoor' | 'lockedDoor' | 'diagonalDoor',
+): boolean {
+  if (!uinwater(ctx) || uPassesWalls(ctx) || reason === 'bounds') return false;
+  const rules = cellRules(level, ctx.defs);
+  const t = level.cells[cellIndex(level, to.x, to.y)] ?? 0;
+  const closed = rules.closedDoor[t] === true || rules.lockedDoor[t] === true;
+  if (reason === 'diagonalDoor' && !closed) {
+    ctx.emit({ type: 'msg', key: 'move.diagonal_doorway' });
+  } else {
+    ctx.emit({ type: 'msg', key: 'move.obstacle' });
+  }
+  ctx.interrupt();
+  return true;
 }
 
 /** ref: include/weight.h WT_ELF */

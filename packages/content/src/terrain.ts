@@ -1,4 +1,5 @@
 // ref: include/defsym.h PCHAR2 entries (cmap symbols); default chars and colors match NetHack.
+import { uinwater } from './uinwater';
 import {
   cellIndex,
   type Ctx,
@@ -590,21 +591,24 @@ export function setTerrain(level: Level, x: number, y: number, id: DefId): void 
 }
 
 /**
- * What the hero digs into at (x, y), as a message param. ref: src/dungeon.c surface() for the
- * terrain that exists here (no Underwater "bottom")
+ * What the hero digs into at (x, y), as a message param: under water (`ctx.state` given) a
+ * pool's is "bottom". ref: src/dungeon.c surface() for the terrain that exists here
  */
 export function surfaceKey(
-  ctx: Pick<Ctx, 'defs'>,
+  ctx: Pick<Ctx, 'defs'> & Partial<Pick<Ctx, 'state'>>,
   level: Readonly<Level>,
   x: number,
   y: number,
 ): string {
   const id = terrainIdAt(level, x, y);
-  // IS_AIR(): a cloud; is_pool() (no Underwater "bottom"), is_ice(), is_lava()
+  // IS_AIR(): a cloud; is_pool(), is_ice(), is_lava()
   if (id === T.cloud) return '@surface.cloud';
   if (id === T.air) return '@surface.air';
   if (id === T.pool || id === T.moat || id === T.water || id === T.drawbridge_up)
-    return '@surface.water';
+    // `Underwater && !Is_waterlevel(&u.uz)`: the only Plane with water is the Plane of Water
+    return ctx.state && uinwater({ state: ctx.state }) && level.dungeon !== 'nh:planes'
+      ? '@surface.bottom'
+      : '@surface.water';
   if (id === T.ice || id === T.drawbridge_up_ice) return '@surface.ice';
   if (id === T.lava || id === T.lavawall || id === T.drawbridge_up_lava) return '@surface.lava';
   if (id === T.drawbridge_down_h || id === T.drawbridge_down_v) return '@surface.bridge';

@@ -5,6 +5,8 @@ import { enterEndgame } from './endgame';
 import { escapeDungeon } from './endstate';
 import { uHave } from './uhave';
 import { setUcreamed } from './creamed';
+import { uinwater } from './uinwater';
+import { isSwallowed } from './engulfstate';
 import {
   NORMAL_SPEED,
   cellIndex,
@@ -1112,6 +1114,14 @@ const quaff: ActionDef = {
             labelKey: 'action.nh:quaff.sink',
           },
         ];
+      // or is she surrounded by water?
+      if (uinwater(ctx) && !isSwallowed(ctx))
+        return [
+          {
+            action: { type: 'mod', action: QUAFF_ID, args: { water: true } },
+            labelKey: 'action.nh:quaff.water',
+          },
+        ];
       return [];
     }
     if (target.kind !== 'item') return [];
@@ -1124,7 +1134,8 @@ const quaff: ActionDef = {
       },
     ];
   },
-  // ref: src/potion.c dodrink() (drinking from a fountain: fountain.ts; from a sink: sink.ts)
+  // ref: src/potion.c dodrink() (drinking from a fountain: fountain.ts; from a sink: sink.ts;
+  // the water around her under water: "Do you know what lives in this water?")
   perform(ctx, action) {
     const args =
       action.type === 'mod' ? (action.args as Record<string, unknown> | undefined) : undefined;
@@ -1132,6 +1143,11 @@ const quaff: ActionDef = {
     if (args?.['sink']) {
       if (!heroOnSink(ctx)) return 0;
       drinksink(ctx, quaffSinkPotion);
+      return NORMAL_SPEED;
+    }
+    if (args?.['water']) {
+      if (!uinwater(ctx) || isSwallowed(ctx)) return 0;
+      ctx.emit({ type: 'msg', key: 'potion.what_lives_here' });
       return NORMAL_SPEED;
     }
     const e = heroItem(ctx, itemArg(action));

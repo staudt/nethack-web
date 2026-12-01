@@ -706,8 +706,8 @@ function cantReachPickup(ctx: Ctx): void {
  * clinging or flying (and breathing) "You cannot dive into the water to pick things up.", else
  * unless she is in it "You can't even see the bottom, let alone pick up something."; on lava
  * "You can't reach the bottom to pick things up." or (unless she likes lava) "You would burn to
- * a crisp trying to pick things up.". ref: src/hack.c pickup_checks() (no Underwater view: in
- * the water she reaches the bottom)
+ * a crisp trying to pick things up.". Under water she reaches the bottom.
+ * ref: src/hack.c pickup_checks()
  */
 function cantReachBottom(ctx: Ctx): boolean {
   const pos = hero(ctx).c.pos;

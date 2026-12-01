@@ -142,9 +142,13 @@ export const applyMessagesEn: Record<string, string> = {
   'whistle.strange': 'strange',
   'whistle.normal': 'normal',
   'whistle.humming': 'You produce a high-pitched humming noise.',
+  'whistle.humming_very': 'You produce a very high-pitched humming noise.',
+  'whistle.bubbles': 'You blow bubbles through {item}.',
+  'whistle.strange_high': 'strange, high-pitched',
   // a deaf hero (ref: src/apply.c use_whistle(), use_magic_whistle())
   'whistle.tickle': 'You feel rushing air tickle your nose.',
   'whistle.high_vibration': 'You produce a high-frequency vibration.',
+  'whistle.high_vibration_very': 'You produce a very high-frequency vibration.',
   'whistle.vibration': 'You produce a {how}, sharp vibration.',
   'whistle.vanish_reappear': '{mon|The} vanishes and reappears next to you.',
   'whistle.vanishes': '{mon|The} vanishes!',
@@ -188,6 +192,7 @@ export const applyMessagesEn: Record<string, string> = {
   'pole.miss_nobody': 'You miss; there is no one there to hit.',
   // ref: src/music.c do_play_instrument(), do_improvisation(), awaken_soldiers()
   'music.incapable': 'You are incapable of playing {item|the}.',
+  'music.underwater': "You can't play music underwater!",
   'music.start_playing': 'You start playing your {item}.',
   'music.droning': 'You radiate an obnoxious droning sound.',
   // a deaf hero playing (ref: src/music.c do_improvisation(), do_play_instrument())

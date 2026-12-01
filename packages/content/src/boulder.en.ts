@@ -65,6 +65,8 @@ export const boulderMessagesEn: Record<string, string> = {
   'surface.floor': 'floor',
   'surface.ground': 'ground',
   'move.carrying_too_much': 'You are carrying too much to get through.',
+  'move.obstacle': 'There is an obstacle there.',
+  'move.diagonal_doorway': "You can't move diagonally into an intact doorway.",
   'move.cannot_pass': 'You cannot pass that way.',
   'fight.harmless_obj': 'You harmlessly attack {what|an}.',
 };

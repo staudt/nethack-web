@@ -407,6 +407,7 @@ export const trapMessagesEn: Record<string, string> = {
   'fire.mon_uninjured': '{mon|The} is uninjured.',
   'fire.smell_paper': 'You smell paper burning.',
   'fire.steamy_bubbles': 'A cascade of steamy bubbles erupts from {box|the}!',
+  'fire.steamy_bubbles_surface': 'A cascade of steamy bubbles erupts from the {surface}!',
 
   // rolling boulder trap. ref: src/trap.c trapeffect_rolling_boulder_trap(), launch_obj()
   'trap.click': 'Click!  ', // not to a deaf hero

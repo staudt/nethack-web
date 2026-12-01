@@ -2,6 +2,8 @@
 // src/wield.c, src/dothrow.c and src/uhitm.c.
 export const magicMessagesEn: Record<string, string> = {
   'action.nh:quaff': 'Quaff',
+  'action.nh:quaff.water': 'Drink the water around you',
+  'potion.what_lives_here': 'Do you know what lives in this water?',
   'action.nh:read': 'Read',
   'action.nh:throw': 'Throw',
   'verb.drink': 'drink',
@@ -217,6 +219,7 @@ export const magicMessagesEn: Record<string, string> = {
   'earth.ceiling.sky': 'sky',
   'earth.ceiling.flames_above': 'flames above',
   'earth.ceiling.expanse_above': 'expanse above',
+  'earth.ceiling.water_surface': "water's surface",
   'earth.nothing_else': 'But nothing else happens.',
   'earth.you_hit': 'You are hit by {obj|an}!',
   'earth.mon_hit': '{mon|The} is hit by {obj|an}!',
@@ -232,6 +235,7 @@ export const magicMessagesEn: Record<string, string> = {
   'remove_curse.helping': 'You feel like someone is helping you.',
   'remove_curse.disintegrates': 'The scroll disintegrates.',
   'light.lit_field': 'A lit field surrounds you!',
+  'light.lit_field_briefly': 'A lit field briefly surrounds you!',
   'light.darkness': 'You are surrounded by darkness!',
 
   // throwing

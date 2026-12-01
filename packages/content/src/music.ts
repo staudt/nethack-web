@@ -13,10 +13,11 @@
 // calm_nymphs(), charm_monsters(); src/invent.c consume_obj_charge(); src/mondata.c can_blow();
 // src/monmove.c onscary() (its <0,0> auditory case); src/hacklib.c mungspaces(), highc()
 //
-// Not ported (see DEVIATIONS.md "Instruments"): being underwater, Hero_playnotes() (sound), vault
+// Not ported (see DEVIATIONS.md "Instruments"): Hero_playnotes() (sound), vault
 // guards, and the scare exemptions for the Wizard, minions, Angels and the Riders (none exist
 // here).
 import { youHear } from './hear';
+import { uinwater } from './uinwater';
 import {
   NORMAL_SPEED,
   getLevel,
@@ -573,12 +574,17 @@ export const isMusicData = (data: Json): boolean =>
   isObj(data) && typeof data['music'] === 'number' && typeof data['step'] === 'string';
 
 /**
- * Applying an instrument: "You are incapable of playing the flute." when she cannot blow into a
+ * Applying an instrument: under water "You can't play music underwater!"; "You are incapable of
+ * playing the flute." when she cannot blow into a
  * flute or horn; then "Improvise?" (yes, no or cancel) unless it is a drum or she is stunned,
  * confused or hallucinating, who always improvise. Returns the energy used (0 while a question
  * is pending: `handler` gets the answer). ref: src/music.c do_play_instrument()
  */
 export function doPlayInstrument(ctx: Ctx, instr: Entity, handler: DefId): number {
+  if (uinwater(ctx)) {
+    say(ctx, 'music.underwater');
+    return 0;
+  }
   if (BLOWN.includes(instr.def) && !canBlow(ctx)) {
     say(ctx, 'music.incapable', { item: xnameOf(ctx.state, ctx.defs, instr) });
     return 0;

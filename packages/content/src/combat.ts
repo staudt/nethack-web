@@ -5,7 +5,7 @@ import { isWeptool } from './material';
 import { levelDifficulty } from './levdiff';
 import { isVampshifter, monHatesSilver } from './chamstate';
 import { isPool } from './liquid';
-import { isEel } from './mondata';
+import { isEel, isSwimmer } from './mondata';
 import { uinwater } from './uwater';
 import { EGG } from './eggstate';
 import { mAt, wormRec } from './wormstate';
@@ -1551,6 +1551,13 @@ function permdmgU(ctx: Ctx, dmg: number): void {
   if (hp.cur > hp.max) hp.cur = hp.max;
 }
 
+/**
+ * She is under water and the monster cannot swim: it cannot attack her at all, melee or ranged.
+ * ref: src/mhitu.c mattacku() (`Underwater && !is_swimmer(mtmp->data)`)
+ */
+export const outOfReachUnderwater = (ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity): boolean =>
+  uinwater(ctx) && !isSwimmer(ctx.defs.monster(mon.def));
+
 /** C's foundyou: `u_at(mtmp->mux, mtmp->muy)`, the guess `ap` is her square. */
 function foundYou(ctx: Ctx, ap: Pos | undefined): boolean {
   const hp = getPlayer(ctx.state).c.pos;
@@ -1574,6 +1581,7 @@ export function monsterAttack(ctx: Ctx, monId: EntityId, ap?: Pos): void {
   const m = mon?.c.monster;
   const hp = hero.c.hp;
   if (!mon || !m || !hp) throw new Error(`Entity ${monId} cannot attack`);
+  if (outOfReachUnderwater(ctx, mon)) return;
   // ref: mattacku(): if swallowed, u.ustuck->mux = u.ux (it knows where she is)
   let found = foundYou(ctx, ap) || uswallow(ctx)?.mon === monId;
   let def = ctx.defs.monster(mon.def);
@@ -1763,8 +1771,9 @@ export function monsterAttack(ctx: Ctx, monId: EntityId, ap?: Pos): void {
  * to it): on a square she sees, a nymph "tries to touch you and misses!", others swing (snap,
  * kick, lunge) wildly and miss, attack a spot beside her or strike at thin air. No `I` is left
  * ("no way to tell where _this_ is coming from"). A monster that sees her but not where she is
- * (she is displaced) strikes at her displaced image. ref: src/mhitu.c wildmiss() (no Underwater;
- * flags.verbose is always on)
+ * (she is displaced) strikes at her displaced image; one that guessed wrong because she is under
+ * water "is fooled by water reflections and misses!" (a seducer "reaches towards your distorted
+ * image."). ref: src/mhitu.c wildmiss() (flags.verbose is always on)
  */
 function wildmiss(ctx: Ctx, mon: Entity, atk: AttackDef): void {
   const p = mon.c.pos;
@@ -1776,6 +1785,13 @@ function wildmiss(ctx: Ctx, mon: Entity, atk: AttackDef): void {
     atk.ad === 'sedu' || atk.ad === 'ssex' ? couldSeduce(ctx, mon, getPlayer(ctx.state), atk) : 0;
   const name = monNam(ctx, mon);
   if (!(!mcansee(ctx, mon.id) || invisTo(ctx, mon))) {
+    if (!hasProp(getPlayer(ctx.state), P.DISPLACED)) {
+      // Underwater: "monsters may miss especially on water level where bubbles shake the
+      // player here and there"
+      if (uinwater(ctx))
+        say0(ctx, compat ? 'combat.distorted_image' : 'combat.water_reflections', { mon: name });
+      return;
+    }
     // Displaced: it attacks her displaced image
     const inv = heroInvisible(ctx.state) ? '_inv' : '';
     if (compat)
@@ -1828,7 +1844,7 @@ function revealHiddenAttacker(ctx: Ctx, mon: Entity): void {
   const obj = itemsAt(ctx.defs, ctx.state, p.level, p.x, p.y)[0];
   if (!obj) return;
   const lv = ctx.state.levels[p.level];
-  // "the water" for an object under the water she is not in (no Underwater view)
+  // "the water" for an object under the water she is not in
   const water = !!lv && isPool(ctx, lv, p.x, p.y) && !uinwater(ctx);
   const item = water ? '' : doname(ctx.state, ctx.defs, obj);
   const suffix = water ? '_water' : '';

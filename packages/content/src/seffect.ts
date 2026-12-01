@@ -8,10 +8,11 @@
 // disintegrate_arm(), destroy_arm(), count_worn_armor(); src/makemon.c create_critters()
 //
 // Not ported (see DEVIATIONS.md "Scrolls"): shop charges for altered
-// objects (costly_alteration()), being underwater, the steed, the "Maud" name check, the
+// objects (costly_alteration()), the steed, the "Maud" name check, the
 // rechargeable tools that do not exist (can of grease, bag of tricks: "a feeling of loss"), selftouch() for
 // gloves lost while wielding a cockatrice corpse, artifacts.
 import { youHear } from './hear';
+import { uinwater } from './uinwater';
 import { setDestroyArm } from './mcastu';
 import { exercise } from './exercise';
 import {
@@ -642,9 +643,11 @@ function cloudPositions(ctx: Ctx, p: Pos): Pos[] {
 
 /**
  * The scroll of fire: confused, it only burns her hands (1 damage, nothing with fire
- * resistance); else an explosion of fire around her, of (2 * (rn1(3, 3) + 2 * bcsign) + 1) / 3
- * damage, five times that where a blessed reader chooses to centre it. Used up and learned
- * (`learn`) before the effect. ref: src/read.c seffect_fire()
+ * resistance; under water "A little water around you vaporizes."); else an explosion of fire
+ * around her, of (2 * (rn1(3, 3) + 2 * bcsign) + 1) / 3 damage, five times that where a blessed
+ * reader chooses to centre it (under water "The water around you vaporizes violently!" and it
+ * explodes on her, unmultiplied). Used up and learned (`learn`) before the effect.
+ * ref: src/read.c seffect_fire()
  */
 export function seffectFire(
   ctx: Ctx,
@@ -660,7 +663,9 @@ export function seffectFire(
   if (!wasKnown) learn();
   const h = hero(ctx);
   if (confused) {
-    if (hasProp(h, P.FIRE_RES)) {
+    if (uinwater(ctx)) {
+      say(ctx, 'scroll.fire.vaporize_little');
+    } else if (hasProp(h, P.FIRE_RES)) {
       say(ctx, blind(ctx) ? 'scroll.fire.pleasant_warmth' : 'scroll.fire.pretty_fire');
     } else {
       say(ctx, 'scroll.fire.burn_hands');
@@ -670,6 +675,11 @@ export function seffectFire(
   }
   const p = h.c.pos;
   if (!p) return;
+  if (uinwater(ctx)) {
+    say(ctx, 'scroll.fire.vaporize');
+    explode(ctx, p.x, p.y, { scroll: true, by: 'hero' }, dam, 'fiery');
+    return;
+  }
   if (buc === 'blessed') {
     if (!wasKnown) say(ctx, 'scroll.this_is_fire');
     dam *= 5;

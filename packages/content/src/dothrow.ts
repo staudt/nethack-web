@@ -750,6 +750,7 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
   if (obj.def === BOULDER)
     range = 20; // you must be giant
   else if (isArt(obj, 'nh:mjollnir')) range = Math.trunc((range + 1) / 2); // it's heavy
+  if (uinwater(ctx)) range = 1;
 
   // ref: src/zap.c bhit() for THROWN_WEAPON: a monster stops it; so does anything that is not
   // open floor (a wall, stone, a closed door), in which case it drops in the cell before.

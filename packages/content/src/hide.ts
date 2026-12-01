@@ -6,9 +6,11 @@
 // src/monmove.c can_hide_under_obj()
 //
 // Eels hide in water (not under objects) and come out of hiding on land.
-// Not ported: the hero hiding as a form (u.uundetected), the Plane of Water, an Underwater hero
-// seeing an eel hide.
+// Not ported: the hero hiding as a form (u.uundetected).
 import { mAt } from './wormstate';
+import { uinwater } from './uinwater';
+import { couldseeAt } from './apparxy';
+import { isWaterLevel } from './levelflags';
 import {
   cellIndex,
   getPlayer,
@@ -93,10 +95,14 @@ export function hideunder(ctx: Ctx, id: EntityId, quiet = false): boolean {
   } else if (isMtrapped(ctx, id) || nonPitTrapAt(ctx, p.level, p.x, p.y)) {
     // can't hide while trapped or on/in/under any non-pit trap when not trapped
   } else if (isEel(def)) {
-    // aquatic creatures only hide under water, not under objects (no Plane of Water; she is
-    // never Underwater here)
+    // aquatic creatures only hide under water, not under objects; they don't do so on the Plane
+    // of Water or when the hero is also under water unless some obstacle blocks line-of-sight
     const lv = ctx.state.levels[p.level];
-    undetected = !!lv && isPool(ctx, lv, p.x, p.y);
+    undetected =
+      !!lv &&
+      isPool(ctx, lv, p.x, p.y) &&
+      !isWaterLevel(ctx.state, lv) &&
+      (!uinwater(ctx) || !couldseeAt(ctx, p.x, p.y));
     dive = seeit;
   } else if (
     hidesUnder(def) &&

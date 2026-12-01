@@ -37,6 +37,7 @@ import { chamOf, isVampshifter, normalShape } from './chamstate';
 import { closeDrawbridge, destroyDrawbridge, openDrawbridge } from './dbridge';
 import { findDrawbridge, isDbWall, isDrawbridgeWall, isLoweredSpan, isRaisedSpan } from './dbstate';
 import { loseAbon } from './dowear';
+import { uinwater } from './uinwater';
 import {
   DIRS,
   DIR_LIST,
@@ -146,7 +147,14 @@ import { rockOnHead, surfaceKey, zapDig } from './dig';
 import { SPELL_INFO, spellDamageBonus } from './spellcalc';
 import { findAc, findMac } from './stats';
 import { T, isFurnitureId, isSdoorId, isWallId } from './terrain';
-import { cvtSdoorToDoor, invocationLev, isQstart, isRogueLevel } from './levelflags';
+import {
+  cvtSdoorToDoor,
+  invocationLev,
+  isAirLevel,
+  isQstart,
+  isRogueLevel,
+  isWaterLevel,
+} from './levelflags';
 import { isLadder } from './ladder';
 import { okToQuest } from './questgate';
 import { draftMessage } from './mdig';
@@ -1584,8 +1592,13 @@ function zapUpdown(ctx: Ctx, src: ZapSource, dir: 'up' | 'down'): boolean {
       }
       break;
     case SPE.stoneToFlesh:
-      // (no air or water levels)
-      if (dir === 'up' && isQstart(ctx.state, level)) say(ctx, 'zap.nothing_happens');
+      if (
+        isAirLevel(ctx.state, level) ||
+        isWaterLevel(ctx.state, level) ||
+        uinwater(ctx) ||
+        (dir === 'up' && isQstart(ctx.state, level))
+      )
+        say(ctx, 'zap.nothing_happens');
       else if (dir === 'up') say(ctx, 'zap.stf.blood_drips');
       else if (itemsHere(ctx, x, y).length === 0) {
         // Print this message only if there wasn't an engraving affected here.
@@ -1610,7 +1623,15 @@ function zapUpdown(ctx: Ctx, src: ZapSource, dir: 'up' | 'down'): boolean {
         else destroyDrawbridge(ctx, db.x, db.y);
         disclose = true;
         if (ctx.state.gameOver) return disclose;
-      } else if (striking && dir === 'up' && ctx.rng.rn2(3) && !isQstart(ctx.state, level)) {
+      } else if (
+        striking &&
+        dir === 'up' &&
+        ctx.rng.rn2(3) &&
+        !isAirLevel(ctx.state, level) &&
+        !isWaterLevel(ctx.state, level) &&
+        !uinwater(ctx) &&
+        !isQstart(ctx.state, level)
+      ) {
         // similar to zap_dig()
         say(ctx, 'zap.rock_dislodged', { ceiling: ceiling() });
         rockOnHead(ctx, level, x, y);

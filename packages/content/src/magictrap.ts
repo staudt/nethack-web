@@ -13,6 +13,7 @@
 // passers, golems, polymorph and the hero under water. (Her steed: C's steedintrap() after
 // domagictrap() does nothing for a magic trap.)
 import { mAt } from './wormstate';
+import { uinwater } from './uinwater';
 import {
   getLevel,
   getPlayer,
@@ -91,8 +92,8 @@ function monAt(ctx: Ctx, level: Level, x: number, y: number): Entity | null {
  * `box`: the flame bursts from a trapped box (chest_trap()); the rest is the same.
  * A polymorphed hero loses form HP instead (a paper golem all of them). A box sitting in a pool
  * only boils the water ("A cascade of steamy bubbles erupts from the chest!", `rnd(3)` damage
- * unless she resists fire). Ice under her melts.
- * ref: src/trap.c dofiretrap() (she is never under water here)
+ * unless she resists fire), as does any other under water ("... from the bottom!"). Ice under
+ * her melts. ref: src/trap.c dofiretrap()
  */
 export function dofiretrap(ctx: Ctx, box?: Entity): void {
   const hero = getPlayer(ctx.state);
@@ -103,8 +104,9 @@ export function dofiretrap(ctx: Ctx, box?: Entity): void {
   let num: number;
   // (box && !carried(box)) ? is_pool(box->ox, box->oy) : Underwater
   const bp = box && box.c.item?.carriedBy !== ctx.state.playerId ? box.c.pos : undefined;
-  if (bp && isPool(ctx, getLevel(ctx.state, bp.level), bp.x, bp.y)) {
-    say(ctx, 'fire.steamy_bubbles', { box: xnameOf(ctx.state, ctx.defs, box as Entity) });
+  if (bp ? isPool(ctx, getLevel(ctx.state, bp.level), bp.x, bp.y) : uinwater(ctx)) {
+    if (box) say(ctx, 'fire.steamy_bubbles', { box: xnameOf(ctx.state, ctx.defs, box) });
+    else say(ctx, 'fire.steamy_bubbles_surface', { surface: surfaceKey(ctx, level, p.x, p.y) });
     if (hasProp(hero, P.FIRE_RES)) say(ctx, 'fire.you_uninjured');
     else losehp(ctx, ctx.rng.rnd(3), '@killer.trap.boiling_water');
     return;

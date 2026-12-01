@@ -8,6 +8,7 @@
 // Not ported (DEVIATIONS "Dipping"): grease, cans of grease, mail and novels (none of them
 // exist).
 import { deaf } from './deafstate';
+import { uinwater } from './uinwater';
 import {
   cellIndex,
   contents,
@@ -122,7 +123,7 @@ export function waterDamage(
     return 'damaged'; // contents were damaged
   }
   if (waterproof) {
-    if (inInvent && !blind(ctx)) {
+    if (inInvent && !blind(ctx) && !uinwater(ctx)) {
       say(ctx, 'water.cannot_get_into', { item: name });
       note.mentionedWater = !halluc;
       discover(ctx, def); // if an oilskin sack, discover it

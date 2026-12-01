@@ -42,7 +42,7 @@ import { blowDoor, mbTrapped } from './btrapped';
 import { clearPath } from './clearpath';
 
 export { clearPath };
-import { monsterAttack } from './combat';
+import { monsterAttack, outOfReachUnderwater } from './combat';
 import { engulfingU, uswallow } from './engulfstate';
 import { canFog, isVampshifter } from './chamstate';
 import { releaseHero } from './engulf';
@@ -1776,10 +1776,14 @@ export function dochug(
  * first). Then, "unlike defensive stuff, don't let them use item _and_ attack": an attack
  * wand it chose (findOffensive()) that did something is its attack. Swallowed she is attacked
  * only by the engulfer, which uses no item (find_offensive() refuses), and while she prays nothing
- * is used. ref: src/mhitu.c mattacku() (the find_offensive() hook comes after the were creature's
- * summoning in C, which here comes inside monsterAttack())
+ * is used. Under water only a swimmer attacks her at all. ref: src/mhitu.c mattacku() (the
+ * find_offensive() hook comes after the were creature's summoning in C, which here comes inside
+ * monsterAttack())
  */
 function mattacku(ctx: Ctx, id: EntityId, ap: Pos, prevHero: Pos | null, range2 = false): void {
+  // ref: mattacku(): a non-swimmer cannot reach her under water
+  const me = ctx.state.entities[String(id)];
+  if (me && outOfReachUnderwater(ctx, me)) return;
   // ref: mattacku(): while she rides, it may go for her steed instead
   if (mattackSteed(ctx, id) !== null) return;
   if (!uState(ctx.state).uinvulnerable) {

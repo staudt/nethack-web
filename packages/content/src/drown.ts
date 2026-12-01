@@ -129,9 +129,8 @@ const isLavawall = (level: Level, x: number, y: number): boolean =>
  * knows the square (it is remembered), would change what she is in, and is neither stunned nor
  * confused. NetHack refuses the move ("You avoid stepping into the water.") and lets the `m`
  * prefix step in; here she is asked instead (DEVIATIONS "Water"). Returns the name of the
- * liquid (a message key) or null. ref: src/hack.c swim_move_danger() (no Known_lwalking:
- * nothing makes lava walking known; no Underwater exemption: walls of water are always asked
- * about)
+ * liquid (a message key) or null; under water, water and walls of water are no danger.
+ * ref: src/hack.c swim_move_danger() (no Known_lwalking: nothing makes lava walking known)
  */
 export function swimMoveDanger(ctx: Ctx, to: Pos): string | null {
   const { level, x: ux, y: uy } = heroAt(ctx);
@@ -141,6 +140,7 @@ export function swimMoveDanger(ctx: Ctx, to: Pos): string | null {
   if (hasProp(h, P.STUNNED) || hasProp(h, P.CONFUSION)) return null;
   const newtyp = uSimpleFloortyp(ctx, level, x, y);
   const liquidWall = newtyp === 'waterwall' || newtyp === 'lavawall';
+  if (uinwater(ctx) && (isPool(ctx, level, x, y) || newtyp === 'waterwall')) return null;
   if (newtyp === uSimpleFloortyp(ctx, level, ux, uy)) return null;
   const seen = (ctx.state.memory[level.id]?.[cellIndex(level, x, y)] ?? -1) >= 0;
   if (!seen) return null;

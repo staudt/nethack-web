@@ -9,6 +9,7 @@ export const kitToolsMessagesEn: Record<string, string> = {
   'steth.interferes': '{mon|The} interferes.',
   'steth.cant_hear': "You can't hear anything!", // ref: src/apply.c use_stethoscope() (Deaf)
   'steth.hellfire': 'the crackling of hellfire.',
+  'steth.faint_splashing': 'faint splashing.',
   'steth.floor_healthy': 'The {surface} seems healthy enough.',
   'steth.heart_beat': 'your heart beat.',
   'steth.typing': 'a faint typing noise.',
@@ -42,6 +43,7 @@ export const kitToolsMessagesEn: Record<string, string> = {
   'steth.remarkable': 'remarkable',
 
   // the expensive camera
+  'camera.underwater': 'Using your camera underwater would void the warranty.',
   'camera.picture_stomach': 'You take a picture of {mon|the_s} stomach.',
   'camera.picture': 'You take a picture of the {what}.',
 

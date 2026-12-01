@@ -4,9 +4,10 @@
 // One use per hero move is free, another takes the move (C's `context.stethoscope_seq` against
 // `hero_seq`, here `modData.nh.stethoscopeSeq`: the turn and the hero's movement points, which
 // together change with each move she makes). Riding, listening down is the steed's status.
-// Not ported: being underwater, mapping a corpse felt while blind; mstatusline() is the probing line zap.ts prints.
+// Not ported: mapping a corpse felt while blind; mstatusline() is the probing line zap.ts prints.
 import { deaf } from './deafstate';
 import { youHear } from './hear';
+import { uinwater } from './uinwater';
 import {
   DIRS,
   DIR_LIST,
@@ -157,7 +158,9 @@ export function answerStethoscope(ctx: Ctx, value: Json, data: Json): number {
     mstatusline(ctx, engulfer);
     return res;
   } else if (dir === 'up' || dir === 'down') {
-    if (dir === 'up' || !canReachFloor(ctx, true)) {
+    if (uinwater(ctx)) {
+      youHear(ctx, 'steth.faint_splashing');
+    } else if (dir === 'up' || !canReachFloor(ctx, true)) {
       // cant_reach_floor(u.ux, u.uy, (u.dz < 0), TRUE, FALSE)
       if (dir === 'up')
         say(ctx, 'dig.cant_reach_ceiling', { ceiling: `@${ceilingKey(ctx, level, hp.x, hp.y)}` });
