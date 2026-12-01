@@ -416,6 +416,37 @@ export interface ThemeDoorOpts {
 }
 
 /**
+ * A `des.region()` while themed rooms are made (ref: src/sp_lev.c lspo_region()), only its
+ * irregular form (m27 step 5): `area`'s top-left square seeds a flood fill over its terrain
+ * (ref: src/mkmap.c flood_fill_rm()) and the flooded squares are the room (`Room.cells`, their
+ * bounding box its rectangle), the walls and doors round them its edge. Inside a map's
+ * `contents` `area` is relative to the map's top-left square, else Level coordinates. `type`
+ * ordinary (default) or themed; `filled` defaults to false, `joined` to true; `lit` omitted is
+ * random (litstate_rnd()).
+ */
+export interface ThemeRegionOpts {
+  area: LevelRect;
+  type?: 'ordinary' | 'themed';
+  irregular: true;
+  filled?: boolean;
+  joined?: boolean;
+  lit?: boolean;
+}
+
+/**
+ * A `des.replace_terrain()` (ref: src/sp_lev.c lspo_replace_terrain()): each square of `area`
+ * (map-relative inside a map's `contents`, room-relative in a room's, else Level coordinates)
+ * whose terrain is the map character `from` becomes `to` when `rn2(100) < chance` (default
+ * 100, drawn for every matching square), in column order.
+ */
+export interface ThemeReplaceTerrainOpts {
+  area: LevelRect;
+  from: string;
+  to: string;
+  chance?: number;
+}
+
+/**
  * What a theme pass works with (C's `des` table while `in_mk_themerooms`). Rooms are made in
  * core, with C's draws in C's order; what a fill puts in a room is recorded with `fill()` and
  * made by the owning mod once the level exists (`Level.themeFills`).
@@ -443,7 +474,8 @@ export interface ThemeGen {
    * character (spdef.ts `MAP_LEGEND`: `-` a wall, `T` a tree, `P` a pool, `L` lava, `I` ice, `C`
    * a cloud...). `lit` omitted leaves the lighting (C's `lit = -2`); lava is always lit. Only
    * inside a room's `contents`. ref: src/sp_lev.c lspo_terrain(), sel_set_ter(); src/mkmaze.c
-   * set_levltyp_lit()
+   * set_levltyp_lit(). m27 step 5: inside a map's `contents` (and no room's), x,y are relative
+   * to the map's top-left square.
    */
   terrain(x: number, y: number, key: string, lit?: boolean): void;
   /**
@@ -451,6 +483,30 @@ export interface ThemeGen {
    * the level exists (`Level.themeFills`). Only inside a room's `contents`.
    */
   fill(id: DefId, data?: Json): void;
+  /**
+   * m27 step 5: places a map fragment (`rows` of `MAP_LEGEND` characters, `x` transparent) at a
+   * random spot (ref: src/sp_lev.c lspo_map() while themed rooms are made: `x = 1 + rn2(COLNO -
+   * 1 - wid)`, `y = rn2(ROWNO - hei)`, 100 tries until neither the map nor the square round it
+   * overwrites anything (stone, or the same terrain outside every room, only), else `failed`),
+   * unlit, then runs `contents` with its size; `region()`, `replaceTerrain()`, `terrain()` and
+   * `exclusion()` inside take map-relative spots. False (nothing made) when it did not fit or the
+   * pass had failed. Only at the top level, not in a room's `contents`.
+   */
+  map(rows: readonly string[], contents?: (m: { width: number; height: number }) => void): boolean;
+  /**
+   * m27 step 5: an irregular room from a flood fill (see `ThemeRegionOpts`) and runs `contents`
+   * with it as the current room (fills go to it; no room, door or subroom inside it). Throws
+   * when its first square is not floor (C's IS_ROOM() terrain) or inside a room's `contents`.
+   */
+  region(o: ThemeRegionOpts, contents?: (rm: ThemeRoom) => void): ThemeRoom | null;
+  /** m27 step 5: see `ThemeReplaceTerrainOpts`. */
+  replaceTerrain(o: ThemeReplaceTerrainOpts): void;
+  /**
+   * m27 step 5: no random arrival on the level (falling, level teleport) lands in `area`
+   * (map-relative inside a map's `contents`; `Level.arrivalExclusions`). ref: src/sp_lev.c
+   * lspo_exclusion() type "teleport"; src/mkmaze.c is_exclusion_zone()
+   */
+  exclusion(area: LevelRect): void;
 }
 
 /**

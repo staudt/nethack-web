@@ -44,7 +44,9 @@ const CHANGED_MESSAGE =
 // stairs made before the corridors on every Dungeons of Doom level; the old hash with both off),
 // so 4 stays; it still plays all 400 after m27 step 2 (the fill rooms and ten fills; the old hash
 // with their PORTED entries off) and after m27 step 4 (the eight subroom and terrain shapes; the
-// old hash with them gated out). Re-pick it the same way if a stream shift ends the run early again.
+// old hash with them gated out) and after m27 step 5 (the nineteen map-shaped rooms; the old
+// hash with them gated out of PORTED). Re-pick it the same way if a stream shift ends the run
+// early again.
 const MODS = [vanillaMod, soakKitMod];
 
 describe('golden replay', () => {

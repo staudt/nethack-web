@@ -183,13 +183,15 @@ describe('levelgen internals', () => {
     expect(repaired).toBeGreaterThan(0);
   });
 
-  test('ensureConnected throws when walled in', () => {
+  test('ensureConnected leaves a walled-in room as it is (m27: a theme can close one off)', () => {
     const g = new Grid(30, 12);
     addRoom(g, 3, 2, 6, 4, false);
     addRoom(g, 20, 2, 23, 4, false);
     // block the space between with a full-height wall of walls
     for (let y = 0; y < 12; y++) g.set(12, y, T.VWALL);
-    expect(() => ensureConnected(g)).toThrow(/unable to connect/);
+    const before = Array.from(g.typ);
+    expect(() => ensureConnected(g)).not.toThrow();
+    expect(Array.from(g.typ)).toEqual(before);
   });
 
   test('door and corridor helpers', () => {

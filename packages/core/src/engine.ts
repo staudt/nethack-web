@@ -324,9 +324,11 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
    * she went down, or none) outside its exclusion, else anywhere on the level: room floor (or a
    * corridor of a corridor maze) with no trap, 200 random tries that also skip a monster, then
    * the first such cell in column order (a monster there is moved off by placeHero()); null for
-   * none. Open air counts as floor (m23: the Planes of Air and Water).
+   * none. Open air counts as floor (m23: the Planes of Air and Water). m27: never in one of the
+   * level's `arrivalExclusions` (a themed room's `des.exclusion` type "teleport").
    * ref: src/dungeon.c u_on_rndspot(); src/mkmaze.c place_lregion(), put_lregion_here(),
-   * bad_location() (`CORR && is_maze_lev` is approximated by `Level.corrmaze`)
+   * bad_location() (`CORR && is_maze_lev` is approximated by `Level.corrmaze`),
+   * is_exclusion_zone()
    */
   const randomSpot = (state: GameState, rng: Rng, level: Level, up: boolean): Pos | null => {
     const def = level.def !== undefined ? registry.level(level.def) : undefined;
@@ -348,12 +350,14 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
         );
     }
     const corr = level.corrmaze === true;
+    const zones = level.arrivalExclusions ?? [];
     const ok = (x: number, y: number): boolean => {
       const id = level.palette[level.cells[cellIndex(level, x, y)] ?? -1];
       return (
         (id === terrain.floor || id === terrain.air || (corr && id === terrain.corr)) &&
         trapAt(level, x, y) === undefined &&
-        !(ex && x >= ex[0] && x <= ex[2] && y >= ex[1] && y <= ex[3])
+        !(ex && x >= ex[0] && x <= ex[2] && y >= ex[1] && y <= ex[3]) &&
+        !zones.some((z) => x >= z[0] && x <= z[2] && y >= z[1] && y <= z[3])
       );
     };
     for (let tries = 0; tries < 200; tries++) {

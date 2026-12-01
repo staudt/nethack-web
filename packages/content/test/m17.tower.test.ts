@@ -80,7 +80,10 @@ const dlevelOf = (state: GameState, sp: DefId): number =>
 
 /** A sturdy hero, so that the tower's residents cannot kill her during a test. */
 function sturdy(state: GameState): void {
-  getPlayer(state).c.hp = { cur: 999, max: 999 };
+  const h = getPlayer(state);
+  h.c.hp = { cur: 999, max: 999 };
+  // an incubus's or a vampire's level drain at experience level 1 kills
+  if (h.c.experience) h.c.experience.level = 14;
 }
 
 /** The hero goes to Gehennom's special level `sp` (at random) and returns it. */

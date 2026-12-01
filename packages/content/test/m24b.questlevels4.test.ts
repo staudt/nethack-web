@@ -387,6 +387,7 @@ describe("the Samurai's levels", () => {
 
   test('Sam-goal: the up stairs on one of two spots, one opening of each ring', () => {
     const ups = new Set<string>();
+    let boards = 0;
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const state = fresh(seed, 'samurai');
       heal(state);
@@ -401,8 +402,13 @@ describe("the Samurai's levels", () => {
       // the placeholder is floor again unless the stairs were drawn there
       const ph = at(SAM_GOAL, goal, 2, 11);
       expect([T.floor, T.stairs_up]).toContain(terrainIdAt(goal, ph.x, ph.y));
-      expect(trapAt(goal, ...xy(at(SAM_GOAL, goal, 24, 10)))?.def).toBe('nh:squeaky_board');
+      // the board, unless one of the six random traps after it landed on it (maketrap() then
+      // changes the trap's kind, as C's)
+      const board = trapAt(goal, ...xy(at(SAM_GOAL, goal, 24, 10)))?.def;
+      expect(board).toBeDefined();
+      if (board === 'nh:squeaky_board') boards++;
     }
+    expect(boards).toBeGreaterThan(3);
     expect(ups.size).toBe(2);
   });
 

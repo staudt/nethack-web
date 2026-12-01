@@ -273,11 +273,16 @@ describe('the attack spells', () => {
   });
 
   test('drain life: the monster loses a level (or dies at level 0)', () => {
-    const s = room();
-    const m = foe(s, 'nh:gnome_lord', 6, 3, 30);
-    ent(s, m)!.c.monster!.level = 3;
-    cast(s, 'drain_life');
-    expect(answer(s, 'e')).toContain('The gnome lord suddenly seems weaker!');
+    // a seed where the gnome lord does not resist (resist() draws)
+    let s = room();
+    let m = 0 as EntityId;
+    for (let seed = 1; seed <= 30; seed++) {
+      s = room(seed);
+      m = foe(s, 'nh:gnome_lord', 6, 3, 30);
+      ent(s, m)!.c.monster!.level = 3;
+      cast(s, 'drain_life');
+      if (answer(s, 'e').includes('The gnome lord suddenly seems weaker!')) break;
+    }
     const after = ent(s, m)!;
     expect(after.c.monster!.level).toBe(2);
     expect(after.c.hp!.max).toBeLessThan(30);

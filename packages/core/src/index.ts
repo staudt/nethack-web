@@ -117,4 +117,4 @@ export {
 } from './perception';
 export { isMarker, setMonsterMark } from './memory';
 export { coversObjects, isPlainFloor, trapAt } from './traps';
-export { inRooms, inTown, insideRoom, roomHas, roomSomexy } from './rooms';
+export { inRooms, inTown, insideRoom, roomCells, roomHas, roomSomexy } from './rooms';

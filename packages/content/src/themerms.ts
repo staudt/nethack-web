@@ -9,6 +9,7 @@ import { percent, shuffle } from './selection';
 import {
   MAUSOLEUM_FILL,
   PORTED,
+  WATER_VAULT_FILL,
   THEMEROOMS,
   THEMEROOM_FILLS,
   THEMERMS_ID,
@@ -90,6 +91,373 @@ export function themeroomFill(g: ThemeGen, rm: ThemeRoom): void {
   }
   const id = pick === null ? undefined : THEMEROOM_FILLS[pick]?.id;
   if (id !== undefined) g.fill(id); // else nh.impossible('no eligible themed room fills?')
+}
+
+/**
+ * Makes the theme room at x,y of the current map stocked with ordinary contents and, 30% of the
+ * time, themed with a fill. ref: dat/themerms.lua filler_region()
+ */
+export function fillerRegion(g: ThemeGen, x: number, y: number): void {
+  const themed = percent(g, 30);
+  g.region(
+    { area: [x, y, x, y], type: themed ? 'themed' : 'ordinary', irregular: true, filled: true },
+    themed ? (rm) => themeroomFill(g, rm) : undefined,
+  );
+}
+
+/**
+ * The map-shaped rooms: each map and the spot of its floor filler_region() floods from.
+ * ref: dat/themerms.lua (the L, T, S and Z shapes, the circles, the cross, the clover; the
+ * blocked centre's map, whose contents are {@link blockedCenter})
+ */
+export const MAP_ROOMS: Readonly<Record<string, { map: readonly string[]; x: number; y: number }>> =
+  {
+    // ref: dat/themerms.lua "L-shaped"
+    'L-shaped': {
+      map: [
+        '-----xxx',
+        '|...|xxx',
+        '|...|xxx',
+        '|...----',
+        '|......|',
+        '|......|',
+        '|......|',
+        '--------',
+      ],
+      x: 1,
+      y: 1,
+    },
+    // ref: dat/themerms.lua "L-shaped, rot 1"
+    'L-shaped, rot 1': {
+      map: [
+        'xxx-----',
+        'xxx|...|',
+        'xxx|...|',
+        '----...|',
+        '|......|',
+        '|......|',
+        '|......|',
+        '--------',
+      ],
+      x: 5,
+      y: 1,
+    },
+    // ref: dat/themerms.lua "L-shaped, rot 2"
+    'L-shaped, rot 2': {
+      map: [
+        '--------',
+        '|......|',
+        '|......|',
+        '|......|',
+        '----...|',
+        'xxx|...|',
+        'xxx|...|',
+        'xxx-----',
+      ],
+      x: 1,
+      y: 1,
+    },
+    // ref: dat/themerms.lua "L-shaped, rot 3"
+    'L-shaped, rot 3': {
+      map: [
+        '--------',
+        '|......|',
+        '|......|',
+        '|......|',
+        '|...----',
+        '|...|xxx',
+        '|...|xxx',
+        '-----xxx',
+      ],
+      x: 1,
+      y: 1,
+    },
+    // ref: dat/themerms.lua "Blocked center"
+    'Blocked center': {
+      map: [
+        '-----------',
+        '|.........|',
+        '|.........|',
+        '|.........|',
+        '|...LLL...|',
+        '|...LLL...|',
+        '|...LLL...|',
+        '|.........|',
+        '|.........|',
+        '|.........|',
+        '-----------',
+      ],
+      x: 1,
+      y: 1,
+    },
+    // ref: dat/themerms.lua "Circular, small"
+    'Circular, small': {
+      map: ['xx---xx', 'x--.--x', '--...--', '|.....|', '--...--', 'x--.--x', 'xx---xx'],
+      x: 3,
+      y: 3,
+    },
+    // ref: dat/themerms.lua "Circular, medium"
+    'Circular, medium': {
+      map: [
+        'xx-----xx',
+        'x--...--x',
+        '--.....--',
+        '|.......|',
+        '|.......|',
+        '|.......|',
+        '--.....--',
+        'x--...--x',
+        'xx-----xx',
+      ],
+      x: 4,
+      y: 4,
+    },
+    // ref: dat/themerms.lua "Circular, big"
+    'Circular, big': {
+      map: [
+        'xxx-----xxx',
+        'x---...---x',
+        'x-.......-x',
+        '--.......--',
+        '|.........|',
+        '|.........|',
+        '|.........|',
+        '--.......--',
+        'x-.......-x',
+        'x---...---x',
+        'xxx-----xxx',
+      ],
+      x: 5,
+      y: 5,
+    },
+    // ref: dat/themerms.lua "T-shaped"
+    'T-shaped': {
+      map: [
+        'xxx-----xxx',
+        'xxx|...|xxx',
+        'xxx|...|xxx',
+        '----...----',
+        '|.........|',
+        '|.........|',
+        '|.........|',
+        '-----------',
+      ],
+      x: 5,
+      y: 5,
+    },
+    // ref: dat/themerms.lua "T-shaped, rot 1"
+    'T-shaped, rot 1': {
+      map: [
+        '-----xxx',
+        '|...|xxx',
+        '|...|xxx',
+        '|...----',
+        '|......|',
+        '|......|',
+        '|......|',
+        '|...----',
+        '|...|xxx',
+        '|...|xxx',
+        '-----xxx',
+      ],
+      x: 2,
+      y: 2,
+    },
+    // ref: dat/themerms.lua "T-shaped, rot 2"
+    'T-shaped, rot 2': {
+      map: [
+        '-----------',
+        '|.........|',
+        '|.........|',
+        '|.........|',
+        '----...----',
+        'xxx|...|xxx',
+        'xxx|...|xxx',
+        'xxx-----xxx',
+      ],
+      x: 2,
+      y: 2,
+    },
+    // ref: dat/themerms.lua "T-shaped, rot 3"
+    'T-shaped, rot 3': {
+      map: [
+        'xxx-----',
+        'xxx|...|',
+        'xxx|...|',
+        '----...|',
+        '|......|',
+        '|......|',
+        '|......|',
+        '----...|',
+        'xxx|...|',
+        'xxx|...|',
+        'xxx-----',
+      ],
+      x: 5,
+      y: 5,
+    },
+    // ref: dat/themerms.lua "S-shaped"
+    'S-shaped': {
+      map: [
+        '-----xxx',
+        '|...|xxx',
+        '|...|xxx',
+        '|...----',
+        '|......|',
+        '|......|',
+        '|......|',
+        '----...|',
+        'xxx|...|',
+        'xxx|...|',
+        'xxx-----',
+      ],
+      x: 2,
+      y: 2,
+    },
+    // ref: dat/themerms.lua "S-shaped, rot 1"
+    'S-shaped, rot 1': {
+      map: [
+        'xxx--------',
+        'xxx|......|',
+        'xxx|......|',
+        '----......|',
+        '|......----',
+        '|......|xxx',
+        '|......|xxx',
+        '--------xxx',
+      ],
+      x: 5,
+      y: 5,
+    },
+    // ref: dat/themerms.lua "Z-shaped"
+    'Z-shaped': {
+      map: [
+        'xxx-----',
+        'xxx|...|',
+        'xxx|...|',
+        '----...|',
+        '|......|',
+        '|......|',
+        '|......|',
+        '|...----',
+        '|...|xxx',
+        '|...|xxx',
+        '-----xxx',
+      ],
+      x: 5,
+      y: 5,
+    },
+    // ref: dat/themerms.lua "Z-shaped, rot 1"
+    'Z-shaped, rot 1': {
+      map: [
+        '--------xxx',
+        '|......|xxx',
+        '|......|xxx',
+        '|......----',
+        '----......|',
+        'xxx|......|',
+        'xxx|......|',
+        'xxx--------',
+      ],
+      x: 2,
+      y: 2,
+    },
+    // ref: dat/themerms.lua "Cross"
+    Cross: {
+      map: [
+        'xxx-----xxx',
+        'xxx|...|xxx',
+        'xxx|...|xxx',
+        '----...----',
+        '|.........|',
+        '|.........|',
+        '|.........|',
+        '----...----',
+        'xxx|...|xxx',
+        'xxx|...|xxx',
+        'xxx-----xxx',
+      ],
+      x: 6,
+      y: 6,
+    },
+    // ref: dat/themerms.lua "Four-leaf clover"
+    'Four-leaf clover': {
+      map: [
+        '-----x-----',
+        '|...|x|...|',
+        '|...---...|',
+        '|.........|',
+        '---.....---',
+        'xx|.....|xx',
+        '---.....---',
+        '|.........|',
+        '|...---...|',
+        '|...|x|...|',
+        '-----x-----',
+      ],
+      x: 6,
+      y: 6,
+    },
+  };
+
+/** A map-shaped room: its map, then filler_region() at its spot. */
+function mapRoom(g: ThemeGen, name: string): void {
+  const m = MAP_ROOMS[name];
+  if (!m) return;
+  g.map(m.map, () => fillerRegion(g, m.x, m.y));
+}
+
+/**
+ * ref: dat/themerms.lua "Blocked center": 30% of the time the lava block becomes walls or a
+ * pool (`shuffle()` of the two), then filler_region().
+ */
+function blockedCenter(g: ThemeGen): void {
+  const m = MAP_ROOMS['Blocked center'];
+  if (!m) return;
+  g.map(m.map, () => {
+    if (percent(g, 30)) {
+      const terr = ['-', 'P'];
+      shuffle(g, terr);
+      g.replaceTerrain({ area: [1, 1, 9, 9], from: 'L', to: terr[0] as string });
+    }
+    fillerRegion(g, m.x, m.y);
+  });
+}
+
+/** ref: dat/themerms.lua "Water-surrounded vault" `escape_items` */
+const ESCAPE_ITEMS: readonly string[] = [
+  'scroll of teleportation',
+  'ring of teleportation',
+  'wand of teleportation',
+  'wand of digging',
+];
+
+/**
+ * ref: dat/themerms.lua "Water-surrounded vault": a moat round a closed 2x2 room (the unjoined
+ * themed region), its chest spots shuffled and its escape item drawn here, before the first
+ * object; the four chests (the escape item in the first), and one of the nasty undead shuffled
+ * at its top-left square, are fill `nh:water_vault` (themefill.ts), spots room-relative. No
+ * random arrival lands in it (`exclusion()`).
+ */
+function waterVault(g: ThemeGen): void {
+  g.map(['}}}}}}', '}----}', '}|..|}', '}|..|}', '}----}', '}}}}}}'], () => {
+    g.region(
+      { area: [3, 3, 3, 3], type: 'themed', irregular: true, filled: false, joined: false },
+      () => {
+        const chestSpots: [number, number][] = [
+          [2, 2],
+          [3, 2],
+          [2, 3],
+          [3, 3],
+        ];
+        shuffle(g, chestSpots);
+        const item = ESCAPE_ITEMS[mathRandom(g.rng, 1, ESCAPE_ITEMS.length) - 1] as string;
+        // the map's (2,2) is the room's top-left floor square
+        g.fill(WATER_VAULT_FILL, { spots: chestSpots.map(([x, y]) => [x - 2, y - 2]), item });
+      },
+    );
+    g.exclusion([2, 2, 3, 3]);
+  });
 }
 
 /** The rooms' `contents`, by name (the entries made so far: see PORTED). */
@@ -197,6 +565,14 @@ const ROOMS: Readonly<Record<string, (g: ThemeGen) => void>> = {
     });
   },
   'Twin businesses': twinBusinesses,
+  // m27 step 5: map-shaped rooms
+  'Blocked center': blockedCenter,
+  'Water-surrounded vault': waterVault,
+  ...Object.fromEntries(
+    Object.keys(MAP_ROOMS)
+      .filter((n) => n !== 'Blocked center')
+      .map((n) => [n, (g: ThemeGen) => mapRoom(g, n)]),
+  ),
 };
 
 /** ref: dat/nhlib.lua math.random(a, b) = nh.random(a, b + 1 - a) = a + rn2(b + 1 - a) */

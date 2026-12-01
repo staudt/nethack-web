@@ -10,6 +10,7 @@ import {
   type Ctx,
   type DefId,
   type Dir,
+  type GameState,
   type Pos,
   type StepResult,
 } from '@nh/core';
@@ -327,7 +328,18 @@ describe('u.urooms', () => {
 
   test('a level change clears it; arriving in a typed room sets it and greets anew', () => {
     const engine = createEngine([vanillaMod]);
-    const { state } = engine.newGame({ seed: 7 });
+    // a game whose down stairs are in a plain rectangle (a themed shape's corner may not be the
+    // room's own square: m27)
+    const plain = (st: GameState): boolean => {
+      const l = getLevel(st);
+      const d = l.down as Pos;
+      const i = l.rooms.findIndex(
+        (r) => r.parent === undefined && d.x >= r.lx && d.x <= r.hx && d.y >= r.ly && d.y <= r.hy,
+      );
+      return i >= 0 && l.rooms[i]?.cells === undefined && !l.rooms.some((r) => r.parent === i);
+    };
+    let { state } = engine.newGame({ seed: 7 });
+    for (let seed = 8; !plain(state) && seed < 40; seed++) state = engine.newGame({ seed }).state;
     const ctx = ctxFor(state) as unknown as Ctx;
     const level = getLevel(state);
     const down = level.down as Pos;

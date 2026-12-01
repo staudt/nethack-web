@@ -7,7 +7,11 @@ import { branchStartMod, soak } from '../src/index';
 // invariants checked as it goes.
 describe('soak in the Mines', () => {
   const deepest: number[] = [];
-  // seeds re-picked when the game stream changes; 288 replaced 207 in m27 step 4, whose subroom
+  // seeds re-picked when the game stream changes; 275 replaced 277 in m27 step 5, whose map-shaped
+  // rooms join the themed-room draw (288 stays on the top level with them and reaches level 2
+  // with the nineteen maps gated out of PORTED; of 270..300 only 272, 275 and 300 go below the
+  // top level with them, none of those without them, so the pair covers both: 275 reaches level 2
+  // with them, 288 without); 288 replaced 207 in m27 step 4, whose subroom
   // and terrain shapes join the themed-room draw (277 stays on the top level with them and reaches
   // level 2 with the eight shapes gated out; of 278..346 only 288, 292, 303, 315, 317 and 321 go
   // below the top level with them, none of those without them, so the pair covers both: 288
@@ -55,7 +59,7 @@ describe('soak in the Mines', () => {
   // picks; 5 did before, since m7f-d step 2's kicking
   // boots; 7 did before, since m7f-c step 2's new objects; 2 did before, since m7f-c step 1's room statue roll; 6 before, 11 before m7f-b step 2, 2 before
   // m7f-a step 3, 16 before m7f-a step 2, 5 before m7e step 6)
-  for (const seed of [1, 77, 120, 277, 288]) {
+  for (const seed of [1, 77, 120, 275, 288]) {
     test(`seed ${seed}: 2000 turns from the Mines staircase`, { timeout: 120000 }, () => {
       const r = soak([vanillaMod, branchStartMod], { seed, turns: 2000, checkEvery: 5 });
       console.log(

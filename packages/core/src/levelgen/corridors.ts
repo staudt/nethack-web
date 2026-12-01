@@ -9,6 +9,7 @@ import {
   inSubroom,
   isObstructed,
   isWall,
+  ownCell,
   roomCell,
   type IRoom,
 } from './grid';
@@ -47,14 +48,9 @@ export function okdoor(g: Grid, x: number, y: number): boolean {
   );
 }
 
-const inside = (r: IRoom, x: number, y: number): boolean =>
-  x >= r.lx && x <= r.hx && y >= r.ly && y <= r.hy;
-
 /**
  * ref: src/mklev.c good_rm_wall_doorpos(): never on an unjoined room (`needjoining`). The cell
- * inside must be the room's own (`roomno`), not a subroom's. finddpos_shift()'s walk into
- * irregular rooms never applies: rooms here are rectangles, so the wall is always on the room's
- * edge.
+ * inside must be the room's own (`roomno`): not a subroom's, and an irregular room's cell.
  */
 function goodDoorPos(g: Grid, x: number, y: number, dir: Dir, room: IRoom): boolean {
   if (!g.isok(x, y) || room.joined === false) return false;
@@ -64,7 +60,32 @@ function goodDoorPos(g: Grid, x: number, y: number, dir: Dir, room: IRoom): bool
   const tx = x + INWARD[dir].x;
   const ty = y + INWARD[dir].y;
   if (!g.isok(tx, ty) || isObstructed(g.get(tx, ty))) return false;
-  return inside(room, tx, ty) && !inSubroom(room, tx, ty);
+  return ownCell(g, room, tx, ty);
+}
+
+/**
+ * x,y when it is a good door spot, else (an irregular room, whose wall may lie inside its
+ * rectangle) the first good one met walking inwards over stone and corridor while still in the
+ * rectangle; null when none. ref: src/mklev.c finddpos_shift()
+ */
+function finddposShift(g: Grid, x: number, y: number, dir: Dir, room: IRoom): Pt | null {
+  if (goodDoorPos(g, x, y, dir, room)) return { x, y };
+  if (room.cells) {
+    const { x: dx, y: dy } = INWARD[dir];
+    const open = (px: number, py: number): boolean =>
+      g.isok(px, py) && (g.get(px, py) === T.STONE || g.get(px, py) === T.CORR);
+    let rx = x;
+    let ry = y;
+    let fail = false;
+    while (!fail && open(rx, ry)) {
+      rx += dx;
+      ry += dy;
+      if (goodDoorPos(g, rx, ry, dir, room)) return { x: rx, y: ry };
+      if (!open(rx, ry)) fail = true;
+      if (rx < room.lx || rx > room.hx || ry < room.ly || ry > room.hy) fail = true;
+    }
+  }
+  return null;
 }
 
 /**
@@ -91,11 +112,15 @@ export function finddpos(g: Grid, rng: Rng, dir: Dir, room: IRoom): Pt | null {
   for (let tryct = 0; tryct < 20; tryct++) {
     const x = x2 - x1 ? rng.rn2(x2 - x1 + 1) + x1 : x1;
     const y = y2 - y1 ? rng.rn2(y2 - y1 + 1) + y1 : y1;
-    if (goodDoorPos(g, x, y, dir, room)) return { x, y };
+    const p = finddposShift(g, x, y, dir, room);
+    if (p) return p;
   }
   // try all the points
   for (let x = x1; x <= x2; x++)
-    for (let y = y1; y <= y2; y++) if (goodDoorPos(g, x, y, dir, room)) return { x, y };
+    for (let y = y1; y <= y2; y++) {
+      const p = finddposShift(g, x, y, dir, room);
+      if (p) return p;
+    }
   return null;
 }
 
@@ -340,9 +365,25 @@ const NB: readonly Pt[] = [
   { x: -1, y: 0 },
 ];
 
-/** Secret doors and corridors count: the hero can find them by searching. */
-const walkable = (t: number): boolean =>
-  t === T.DOOR || t === T.CORR || t === T.ROOM || t === T.SDOOR || t === T.SCORR || t === T.FURN;
+/** A theme's terrain that is not walked on (C's IS_POOL(), lava, walls of water or lava). */
+const UNWALKABLE_KEYS: ReadonlySet<string> = new Set([
+  'pool',
+  'moat',
+  'water',
+  'lava',
+  'lavawall',
+  'iron_bars',
+]);
+
+/**
+ * Secret doors and corridors count: the hero can find them by searching. Furniture does unless
+ * it is a liquid (m27: a water-surrounded vault's moat joins nothing).
+ */
+const walkable = (g: Grid, i: number): boolean => {
+  const t = g.typ[i] as number;
+  if (t === T.FURN) return !UNWALKABLE_KEYS.has(g.keys.get(i) ?? '');
+  return t === T.DOOR || t === T.CORR || t === T.ROOM || t === T.SDOOR || t === T.SCORR;
+};
 
 /**
  * Flood fill over 4-connected walkable cells; returns the component label of every cell (-1 = none).
@@ -351,12 +392,11 @@ const walkable = (t: number): boolean =>
  */
 function labelComponents(g: Grid): Int32Array {
   const label = new Int32Array(g.colno * g.rowno).fill(-1);
-  const typ = g.typ;
   const offs = [-g.colno, 1, g.colno, -1];
   const stack: number[] = [];
   let next = 0;
   for (const room of g.rooms) {
-    const c0 = roomCell(room);
+    const c0 = roomCell(g, room);
     const start = g.idx(c0.x, c0.y);
     if ((label[start] as number) >= 0) continue;
     label[start] = next;
@@ -365,7 +405,7 @@ function labelComponents(g: Grid): Int32Array {
       const c = stack.pop() as number;
       for (let k = 0; k < 4; k++) {
         const ni = c + (offs[k] as number);
-        if ((label[ni] as number) < 0 && walkable(typ[ni] as number)) {
+        if ((label[ni] as number) < 0 && walkable(g, ni)) {
           label[ni] = next;
           stack.push(ni);
         }
@@ -376,7 +416,10 @@ function labelComponents(g: Grid): Int32Array {
   return label;
 }
 
-/** Wall cells of a room where a door could still go, with the stone/corridor cell outside each. */
+/**
+ * Wall cells of a room where a door could still go, with the stone/corridor cell outside each:
+ * on the rectangle's walls, or (an irregular room) next to its cells.
+ */
 function doorCandidates(g: Grid, room: IRoom, out: Map<number, Pt>): void {
   const edge = (wx: number, wy: number, ox: number, oy: number): void => {
     if (!okdoor(g, wx, wy) || inSubroom(room, 2 * wx - ox, 2 * wy - oy)) return;
@@ -386,6 +429,14 @@ function doorCandidates(g: Grid, room: IRoom, out: Map<number, Pt>): void {
       out.set(g.idx(ox, oy), { x: wx, y: wy });
     }
   };
+  if (room.cells) {
+    for (const i of [...room.cells].sort((a, b) => a - b)) {
+      const x = i % g.colno;
+      const y = Math.floor(i / g.colno);
+      for (const n of NB) edge(x + n.x, y + n.y, x + 2 * n.x, y + 2 * n.y);
+    }
+    return;
+  }
   for (let x = room.lx; x <= room.hx; x++) {
     edge(x, room.ly - 1, x, room.ly - 2);
     edge(x, room.hy + 1, x, room.hy + 2);
@@ -403,13 +454,16 @@ function makeDoorway(g: Grid, p: Pt): void {
   g.setMask(p.x, p.y, horiz ? D_HORIZ : 0);
 }
 
-/** Dig the shortest stone/corridor path from `room` to any room of component `main`. */
-function connectOne(g: Grid, room: IRoom, label: Int32Array, main: number): void {
+/**
+ * Dig the shortest stone/corridor path from `room` to any room of component `main`; false when
+ * there is none (m27: a joined room a theme closed off, behind water).
+ */
+function connectOne(g: Grid, room: IRoom, label: Int32Array, main: number): boolean {
   const sources = new Map<number, Pt>();
   doorCandidates(g, room, sources);
   const targets = new Map<number, Pt>();
   for (const r of g.rooms) {
-    const c0 = roomCell(r);
+    const c0 = roomCell(g, r);
     if (r.joined !== false && (label[g.idx(c0.x, c0.y)] as number) === main)
       doorCandidates(g, r, targets);
   }
@@ -430,7 +484,7 @@ function connectOne(g: Grid, room: IRoom, label: Int32Array, main: number): void
       g.typ[root] = T.CORR;
       makeDoorway(g, sources.get(root) as Pt);
       makeDoorway(g, targets.get(c) as Pt);
-      return;
+      return true;
     }
     const cx = c % g.colno;
     const cy = (c - cx) / g.colno;
@@ -446,28 +500,29 @@ function connectOne(g: Grid, room: IRoom, label: Int32Array, main: number): void
       }
     }
   }
-  throw new Error('levelgen: unable to connect all rooms');
+  return false;
 }
 
 /**
  * Guarantee that every joined room can reach every other joined room (an unjoined room,
- * `needjoining` false, is left as made).
+ * `needjoining` false, is left as made, and so is one no corridor can reach).
  * Deviation (DEVIATIONS.md): NetHack can leave rooms disconnected (e.g. when forced joins fail);
  * we add a deterministic shortest corridor (breadth-first, no RNG) with plain doorways.
  */
 export function ensureConnected(g: Grid): void {
   const joined = g.rooms.filter((r) => r.joined !== false);
+  const unreachable = new Set<IRoom>();
   for (;;) {
     const label = labelComponents(g);
     const first = joined[0];
     if (!first) return;
     const at = (r: IRoom): number => {
-      const c0 = roomCell(r);
+      const c0 = roomCell(g, r);
       return label[g.idx(c0.x, c0.y)] as number;
     };
     const main = at(first);
-    const stray = joined.find((r) => at(r) !== main);
+    const stray = joined.find((r) => at(r) !== main && !unreachable.has(r));
     if (!stray) return;
-    connectOne(g, stray, label, main);
+    if (!connectOne(g, stray, label, main)) unreachable.add(stray);
   }
 }

@@ -93,6 +93,13 @@ function stubGen(seed: number, state: Readonly<GameState>, depth = 5) {
     door() {},
     terrain() {},
     fill() {},
+    map() {
+      rooms.push({ type: 'map' } as unknown as ThemeRoomOpts);
+      return false;
+    },
+    region: () => null,
+    replaceTerrain() {},
+    exclusion() {},
   };
   return { g, rooms };
 }
@@ -136,7 +143,8 @@ describe('the theme table', () => {
     const def = THEMEROOMS[0]!;
     expect(isEligible(def, 1)).toBe(true);
     expect(isEligible(THEMEROOMS[1]!, 1)).toBe(true); // Fake Delphi: ported in step 4
-    expect(isEligible(THEMEROOMS[11]!, 1)).toBe(false); // L-shaped: not ported yet
+    expect(isEligible(THEMEROOMS[11]!, 1)).toBe(true); // L-shaped: ported in step 5
+    expect(isEligible({ name: 'not a theme' }, 1)).toBe(false); // not in PORTED
     // the rules themselves, on an entry taken as ported
     const twin = { ...THEMEROOMS[30]!, name: 'default' };
     expect(isEligible(twin, 3)).toBe(false);
@@ -152,12 +160,13 @@ describe('the theme table', () => {
 describe('themerooms_generate()', () => {
   const state = engine.newGame({ seed: 1 }).state;
 
-  test('every pass makes one room: the plain one, or a ported fill room', () => {
+  test('every pass makes one room: the plain one, a fill room, a shape or a map', () => {
     const made = [
       { type: 'ordinary', filled: true }, // default
       { type: 'themed' }, // the fill rooms (step 2)
       { type: 'themed', lit: false },
       { type: 'themed', filled: true },
+      { type: 'map' }, // the map-shaped rooms (step 5)
     ];
     for (let seed = 1; seed <= 20; seed++) {
       const { g, rooms } = stubGen(seed, state);
@@ -167,21 +176,26 @@ describe('themerooms_generate()', () => {
     }
   });
 
-  test("the wizard's room or fill: a percent(50) roll, then the plain room while not ported", () => {
+  test("the wizard's room or fill: a percent(50) roll, then the plain room when not eligible", () => {
     const withChoice = (choice: object): GameState => {
       const s = structuredClone(state);
       (s.modData['nh'] as Record<string, unknown>)['themerm'] = choice;
       return s;
     };
-    for (const choice of [{ room: 'L-shaped' }, { fill: 'Trap room' }, { room: 'default' }]) {
+    // twin businesses at difficulty 1 is not eligible (mindiff 4)
+    for (const choice of [
+      { room: 'Twin businesses' },
+      { fill: 'Trap room' },
+      { room: 'default' },
+    ]) {
       const s = withChoice(choice);
       expect(themermChoice(s)).toEqual(choice);
       for (let seed = 1; seed <= 5; seed++) {
-        const a = stubGen(seed, s);
+        const a = stubGen(seed, s, 1);
         themeroomsGenerate(a.g);
         // the choice's percent(50) is one rn2(100), where the table's draw is one rn2(1000); a
         // fill alone makes "Default room with themed fill" (a themed room) when it passes
-        const b = stubGen(seed, s);
+        const b = stubGen(seed, s, 1);
         const half = b.g.rng.rn2(100) < 50;
         expect(a.rooms).toEqual([
           choice.fill !== undefined && half
@@ -194,11 +208,10 @@ describe('themerooms_generate()', () => {
     for (let seed = 1; seed <= 5; seed++) {
       const c = stubGen(seed, state);
       themeroomsGenerate(c.g);
-      // without a choice: one draw per eligible entry (default, the subroom shapes, the three
-      // fill rooms, the terrain shapes; twin businesses at difficulty 5)
+      // without a choice: one draw per eligible entry, all 31 at difficulty 5
       const d = stubGen(seed, state);
-      for (const total of [1000, 1001, 1002, 1003, 1004, 1010, 1012, 1014, 1015, 1016, 1017, 1018])
-        d.g.rng.rn2(total);
+      for (const total of [1000, 1001, 1002, 1003, 1004, 1010, 1012]) d.g.rng.rn2(total);
+      for (let total = 1014; total <= 1037; total++) d.g.rng.rn2(total);
       expect(c.g.rng.rn2(1 << 30)).toBe(d.g.rng.rn2(1 << 30));
     }
     expect(themermChoice(withChoice({ room: 3, fill: 'Meat' }))).toEqual({ fill: 'Meat' });

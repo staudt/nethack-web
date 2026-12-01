@@ -189,6 +189,8 @@ describe('level objects', () => {
           expect(e.def === 'nh:gold_piece' || defs.object(e.def).class === 'gem').toBe(true);
           continue;
         }
+        // mineralize()'s kelp grows in water (m26 step 7), here a water vault's moat (m27)
+        if (e.def === 'nh:kelp_frond' && (t0 === 'nh:moat' || t0 === 'nh:pool')) continue;
         // a niche's things lie in its closet, a corridor square two above or below a room
         if (
           t0 === 'nh:corr' &&

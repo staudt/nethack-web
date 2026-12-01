@@ -96,8 +96,12 @@ describe('shapeshifter soak', () => {
   // join the themed-room draw: 507 died at turn 643 and 523 at 254, both reaching 2000 with the
   // shapes gated out of PORTED; of 524..574, 525, 528, 531, 540, 545, 549 and 561
   // reach 2000 with 20 shifts or more with them, and only 528 and 561 do without them too
+  // 585 and 587 replaced 528 and 561 in m27 step 5, whose map-shaped rooms join the themed-room
+  // draw: 528 died at turn 1592 and 561 at 1195; of 562..609, 563, 564, 567, 571, 573, 577, 582,
+  // 585, 587, 593, 600 and 601 reach 2000 with them, and only 585, 587 and 600 do with the
+  // nineteen maps gated out of PORTED
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 561 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([528]);
+  // (seed 587 runs in soak.shapeshift2.test.ts, on another worker)
+  shapeshiftSoaks([585]);
 });

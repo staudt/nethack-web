@@ -59,7 +59,7 @@ function branchRoom(ctx: Pick<Ctx, 'rng'>, level: Readonly<Level>): Room | null 
         r.joined !== false &&
         r.type === undefined &&
         (r.themed !== true || phase < 2) &&
-        (phase < 1 || !stairs.some((p) => insideRoom(r, p.x, p.y))),
+        (phase < 1 || !stairs.some((p) => insideRoom(r, p.x, p.y, level))),
     );
     if (ok.length > 0) return ok[ctx.rng.rn2(ok.length)] as Room;
   }

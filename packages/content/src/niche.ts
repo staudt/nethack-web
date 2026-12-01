@@ -107,8 +107,7 @@ const inRoom = (level: Level, r: Readonly<Room>, x: number, y: number): boolean 
 /**
  * A good door spot on the room's wall: none on an unjoined room (`needjoining`), else a wall,
  * door or secret door square not next to another door, with the room's own unobstructed floor
- * one step inwards. finddpos_shift()'s walk into irregular rooms never applies (random rooms
- * are rectangles). ref: src/mklev.c good_rm_wall_doorpos(), finddpos_shift()
+ * one step inwards. ref: src/mklev.c good_rm_wall_doorpos()
  */
 function goodRmWallDoorpos(
   ctx: Pick<Ctx, 'defs'>,
@@ -128,6 +127,37 @@ function goodRmWallDoorpos(
 }
 
 /**
+ * x,y when it is a good door spot, else (m27: an irregular room, whose wall may lie inside its
+ * rectangle) the first good one met walking inwards over stone and corridor while still in the
+ * rectangle; null when none. ref: src/mklev.c finddpos_shift()
+ */
+function finddposShift(
+  ctx: Pick<Ctx, 'defs'>,
+  level: Level,
+  x: number,
+  y: number,
+  inward: number,
+  room: Readonly<Room>,
+): Pos | null {
+  if (goodRmWallDoorpos(ctx, level, x, y, inward, room)) return { x, y };
+  if (!room.cells) return null;
+  const open = (py: number): boolean => {
+    if (!inBounds(level, x, py)) return false;
+    const id = terrainIdAt(level, x, py);
+    return id === T.stone || id === T.corr;
+  };
+  let ry = y;
+  let fail = false;
+  while (!fail && open(ry)) {
+    ry += inward;
+    if (goodRmWallDoorpos(ctx, level, x, ry, inward, room)) return { x, y: ry };
+    if (!open(ry)) fail = true;
+    if (x < room.lx || x > room.hx || ry < room.ly || ry > room.hy) fail = true;
+  }
+  return null;
+}
+
+/**
  * A door spot on the room's top (`dy` -1) or bottom (`dy` 1) wall: 20 random tries, then every
  * square in order; null when none is good. ref: src/mklev.c finddpos() (DIR_N, DIR_S)
  */
@@ -138,20 +168,38 @@ function finddpos(ctx: Ctx, level: Level, dy: 1 | -1, room: Readonly<Room>): Pos
   // try random points
   for (let tryct = 0; tryct < 20; tryct++) {
     const x = x2 - x1 ? ctx.rng.rn2(x2 - x1 + 1) + x1 : x1;
-    if (goodRmWallDoorpos(ctx, level, x, y, -dy, room)) return { x, y };
+    const p = finddposShift(ctx, level, x, y, -dy, room);
+    if (p) return p;
   }
   // try all the points
-  for (let x = x1; x <= x2; x++)
-    if (goodRmWallDoorpos(ctx, level, x, y, -dy, room)) return { x, y };
+  for (let x = x1; x <= x2; x++) {
+    const p = finddposShift(ctx, level, x, y, -dy, room);
+    if (p) return p;
+  }
   return null;
 }
 
-/** C's `doorct`: the doors and secret doors on the room's walls (corners excluded). */
+/**
+ * C's `doorct`: the doors and secret doors on the room's walls (corners excluded); an irregular
+ * room's (m27) next to its cells.
+ */
 function doorct(ctx: Pick<Ctx, 'defs'>, level: Level, r: Readonly<Room>): number {
   let n = 0;
   const at = (x: number, y: number): void => {
     if (inBounds(level, x, y) && isDoorOrSdoor(ctx, terrainIdAt(level, x, y))) n++;
   };
+  if (r.cells) {
+    const index = level.rooms.indexOf(r as Room);
+    for (let x = r.lx - 1; x <= r.hx + 1; x++)
+      for (let y = r.ly - 1; y <= r.hy + 1; y++) {
+        if (roomHas(level, index, x, y)) continue;
+        let near = false;
+        for (let dx = -1; dx <= 1 && !near; dx++)
+          for (let dy = -1; dy <= 1 && !near; dy++) near = roomHas(level, index, x + dx, y + dy);
+        if (near) at(x, y);
+      }
+    return n;
+  }
   for (let x = r.lx; x <= r.hx; x++) {
     at(x, r.ly - 1);
     at(x, r.hy + 1);

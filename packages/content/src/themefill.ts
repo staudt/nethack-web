@@ -19,7 +19,7 @@ import type {
   ModApi,
   Pos,
 } from '@nh/core';
-import { reindex, roomSomexy, VANILLA_TERRAIN } from '@nh/core';
+import { putIn, reindex, roomSomexy, VANILLA_TERRAIN } from '@nh/core';
 import { A_CHAOTIC, A_LAWFUL, A_NEUTRAL, altarOf, type Aligntyp } from './aligntyp';
 import { stackobj } from './items';
 import { levelDifficulty } from './levdiff';
@@ -43,7 +43,10 @@ import { createMonster, createObject, deleteContents, dry, getLocation, shuffle 
 import { isFurnitureId, T, terrainIdAt } from './terrain';
 import { TRAP } from './trap';
 import { addThemePost } from './themepost';
-import { MAUSOLEUM_FILL, THEMERMS_ID } from './themetable';
+import { MAUSOLEUM_FILL, THEMERMS_ID, WATER_VAULT_FILL } from './themetable';
+import { messagesEn } from './messages.en';
+import { readobjnam, wishNames } from './objnam_read';
+import { mkWished } from './wish';
 
 /** The LevelDef the fills' des.* calls run under (only their room matters). */
 const THEME_LDEF: LevelDef = { id: THEMERMS_ID, init: { style: 'rooms' } };
@@ -430,9 +433,45 @@ const mausoleum: Fill = (ctx, level, room, data) => {
   else desObject(ctx, level, room, { id: 'nh:corpse', montype: '@' }, { x: r.lx, y: r.ly });
 };
 
+/** ref: dat/themerms.lua "Water-surrounded vault" `nasty_undead` */
+const NASTY_UNDEAD: readonly DefId[] = ['nh:giant_zombie', 'nh:ettin_zombie', 'nh:vampire_lord'];
+
+/**
+ * ref: dat/themerms.lua "Water-surrounded vault": the escape item (`obj.new()`, which is
+ * readobjnam()'s object, as for a wish), a chest at the first of the shuffled spots holding it
+ * (unlocked when the item is glass, so it need not be kicked open), chests at the other three,
+ * then one of the nasty undead, shuffled, at the room's top-left square. The spots and the item
+ * were drawn while the room was made (themerms.ts).
+ */
+const waterVault: Fill = (ctx, level, room, data) => {
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) return;
+  const spots = (Array.isArray(data['spots']) ? data['spots'] : []).flatMap((p) =>
+    Array.isArray(p) && typeof p[0] === 'number' && typeof p[1] === 'number'
+      ? [{ x: p[0], y: p[1] }]
+      : [],
+  );
+  const name = data['item'];
+  const r = level.rooms[room];
+  if (!r || typeof name !== 'string' || spots.length === 0) return;
+  const at = (p: Pos): Pos => ({ x: r.lx + p.x, y: r.ly + p.y });
+  const spec = readobjnam(name, wishNames(ctx.state, ctx.defs, messagesEn));
+  const itm = spec !== null && spec !== 'nothing' ? mkWished(ctx, spec, { wizard: false }) : null;
+  const itmEnt = itm === null ? undefined : ctx.state.entities[String(itm)];
+  const glass = itmEnt !== undefined && ctx.defs.object(itmEnt.def).material === 'glass';
+  const box = desObject(ctx, level, room, { id: 'nh:chest' }, at(spots[0] as Pos));
+  if (box?.c.item && glass) delete box.c.item.locked; // olocked = "no"
+  if (box && itm !== null) putIn(ctx.defs, ctx.state, box.id, itm);
+  else if (itm !== null) ctx.remove(itm);
+  for (const p of spots.slice(1)) desObject(ctx, level, room, { id: 'nh:chest' }, at(p));
+  const undead = [...NASTY_UNDEAD];
+  shuffle(ctx, undead);
+  desMonster(ctx, level, room, { id: undead[0] as DefId, x: 0, y: 0 });
+};
+
 /** The fills this module makes, by fill id (themetable.ts; the mausoleum's: themerms.ts). */
 const FILLS: Readonly<Record<string, Fill>> = {
   [MAUSOLEUM_FILL]: mausoleum,
+  [WATER_VAULT_FILL]: waterVault,
   'nh:ice_room': iceRoom,
   'nh:cloud_room': cloudRoom,
   'nh:garden': garden,

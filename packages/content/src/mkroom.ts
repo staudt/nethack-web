@@ -79,6 +79,8 @@ export function pickRoom(ctx: Ctx, level: Level, strict: boolean): number | null
     const idx = rooms[k] as number;
     const sroom = level.rooms[idx] as Room;
     if (sroom.type !== undefined || sroom.themed) continue; // rtype != OROOM
+    // m27: shaped rooms are not made special rooms yet (plan Q13; C takes an irregular OROOM)
+    if (sroom.cells) continue;
     if (!strict) {
       if (hasUpstairs(level, sroom) || (hasDnstairs(level, sroom) && ctx.rng.rn2(3))) continue;
     } else if (hasUpstairs(level, sroom) || hasDnstairs(level, sroom)) continue;
@@ -172,6 +174,7 @@ export function mkswamp(ctx: Ctx, level: Level): void {
     if (
       sroom.type !== undefined || // rtype != OROOM
       sroom.themed ||
+      sroom.cells !== undefined || // m27: no shaped swamps yet (plan Q13)
       hasUpstairs(level, sroom) ||
       hasDnstairs(level, sroom)
     )

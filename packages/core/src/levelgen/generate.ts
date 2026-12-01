@@ -9,8 +9,8 @@ import {
   D_ISOPEN,
   Grid,
   T,
-  inRoomBox,
-  inSubroom,
+  insideRoomG,
+  ownCell,
   type IRoom,
 } from './grid';
 import { maxRooms, makeRooms, sortRooms } from './rooms';
@@ -53,22 +53,22 @@ export interface GenOptions {
 }
 
 /**
- * A random square of the room: any in a plain room; in a room with subrooms (C's irregular
- * room) 100 random squares until one is outside them, then the first in column order, or null.
- * ref: src/mkroom.c somexy()
+ * A random square of the room: any in a plain room; in a room with subrooms or an irregular
+ * room (both C's irregular rooms) 100 random squares of its rectangle until one is its own,
+ * then the first in column order, or null. ref: src/mkroom.c somexy()
  */
-function somexy(rng: Rng, r: IRoom): Pos | null {
+function somexy(g: Grid, rng: Rng, r: IRoom): Pos | null {
   const pick = (): Pos => ({
     x: rng.rn2(r.hx - r.lx + 1) + r.lx,
     y: rng.rn2(r.hy - r.ly + 1) + r.ly,
   });
-  if (!r.sub) return pick();
+  if (!r.sub && !r.cells) return pick();
   for (let tries = 0; tries < 100; tries++) {
     const p = pick();
-    if (!inSubroom(r, p.x, p.y)) return p;
+    if (ownCell(g, r, p.x, p.y)) return p;
   }
   for (let x = r.lx; x <= r.hx; x++)
-    for (let y = r.ly; y <= r.hy; y++) if (!inSubroom(r, x, y)) return { x, y };
+    for (let y = r.ly; y <= r.hy; y++) if (ownCell(g, r, x, y)) return { x, y };
   return null;
 }
 
@@ -78,10 +78,10 @@ function somexy(rng: Rng, r: IRoom): Pos | null {
  * last, then any room). `stairs`: the stairs made so far (has_upstairs(), has_dnstairs()).
  * ref: src/mklev.c generate_stairs_room_good()
  */
-function stairsRoomGood(r: IRoom, phase: number, stairs: readonly Pos[]): boolean {
+function stairsRoomGood(g: Grid, r: IRoom, phase: number, stairs: readonly Pos[]): boolean {
   return (
     (r.joined !== false || phase < 0) &&
-    (phase < 1 || !stairs.some((p) => inRoomBox(r, p.x, p.y))) &&
+    (phase < 1 || !stairs.some((p) => insideRoomG(g, r, p.x, p.y))) &&
     (r.themed !== true || phase < 2)
   );
 }
@@ -92,7 +92,7 @@ function stairsRoomGood(r: IRoom, phase: number, stairs: readonly Pos[]): boolea
  */
 function findStairsRoom(g: Grid, rng: Rng, stairs: readonly Pos[]): IRoom {
   for (let phase = 2; phase > -1; phase--) {
-    const ok = g.rooms.filter((r) => stairsRoomGood(r, phase, stairs));
+    const ok = g.rooms.filter((r) => stairsRoomGood(g, r, phase, stairs));
     if (ok.length > 0) return ok[rng.rn2(ok.length)] as IRoom;
   }
   return g.rooms[rng.rn2(g.rooms.length)] as IRoom;
@@ -112,7 +112,7 @@ function somexyspace(
 ): { pos: Pos; ok: boolean } {
   let last: Pos = { x: r.lx, y: r.ly };
   for (let trycnt = 0; ; trycnt++) {
-    const pos = somexy(rng, r);
+    const pos = somexy(g, rng, r);
     if (pos) {
       last = pos;
       const t = g.get(pos.x, pos.y);
@@ -130,9 +130,9 @@ function somexyspace(
  * `p`, or (where C would stack them) the room's first square without stairs outside its
  * subrooms: no draws.
  */
-function offStairs(r: IRoom, p: Pos, taken: readonly Pos[]): Pos {
+function offStairs(g: Grid, r: IRoom, p: Pos, taken: readonly Pos[]): Pos {
   const free = (x: number, y: number): boolean =>
-    !taken.some((s) => s.x === x && s.y === y) && !inSubroom(r, x, y);
+    !taken.some((s) => s.x === x && s.y === y) && ownCell(g, r, x, y);
   if (free(p.x, p.y)) return p;
   for (let y = r.ly; y <= r.hy; y++)
     for (let x = r.lx; x <= r.hx; x++) if (free(x, y)) return { x, y };
@@ -153,7 +153,7 @@ function placeStairs(
   const one = (): Pos => {
     const room = findStairsRoom(g, rng, made);
     const s = somexyspace(g, rng, room, made);
-    const p = offStairs(room, s.ok ? s.pos : (somexy(rng, room) ?? s.pos), made);
+    const p = offStairs(g, room, s.ok ? s.pos : (somexy(g, rng, room) ?? s.pos), made);
     made.push(p);
     return p;
   };
@@ -169,7 +169,7 @@ function placeStairs(
 function placeBranch(g: Grid, rng: Rng, stairs: readonly (Pos | null)[]): Pos {
   const taken = stairs.filter((p): p is Pos => p !== null);
   const room = findStairsRoom(g, rng, taken);
-  return offStairs(room, somexyspace(g, rng, room, taken).pos, taken);
+  return offStairs(g, room, somexyspace(g, rng, room, taken).pos, taken);
 }
 
 /**
@@ -314,6 +314,11 @@ export function generateLevel(rng: Rng, opts: GenOptions): Level {
     ...(r.filled === false && { filled: false }),
     ...(r.themed === true && { themed: true }),
     ...(r.joined === false && { joined: false }),
+    ...(r.cells && {
+      cells: [...r.cells]
+        .map((i) => Math.floor(i / g.colno) * width + (i % g.colno) - 1)
+        .sort((a, b) => a - b),
+    }),
   }));
 
   return {
@@ -336,5 +341,6 @@ export function generateLevel(rng: Rng, opts: GenOptions): Level {
     ...(vault && { vaultSpot: { x: vault.vault.x - 1, y: vault.vault.y } }),
     ...(vault?.tele && { vaultTeleSpot: { x: vault.tele.x - 1, y: vault.tele.y } }),
     ...(themeFills && { themeFills }),
+    ...(themes && themes.exclusions.length > 0 && { arrivalExclusions: themes.exclusions }),
   };
 }

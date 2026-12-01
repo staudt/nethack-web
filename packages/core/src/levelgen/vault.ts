@@ -1,7 +1,7 @@
 import type { Pos } from '../types/common';
 import type { Rng } from '../types/rng';
 import { dosdoor, finddpos } from './corridors';
-import { Grid, T, inSubroom, type IRoom } from './grid';
+import { Grid, T, ownCell, type IRoom } from './grid';
 import type { RectList } from './rect';
 import { addRoom, checkRoom, createVault } from './rooms';
 
@@ -37,13 +37,20 @@ export function makeVault(
   return { vault: { x: box.lowx, y: box.lowy }, tele };
 }
 
-/** Doors on the room's walls (C's `doorct`, which counts each door square once). */
+/**
+ * Doors on the room's walls (C's `doorct`, which counts each door square once); an irregular
+ * room's are on its edges.
+ */
 function doorct(g: Grid, r: IRoom): number {
   let n = 0;
   const door = (x: number, y: number): void => {
     const t = g.get(x, y);
     if (t === T.DOOR || t === T.SDOOR) n++;
   };
+  if (r.edges) {
+    for (const i of r.edges) door(i % g.colno, Math.floor(i / g.colno));
+    return n;
+  }
   for (let x = r.lx; x <= r.hx; x++) {
     door(x, r.ly - 1);
     door(x, r.hy + 1);
@@ -56,12 +63,11 @@ function doorct(g: Grid, r: IRoom): number {
 }
 
 /**
- * A square of the room's own next to x,y (N, S, E or W; not a subroom's, m27). ref:
- * src/mklev.c cardinal_nextto_room() (`roomno`)
+ * A square of the room's own next to x,y (N, S, E or W; not a subroom's, an irregular room's
+ * cell; m27). ref: src/mklev.c cardinal_nextto_room() (`roomno`)
  */
-function cardinalNexttoRoom(r: IRoom, x: number, y: number): boolean {
-  const inside = (px: number, py: number): boolean =>
-    px >= r.lx && px <= r.hx && py >= r.ly && py <= r.hy && !inSubroom(r, px, py);
+function cardinalNexttoRoom(g: Grid, r: IRoom, x: number, y: number): boolean {
+  const inside = (px: number, py: number): boolean => ownCell(g, r, px, py);
   return inside(x - 1, y) || inside(x + 1, y) || inside(x, y - 1) || inside(x, y + 1);
 }
 
@@ -105,7 +111,7 @@ function makeniche(
       g.isok(xx, yy - dy) &&
       !poolOrFurniture(g, xx, yy - dy) &&
       !stairs.some((p) => p.x === xx && p.y === yy - dy) &&
-      cardinalNexttoRoom(aroom, xx, yy)
+      cardinalNexttoRoom(g, aroom, xx, yy)
     ))
       continue;
     g.set(xx, yy + dy, T.SCORR);

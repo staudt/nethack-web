@@ -36,6 +36,14 @@ export interface Room {
    */
   joined?: false;
   /**
+   * m27: an irregular room's floor (ref: mkroom.h `irregular`, the squares whose `roomno` is the
+   * room's and not `edge`), as `y * width + x`, ascending; its rectangle (`lx`..`hy`) is their
+   * bounding box, and the walls and doors next to them are its edge. Absent for a rectangle.
+   * Read it through core's room helpers (`roomHas`, `roomSomexy`, `insideRoom`, `inRooms`,
+   * `roomCells`), not directly.
+   */
+  cells?: number[];
+  /**
    * For a room built from a `RoomDef`: its indexes, `LevelDef.rooms[a].rooms[b]...` = [a, b, ...],
    * in the LevelDef named by `Level.def` (see `levelDefRoom`).
    */
@@ -143,4 +151,11 @@ export interface Level {
    * `boulderSpots`; a level in a save never has it. Absent when there are none.
    */
   themeFills?: { room: number; fill: DefId; data?: Json }[];
+  /**
+   * m27: areas no random arrival on the level lands in (falling, level teleport; inclusive
+   * `[x1, y1, x2, y2]`), as a themed room's `des.exclusion` type "teleport" asked (the
+   * water-surrounded vault). ref: src/sp_lev.c lspo_exclusion(); src/mkmaze.c
+   * is_exclusion_zone() for LR_TELE, LR_UPTELE, LR_DOWNTELE. Absent when there are none.
+   */
+  arrivalExclusions?: [x1: number, y1: number, x2: number, y2: number][];
 }

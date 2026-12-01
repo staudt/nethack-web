@@ -27,6 +27,13 @@ export interface ThemeEntry {
  */
 export const MAUSOLEUM_FILL: DefId = 'nh:mausoleum';
 
+/**
+ * The water-surrounded vault's chests, escape item and undead (themerms.ts records it with the
+ * draws made before its first object, themefill.ts makes it): not a drawn fill.
+ * ref: dat/themerms.lua "Water-surrounded vault"
+ */
+export const WATER_VAULT_FILL: DefId = 'nh:water_vault';
+
 /** ref: dat/themerms.lua themeroom_fills[] */
 export const THEMEROOM_FILLS: readonly ThemeEntry[] = [
   { id: 'nh:ice_room', name: 'Ice room' },
@@ -83,41 +90,12 @@ export const THEMEROOMS: readonly ThemeEntry[] = [
 ];
 
 /**
- * The entries this port makes so far (m27 step by step); the others are never eligible, so the
- * draws match NetHack's only once every entry is in (DEVIATIONS.md "Themed rooms (m27)").
+ * The entries this port makes: all of them since m27 step 5 (the set stays so a test can gate an
+ * entry out: a gated entry is never eligible).
  */
 export const PORTED: ReadonlySet<string> = new Set([
-  'default',
-  // m27 step 2: the fill rooms and the first ten fills
-  'Default room with themed fill',
-  'Unlit room with themed fill',
-  'Room with both normal contents and themed fill',
-  'Boulder room',
-  'Spider nest',
-  'Trap room',
-  'Massacre',
-  'Statuary',
-  'Light source',
-  'Temple of the gods',
-  'Ghost of an Adventurer',
-  'Storeroom',
-  'Meat',
-  // m27 step 3: the other six fills
-  'Ice room',
-  'Cloud room',
-  'Garden',
-  'Buried treasure',
-  'Buried zombies',
-  'Teleportation hub',
-  // m27 step 4: subroom and terrain shapes
-  'Fake Delphi',
-  'Room in a room',
-  'Huge room with another room inside',
-  'Nesting rooms',
-  'Pillars',
-  'Mausoleum',
-  'Random dungeon feature in the middle of an odd-sized room',
-  'Twin businesses',
+  ...THEMEROOMS.map((e) => e.name),
+  ...THEMEROOM_FILLS.map((e) => e.name),
 ]);
 
 /** The `modData.nh.themerm` key: the wizard's choice of room and fill by name. */

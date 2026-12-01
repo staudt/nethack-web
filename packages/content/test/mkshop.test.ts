@@ -90,8 +90,9 @@ describe('random dungeon shops', () => {
     let shops = 0;
     for (const lv of levels) {
       // the shop, if any (from DL5 the chain may make a throne room instead: the shop roll missed)
+      // (twin businesses' shops are subrooms of a themed room, not the random shop: m27)
       const typed = lv.rooms.flatMap((r, i) =>
-        r.type !== undefined && r.type !== VAULT ? [i] : [],
+        r.type !== undefined && r.type !== VAULT && r.parent === undefined ? [i] : [],
       );
       if (typed.length === 1 && shopType(lv.rooms[typed[0]!]?.type) === null) {
         expect(lv.depth).toBeGreaterThanOrEqual(5);

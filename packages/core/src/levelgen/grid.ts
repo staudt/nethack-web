@@ -57,6 +57,13 @@ export interface IRoom extends NhRect {
   filled?: boolean;
   /** m27: a special room kind a theme gave it (twin businesses' shops; see `Room.type`). */
   type?: DefId;
+  /**
+   * m27: an irregular room (a theme's `region()`, C's `irregular`): its floor cells by grid
+   * index (C's `roomno` squares without `edge`); its rectangle is their bounding box.
+   */
+  cells?: Set<number>;
+  /** m27: the walls and doors 8-adjacent to `cells` when they were flooded (C's `edge`). */
+  edges?: Set<number>;
 }
 
 /** In `r` or on its walls. ref: src/mkroom.c inside_room() */
@@ -67,8 +74,44 @@ export const inRoomBox = (r: NhRect, x: number, y: number): boolean =>
 export const inSubroom = (r: IRoom, x: number, y: number): boolean =>
   r.sub !== undefined && r.sub.some((s) => inRoomBox(s, x, y));
 
-/** A floor cell of `r` outside its subrooms (the first in row order), for flood fills. */
-export function roomCell(r: IRoom): { x: number; y: number } {
+/**
+ * Whether x,y is `r`'s own floor (C's `levl[x][y].roomno` is the room's and not `edge`): an
+ * irregular room's cells, else its rectangle outside its subrooms' boxes.
+ */
+export function ownCell(g: Grid, r: IRoom, x: number, y: number): boolean {
+  if (r.cells) return g.isok(x, y) && r.cells.has(g.idx(x, y));
+  return x >= r.lx && x <= r.hx && y >= r.ly && y <= r.hy && !inSubroom(r, x, y);
+}
+
+/**
+ * In `r` or on its walls: an irregular room's cells only (C's inside_room(): `!edge && roomno`),
+ * else its box with the walls. ref: src/mkroom.c inside_room()
+ */
+export const insideRoomG = (g: Grid, r: IRoom, x: number, y: number): boolean =>
+  r.cells ? g.isok(x, y) && r.cells.has(g.idx(x, y)) : inRoomBox(r, x, y);
+
+/**
+ * Whether x,y belongs to a room (C's `roomno != NO_ROOM` while themed rooms are made: every room
+ * is topologized as it is made): a rectangle room's box with its walls, an irregular room's
+ * cells and edges. ref: src/mklev.c topologize(); src/mkmap.c flood_fill_rm()
+ */
+export function hasRoomno(g: Grid, x: number, y: number): boolean {
+  const i = g.idx(x, y);
+  return g.rooms.some((r) =>
+    r.cells ? r.cells.has(i) || (r.edges?.has(i) ?? false) : inRoomBox(r, x, y),
+  );
+}
+
+/**
+ * A floor cell of `r` outside its subrooms (the first in row order; an irregular room's first
+ * cell), for flood fills.
+ */
+export function roomCell(g: Grid, r: IRoom): { x: number; y: number } {
+  if (r.cells) {
+    let first = Infinity;
+    for (const i of r.cells) if (i < first) first = i;
+    return { x: first % g.colno, y: Math.floor(first / g.colno) };
+  }
   if (r.sub)
     for (let y = r.ly; y <= r.hy; y++)
       for (let x = r.lx; x <= r.hx; x++) if (!inSubroom(r, x, y)) return { x, y };

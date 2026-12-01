@@ -443,6 +443,7 @@ export function mkshop(ctx: Ctx, level: Level): number | null {
     const r = level.rooms[i];
     if (!r || r.parent !== undefined) continue;
     if (r.type !== undefined || r.themed) continue; // not an ordinary room (rtype != OROOM)
+    if (r.cells) continue; // m27: no shaped shops yet (plan Q13)
     if (hasStairs(level, r)) continue;
     const doors = shopDoors(ctx.defs, level, i);
     const door = doors[0];

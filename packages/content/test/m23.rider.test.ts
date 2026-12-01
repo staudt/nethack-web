@@ -272,12 +272,22 @@ describe("the Riders' touches", () => {
   });
 
   test("Famine's touch does not harm a monster that does not eat; Death's drains a monster", () => {
-    // a seed (searched) whose hero starts with three free floor squares around her (2 before
-    // m24 step 3)
-    const state = game(3);
-    const famine = pinned(state, FAMINE);
-    const golem = pinned(state, 'nh:iron_golem');
-    const jackal = pinned(state, 'nh:jackal');
+    // the first seed whose hero starts with three free floor squares around her
+    let state = game(1);
+    let famine = 0 as EntityId;
+    let golem = 0 as EntityId;
+    let jackal = 0 as EntityId;
+    for (let seed = 1; seed <= 30; seed++) {
+      state = game(seed);
+      try {
+        famine = pinned(state, FAMINE);
+        golem = pinned(state, 'nh:iron_golem');
+        jackal = pinned(state, 'nh:jackal');
+        break;
+      } catch {
+        continue; // fewer than three free squares
+      }
+    }
     const atk = { at: 'touch' as const, ad: 'famn', n: 8, d: 8 };
     const a = newMhm(10);
     const b = newMhm(10);
