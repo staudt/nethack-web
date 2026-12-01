@@ -26,10 +26,14 @@ import {
   reindex,
   entitiesAt,
   floorItemsOn,
+  inventoryOf,
 } from '@nh/core';
 import { openDoorAt } from './actions';
 import { beeEatJelly } from './beejelly';
-import { doorTrapped } from './btrapstate';
+import { doorTrapped, setDoorTrapped } from './btrapstate';
+import { hasMagicKey } from './artifact';
+import { KEY } from './lockstate';
+import { addShopDamage } from './shopdamage';
 import { blowDoor, mbTrapped } from './btrapped';
 import { clearPath } from './clearpath';
 
@@ -85,6 +89,7 @@ import {
   mcansee,
   mspecUsed,
   mstratOf,
+  setMspecUsed,
   setMConfused,
   setMStunned,
   setStoredMux,
@@ -94,7 +99,7 @@ import {
 import { tactics } from './covetous';
 import { demonicBlackmail } from './demontalk';
 import { meating, setMeating } from './dog';
-import { mHarmlessTrap, mintrap, rlocMon, rlocTo, trapRemovedMon } from './trap';
+import { cansee, mHarmlessTrap, mintrap, rlocMon, rlocTo, trapRemovedMon } from './trap';
 import { isMtrapped, monKnowsTraps } from './trapstate';
 import { isWatch, watchOnDuty } from './watch';
 import { maybeSpinWeb } from './web';
@@ -115,6 +120,7 @@ import { eshkOf, inAnyShop, inhishop, uShops } from './eshk';
 import { altarScares, anyScare, onscary, scareCells } from './scary';
 import { afterShkMove } from './rooms';
 import {
+  billDummyObject,
   carriedPicks,
   fastWithPickHere,
   followmsg,
@@ -125,7 +131,7 @@ import {
   shkname,
 } from './shk';
 import { holetime, shkFixesDamage } from './shkdamage';
-import { T, isObstructedId } from './terrain';
+import { T, isObstructedId, setTerrain } from './terrain';
 import {
   digAbility,
   mDigweaponCheck,
@@ -135,7 +141,7 @@ import {
   needsPick,
   tunnels,
 } from './mdig';
-import { blockersOf, boulderCells } from './boulder';
+import { blockersOf, boulderAt, boulderCells, fractureRock } from './boulder';
 import { isSokoban } from './sokoban';
 import { canseemon, heroInvisible, monInvisible } from './invis';
 import { minliquid } from './minliquid';
@@ -144,6 +150,7 @@ import {
   amorphous,
   isCovetous,
   isEel,
+  isGiant,
   isRider,
   isSwimmer,
   isUnicorn,
@@ -167,6 +174,13 @@ export { mcalcmove } from './mcalcmove';
 
 /** ref: include/mondata.h verysmall(): msize < MZ_SMALL */
 const verySmall = (def: MonsterDef): boolean => def.size === 'tiny';
+/**
+ * mon_allowflags()'s and m_move()'s `can_open = !(nohands(ptr) || verysmall(ptr))`, with only
+ * the M1_NOHANDS flag: C's nohands() also counts M1_NOLIMBS (snakes, worms, eels...), which open
+ * doors here (left as it was: changing it moves the golden replay; see the m29 plan, step 3).
+ */
+const canOpenDoors = (def: MonsterDef): boolean =>
+  !(def.flags.includes('nohands') || verySmall(def));
 /** ref: include/mondata.h bigmonst(): msize >= MZ_LARGE */
 const bigMonst = (def: MonsterDef): boolean =>
   def.size === 'large' || def.size === 'huge' || def.size === 'gigantic';
@@ -203,6 +217,70 @@ const monCount = (ctx: Ctx, id: EntityId) => {
   if (!e || !m || !pos) throw new Error(`Entity ${id} is not a placed monster`);
   return { e, m, pos, def: ctx.defs.monster(e.def) };
 };
+
+/**
+ * The monster carries a key or a lock pick (a credit card too when `forUnlocking`).
+ * ref: src/monmove.c monhaskey()
+ */
+export function monHasKey(ctx: Pick<Ctx, 'state'>, mon: Entity, forUnlocking: boolean): boolean {
+  const inv = inventoryOf(ctx.state, mon.id);
+  if (forUnlocking && inv.some((o) => o.def === KEY.card)) return true;
+  return inv.some((o) => o.def === KEY.skeleton || o.def === KEY.pick);
+}
+
+/**
+ * mon_allowflags()'s and m_move()'s can_unlock: one that can open doors and carries a key, the
+ * Wizard of Yendor and the Riders. ref: src/mon.c mon_allowflags(); src/monmove.c m_move()
+ */
+function canUnlockDoors(ctx: Ctx, mon: Entity, canOpen: boolean): boolean {
+  return (canOpen && monHasKey(ctx, mon, true)) || isWiz(ctx, mon.id) || isRider(mon.def);
+}
+
+/**
+ * The monster can break a boulder in its way: a Rider always, a shopkeeper, a temple priest or
+ * a quest leader when its special ability is not used up (`mspec_used`).
+ * ref: src/monmove.c m_can_break_boulder()
+ */
+export function mCanBreakBoulder(ctx: Ctx, mon: Entity): boolean {
+  const def = ctx.defs.monster(mon.def);
+  return (
+    isRider(def) ||
+    (!mspecUsed(ctx, mon.id) &&
+      (eshkOf(ctx, mon.id) !== null ||
+        epriOf(ctx, mon.id) !== null ||
+        questMonDef(ctx.state, def).sound === 'leader'))
+  );
+}
+
+/**
+ * The monster breaks the boulder at (x, y) instead of moving there: "Izchak mutters an
+ * incantation." ("a prayer" for a priest) when she is within 4 squares (not for a Rider, which
+ * pays nothing; the others wait 10..29 more turns), "The boulder falls apart." when she sees the
+ * square; it becomes rocks (fracture_rock()). A boulder on a bill goes on it as used up.
+ * ref: src/monmove.c m_break_boulder()
+ */
+export function mBreakBoulder(ctx: Ctx, mon: Entity, x: number, y: number): void {
+  const p = mon.c.pos;
+  if (!p || !mCanBreakBoulder(ctx, mon)) return;
+  const otmp = boulderAt(ctx, p.level, x, y);
+  if (!otmp) return;
+  if (!isRider(mon.def)) {
+    const hp = getPlayer(ctx.state).c.pos;
+    // (the hero is never Deaf here)
+    if (hp && hp.level === p.level && dist2(p.x, p.y, hp.x, hp.y) < 4 * 4)
+      ctx.emit({
+        type: 'msg',
+        key: epriOf(ctx, mon.id) ? 'mon.mutters_prayer' : 'mon.mutters_incantation',
+        params: { mon: monNam(ctx, mon) },
+      });
+    setMspecUsed(ctx, mon.id, mspecUsed(ctx, mon.id) + (ctx.rng.rn2(20) + 10)); // rn1(20, 10)
+  }
+  if (cansee(ctx, p.level, x, y)) ctx.emit({ type: 'msg', key: 'mon.boulder_falls_apart' });
+  // "if the boulder isn't already on the bill, don't charge for it"
+  if (otmp.c.item?.unpaid) billDummyObject(ctx, otmp, true);
+  // fracturing keeps otmp, changing its otyp from BOULDER to ROCK
+  fractureRock(ctx, otmp, false);
+}
 
 /**
  * Possibly awaken a sleeping monster; true if it woke up.
@@ -267,6 +345,8 @@ export interface Candidate {
    * mfndpos()'s info): a unicorn not on a no-teleport level never gets such a square.
    */
   lined?: true;
+  /** A boulder lies there (ALLOW_ROCK in mfndpos()'s info): a boulder breaker breaks it. */
+  rock?: true;
 }
 
 /**
@@ -282,14 +362,16 @@ export function monAllowU(ctx: Ctx, mon: Entity): boolean {
 /**
  * Squares the monster could move to this turn, in mfndpos() order (x outer, y inner).
  * ref: src/mon.c mfndpos() with mon_allowflags(): hostile monsters may "move" onto the hero
- * (ALLOW_U), monsters that can open doors may enter closed doors (OPENDOOR). Walls, other
+ * (ALLOW_U), monsters that can open doors may enter closed doors (OPENDOOR), locked ones only
+ * with a key, as the Wizard or a Rider (UNLOCKDOOR), and giants enter both (BUSTDOOR). Walls, other
  * monsters, intact-door diagonals, any diagonal for a grid bug (NODIAG) and tight squeezes (between
  * rock, walls or Sokoban boulders) for big
  * monsters are rejected. A monster avoids a harmful trap of a kind it knows unless `allowTraps`
  * (pets, which decide in dog_move()); a harmful trap is marked `trap`. A hostile monster outside
  * a temple may not step into it while it is the hero's sanctuary (no ALLOW_SANCT: peaceful and
- * tame monsters and priests have it). Boulder squares are candidates only for a monster that
- * throws rocks or passes walls (ALLOW_ROCK); a giant shares the square with the boulder.
+ * tame monsters and priests have it). Boulder squares (marked `rock`) are candidates only for a
+ * monster that throws rocks, passes walls or can break boulders (ALLOW_ROCK); a giant shares the
+ * square with the boulder, a boulder breaker breaks it instead (mCanBreakBoulder()).
  * With `allowDig` (ALLOW_DIG, a tunneller: canTunnel()) rock, walls and trees it can dig into
  * now are candidates, and so are closed and locked doors (thrudoor); intelligent peaceful ones
  * keep out of shop and temple walls from outside. A monster without ALLOW_SSM never steps onto a
@@ -326,12 +408,16 @@ export function mfndpos(
   } = {},
 ): Candidate[] {
   const { e, m, pos, def } = monCount(ctx, id);
-  const canOpen = !(def.flags.includes('nohands') || verySmall(def));
+  // ref: mon_allowflags() OPENDOOR (`can_open`), UNLOCKDOOR (`can_unlock`: a key, the Wizard,
+  // the Riders) and BUSTDOOR (`doorbuster = is_giant()`)
+  const canOpen = canOpenDoors(def);
+  const canUnlock = canUnlockDoors(ctx, e, canOpen);
   // ref: mfndpos() ALLOW_DIG: "need to be specific about what can currently be dug"
   const dig = opts.allowDig === true ? digAbility(ctx, e) : null;
   // ref: mon_allowflags(): `if (passes_walls(mtmp->data)) allowflags |= (ALLOW_ROCK | ALLOW_WALL)`
   const wallwalk = def.flags.includes('wallwalk');
-  const thrudoor = wallwalk || (!!dig && (dig.rock || dig.tree));
+  // ref: mfndpos(): `thrudoor = ((flag & (ALLOW_WALL | BUSTDOOR)) != 0L)`, or a digger
+  const thrudoor = wallwalk || isGiant(def) || (!!dig && (dig.rock || dig.tree));
   const shopOrTemple = (x: number, y: number): boolean =>
     inAnyShop(level, x, y) || inRooms(level, x, y).some((r) => level.rooms[r]?.type === TEMPLE);
   const avoidSpecialWalls =
@@ -344,9 +430,10 @@ export function mfndpos(
   const taken = (x: number, y: number): EntityId | undefined =>
     entitiesAt(ctx.state, level.id, x, y).findLast((ent) => ent.id !== id && !ent.c.item)?.id;
   // ref: mfndpos() `checkobj && sobj_at(BOULDER, nx, ny)` needs ALLOW_ROCK: mon_allowflags()
-  // gives it to a monster that passes walls or throws rocks (boulder breakers: not yet)
+  // gives it to a monster that passes walls, throws rocks or can break boulders
+  // (m_can_break_boulder(): it breaks the boulder instead of moving there)
   const boulders = boulderCells(ctx, level);
-  const allowRock = wallwalk || throwsRocks(def);
+  const allowRock = wallwalk || throwsRocks(def) || (boulders.size > 0 && mCanBreakBoulder(ctx, e));
   // ref: mon_allowflags() NOGARLIC: undead (not ghosts) and vampshifters avoid a clove of garlic
   // on the floor (mfndpos(): `sobj_at(CLOVE_OF_GARLIC, nx, ny)` with NOGARLIC)
   const garlic =
@@ -436,13 +523,14 @@ export function mfndpos(
         // ref: mfndpos(): "an amorphous creature can only move under/through a closed door if
         // it doesn't currently have hero engulfed"; a vampshifter can_fog() under it
         const underDoor = (amorphous(def) || canFog(ctx, e)) && !engulfingU(ctx, id);
-        if (closed && !underDoor && !canOpen && !thrudoor) continue;
-        // ref: mfndpos() UNLOCKDOOR/BUSTDOOR: none of our monsters carry keys or bust doors, but
-        // the Riders unlock (mon_allowflags() `can_unlock`); a digger goes through (thrudoor)
-        if (rules.lockedDoor[to] && !underDoor && !thrudoor && !isRider(def)) continue;
+        // `((doormask & D_CLOSED) && !(flag & OPENDOOR)) || ((doormask & D_LOCKED) &&
+        // !(flag & UNLOCKDOOR))`, unless it busts doors, passes walls or digs (thrudoor)
+        const locked = rules.lockedDoor[to] === true;
+        if (closed && !underDoor && !thrudoor && (locked ? !canUnlock : !canOpen)) continue;
         if (avoidGas?.has(cellIndex(level, nx, ny))) continue; // avoid poison gas?
         if (garlic?.has(cellIndex(level, nx, ny))) continue; // NOGARLIC
-        if (!allowRock && boulders.has(cellIndex(level, nx, ny))) continue; // ALLOW_ROCK
+        const rockHere = boulders.has(cellIndex(level, nx, ny));
+        if (!allowRock && rockHere) continue; // ALLOW_ROCK
         const diagonal = nx !== pos.x && ny !== pos.y;
         // ref: mfndpos() "first diagonal checks": no diagonal moves for a grid bug, and none into
         // or out of an intact door
@@ -519,6 +607,7 @@ export function mfndpos(
           ...(occupant !== undefined ? { mon: occupant } : {}),
           ...(harmful ? { trap: true as const } : {}),
           ...(lined ? { lined: true as const } : {}),
+          ...(rockHere ? { rock: true as const } : {}),
         });
       }
     }
@@ -686,9 +775,9 @@ export interface MoveSpecialOpts {
  * goes anywhere): with `avoid`, not onto a square lined up with the hero; a priest who stands
  * lined up himself and cannot find one gives up avoiding, and so does a shopkeeper with the hero
  * on his door when every square is lined up. The hero's own square is never stepped onto (0).
- * Returns 1 moved, 0 did not, -2 died.
- * A confused one neither avoids nor approaches. ref: src/priest.c move_special() (no boulders
- * or ALLOW_M)
+ * Returns 1 moved, 0 did not, -2 died. A boulder on the chosen square is broken instead
+ * (mBreakBoulder(): 1, as C's).
+ * A confused one neither avoids nor approaches. ref: src/priest.c move_special() (no ALLOW_M)
  */
 export function moveSpecial(ctx: Ctx, id: EntityId, heroPos: Pos, o: MoveSpecialOpts): -2 | 0 | 1 {
   const { pos } = monCount(ctx, id);
@@ -709,6 +798,7 @@ export function moveSpecial(ctx: Ctx, id: EntityId, heroPos: Pos, o: MoveSpecial
   let nix = omx;
   let niy = omy;
   let onHero = false;
+  let rock = false;
   const shk = o.shk;
   // perhaps we cannot avoid him
   if (shk && avoid && shk.uondoor && cands.every((c) => online2(c.x, c.y, heroPos.x, heroPos.y)))
@@ -724,6 +814,7 @@ export function moveSpecial(ctx: Ctx, id: EntityId, heroPos: Pos, o: MoveSpecial
         nix = c.x;
         niy = c.y;
         onHero = c.hero;
+        rock = c.rock === true;
       }
     }
   };
@@ -734,6 +825,11 @@ export function moveSpecial(ctx: Ctx, id: EntityId, heroPos: Pos, o: MoveSpecial
     pickMove();
   }
   if (nix === omx && niy === omy) return 0;
+  // `if (ninfo & ALLOW_ROCK) { m_break_boulder(mtmp, nix, niy); return 1; }`
+  if (rock) {
+    mBreakBoulder(ctx, monCount(ctx, id).e, nix, niy);
+    return 1;
+  }
   if (onHero) return 0;
   pos.x = nix;
   pos.y = niy;
@@ -1083,6 +1179,12 @@ function mMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos): MoveStatus {
     return mMoveAggress(ctx, id, chosen.mon ?? null);
   }
 
+  // ref: m_move(): `if ((mfp.info[chi] & ALLOW_ROCK) && m_can_break_boulder(mtmp))`: the
+  // boulder breaks and the move is done
+  if (e && chosen.rock && mCanBreakBoulder(ctx, e)) {
+    mBreakBoulder(ctx, e, chosen.x, chosen.y);
+    return 'done';
+  }
   const from = { x: pos.x, y: pos.y };
   const seenBefore = e !== undefined && canSpotMon(ctx, e); // m_move()'s `seenflgs & 1`
   // ref: m_move(): m_postmove_effect() before place_monster(): the hezrou's stench, the steam
@@ -1190,12 +1292,19 @@ function postmovMoved(
   return 'moved';
 }
 
+/** "if it's a shop door, schedule repair": `add_damage(x, y, 0L)` on the hero's level. */
+function addRepair(ctx: Ctx, level: Level, x: number, y: number): void {
+  if (level.id === ctx.state.currentLevel) addShopDamage(ctx, x, y, 0);
+}
+
 /**
  * postmov()'s door and dig part, after mintrap(): a monster that stepped onto a closed door opens
- * it (a Rider unlocks a locked one: no key holders here), oozes under it or springs its trap; a
- * tunneller breaks or digs instead. A pet's dog_move() reaches it too, with `can_tunnel =
- * tunnels(ptr)`. True when the monster died.
- * ref: src/monmove.c postmov(), m_move()
+ * it, one with a key (the Wizard, a Rider) unlocks and opens a locked one, an amorphous one oozes
+ * under it, and a giant smashes a locked one down (a closed one it opens): broken, or half the
+ * time no door left, and a shop's door goes on its keeper's repair list for free. A trapped door
+ * blows up instead (one carrying the Master Key of Thievery disarms it unseen). A tunneller breaks
+ * or digs instead. A pet's dog_move() reaches it too, with `can_tunnel = tunnels(ptr)`. True when
+ * the monster died. ref: src/monmove.c postmov(), m_move()
  */
 export function postmovDoorDig(
   ctx: Ctx,
@@ -1205,43 +1314,77 @@ export function postmovDoorDig(
   canTunnel: boolean,
 ): boolean {
   const { e, pos, def } = monCount(ctx, id);
-  // ref: postmov(): open a closed door the monster just stepped onto, `!passes_walls(ptr)`
-  // ("doesn't need to open doors") and `!can_tunnel` ("taken care of below"); an amorphous one
-  // (a vampshifter's fog cloud too) "flows under the door" ("oozes" for the others) instead
+  // ref: postmov(): "open a door, or crash through it, if 'mtmp' can": `!passes_walls(ptr)`
+  // ("doesn't need to open doors") and `!can_tunnel` ("taken care of below")
   const here = level.cells[cellIndex(level, pos.x, pos.y)] ?? 0;
   const atDoor = rules.closedDoor[here] === true && !def.flags.includes('wallwalk') && !canTunnel;
-  const oozes = atDoor && amorphous(def);
-  const opens = atDoor && !oozes;
-  if (oozes) {
-    if (canseemon(ctx, e))
-      ctx.emit({
-        type: 'msg',
-        key:
-          def.id === 'nh:fog_cloud' || def.glyph.ch === 'y'
-            ? 'door.flows_under'
-            : 'door.oozes_under',
-        params: { mon: monNam(ctx, e) },
-      });
-  } else if (opens && doorTrapped(ctx, level.id, pos.x, pos.y)) {
-    const didsee = isVisible(ctx.state, cellIndex(level, pos.x, pos.y));
-    blowDoor(ctx, level, pos.x, pos.y); // D_NODOOR
-    if (mbTrapped(ctx, e, didsee || isVisible(ctx.state, cellIndex(level, pos.x, pos.y))))
-      return true;
-  } else if (opens) {
-    // a Rider unlocks a locked door (can_unlock): "Death unlocks and opens a door."
-    const unlocks = rules.lockedDoor[here] === true;
-    openDoorAt(ctx, level, pos);
-    const seen = isVisible(ctx.state, cellIndex(level, pos.x, pos.y));
-    ctx.emit({ type: 'doorOpened', pos: { x: pos.x, y: pos.y } });
-    ctx.emit(
-      seen && unlocks && canSpotMon(ctx, e)
-        ? { type: 'msg', key: 'door.mon_unlocks', params: { mon: monNam(ctx, e) } }
-        : seen && unlocks
-          ? { type: 'msg', key: 'door.see_unlock' }
-          : seen
-            ? { type: 'msg', key: 'door.mon_opens', params: { mon: `@${def.id}` } }
-            : { type: 'msg', key: unlocks ? 'door.hear_unlock' : 'door.hear_open' },
-    );
+  if (atDoor) {
+    const { x, y } = pos;
+    const idx = cellIndex(level, x, y);
+    const didsee = isVisible(ctx.state, idx);
+    const locked = rules.lockedDoor[here] === true;
+    const canOpen = canOpenDoors(def);
+    let btrapped = doorTrapped(ctx, level.id, x, y);
+    // "if mon has MKoT, disarm door trap; no message given"
+    if (btrapped && hasMagicKey(ctx, id)) {
+      setDoorTrapped(ctx, level.id, x, y, false);
+      btrapped = false;
+    }
+    if (amorphous(def)) {
+      // an amorphous one (a vampshifter's fog cloud too) "flows under the door" ("oozes" for
+      // the others)
+      if (canseemon(ctx, e))
+        ctx.emit({
+          type: 'msg',
+          key:
+            def.id === 'nh:fog_cloud' || def.glyph.ch === 'y'
+              ? 'door.flows_under'
+              : 'door.oozes_under',
+          params: { mon: monNam(ctx, e) },
+        });
+    } else if (locked && canUnlockDoors(ctx, e, canOpen)) {
+      if (btrapped) {
+        blowDoor(ctx, level, x, y); // D_NODOOR
+        if (mbTrapped(ctx, e, didsee || isVisible(ctx.state, idx))) return true;
+      } else {
+        openDoorAt(ctx, level, pos);
+        ctx.emit({ type: 'doorOpened', pos: { x, y } });
+        const seen = didsee || isVisible(ctx.state, idx);
+        ctx.emit(
+          seen && canSpotMon(ctx, e)
+            ? { type: 'msg', key: 'door.mon_unlocks', params: { mon: monNam(ctx, e) } }
+            : { type: 'msg', key: seen ? 'door.see_unlock' : 'door.hear_unlock' },
+        );
+      }
+    } else if (!locked && !btrapped && canOpen) {
+      // `here->doormask == D_CLOSED && can_open`
+      openDoorAt(ctx, level, pos);
+      ctx.emit({ type: 'doorOpened', pos: { x, y } });
+      const seen = didsee || isVisible(ctx.state, idx);
+      ctx.emit(
+        seen
+          ? { type: 'msg', key: 'door.mon_opens', params: { mon: `@${def.id}` } }
+          : { type: 'msg', key: 'door.hear_open' },
+      );
+    } else {
+      // "mfndpos guarantees this must be a doorbuster" (or the door was trapped): broken, or
+      // (locked) half the time gone; a trapped one blows up
+      if (btrapped) {
+        blowDoor(ctx, level, x, y); // D_NODOOR
+        if (mbTrapped(ctx, e, didsee || isVisible(ctx.state, idx))) return true;
+      } else {
+        if (locked) ctx.rng.rn2(2); // D_NODOOR or D_BROKEN: one doorway terrain here
+        setTerrain(level, x, y, T.doorway);
+        ctx.emit({ type: 'doorOpened', pos: { x, y } });
+        const seen = didsee || isVisible(ctx.state, idx);
+        ctx.emit(
+          seen && canSpotMon(ctx, e)
+            ? { type: 'msg', key: 'door.mon_smashes', params: { mon: monNam(ctx, e) } }
+            : { type: 'msg', key: seen ? 'door.see_crash' : 'door.hear_crash' },
+        );
+      }
+      addRepair(ctx, level, x, y);
+    }
   }
   // ref: postmov(): "possibly dig"
   return canTunnel && mayDig(ctx, level, pos.x, pos.y) && mdigTunnel(ctx, e);

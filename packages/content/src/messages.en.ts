@@ -201,6 +201,14 @@ export const messagesEn: Record<string, string> = {
   'door.flows_under': '{mon|The} flows under the door.',
   'door.oozes_under': '{mon|The} oozes under the door.',
   'door.hear_open': 'You hear a door open.',
+  // a giant smashing a locked door (ref: src/monmove.c postmov())
+  'door.mon_smashes': '{mon|The} smashes down a door.',
+  'door.see_crash': 'You see a door crash open.',
+  'door.hear_crash': 'You hear a door crash open.',
+  // a boulder breaker (ref: src/monmove.c m_break_boulder())
+  'mon.mutters_incantation': '{mon|The} mutters an incantation.',
+  'mon.mutters_prayer': '{mon|The} mutters a prayer.',
+  'mon.boulder_falls_apart': 'The boulder falls apart.',
   // a monster the hero can't see or sense (Monnam's "it"); see monNam() and {mon|The}
   'pronoun.it': 'it',
   'pronoun.he': 'he',

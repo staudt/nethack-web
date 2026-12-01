@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 7008 citations.
+278 NetHack files, 7017 citations.
 
 ## dat/Arc-fila.lua
 
@@ -2610,6 +2610,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `holds_up_web()`: `packages/content/src/web.ts`
 - `leppie_avoidance()`: `packages/content/src/monmove.ts`
 - `m_avoid_soko_push_loc()`: `packages/content/src/dogmove.ts`
+- `m_break_boulder()`: `packages/content/src/messages.en.ts`, `packages/content/src/monmove.ts`
+- `m_can_break_boulder()`: `packages/content/src/monmove.ts`
 - `m_digweapon_check()`: `packages/content/src/mdig.ts`
 - `m_everyturn_effect()`: `packages/content/src/gascloud.ts`
 - `m_move()`: `packages/content/src/brains.ts`, `packages/content/src/dogmove.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/meat.ts`, `packages/content/src/monmove.ts`, `packages/content/src/shapeshift.ts`
@@ -2624,9 +2626,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mon_track_clear()`: `packages/content/src/monflee.ts`
 - `mon_yells()`: `packages/content/src/watch.ts`
 - `monflee()`: `packages/content/src/gascloud.ts`, `packages/content/src/kick.en.ts`, `packages/content/src/monflee.ts`
+- `monhaskey()`: `packages/content/src/monmove.ts`
 - `monnear()`: `packages/content/src/muse.ts`
 - `onscary()`: `packages/content/src/music.ts`, `packages/content/src/scary.ts`
-- `postmov()`: `packages/content/src/actions.ts`, `packages/content/src/dogmove.ts`, `packages/content/src/monmove.ts`, `packages/content/src/shapeshift.ts`
+- `postmov()`: `packages/content/src/actions.ts`, `packages/content/src/dogmove.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/monmove.ts`, `packages/content/src/shapeshift.ts`
 - `release_hero()`: `packages/content/src/engulf.ts`
 - `set_apparxy()`: `packages/content/src/apparxy.ts`
 - `soko_allow_web()`: `packages/content/src/web.ts`
