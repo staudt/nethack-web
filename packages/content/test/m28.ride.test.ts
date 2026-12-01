@@ -23,11 +23,11 @@ import {
 import { describe, expect, test } from 'vitest';
 import { vanillaMod } from '../src/index';
 import { wizardMod } from '../src/wizard';
-import { edogOf, initedog, meating, putSaddleOnMon, setMeating } from '../src/dog';
+import { edogOf, initedog, meating, setMeating } from '../src/dog';
 import { dismountSteed, isSteed, riding, steedState, uSteed } from '../src/steedstate';
 import { mountSteed } from '../src/steed';
 import { P, hasProp, setIntrinsic, setItimeout, timeoutLeft } from '../src/props';
-import { mksobj, wornSaddle } from '../src/items';
+import { addToInventory, mksobj, setWornSaddle, wornSaddle } from '../src/items';
 import { christenMonst } from '../src/mname';
 import { setLevAtWill, setMtrapped, setUtrap } from '../src/trapstate';
 import { setUinwater } from '../src/uwater';
@@ -99,6 +99,16 @@ function make(rows = ROOM, seed = 1, role: 'knight' | 'valkyrie' = 'knight'): M 
   return m;
 }
 
+/**
+ * A new, fully identified saddle on the monster, whether or not can_saddle() allows it (a dog or a
+ * cockatrice "steed" for the refusals).
+ */
+function forceSaddle(ctx: Ctx, id: EntityId): void {
+  const s = mksobj(ctx, ctx.defs.object('nh:saddle'), { init: true });
+  ctx.state.entities[String(s)]!.c.item!.known = { buc: true, spe: true };
+  setWornSaddle(ctx, addToInventory(ctx, id, s), id);
+}
+
 /** A tame, saddled pony at (x, y) that does not move (speed 0). */
 function pony(m: M, x = 5, y = 2, def = 'nh:pony'): EntityId {
   const id = addMon(m.state, def, x, y, { peaceful: true });
@@ -107,7 +117,7 @@ function pony(m: M, x = 5, y = 2, def = 'nh:pony'): EntityId {
   e.c.monster!.level = 3;
   e.c.hp = { cur: 40, max: 40 };
   e.c.actor!.speed = 0;
-  run(m, (ctx) => putSaddleOnMon(ctx, id));
+  run(m, (ctx) => forceSaddle(ctx, id));
   return id;
 }
 
@@ -123,7 +133,7 @@ function terrain(m: M, x: number, y: number, id: string): void {
   if (i === -1) i = m.level.palette.push(id as DefId) - 1;
   m.level.cells[cellIndex(m.level, x, y)] = i;
 }
-/** Mounts the pony east of her (it must work). */
+/** Mounts the saddled pony east of her (it must work). */
 function mounted(m: M, id = pony(m)): EntityId {
   ride(m, 'e');
   expect(steedState(m.state)?.id).toBe(id);
@@ -143,7 +153,7 @@ describe('mounting', () => {
     expect(view(m).g).not.toBe('nh:pony');
     expect(status(m)['ride']).toBeUndefined();
     const r = ride(m, 'e');
-    expect(texts(r)).toEqual(['You mount the pony.']);
+    expect(texts(r)).toEqual(['You mount the saddled pony.']);
     expect(at(m)).toEqual({ x: 5, y: 2 });
     expect(ent(m, id)?.c.pos).toBeUndefined();
     expect(steedState(m.state)).toEqual({ id });
@@ -183,7 +193,7 @@ describe('mounting', () => {
     pony(m);
     const r = ride(m);
     expect(r.prompt?.kind).toBe('direction');
-    expect(texts(answer(m, 'e'))).toEqual(['You mount the pony.']);
+    expect(texts(answer(m, 'e'))).toEqual(['You mount the saddled pony.']);
     expect(riding(m.state)).toBe(true);
   });
 
@@ -192,7 +202,10 @@ describe('mounting', () => {
     const id = pony(m);
     ent(m, id)!.c.monster!.asleep = true;
     setMeating({ state: m.state }, id, 5);
-    expect(texts(ride(m, 'e'))).toEqual(['The pony wakes up.', 'You mount the pony.']);
+    expect(texts(ride(m, 'e'))).toEqual([
+      'The saddled pony wakes up.',
+      'You mount the saddled pony.',
+    ]);
     expect(ent(m, id)!.c.monster!.asleep).toBe(false);
     expect(meating({ state: m.state }, id)).toBe(0);
   });
@@ -201,13 +214,16 @@ describe('mounting', () => {
     const m = make();
     pony(m);
     setIntrinsic(hero(m), P.STEALTH, true);
-    expect(texts(ride(m, 'e'))).toEqual(['You mount the pony.', "You aren't stealthy anymore."]);
+    expect(texts(ride(m, 'e'))).toEqual([
+      'You mount the saddled pony.',
+      "You aren't stealthy anymore.",
+    ]);
     expect(texts(ride(m))).toContain('You seem less noisy now.');
   });
 });
 
 describe('the refusals', () => {
-  /** The pony east, `prep` applied, then #ride east: the messages; she is not riding after. */
+  /** The saddled pony east, `prep` applied, then #ride east: the messages; she is not riding after. */
   function refused(
     prep: (m: M, id: EntityId) => void,
     o: { role?: 'knight' | 'valkyrie'; e?: typeof eng } = {},
@@ -226,7 +242,7 @@ describe('the refusals', () => {
     const m = make();
     const id = mounted(m);
     expect(run(m, (ctx) => mountSteed(ctx, ent(m, id)!, false))).toEqual([
-      'You are already riding the pony.',
+      'You are already riding the saddled pony.',
     ]);
   });
 
@@ -257,7 +273,7 @@ describe('the refusals', () => {
       (m: M, id: EntityId) => {
         delete ent(m, id)!.c.monster!.tame;
       },
-      'I think the pony would mind.',
+      'I think the saddled pony would mind.',
     ],
     [
       'under water',
@@ -267,12 +283,12 @@ describe('the refusals', () => {
     [
       'levitating without control',
       (m: M) => setItimeout(m.state, hero(m), P.LEVITATION, 50),
-      'You cannot reach the pony.',
+      'You cannot reach the saddled pony.',
     ],
     [
       'confused: the slip',
       (m: M) => setItimeout(m.state, hero(m), P.CONFUSION, 50),
-      'You slip while trying to get on the pony.',
+      'You slip while trying to get on the saddled pony.',
     ],
   ] as const)('%s', (_name, prep, msg) => {
     const { t, tookTime } = refused(prep);
@@ -291,7 +307,7 @@ describe('the refusals', () => {
     expect(texts(ride(m, 'n'))).toEqual(['The pony is not saddled.']);
     const dog = addMon(m.state, 'nh:little_dog', 4, 3, { peaceful: true });
     ent(m, dog)!.c.monster!.tame = 10;
-    run(m, (ctx) => putSaddleOnMon(ctx, dog));
+    run(m, (ctx) => forceSaddle(ctx, dog)); // (put_saddle_on_mon() refuses a dog)
     expect(texts(ride(m, 's'))).toEqual(["You can't ride such a creature."]);
     expect(riding(m.state)).toBe(false);
   });
@@ -319,7 +335,9 @@ describe('the refusals', () => {
       m.level.traps.push({ def: 'nh:bear_trap' as DefId, x: 5, y: 2, seen: true });
       setMtrapped({ state: m.state }, id, true);
     });
-    expect(t[0]).toMatch(/^You can't mount the pony while (he|she|it)'s trapped in a bear trap\.$/);
+    expect(t[0]).toMatch(
+      /^You can't mount the saddled pony while (he|she|it)'s trapped in a bear trap\.$/,
+    );
   });
 
   test('rusty or corroded body armor', () => {
@@ -334,7 +352,7 @@ describe('the refusals', () => {
       it.equipped = 'body';
       it.erosion = { e1: 0, e2: 2 };
     });
-    expect(t).toEqual(['Your corroded armor is too stiff to be able to mount the pony.']);
+    expect(t).toEqual(['Your corroded armor is too stiff to be able to mount the saddled pony.']);
   });
 
   test('a non-Knight costs the pony a point of tameness; at none it resists, leash and all', () => {
@@ -346,12 +364,12 @@ describe('the refusals', () => {
       },
       { role: 'valkyrie' },
     );
-    expect(a.t).toEqual(['The pony resists and its leash comes off!']);
+    expect(a.t).toEqual(['The saddled pony resists and its leash comes off!']);
     expect(ent(a.m, a.id)!.c.monster!.tame).toBeUndefined();
     expect(mleashed({ state: a.m.state }, a.id)).toBe(false);
     const b = make(ROOM, 1, 'valkyrie');
     const id = pony(b);
-    expect(texts(ride(b, 'e'))).toEqual(['You mount the pony.']);
+    expect(texts(ride(b, 'e'))).toEqual(['You mount the saddled pony.']);
     expect(ent(b, id)!.c.monster!.tame).toBe(9);
     // a Knight's pony loses none
     const c = make();
@@ -365,7 +383,7 @@ describe('the refusals', () => {
       setLevAtWill({ state: m.state }, true);
       setItimeout(m.state, hero(m), P.CONFUSION, 50);
     });
-    expect(t).toEqual(['The pony slips away from you.']);
+    expect(t).toEqual(['The saddled pony slips away from you.']);
     expect(hp(m)).toBe(500);
   });
 
@@ -381,11 +399,11 @@ describe('the refusals', () => {
       hero(k).c.experience!.level = 1;
       pony(k);
       const t = texts(ride(k, 'e'));
-      if (t.includes('You slip while trying to get on the pony.')) {
+      if (t.includes('You slip while trying to get on the saddled pony.')) {
         slips++;
         expect(riding(k.state)).toBe(false);
         expect(500 - hp(k)).toBeGreaterThanOrEqual(10);
-      } else if (t.includes('You mount the pony.')) mounts++;
+      } else if (t.includes('You mount the saddled pony.')) mounts++;
     }
     expect(slips).toBeGreaterThan(0);
     expect(mounts).toBeGreaterThan(0);
@@ -416,7 +434,7 @@ describe('the refusals', () => {
     const k = make();
     pony(k, 5, 2, 'nh:cockatrice');
     expect(texts(ride(k, 'e', vanilla)).slice(0, 2)).toEqual([
-      'You touch the cockatrice.',
+      'You touch the saddled cockatrice.',
       'You turn to stone...',
     ]);
     expect(k.state.gameOver?.killer).toBe('@killer.ston.riding.nh:cockatrice');
@@ -547,7 +565,7 @@ describe('the dismount reasons', () => {
   test('thrown: rn1(10, 10) hit points and both legs wounded for rn1(5, 5) more turns', () => {
     const m = make();
     const id = mounted(m);
-    expect(off(m, 'thrown')).toEqual(['You are thrown off of the pony!']);
+    expect(off(m, 'thrown')).toEqual(['You are thrown off of the saddled pony!']);
     expect(500 - hp(m)).toBeGreaterThanOrEqual(10);
     expect(500 - hp(m)).toBeLessThanOrEqual(19);
     expect(woundedLegSides({ state: m.state })).toBe(BOTH_SIDES);
@@ -560,16 +578,16 @@ describe('the dismount reasons', () => {
   test('fell; levitating she floats off unhurt; poly; engulfed and generic say nothing', () => {
     const f = make();
     mounted(f);
-    expect(off(f, 'fell')).toEqual(['You fall off of the pony!']);
+    expect(off(f, 'fell')).toEqual(['You fall off of the saddled pony!']);
     expect(hp(f)).toBeLessThan(500);
     const l = make();
     mounted(l);
     setItimeout(l.state, hero(l), P.LEVITATION, 50);
-    expect(off(l, 'fell')).toEqual(['You float off of the pony!']);
+    expect(off(l, 'fell')).toEqual(['You float off of the saddled pony!']);
     expect(hp(l)).toBe(500);
     const p = make();
     mounted(p);
-    expect(off(p, 'poly')).toEqual(['You can no longer ride the pony.']);
+    expect(off(p, 'poly')).toEqual(['You can no longer ride the saddled pony.']);
     expect(hp(p)).toBe(500);
     for (const reason of ['engulfed', 'generic'] as const) {
       const g = make();
@@ -596,12 +614,15 @@ describe('the dismount reasons', () => {
     terrain(m, 5, 2, T.pool);
     const align = uState(m.state).alignRecord;
     const t = off(m, 'generic');
-    expect(t[0]).toBe('The pony falls into the water!');
+    expect(t[0]).toBe('The saddled pony falls into the water!');
     expect(ent(m, id)).toBeUndefined();
     expect(uState(m.state).alignRecord).toBeLessThan(align);
     // the steed died, so she is not moved; coming down (float_down()) she is in the water and
     // crawls out
-    expect(t.slice(0, 2)).toEqual(['The pony falls into the water!', 'You kill the pony!']);
+    expect(t.slice(0, 2)).toEqual([
+      'The saddled pony falls into the water!',
+      'You kill the saddled pony!',
+    ]);
     expect(t).toContain('You fall into the pool of water!');
     expect(riding(m.state)).toBe(false);
   });
@@ -613,7 +634,7 @@ describe('the dismount reasons', () => {
     expect(riding(m.state)).toBe(true);
     terrain(m, 1, 1, T.vwall);
     // (then float_down()'s look here: "You see here a saddle and a pony corpse.")
-    expect(off(m, 'generic')[0]).toBe('The pony is killed!');
+    expect(off(m, 'generic')[0]).toBe('The saddled pony is killed!');
     expect(ent(m, id)).toBeUndefined();
     expect(at(m)).toEqual({ x: 2, y: 1 });
     expect(riding(m.state)).toBe(false);
@@ -670,7 +691,7 @@ describe('the steed dies or turns', () => {
       m.state.entities[String(amu)]!.c.item!.equipped = 'amulet';
     });
     const t = run(m, (ctx) => monsterDied(ctx, id, false));
-    expect(t).toContain('You are thrown off of the pony!');
+    expect(t).toContain('You are thrown off of the saddled pony!');
     expect(riding(m.state)).toBe(false);
     expect(ent(m, id)?.c.monster?.tame).toBeUndefined();
     expect(ent(m, id)?.c.pos).toEqual({ level: 'dlvl1', x: 5, y: 2 });
@@ -732,7 +753,7 @@ describe('the steed comes along', () => {
       return h.c.pos!.x + v[0]! === down.x && h.c.pos!.y + v[1]! === down.y;
     })!;
     const r = eng.stepAll(state, { type: 'mod', action: 'nh:ride' as DefId, args: { dir } });
-    expect(textsOf(r.events)).toContain('You mount the pony.');
+    expect(textsOf(r.events)).toContain('You mount the saddled pony.');
     return { state, pet, down, level };
   }
 

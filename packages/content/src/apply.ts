@@ -5,7 +5,7 @@
 // (the pick-axe and the dwarvish mattock, a weapon, and the axes; dig.ts); polearms and lances (pole.ts);
 // applying a wand breaks it (breakwand.ts); the stethoscope (stethoscope.ts), the expensive
 // camera (camera.ts), the mirror (mirror.ts), the crystal ball (crystalball.ts), the leash
-// (leash.ts), the bell and the Bell of Opening (openit() in zap.ts), the gray stones (stone.ts).
+// (leash.ts), the saddle (saddling.ts), the bell and the Bell of Opening (openit() in zap.ts), the gray stones (stone.ts).
 // ref: src/apply.c doapply() (EUCALYPTUS_LEAF, BANANA), use_whistle(), use_magic_whistle(),
 // magic_whistled(), use_bell();
 // src/mon.c wake_nearby(), wake_nearto_core() (petcall); src/teleport.c tele_to_rnd_pet();
@@ -94,6 +94,7 @@ import { EXPENSIVE_CAMERA, answerCamera, isCameraData, useCamera } from './camer
 import { CRYSTAL_BALL, answerCrystalBall, isCrystalBallData, useCrystalBall } from './crystalball';
 import { MIRROR, answerMirror, isMirrorData, useMirror } from './mirror';
 import { LEASH, answerLeash, isLeashData, useLeash } from './leash';
+import { SADDLE, answerSaddle, isSaddleData, useSaddle } from './saddling';
 import { uswallow } from './engulfstate';
 import { makemon, mkclass } from './generation';
 import { isGone } from './vanquished';
@@ -166,6 +167,7 @@ export function applicable(ctx: Pick<Ctx, 'defs' | 'state'>, e: Entity): boolean
     e.def === MIRROR ||
     e.def === CRYSTAL_BALL ||
     e.def === LEASH ||
+    e.def === SADDLE ||
     e.def === BELL ||
     e.def === BELL_OF_OPENING ||
     isEyewear(e.def)
@@ -528,6 +530,7 @@ const apply: ActionDef = {
     if (obj.def === MIRROR) return useMirror(ctx, obj, APPLY_ID);
     if (obj.def === CRYSTAL_BALL) return useCrystalBall(ctx, obj, APPLY_ID);
     if (obj.def === LEASH) return useLeash(ctx, obj, APPLY_ID);
+    if (obj.def === SADDLE) return useSaddle(ctx, obj, APPLY_ID);
     if (isLamp(obj.def)) useLamp(ctx, obj);
     else if (isCandle(obj.def)) {
       if (useCandle(ctx, obj, APPLY_ID)) return 0; // "Attach your candles to ...?"
@@ -569,13 +572,15 @@ const apply: ActionDef = {
                 ? answerCrystalBall(ctx, value, data)
                 : isLeashData(data)
                   ? answerLeash(ctx, value, data)
-                  : isMusicData(data)
-                    ? answerMusic(ctx, value, data, APPLY_ID)
-                    : isTinToolData(data)
-                      ? answerTinTool(ctx, value, data)
-                      : isWriteData(data)
-                        ? answerWrite(ctx, value, data, APPLY_ID)
-                        : answerBreakWand(ctx, value, data),
+                  : isSaddleData(data)
+                    ? answerSaddle(ctx, value, data)
+                    : isMusicData(data)
+                      ? answerMusic(ctx, value, data, APPLY_ID)
+                      : isTinToolData(data)
+                        ? answerTinTool(ctx, value, data)
+                        : isWriteData(data)
+                          ? answerWrite(ctx, value, data, APPLY_ID)
+                          : answerBreakWand(ctx, value, data),
   // a lock tool may start the lock-picking occupation (lock.ts); a pick being wielded is swung
   // on the next move (dig.ts), a polearm being wielded is applied on the next move (pole.ts)
   continues: (ctx) =>

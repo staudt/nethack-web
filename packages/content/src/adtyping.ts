@@ -97,7 +97,8 @@ import { unaware } from './btrapped';
 import { couldSeduce, findgold, isAnimal, isNymph, steal, stealamulet, stealgold } from './steal';
 import { doseduce } from './seduce';
 import { monflee } from './monflee';
-import { addToInventory, invCount, placeOnFloor, removeFromInventory } from './items';
+import { addToInventory, invCount, placeOnFloor, removeFromInventory, wornSaddle } from './items';
+import { dismountSteed, isSteed } from './steedstate';
 import { corpseChanceSwallowed } from './corpses';
 import { edogOf, swallowedNutrition } from './dog';
 import { wakeNearto } from './noise';
@@ -1770,8 +1771,11 @@ function adSedu(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: Mhm, 
   const tame = (magr.c.monster?.tame ?? 0) > 0;
   const obj = minvent(ctx, mdef.id).find((o) => !tame || o.c.item?.buc !== 'cursed');
   if (obj) {
+    // (a "saddled" name taken before the saddle goes: C's x_monnam() that never omits it)
     const mdefnam = monNam(ctx, mdef);
-    // (no steeds or saddles)
+    // "You can no longer ride <steed>."
+    if (isSteed(ctx.state, mdef.id) && wornSaddle(ctx.state, mdef.id)?.id === obj.id)
+      dismountSteed(ctx, 'poly');
     const wasWep = obj.c.item?.equipped === 'weapon';
     const onam = env.vis ? doname(ctx.state, ctx.defs, obj) : null;
     removeFromInventory(ctx, obj.id); // extract_from_minvent()

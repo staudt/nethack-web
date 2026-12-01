@@ -61,12 +61,14 @@ import {
   setLknown,
   setRknown,
   stackobj,
+  wornSaddle,
 } from './items';
 import { isBig } from './mondata';
 import { heroSees, whichArmor } from './mongear';
 import { wakeNearto } from './noise';
 import { wakeup } from './peaceful';
-import { canSpotMon, monNam } from './perception';
+import { canSpotMon, monNam, yMonnam } from './perception';
+import { uSteed } from './steedstate';
 import { mapInvisible, monInvisible } from './invis';
 import { sokobanGuilt } from './sokoban';
 import { erosionMatters, hardHelmet, isWeaponOrWeptool } from './material';
@@ -512,7 +514,8 @@ function seffectEnchantArmor(ctx: Ctx, scroll: Entity, wasKnown: boolean): boole
 /**
  * ref: src/read.c seffect_remove_curse(). A confused reader randomly blesses or curses
  * (blessorcurse(obj, 2)) instead and forgets those items' states. Loadstones count as worn.
- * Not ported: leashes, punishment, the steed's saddle. Returns whether the scroll type becomes known.
+ * The steed's saddle counts as hers. Not ported: leashes, punishment. Returns whether the scroll
+ * type becomes known.
  */
 function seffectRemoveCurse(ctx: Ctx, scroll: Entity): boolean {
   const confused = hasProp(heroEntity(ctx), P.CONFUSION);
@@ -563,6 +566,30 @@ export function removeCurse(ctx: Ctx, buc: Buc, confused: boolean, scroll: Entit
         // if the object was known to be cursed and is now known not to be, learn the scroll
         if (bknownOf(ctx.state, ctx.defs, obj)) learned = true;
       }
+    }
+  }
+  // if riding, treat steed's saddle as if part of hero's invent
+  const steed = uSteed(ctx.state);
+  const saddle = steed ? wornSaddle(ctx.state, steed.id) : null;
+  const sit = saddle?.c.item;
+  if (steed && saddle && sit) {
+    if (confused) {
+      // blessorcurse(obj, 2); the state is forgotten (no set_bknown())
+      if (sit.buc === 'uncursed' && ctx.rng.rn2(2) === 0)
+        sit.buc = ctx.rng.rn2(2) === 0 ? 'cursed' : 'blessed';
+      sit.known.buc = false;
+    } else if (sit.buc === 'cursed') {
+      sit.buc = 'uncursed';
+      // like rndcurse(sit.c), effect on regular inventory doesn't show things glowing but saddle
+      // does: "Your pony's saddle glows amber."
+      if (!hasProp(hero, P.BLINDED)) {
+        msg(ctx, 'remove_curse.saddle_glows', {
+          mon: yMonnam(ctx, steed),
+          item: xnameOf(ctx.state, ctx.defs, saddle),
+          color: hcolor(ctx, 'amber'),
+        });
+        sit.known.buc = !hasProp(hero, P.HALLUC);
+      } else sit.known.buc = false;
     }
   }
   return learned;

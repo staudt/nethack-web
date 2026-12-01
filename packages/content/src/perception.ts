@@ -10,6 +10,7 @@ import {
   type Ctx,
   type DefId,
   type Entity,
+  type EntityId,
   type GameState,
   type ModApi,
   type Registry,
@@ -396,14 +397,42 @@ export function rndmonnam(ctx: Pick<Ctx, 'defs' | 'cosmetic'>): DefId {
 }
 
 /**
- * y_monnam(): monNam() with "your" in place of the article for a tame monster ("your pony"; a
- * named one is just its name). ref: src/do_name.c y_monnam() (ARTICLE_YOUR)
+ * y_monnam(): monNam() with "your" in place of the article for a tame monster ("your pony", "your
+ * saddled pony"; a named one is just its name); "saddled" is redundant for her steed ("your
+ * pony"). ref: src/do_name.c y_monnam() (ARTICLE_YOUR; SUPPRESS_SADDLE for a named monster or
+ * u.usteed)
  */
 export function yMonnam(ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic'>, mon: Entity): string {
-  const n = monNam(ctx, mon);
-  if (!((mon.c.monster?.tame ?? 0) > 0) || !n.startsWith('@') || n === '@pronoun.it') return n;
-  return msgParam({ key: 'mon.your', params: { mon: n } }, true);
+  const steed = isSteed(ctx.state, mon.id);
+  const n = monNam(ctx, mon, { suppressSaddle: true });
+  if (!((mon.c.monster?.tame ?? 0) > 0) || !n.startsWith('@') || n === '@pronoun.it')
+    return monNam(ctx, mon, { suppressSaddle: steed });
+  const inner = !steed && saddleShown(ctx, mon) ? saddledParam(n) : n;
+  return msgParam({ key: 'mon.your', params: { mon: inner } }, true);
 }
+
+/**
+ * Whether the monster wears a saddle (W_SADDLE in misc_worn_check), read from
+ * `modData.nh.saddled` (items.ts setWornSaddle()) without importing items.ts.
+ */
+function wearsSaddle(state: Readonly<GameState>, monId: EntityId): boolean {
+  const saddled = (state.modData['nh'] as { saddled?: Record<string, number> } | undefined)
+    ?.saddled;
+  if (!saddled) return false;
+  return Object.entries(saddled).some(
+    ([item, mon]) => mon === monId && state.entities[item]?.c.item?.carriedBy === monId,
+  );
+}
+
+/** x_monnam()'s "saddled ": it wears a saddle, she is not blind and not hallucinating. */
+function saddleShown(ctx: Pick<Ctx, 'state'>, mon: Entity): boolean {
+  const h = getPlayer(ctx.state);
+  return wearsSaddle(ctx.state, mon.id) && !hasProp(h, P.BLINDED) && !hasProp(h, P.HALLUC);
+}
+
+/** "saddled <name>" (articles apply: "the saddled pony"). */
+const saddledParam = (name: string): string =>
+  msgParam({ key: 'mon.saddled', params: { mon: name } }, false);
 
 /**
  * A monster's name as a message param, as the hero perceives it: '@pronoun.it' when she can't see or
@@ -411,11 +440,17 @@ export function yMonnam(ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic'>, mon: Enti
  * "priest of Odin", "renegade Angel of Set", in JSON for the ui); a random monster while
  * hallucinating; a shopkeeper's proper name ('=Izchak'); a given name ('=Fido', a ghost's
  * "Gregory's ghost", a player monster's "Mike the Champion": mname.ts); else '@<def>'. Use it with
- * the `{mon|the}` / `{mon|The}` modifiers ("the newt", "It", "Fido").
- * ref: src/do_name.c mon_nam(), x_monnam() (no "invisible", "saddled" or adjectives for other
- * monsters; no "called" form)
+ * the `{mon|the}` / `{mon|The}` modifiers ("the newt", "It", "Fido"). A monster wearing a saddle is
+ * "the saddled pony" (a message as JSON: never parse it) unless it has a name, she is blind or
+ * hallucinating, or `suppressSaddle` (C's SUPPRESS_SADDLE: poly_steed(), loot_mon()).
+ * ref: src/do_name.c mon_nam(), x_monnam() (no "invisible" or adjectives for other monsters; no
+ * "called" form)
  */
-export function monNam(ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic'>, mon: Entity): string {
+export function monNam(
+  ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic'>,
+  mon: Entity,
+  opts: { suppressSaddle?: boolean } = {},
+): string {
   // x_monnam(): `do_it = !canspotmon(mtmp) && ... && mtmp != u.usteed && !engulfing_u(mtmp)`
   const engulfing = engulferOf(ctx.state) === mon.id;
   if (!canSpotMon(ctx, mon) && !engulfing && !isSteed(ctx.state, mon.id)) return '@pronoun.it';
@@ -438,7 +473,11 @@ export function monNam(ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic'>, mon: Entit
     return mon.def === 'nh:ghost'
       ? msgParam({ key: 'mname.ghost', params: { name: givenNameParam(given) } }, true)
       : givenNameParam(given);
-  // a personal name takes no article: "Medusa" (ref: x_monnam() type_is_pname())
-  if (ctx.defs.monster(mon.def).flags.includes('pname')) return `=@${mon.def}`;
-  return `@${genderedDef(ctx, mon)}`; // a female amorous demon is a "succubus"
+  // a personal name takes no article: "Medusa" (ref: x_monnam() type_is_pname()); a female
+  // amorous demon is a "succubus"
+  const name = ctx.defs.monster(mon.def).flags.includes('pname')
+    ? `=@${mon.def}`
+    : `@${genderedDef(ctx, mon)}`;
+  // "the saddled pony" (adjectives keep the article even before a personal name)
+  return !opts.suppressSaddle && saddleShown(ctx, mon) ? saddledParam(name) : name;
 }

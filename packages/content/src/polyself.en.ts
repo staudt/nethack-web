@@ -115,6 +115,7 @@ export const polyselfMessagesEn: Record<string, string> = {
   'monarm.no_shield': '{mon|The} can no longer hold {his} shield!',
   'monarm.hear_clank': 'You hear a clank.',
   'monarm.helmet_falls': '{mon|The_s} helmet falls to the {surface}!',
+  'monarm.saddle_falls': '{mon|The_s} saddle falls off.',
   'monarm.boots_fall_away': '{mon|The_s} boots fall away!',
   'monarm.boots_slide': '{mon|The_s} boots slide off {his} feet!',
   'monarm.boots_pushed': '{mon|The_s} boots are pushed off {his} feet!',

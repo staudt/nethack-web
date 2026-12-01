@@ -219,6 +219,8 @@ export const messagesEn: Record<string, string> = {
   'mon.wakes_up': '{mon|The} wakes up!',
   // ref: src/do_name.c y_monnam(): a pet's name with "your" for the article
   'mon.your': 'your {mon}',
+  'mon.your_new': 'your new {mon}',
+  'mon.saddled': 'saddled {mon}',
   'mon.wakes_up_calm': '{mon|The} wakes up.',
   'action.move': 'Move {dir}',
   'action.attack': 'Attack the {target}',

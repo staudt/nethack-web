@@ -742,8 +742,9 @@ export function nhData(ctx: Pick<ItemCtx, 'state'>): NhData {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The worn saddle (W_SADDLE): put on by put_saddle_on_mon() (dog.ts), taken off when it leaves the
-// monster's inventory (removeFromInventory()). There is no riding.
+// The worn saddle (W_SADDLE): put on by put_saddle_on_mon() (saddle.ts), taken off when it leaves
+// the monster's inventory (removeFromInventory()); the callers that take it off the steed throw her
+// (update_mon_extrinsics()).
 
 /** Whether the item is a saddle its carrier wears. ref: obj->owornmask & W_SADDLE */
 export function isWornSaddle(state: Readonly<GameState>, item: Entity): boolean {

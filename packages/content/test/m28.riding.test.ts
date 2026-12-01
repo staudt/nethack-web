@@ -23,7 +23,8 @@ import {
 } from '@nh/core';
 import { describe, expect, test } from 'vitest';
 import { vanillaMod } from '../src/index';
-import { edogOf, initedog, meating, putSaddleOnMon } from '../src/dog';
+import { edogOf, initedog, meating } from '../src/dog';
+import { putSaddleOnMon } from '../src/saddle';
 import { clearUmoved, riding, setUmoved, steedState } from '../src/steedstate';
 import { mountSteed } from '../src/steed';
 import { exerciseSteed } from '../src/steedmove';
@@ -96,7 +97,7 @@ function steedAt(m: M, def = 'nh:pony', speed = 12, x = 5, y = 2): EntityId {
   e.c.actor!.speed = speed;
   run(m, (ctx) => {
     initedog(ctx, id, true);
-    putSaddleOnMon(ctx, id);
+    putSaddleOnMon(ctx, null, id);
   });
   e.c.monster!.tame = 20;
   return id;
@@ -196,11 +197,11 @@ describe("the steed's own turn", () => {
     const e = edogOf({ state: m.state }, id)!;
     e.hungrytime = m.state.turn - 600; // past DOG_WEAK (500)
     const t1 = texts(wait(m));
-    expect(t1).toContain('The pony is confused from hunger.');
+    expect(t1).toContain('The saddled pony is confused from hunger.');
     expect(riding(m.state)).toBe(true);
     e.hungrytime = m.state.turn - 800; // past DOG_STARVE (750)
     const t2 = texts(wait(m));
-    expect(t2).toContain('The pony starves.');
+    expect(t2).toContain('The saddled pony starves.');
     expect(ent(m, id)).toBeUndefined();
     expect(riding(m.state)).toBe(false);
   });
@@ -211,7 +212,7 @@ describe("the steed's own turn", () => {
     const h = hero(m).c.pos!;
     run(m, (ctx) => void mksobj(ctx, obj('nh:apple'), { init: false, at: { ...h } }));
     const t = texts(wait(m));
-    expect(t).toContain('The pony eats an apple.');
+    expect(t).toContain('The saddled pony eats an apple.');
     expect(meating({ state: m.state }, id)).toBeGreaterThan(0);
     // she stands on the down stairs now (the pony's square was east of her)
     expect(m.level.cells[cellIndex(m.level, h.x, h.y)]).toBe(
@@ -231,7 +232,7 @@ describe("the steed's own turn", () => {
       for (let i = 0; i < 10 && riding(m.state); i++) {
         const t = texts(wait(m));
         if (!riding(m.state)) {
-          expect(t).toContain('You are thrown off of the pony!');
+          expect(t).toContain('You are thrown off of the saddled pony!');
           thrown = true;
         }
       }
@@ -284,7 +285,7 @@ describe('Flying and Swimming from the steed', () => {
     expect(riding(p.state)).toBe(false);
     const hp = at(p);
     expect(p.level.palette[p.level.cells[cellIndex(p.level, hp.x, hp.y)]!]).not.toBe(T.pool);
-    expect(t).toContain('The pony falls into the water!');
+    expect(t).toContain('The saddled pony falls into the water!');
     expect(ent(p, id)).toBeUndefined(); // it cannot swim
   });
 
@@ -325,7 +326,7 @@ describe('reaching the floor', () => {
     run(m, (ctx) => void mksobj(ctx, obj('nh:apple'), { init: false, at: { ...h } }));
     const offers = eng.query(m.state).actionsFor({ kind: 'self' });
     expect(offers.some((o) => o.labelKey === 'action.nh:eat_here')).toBe(false);
-    expect(texts(act(m, 'nh:sit'))).toEqual(['You are already sitting on the pony.']);
+    expect(texts(act(m, 'nh:sit'))).toEqual(['You are already sitting on the saddled pony.']);
   });
 });
 
@@ -355,7 +356,7 @@ describe('carrying, Stealth and wounded legs', () => {
     mounted(m);
     setIntrinsic(hero(m), P.JUMPING, true); // a Knight's
     setItimeout(m.state, hero(m), P.WOUNDED_LEGS, 30);
-    expect(texts(act(m, 'nh:jump'))).toContain('The pony is in no shape for jumping.');
+    expect(texts(act(m, 'nh:jump'))).toContain('The saddled pony is in no shape for jumping.');
     setItimeout(m.state, hero(m), P.WOUNDED_LEGS, 1);
     const t = [...texts(wait(m)), ...texts(wait(m))];
     expect(t.some((s) => s.includes('feels better') || s.includes('feel better'))).toBe(false);

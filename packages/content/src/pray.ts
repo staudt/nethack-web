@@ -10,7 +10,7 @@ import { setUcreamed } from './creamed';
 import { isStoned, makeStoned } from './stonestate';
 import { isSlimed, makeSlimed } from './slimestate';
 import { uswallow } from './engulfstate';
-import { monNam } from './perception';
+import { monNam, yMonnam } from './perception';
 import { monsterDied } from './mondeath';
 import { experienceFor, gainExperience, pluslvl, setUlevelmax, ulevelmax } from './hero';
 import { losexp } from './exper';
@@ -66,6 +66,7 @@ import { nomul, unmulNow } from './nomul';
 import { rndcurse } from './sit';
 import { gcrownu, giveSpell } from './crown';
 import { xnameOf } from './objnam';
+import { wornSaddle } from './items';
 import { glovesSimpleName, isGlib, makeGlib } from './glib';
 import { exercise } from './exercise';
 import {
@@ -85,7 +86,7 @@ import { swapWep, uTwoweap } from './wield';
 import { heroClouds, levelClouds, regionDanger, removeCloud } from './region';
 import { safeTeledsPos } from './teleport';
 import { teleds } from './trap';
-import { riding } from './steedstate';
+import { riding, uSteed } from './steedstate';
 
 export const PRAY_ID: DefId = 'nh:pray';
 const PRAYER_DONE: DefId = 'nh:prayer_done';
@@ -104,6 +105,7 @@ const TROUBLE_CURSED_LEVITATION = 3;
 const TROUBLE_UNUSEABLE_HANDS = 2;
 const TROUBLE_FUMBLING = -2;
 const TROUBLE_CURSED_ITEMS = -3;
+const TROUBLE_SADDLE = -4;
 const TROUBLE_BLIND = -5;
 const TROUBLE_POISONED = -6;
 const TROUBLE_WOUNDED_LEGS = -7;
@@ -206,7 +208,7 @@ const EXT_ENCUMBER = 4;
 
 /**
  * The hero's worst trouble: positive major, negative minor, 0 none. ref: src/pray.c in_trouble()
- * Not ported (they cannot happen): lava, walls, blindfolds, punishment, saddles, deafness.
+ * Not ported (they cannot happen): lava, walls, blindfolds, punishment, deafness.
  */
 export function inTrouble(ctx: Ctx): number {
   const h = hero(ctx);
@@ -228,6 +230,8 @@ export function inTrouble(ctx: Ctx): number {
   // minor troubles
   if (cursedFumbling(ctx)) return TROUBLE_FUMBLING;
   if (worstCursedItem(ctx)) return TROUBLE_CURSED_ITEMS;
+  // can't voluntarily dismount from a cursed saddle
+  if (cursedSaddle(ctx)) return TROUBLE_SADDLE;
   // (not while inside a blinding engulfer: it would only blind her again)
   if (
     timeoutLeft(ctx.state, h, P.BLINDED) > 1 &&
@@ -278,6 +282,13 @@ const cursedLevitation = (ctx: Ctx): Entity | null =>
 const cursedFumbling = (ctx: Ctx): Entity | null =>
   cursedObj(ctx, 'gloves', 'nh:gauntlets_of_fumbling') ??
   cursedObj(ctx, 'boots', 'nh:fumble_boots');
+
+/** TROUBLE_SADDLE: the saddle of the steed she rides is cursed. */
+function cursedSaddle(ctx: Ctx): Entity | null {
+  const steed = uSteed(ctx.state);
+  const otmp = steed ? wornSaddle(ctx.state, steed.id) : null;
+  return otmp?.def === 'nh:saddle' && otmp.c.item?.buc === 'cursed' ? otmp : null;
+}
 
 /** "Your spear softly glows amber." and the curse is gone. ref: src/pray.c fix_curse_trouble() */
 function fixCurseTrouble(ctx: Ctx, otmp: Entity): void {
@@ -409,6 +420,22 @@ function fixWorstTrouble(ctx: Ctx, trouble: number): void {
     case TROUBLE_CURSED_ITEMS: {
       const o = worstCursedItem(ctx);
       if (o) fixCurseTrouble(ctx, o);
+      break;
+    }
+    case TROUBLE_SADDLE: {
+      const steed = uSteed(ctx.state);
+      const otmp = cursedSaddle(ctx);
+      const it = otmp?.c.item;
+      if (!steed || !otmp || !it) break;
+      if (!hasProp(hero(ctx), P.BLINDED)) {
+        say(ctx, 'pray.saddle_glows', {
+          mon: yMonnam(ctx, steed),
+          item: xnameOf(ctx.state, ctx.defs, otmp),
+          color: hcolor(ctx, 'amber'),
+        });
+        it.known.buc = true; // set_bknown(otmp, 1)
+      }
+      it.buc = 'uncursed';
       break;
     }
     case TROUBLE_BLIND:

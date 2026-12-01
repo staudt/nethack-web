@@ -12,7 +12,8 @@
 //
 // Not ported: monster genders (a vampire keeps none), Vlad, the hero's own vampire shapeshifting,
 // `gd.disintegested` (a digested or disintegrated vampshifter "transforms" unless its form is
-// amorphous), the steed.
+// amorphous). A shapeshifting steed changes on her square (mstate.ts lends it) and newcham()
+// calls poly_steed().
 import {
   getLevel,
   getPlayer,

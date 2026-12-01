@@ -1,7 +1,7 @@
 // Monsters changing into other monsters: newcham() and its random form. Used by the wand and spell
 // of polymorph (zap.ts) and the polymorph trap (polyself.ts); sits under both, above were.ts.
 // ref: src/mon.c newcham(), select_newcham_form(), accept_newcham_form(), validspecmon(),
-// isspecmon(); src/makemon.c newmonhp()
+// isspecmon(); src/makemon.c newmonhp(); the steed: src/steed.c poly_steed() (saddle.ts)
 //
 // Shapeshifters keep their true kind in `cham` (chamstate.ts): a vampire picks a bat, fog cloud or
 // (a lord) wolf shape (pickvampshape()), a chameleon often an animal (pick_animal()), a
@@ -10,7 +10,7 @@
 // changers. ref: src/mon.c pick_animal(), mon_animal_list(); src/topten.c tt_doppel()
 // On the Rogue level the random picks prefer monsters drawn with an uppercase letter.
 // Not ported: the Riders' immunity has no monster to apply to but is kept, wizard-mode form control,
-// long worms, mimics, hiding monsters, steeds and leashes, monster genders (no gender is kept for
+// long worms, mimics, hiding monsters, leashes, monster genders (no gender is kept for
 // a monster), monsters wielding cockatrice corpses (mselftouch()), liquid under a form that can
 // no longer swim or fly (no pools), set_apparxy() and fleeing from a scary square (an Elbereth)
 // after a change during the monsters' move (newcham() is not told it is the monsters' move).
@@ -56,6 +56,8 @@ import { pickNasty } from './nasty';
 import { protFromShapeChangers } from './props';
 import { isCancelled, setUncancelled } from './mstate';
 import { monBreakArmor } from './breakarm';
+import { polySteed } from './saddle';
+import { isSteed } from './steedstate';
 import { bypassObj } from './bypass';
 import { epriOf } from './epri';
 import { eshkOf } from './eshk';
@@ -496,6 +498,7 @@ export function newcham(
       placeOnFloor(ctx, o.id, at.level, at.x, at.y);
     }
   }
+  if (isSteed(ctx.state, mon.id)) polySteed(ctx, mon, olddata.id);
   return true;
 }
 

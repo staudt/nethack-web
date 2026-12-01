@@ -16,6 +16,7 @@ import { registerMState } from './mstate';
 import { registerDog } from './dog';
 import { registerLeash } from './leash';
 import { registerSteed } from './steed';
+import { SADDLE_ACTIONS } from './saddling';
 import { registerGenocide } from './genocide';
 import { registerLuck } from './luck';
 import { PRAY_ACTIONS, registerPray } from './pray';
@@ -185,6 +186,7 @@ export const vanillaMod: Mod = {
     registerDog(api);
     registerLeash(api);
     registerSteed(api); // #ride: mounting and dismounting, the "Ride" status
+    for (const a of SADDLE_ACTIONS) api.defineAction(a); // Saddle, Remove the saddle
     registerGenocide(api); // after the pets arrive, as goto_level()'s kill_genocided_monsters()
     registerLuck(api);
     registerPray(api);
@@ -907,7 +909,16 @@ export { glowStrength, seeMonstersWarn } from './artiglow';
 export { artiLightRadius } from './light';
 export { maybeHalfPhys, maybeHalfSpell, refreshWornProps, warnOfMonFlags } from './props';
 export { warnOfMonSenses } from './perception';
-export { RIDE_ID, canRide, doride, mountSteed } from './steed';
+export { RIDE_ID, doride, mountSteed } from './steed';
+export {
+  SADDLE_ACTIONS,
+  SADDLE_ID,
+  UNSADDLE_ID,
+  lootMon,
+  saddleChance,
+  useSaddle,
+} from './saddling';
+export { STEED_CLASSES, canRide, canSaddle, polySteed, putSaddleOnMon } from './saddle';
 export { heroStealthy, steedBlocksStealth } from './stealth';
 export {
   dismountSteed,
@@ -921,4 +932,3 @@ export {
   type DismountReason,
   type SteedState,
 } from './steedstate';
-export { STEED_CLASSES, canSaddle } from './saddle';

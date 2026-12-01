@@ -1,11 +1,29 @@
 // A monster whose new form cannot wear its armor: big forms break out of suits, cloaks and shirts,
 // small ones slip out of them, handless or tiny ones drop gloves and shields, horned ones lose
 // helmets, slithy ones and centaurs their boots. Used by newcham() and new_were(); a leaf over
-// mongear, invis and items. ref: src/worn.c mon_break_armor(), m_lose_armor(); src/mondata.c
-// sliparm(), breakarm(), num_horns(); include/obj.h WrappingAllowed(), is_flimsy()
+// mongear, invis and items. A form that cannot wear a saddle drops it, and a steed that can no
+// longer carry her throws her. ref: src/worn.c mon_break_armor(), m_lose_armor(),
+// update_mon_extrinsics() (the saddle); src/mondata.c sliparm(), breakarm(), num_horns();
+// include/obj.h WrappingAllowed(), is_flimsy()
 //
-// Not ported: dragon scales and mail merging (none exist), artifact cloaks, saddles and steeds.
-import { getLevel, type Ctx, type Entity, type MonsterDef, type Msg } from '@nh/core';
+// Not ported: dragon scales and mail merging (none exist), artifact cloaks.
+import {
+  getLevel,
+  getPlayer,
+  rnl,
+  type Ctx,
+  type Entity,
+  type MonsterDef,
+  type Msg,
+} from '@nh/core';
+import { canRide, canSaddle } from './saddle';
+import { dismountSteed, isSteed, monPos } from './steedstate';
+import { wornSaddle } from './items';
+import { genderedDef } from './gender';
+import { luckOf } from './luck';
+import { P, hasProp } from './props';
+import { touchPetrifies } from './stonestate';
+import { instapetrify } from './stonetouch';
 import { bypassObj } from './bypass';
 import { eshkOf } from './eshk';
 import { updateMonInvis } from './invis';
@@ -64,7 +82,7 @@ function loseWorn(ctx: Ctx, mon: Entity, obj: Entity, destroy: boolean, polyspot
     ctx.remove(obj.id);
     return;
   }
-  const p = mon.c.pos;
+  const p = monPos(ctx.state, mon); // (her steed drops it on her square)
   if (!p) return;
   if (polyspot) bypassObj(obj.id);
   placeOnFloor(ctx, obj.id, p.level, p.x, p.y);
@@ -76,10 +94,13 @@ function loseWorn(ctx: Ctx, mon: Entity, obj: Entity, destroy: boolean, polyspot
  * shreds!" (used up, a mummy wrapping on a form that allows it stays); a small, whirly or
  * noncorporeal form lets its suit, cloak and shirt fall ("The gnome's armor falls around him!");
  * a handless or tiny form drops gloves and shield, a horned one its helmet (unless flimsy), a
- * slithy one or a centaur its boots. ref: src/worn.c mon_break_armor()
+ * slithy one or a centaur its boots. A form that cannot wear a saddle loses it ("The pony's
+ * saddle falls off."; her steed throws her first, as taking its saddle off does); a steed that
+ * can wear one but can no longer be ridden: "You can no longer ride the pony." (a cockatrice's
+ * touch "falling off a cockatrice", rnl(3)) and she falls off. ref: src/worn.c mon_break_armor()
  */
 export function monBreakArmor(ctx: Ctx, mon: Entity, polyspot: boolean): void {
-  const p = mon.c.pos;
+  const p = monPos(ctx.state, mon); // (her steed is on her square)
   if (!p) return;
   const mdat = ctx.defs.monster(mon.def);
   const vis = cansee(ctx, p.level, p.x, p.y);
@@ -173,5 +194,30 @@ export function monBreakArmor(ctx: Ctx, mon: Entity, polyspot: boolean): void {
       loseWorn(ctx, mon, otmp, false, polyspot);
     }
   }
-  // (no saddles or steeds)
+  let noride = false;
+  if (!canSaddle(mdat)) {
+    if ((otmp = wornSaddle(ctx.state, mon.id))) {
+      // m_lose_armor() -> extract_from_minvent() -> update_mon_extrinsics(): her steed's saddle
+      // coming off throws her (DISMOUNT_FELL) before it falls
+      if (isSteed(ctx.state, mon.id)) dismountSteed(ctx, 'fell');
+      if (ctx.state.gameOver) return;
+      if (ctx.state.entities[String(otmp.id)]?.c.item?.carriedBy === mon.id)
+        loseWorn(ctx, mon, otmp, false, polyspot);
+      if (vis) say(ctx, 'monarm.saddle_falls', { mon: name() });
+    }
+    if (isSteed(ctx.state, mon.id)) noride = true;
+  }
+  if (noride || (isSteed(ctx.state, mon.id) && !canRide(ctx, mon))) {
+    say(ctx, 'steed.no_longer_ride', { mon: name() });
+    if (
+      touchPetrifies(mdat) &&
+      !hasProp(getPlayer(ctx.state), P.STONE_RES) &&
+      rnl(ctx.rng, 3, luckOf(ctx.state))
+    ) {
+      say(ctx, 'steed.touch', { mon: name() });
+      instapetrify(ctx, `@killer.ston.falling.${genderedDef(ctx, mon)}`);
+      if (ctx.state.gameOver) return;
+    }
+    dismountSteed(ctx, 'fell');
+  }
 }

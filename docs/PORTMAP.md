@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 6959 citations.
+278 NetHack files, 6969 citations.
 
 ## dat/Arc-fila.lua
 
@@ -2551,7 +2551,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/mondata.c
 
-- (file): `packages/content/src/breakarm.ts`, `packages/content/src/eggstate.ts`, `packages/content/src/mondata.ts`, `packages/content/src/zap.ts`
+- (file): `packages/content/src/eggstate.ts`, `packages/content/src/mondata.ts`, `packages/content/src/zap.ts`
 - `Resists_Elem()`: `packages/content/src/mresist.ts`
 - `big_to_little()`: `packages/content/src/eggstate.ts`
 - `breakarm()`: `packages/content/src/mondata.ts`
@@ -2857,12 +2857,13 @@ whole. A missing function may still be ported under a citation this parser canno
 - `check_here()`: `packages/content/src/itemactions.ts`
 - `do_boh_explosion()`: `packages/content/src/container.ts`
 - `do_loot_cont()`: `packages/content/src/container.ts`, `packages/content/src/lock.ts`, `packages/content/src/pickup.en.ts`
-- `doloot_core()`: `packages/content/src/container.ts`, `packages/content/src/pickup.en.ts`
+- `doloot_core()`: `packages/content/src/container.ts`, `packages/content/src/pickup.en.ts`, `packages/content/src/saddling.ts`
 - `encumber_msg()`: `packages/content/src/itemactions.ts`
 - `fatal_corpse_mistake()`: `packages/content/src/stonetouch.ts`
 - `in_container()`: `packages/content/src/container.ts`, `packages/content/src/uhave.ts`, `packages/testkit/src/invariants.ts`
 - `is_boh_item_gone()`: `packages/content/src/container.ts`
 - `lift_object()`: `packages/content/src/container.ts`, `packages/content/src/itemactions.ts`
+- `loot_mon()`: `packages/content/src/saddling.ts`
 - `mbag_explodes()`: `packages/content/src/container.ts`
 - `mbag_item_gone()`: `packages/content/src/container.ts`
 - `menu_loot()`: `packages/content/src/container.ts`
@@ -2871,6 +2872,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `pickup()`: `packages/content/src/itemactions.ts`
 - `pickup_object()`: `packages/content/src/itemactions.ts`
 - `rider_corpse_revival()`: `packages/content/src/rider.ts`
+- `u_handsy()`: `packages/content/src/saddling.ts`
 - `use_container()`: `packages/content/src/container.ts`
 
 ## src/polyself.c
@@ -3528,7 +3530,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/steal.c
 
-- (file): `packages/content/src/mondeath.ts`, `packages/content/src/steal.ts`
+- (file): `packages/content/src/mondeath.ts`, `packages/content/src/steal.ts`, `packages/content/src/zap.ts`
 - `findgold()`: `packages/content/src/detectobj.ts`, `packages/content/src/steal.ts`
 - `mdrop_special_objs()`: `packages/content/src/mondeath.ts`
 - `mpickobj()`: `packages/content/src/steal.ts`
@@ -3546,7 +3548,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/steed.c
 
-- (file): `packages/content/src/steed.ts`, `packages/content/src/steedstate.ts`
+- (file): `packages/content/src/saddle.ts`, `packages/content/src/steedstate.ts`
 - `can_ride()`: `packages/content/src/steed.ts`
 - `can_saddle()`: `packages/content/src/saddle.ts`
 - `dismount_steed()`: `packages/content/src/steed.en.ts`, `packages/content/src/steed.ts`
@@ -3555,10 +3557,12 @@ whole. A missing function may still be ported under a citation this parser canno
 - `landing_spot()`: `packages/content/src/steed.ts`
 - `maybewakesteed()`: `packages/content/src/steed.ts`
 - `mount_steed()`: `packages/content/src/steed.en.ts`, `packages/content/src/steed.ts`
-- `put_saddle_on_mon()`: `packages/content/src/dog.ts`, `packages/content/src/items.ts`
+- `poly_steed()`: `packages/content/src/saddle.ts`
+- `put_saddle_on_mon()`: `packages/content/src/items.ts`, `packages/content/src/saddle.ts`
 - `rider_cant_reach()`: `packages/content/src/reach.ts`
 - `steeds()`: `packages/content/src/saddle.ts`
 - `stucksteed()`: `packages/content/src/steedmove.ts`
+- `use_saddle()`: `packages/content/src/saddling.ts`
 
 ## src/symbols.c
 

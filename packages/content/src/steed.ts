@@ -7,8 +7,9 @@
 // her square and moves her next to it. Its own turn runs at the end of the turn (m28 Q2); the speed
 // she gets from it is stats.ts heroMovement(), Flying and Swimming from it trapstate.ts flying() and
 // uwater.ts swimming(), her Stealth stealth.ts, the stuck steed and the riding skill steedmove.ts
-// (m28 step 2). Saddling comes with step 3; jousting and kicking it with step 4; the hazards that
-// throw her off with steps 5 and 6 (DEVIATIONS "Pets").
+// (m28 step 2). Saddles: saddle.ts (can_saddle(), can_ride(), put_saddle_on_mon(), poly_steed())
+// and saddling.ts (use_saddle(), loot_mon()). Jousting and kicking it come with step 4; the
+// hazards that throw her off with steps 5 and 6 (DEVIATIONS "Pets").
 // Not ported: the polearm `unweapon` switch (step 4), DISMOUNT_BONES (bones, m31), C's
 // `Punished` (no ball and chain), a greased saddle (no grease), the wizard's "Force the mount to
 // succeed?" question inside #ride (the wizard mod offers `wiz:ride` instead, m28 Q6).
@@ -49,11 +50,13 @@ import {
   steedState,
   steedStateRw,
   uSteed,
+  withSteedAt,
   type DismountReason,
 } from './steedstate';
+import { restoreCham } from './chamstate';
 import { monMovement } from './mcalcmove';
 import { steedTurn } from './dogmove';
-import { canSaddle } from './saddle';
+import { canRide, canSaddle } from './saddle';
 import { heroStealthy } from './stealth';
 import {
   cantDrown,
@@ -129,22 +132,6 @@ function heroDef(ctx: Pick<Ctx, 'state' | 'defs'>): MonsterDef {
   return heroForm(ctx) ?? ctx.defs.monster(raceMonId(ctx.state));
 }
 
-/**
- * Whether she can ride this monster (the caller also checks canSaddle()): it is tame, she is a
- * humanoid neither tiny nor big, and under water only a swimmer will do. ref: src/steed.c
- * can_ride()
- */
-export function canRide(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity): boolean {
-  const you = heroDef(ctx);
-  return (
-    (mon.c.monster?.tame ?? 0) > 0 &&
-    humanoid(you) &&
-    !verysmall(you) &&
-    !isBig(you) &&
-    (!uinwater(ctx) || isSwimmer(ctx.defs.monster(mon.def)))
-  );
-}
-
 /** Rock or wall she cannot pass; boulders only in Sokoban. ref: src/hack.c bad_rock() */
 function badRock(ctx: Ctx, level: Level, x: number, y: number): boolean {
   if (!inBounds(level, x, y)) return true;
@@ -189,7 +176,7 @@ function testMove(ctx: Ctx, level: Level, from: Pos, to: Pos): boolean {
  * paralysis halved and maybe broken ("The pony wakes up."); any meal it was eating ends.
  * ref: src/steed.c maybewakesteed()
  */
-function maybewakesteed(ctx: Ctx, steed: Entity): void {
+export function maybewakesteed(ctx: Ctx, steed: Entity): void {
   const m = steed.c.monster;
   if (!m) return;
   let frozen = frozenTime(ctx, steed.id);
@@ -621,8 +608,9 @@ function dismountSteedImpl(ctx: Ctx, reason: DismountReason): void {
     setMtrapped(ctx, steedId, true);
   const level = getLevel(ctx.state, hp.level);
   let steedcc: Pos = { x: hp.x, y: hp.y };
+  // (the steed itself is there while withSteedAt() lends it her square: a steed changing shape)
   const there = mAt(ctx.state, level.id, hp.x, hp.y);
-  if (there && mtmp?.c.monster) {
+  if (there && there.id !== steedId && mtmp?.c.monster) {
     // hero's spot has a monster in it; hero must have been plucked from saddle as engulfer
     // moved into his spot; find nearest viable spot (as a flyer if none; any spot at last)
     const def = ctx.defs.monster(mtmp.def);
@@ -796,8 +784,9 @@ const rideAction: ActionDef = {
 /**
  * The steed comes along on every level change, having no square to leave behind: C's keepdogs()
  * frees it from a trap, ends its meal and drops the Amulet and the other special objects it
- * carries where it stood (mdrop_special_objs()); mon_arrive() does not place it.
- * ref: src/dog.c keepdogs(), mon_arrive() (the u.usteed branches)
+ * carries where it stood (mdrop_special_objs()); mon_arrive() does not place it, but brings a
+ * shapeshifter up to date (restore_cham()). ref: src/dog.c keepdogs(), mon_arrive() (the
+ * u.usteed branches)
  */
 function steedChangesLevel(ctx: Ctx, from: string, fromPos: { x: number; y: number }): void {
   const steed = uSteed(ctx.state);
@@ -805,6 +794,9 @@ function steedChangesLevel(ctx: Ctx, from: string, fromPos: { x: number; y: numb
   setMtrapped(ctx, steed.id, false); // escape trap
   setMeating(ctx, steed.id, 0); // terminate eating
   mdropSpecialObjs(ctx, steed.id, { level: from, x: fromPos.x, y: fromPos.y }); // drop Amulet
+  // mon_arrive(): "in case Protection_from_shape_changers is different now" (a shapeshifter
+  // steed back in its own shape goes through poly_steed())
+  if (uSteed(ctx.state)) withSteedAt(ctx, () => restoreCham(ctx, steed));
 }
 
 /**

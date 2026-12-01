@@ -15,6 +15,8 @@ import { mungspaces, wishNames } from '../objnam_read';
 import { canSpotMon, monNam } from '../perception';
 import { setMinvis } from '../invis';
 import { heroPos } from '../travel';
+import { canSaddle, putSaddleOnMon } from '../saddle';
+import { wornSaddle } from '../items';
 
 export const WIZ_GENESIS = 'wiz:genesis';
 
@@ -40,6 +42,7 @@ export interface GenesisSpec {
   tame: boolean;
   peaceful: boolean;
   hostile: boolean;
+  saddled: boolean;
   sleeping: boolean;
   invisible: boolean;
   /** The gender the name gave ("succubus", "incubi"), for a kind whose gender is not fixed. */
@@ -47,10 +50,10 @@ export interface GenesisSpec {
 }
 
 /**
- * ref: src/read.c create_particular_parse(): an optional count, "sleeping", "invisible", then "tame",
- * "peaceful" or "hostile", then `*`/"random" (a random monster), a monster name (name_to_mon())
- * or a class symbol (name_to_monclass() for single characters). Null when nothing matches.
- * Not ported: "saddled", "hidden", "female"/"male", class descriptions
+ * ref: src/read.c create_particular_parse(): an optional count, "saddled", "sleeping", "invisible",
+ * then "tame", "peaceful" or "hostile", then `*`/"random" (a random monster), a monster name
+ * (name_to_mon()) or a class symbol (name_to_monclass() for single characters). Null when nothing
+ * matches. Not ported: "hidden", "female"/"male", class descriptions
  * ("dragon"), the long worm and ']' / 'I' / '~' special cases.
  */
 export function parseGenesis(ctx: Ctx, text: string): GenesisSpec | null {
@@ -65,6 +68,13 @@ export function parseGenesis(ctx: Ctx, text: string): GenesisSpec | null {
   const level = getLevel(ctx.state);
   const quanLimit = level.height * (level.width - 1);
   if (quan < 1 || quan > quanLimit) quan = quanLimit - monsterCensus(ctx);
+  // gear -- extremely limited number of possibilities supported
+  let saddled = false;
+  const sa = bufp.toLowerCase().indexOf('saddled ');
+  if (sa >= 0) {
+    saddled = true;
+    bufp = bufp.slice(0, sa) + ' '.repeat(8) + bufp.slice(sa + 8);
+  }
   let sleeping = false;
   const sl = bufp.toLowerCase().indexOf('sleeping ');
   if (sl >= 0) {
@@ -92,7 +102,17 @@ export function parseGenesis(ctx: Ctx, text: string): GenesisSpec | null {
     bufp = bufp.slice(8);
     hostile = true;
   }
-  const spec = { quan, which: null, cls: null, tame, peaceful, hostile, sleeping, invisible };
+  const spec = {
+    quan,
+    which: null,
+    cls: null,
+    tame,
+    peaceful,
+    hostile,
+    saddled,
+    sleeping,
+    invisible,
+  };
   if (bufp === '*' || bufp === 'random') return spec;
   const names = wishNames(ctx.state, ctx.defs, messagesEn).monsters;
   const which = nameToMon(names, bufp);
@@ -124,7 +144,7 @@ function monsterCensus(ctx: Ctx): number {
 /**
  * ref: src/read.c create_particular_creation(): each monster is made next to the hero (makemon
  * at her spot goes to enexto()), "<Mon> appears." when she can see it (MM_NOEXCLAM), then made
- * tame (tamedog()), peaceful or hostile, or asleep as asked. A class symbol picks with mkclass()
+ * tame (tamedog()), peaceful or hostile, saddled (if it can wear one) or asleep as asked. A class symbol picks with mkclass()
  * and `*` with rndmonst() for each one. Returns whether any was made.
  */
 export function createParticular(ctx: Ctx, spec: GenesisSpec): boolean {
@@ -158,6 +178,9 @@ export function createParticular(ctx: Ctx, spec: GenesisSpec): boolean {
       delete m.tame; // sanity precaution
       m.peaceful = spec.peaceful;
     }
+    // a new saddle (put_saddle_on_mon() with no saddle makes one)
+    if (spec.saddled && canSaddle(ctx.defs.monster(mon.def)) && !wornSaddle(ctx.state, id))
+      putSaddleOnMon(ctx, null, id);
     if (spec.sleeping) m.asleep = true;
     madeany = true;
   }

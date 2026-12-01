@@ -1,6 +1,7 @@
 // English text for riding. ref: src/steed.c doride(), mount_steed(), dismount_steed(),
 // maybewakesteed(), rider_cant_reach(), stucksteed(); src/polyself.c steed_vs_stealth() callers;
-// src/botl.c bl_ride; src/sit.c dosit(); src/do.c legs_in_no_shape()
+// src/botl.c bl_ride; src/sit.c dosit(); src/do.c legs_in_no_shape(); saddles: src/steed.c
+// use_saddle(), poly_steed(); src/pickup.c loot_mon(); src/worn.c mon_break_armor()
 export const steedMessagesEn: Record<string, string> = {
   'action.nh:ride': 'Ride',
   'action.nh:ride_mon': 'Ride {target|the}',
@@ -59,4 +60,33 @@ export const steedMessagesEn: Record<string, string> = {
   'steed.already_sitting': 'You are already sitting on {mon|the}.',
   'steed.stops_galloping': '{mon|The} stops galloping.',
   'steed.legs_no_shape': '{mon|The} is in no shape for {what}.',
+  'steed.adjust': 'You adjust yourself in the saddle on {mon}.',
+  'killer.ston.falling.nh:cockatrice': 'falling off a cockatrice',
+  'killer.ston.falling.nh:chickatrice': 'falling off a chickatrice',
+  // saddles
+  'action.nh:put_saddle': 'Saddle',
+  'action.nh:saddle_mon': 'Saddle {target|the}',
+  'action.nh:unsaddle': 'Remove the saddle',
+  'saddle.no_hands': 'You have no hands!',
+  'saddle.never_mind': 'Never mind.',
+  'saddle.yourself': 'Saddle yourself?  Very funny...',
+  'saddle.another': "{mon|The} doesn't need another one.",
+  'killer.ston.saddling.nh:cockatrice': 'attempting to saddle a cockatrice',
+  'killer.ston.saddling.nh:chickatrice': 'attempting to saddle a chickatrice',
+  'saddle.shame': 'Shame on you!',
+  'saddle.cant': "You can't saddle such a creature.",
+  'saddle.put_on': 'You put the saddle on {mon|the}.',
+  'saddle.no_limbs': "You can't do that without limbs.",
+  'saddle.stuck': "You can't.  The saddle seems to be stuck to {mon|the}.",
+  'saddle.take_off': 'You take {item|the} off of {mon|the}.',
+  'saddle.drop': 'You drop {item|an}!',
+  'loot.nothing_there': "You don't find anything there to loot.",
+  'loot.nothing_else_there': "You don't find anything else there to loot.",
+  // the wand of opening, remove curse and prayer on a saddle
+  'zap.mon_saddle': '{mon|The_s} {item}',
+  'zap.a_saddle': '{item|An}',
+  'zap.saddle_falls_to': '{what|C} falls to the {surface}.',
+  'zap.saddle_falls_off': '{what|C} falls off.',
+  'remove_curse.saddle_glows': '{mon|S} {item} glows {color}.',
+  'pray.saddle_glows': '{mon|S} {item} softly glows {color}.',
 };

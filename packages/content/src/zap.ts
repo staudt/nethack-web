@@ -41,6 +41,7 @@ import {
   cellIndex,
   cellRules,
   contents,
+  getLevel,
   getPlayer,
   inBounds,
   inventoryOf,
@@ -88,7 +89,7 @@ import {
   zapsetup,
   zapwrapup,
 } from './polyobj';
-import { fillPit } from './flooreffects';
+import { fillPit, flooreffects } from './flooreffects';
 import { STATUE } from './statuestate';
 import { clearPath } from './clearpath';
 import { destroyItems, erodeArmor } from './erode';
@@ -153,7 +154,8 @@ import { delEngrAt, engrAt, makeEngrAt, wipeEngrAt } from './engr';
 import { randomEngraving } from './rndengr';
 import { isMtrapped, levitating, setMtrapped, setUtrap, utrap } from './trapstate';
 import { fixPetrification, isStoned } from './stonestate';
-import { merged } from './items';
+import { merged, placeOnFloor, removeFromInventory, wornSaddle } from './items';
+import { dismountSteed, isSteed } from './steedstate';
 import { checkUnpaid, costlyAlteration, plname } from './shk';
 import { payForDamage } from './shkpay';
 import { SHOP_DOOR_COST, addDamage, addShopDamage } from './shopdamage';
@@ -822,6 +824,33 @@ function maybeExplodeTrap(ctx: Ctx, src: ZapSource, x: number, y: number): void 
 const dbldam = (ctx: Ctx): boolean => roleIs(ctx.state, 'knight') && uHave(ctx.state, 'questart');
 
 /**
+ * The wand of opening hits a saddled monster: "The saddled pony's saddle falls to the floor." (an
+ * unseen one's "A saddle falls to the floor."; "... falls off." when she spots it but not its
+ * square) and it drops there (mdrop_obj()); her steed's saddle coming off throws her
+ * (update_mon_extrinsics(): DISMOUNT_FELL). ref: src/zap.c bhitm() WAN_OPENING; src/steal.c
+ * mdrop_obj()
+ */
+function releaseSaddle(ctx: Ctx, mon: Entity, saddle: Entity, at: Pos): void {
+  const level = getLevel(ctx.state);
+  const item = xnameOf(ctx.state, ctx.defs, saddle); // distant_name(obj, xname)
+  const spotted = canSpotMon(ctx, mon);
+  const what = { key: 'zap.mon_saddle', params: { mon: monNam(ctx, mon), item } };
+  if (cansee(ctx, at.x, at.y))
+    say(ctx, 'zap.saddle_falls_to', {
+      what: spotted ? what : { key: 'zap.a_saddle', params: { item } },
+      surface: surfaceKey(ctx, level, at.x, at.y),
+    });
+  else if (spotted) say(ctx, 'zap.saddle_falls_off', { what });
+  removeFromInventory(ctx, saddle.id); // extract_from_minvent(mon, obj, FALSE, TRUE)
+  if (!flooreffects(ctx, saddle, at.x, at.y, 'fall')) {
+    placeOnFloor(ctx, saddle.id, level.id, at.x, at.y); // place_object() + stackobj()
+  }
+  // removing steed's saddle throws rider (done last, after placing it on the floor)
+  if (isSteed(ctx.state, mon.id) && ctx.state.entities[String(mon.id)]?.c.monster)
+    dismountSteed(ctx, 'fell');
+}
+
+/**
  * ref: src/zap.c bhitm(): the monster is hit by the wand's or spell's effect. No Pestilence or
  * monster blindness exist (healing never hurts and cures no blindness).
  */
@@ -931,8 +960,14 @@ export function bhitm(ctx: Ctx, mon: Entity, src: ZapSource, at: Pos): void {
       if (r.done) break;
       const f = openfallingtrap(ctx, mon);
       learnIt ||= f.noticed;
-      if (f.done || otyp !== SPE.knock) break;
-      // the spell of knock pushes a small monster back (no saddles: no steeds)
+      if (f.done) break;
+      if (otyp !== SPE.knock) {
+        // the wand of opening releases a saddle (zapped at her steed, she falls off)
+        const saddle = wornSaddle(ctx.state, mon.id);
+        if (saddle) releaseSaddle(ctx, mon, saddle, at);
+        break;
+      }
+      // the spell of knock pushes a small monster back
       wake = true;
       if (msize(ctx.defs.monster(mon.def)) < MZ_HUMAN && !mIsSteadfast(ctx, mon)) {
         if (canseemon(ctx, mon)) say(ctx, 'zap.knocked_back', { mon: monNam(ctx, mon) });

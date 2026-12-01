@@ -19,6 +19,8 @@ import { levitating } from './trapstate';
 import { ulycn } from './werestate';
 import { isSwapWep, swapWep, uTwoweap } from './wield';
 import { exercise } from './exercise';
+import { wornSaddle } from './items';
+import { dismountSteed, uSteed } from './steedstate';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -208,7 +210,7 @@ function untouchable(ctx: Ctx, obj: Entity, dropUntouchable: boolean): boolean {
  * Checks everything in use (mostly worn) for touchability: the second of two weapons, then the
  * wielded weapon, then the rest of the inventory. `dropflag` 0 drops nothing, 1 every untouchable
  * item, 2 the weapons only. A ring coming off under cursed gloves uncurses them (C's "temporary?
- * hack"). ref: src/artifact.c retouch_equipment() (no steeds or selftouch())
+ * hack"). ref: src/artifact.c retouch_equipment() (no selftouch())
  */
 export function retouchEquipment(ctx: Ctx, dropflag: 0 | 1 | 2): void {
   const hero = getPlayer(ctx.state);
@@ -221,6 +223,14 @@ export function retouchEquipment(ctx: Ctx, dropflag: 0 | 1 | 2): void {
   // check primary weapon next so that they're handled together
   const uwep = worn('weapon');
   if (uwep) untouchable(ctx, uwep, dropflag > 0);
+  // in case someone is daft enough to add artifact or silver saddle: the steed's saddle is
+  // touched as worn; failing, she is thrown off (no saddle is either here: it never happens)
+  const steed = uSteed(ctx.state);
+  const saddle = steed ? wornSaddle(ctx.state, steed.id) : null;
+  if (saddle && !retouchObject(ctx, saddle, false)) {
+    if (ctx.state.gameOver) return;
+    dismountSteed(ctx, 'thrown');
+  }
   for (const o of inventoryOf(ctx.state, hero.id)) {
     if (ctx.state.gameOver) return;
     if (o.id === uwep?.id || o.id === uswapwep?.id || o.c.item?.carriedBy !== hero.id) continue;

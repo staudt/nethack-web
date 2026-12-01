@@ -33,7 +33,8 @@ import { isExtinct, MAXMONNO, mbirthLimit } from './vanquished';
 import { wormArrive, wormLeave } from './worm';
 import { wormRec } from './wormstate';
 import { skillLevel } from './skills';
-import { mksobj, nhData, setWornSaddle, wornSaddle, addToInventory } from './items';
+import { nhData } from './items';
+import { putSaddleOnMon } from './saddle';
 import { ROLES_TAB } from './roletab';
 import { urole } from './urole';
 import { isFleeing, monflee, stopFleeing } from './monflee';
@@ -377,28 +378,12 @@ export function makedog(ctx: Ctx): EntityId | null {
   );
   if (id === null) return null; // pets were genocided [how?]
   // initial horses start wearing a saddle
-  if (pm.id === PONY) putSaddleOnMon(ctx, id);
+  if (pm.id === PONY) putSaddleOnMon(ctx, null, id);
   initedog(ctx, id, true);
   return id;
 }
 
 const PONY = 'nh:pony';
-const SADDLE = 'nh:saddle';
-
-/**
- * A new, fully identified saddle put on the monster (no riding: see DEVIATIONS "Pets"). Only
- * the starting pony gets one here, so can_saddle() and the already-saddled check always pass.
- * ref: src/steed.c put_saddle_on_mon() with a NULL saddle: mksobj(SADDLE, TRUE, FALSE),
- * fully_identify_obj(), mpickobj(), W_SADDLE
- */
-export function putSaddleOnMon(ctx: Ctx, monId: EntityId): void {
-  if (!ctx.defs.isObject(SADDLE) || wornSaddle(ctx.state, monId)) return;
-  const saddle = mksobj(ctx, ctx.defs.object(SADDLE), { init: true });
-  const it = ctx.state.entities[String(saddle)]?.c.item;
-  if (it) it.known = { buc: true, spe: true };
-  const id = addToInventory(ctx, monId, saddle);
-  setWornSaddle(ctx, id, monId);
-}
 
 /**
  * The pet type of her role (a Knight's pony, a Wizard's kitten, a Caveman's, Ranger's or
