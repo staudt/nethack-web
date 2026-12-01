@@ -18,6 +18,7 @@ import {
   type LevelId,
   type ModApi,
   type Pos,
+  reindex,
 } from '@nh/core';
 import { TEMPLE, epriOf, forgetTempleEntry } from './epri';
 import { eshkOf, inhishop, isShopType, uShops } from './eshk';
@@ -136,12 +137,14 @@ export function leaveShops(ctx: Ctx, from: LevelId, fromPos: Pos): void {
   const pos = hero.c.pos;
   ctx.state.currentLevel = from;
   hero.c.pos = { level: from, x: fromPos.x, y: fromPos.y };
+  reindex(ctx.state, hero);
   try {
     uLeftShop(ctx, stored.ushops, stored.ushops, true);
   } finally {
     ctx.state.currentLevel = level;
     if (pos) hero.c.pos = pos;
     else delete hero.c.pos;
+    reindex(ctx.state, hero);
   }
 }
 

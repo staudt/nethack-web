@@ -10,7 +10,7 @@ import {
   type Entity,
   type Level,
   type LevelId,
-  sortedEntities,
+  floorItemsOn,
 } from '@nh/core';
 import { isSokoban, sokobanGuilt } from './sokoban';
 
@@ -33,9 +33,9 @@ export function boulderAt(
 /** Cell indices of the floor boulders on `level`. */
 export function boulderCells(ctx: Pick<Ctx, 'state'>, level: Level): Set<number> {
   const out = new Set<number>();
-  for (const e of sortedEntities(ctx.state)) {
+  for (const e of floorItemsOn(ctx.state, level.id)) {
     const p = e.c.pos;
-    if (e.def === BOULDER && e.c.item && p?.level === level.id) out.add(cellIndex(level, p.x, p.y));
+    if (e.def === BOULDER && p) out.add(cellIndex(level, p.x, p.y));
   }
   return out;
 }

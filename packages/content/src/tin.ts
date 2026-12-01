@@ -26,6 +26,7 @@ import {
   type MonsterDef,
   type Msg,
   type PromptOption,
+  reindex,
 } from '@nh/core';
 import { gainstr } from './attrib';
 import { bTrapped } from './btrapped';
@@ -128,8 +129,10 @@ function costlyTin(ctx: Ctx, tin: Entity, how: 'open' | 'destroy'): Entity {
     const child = ctx.state.entities[String(id)];
     if (child?.c.item) {
       // splitobj() keeps the piece where the stack is, unmerged; it is used up at once
-      if (carried) child.c.item.carriedBy = ctx.state.playerId;
-      else if (p) placeObject(ctx, id, p.level, p.x, p.y);
+      if (carried) {
+        child.c.item.carriedBy = ctx.state.playerId;
+        reindex(ctx.state, child);
+      } else if (p) placeObject(ctx, id, p.level, p.x, p.y);
       piece = child;
       const rec = tinCtx(ctx.state);
       if (rec) rec.id = id;

@@ -49,6 +49,7 @@ import {
   type Pos,
   type Trap,
   type TrapDef,
+  reindex,
 } from '@nh/core';
 import { BOULDER, blockersOf, boulderAt } from './boulder';
 import { TEMPLE, epriOf } from './epri';
@@ -1817,6 +1818,7 @@ function monArrivals(ctx: Ctx, change: LevelChange): void {
       : rlocPos(ctx, level, mon, towerOk);
     if (!spot) continue; // no room: it keeps waiting
     mon.c.pos = { level: level.id, x: spot.x, y: spot.y };
+    reindex(ctx.state, mon);
     delete t[key];
     takeMigrVia(ctx, mon.id);
     takeMigrWTower(ctx, mon.id);
@@ -2104,6 +2106,7 @@ export function teleds(ctx: Ctx, x: number, y: number, opts: { teleport?: boolea
   setUstuck(ctx, null);
   const from = { x: p.x, y: p.y }; // u.ux0, u.uy0
   h.c.pos = { level: p.level, x, y }; // u_on_newpos()
+  reindex(ctx.state, h);
   ctx.emit({ type: 'moved', id: h.id, from, to: { x, y } });
   ctx.interrupt(); // nomul(0)
   if (opts.teleport)
@@ -2662,6 +2665,7 @@ export function rlocTo(ctx: Ctx, mon: Entity, x: number, y: number, domsg: boole
   const worm = wormRec(ctx.state, mon.id) !== null;
   if (worm) removeWorm(ctx, mon.id);
   mon.c.pos = { level: p.level, x, y };
+  reindex(ctx.state, mon);
   if (worm) placeWormTailRandomly(ctx, mon.id, x, y);
   const stuck = ustuck(ctx);
   if (stuck === mon.id && Math.max(Math.abs(x - hp.x), Math.abs(y - hp.y)) > 1)

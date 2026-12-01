@@ -19,6 +19,7 @@ import {
   type ObjectDef,
   type Registry,
   type Rng,
+  reindex,
 } from '@nh/core';
 import {
   erosionMatters,
@@ -930,6 +931,7 @@ export function addToInventory(ctx: ItemCtx, owner: EntityId, itemId: EntityId):
   it.carriedBy = owner;
   it.equipped = null;
   it.placed = ctx.state.seq++;
+  reindex(ctx.state, item);
   if (owner === ctx.state.playerId) assigninvlet(ctx, owner, itemId);
   else it.letter = null;
   // carrying affects the obj: a cursed figurine's transform timer
@@ -1013,6 +1015,7 @@ export function placeOnFloor(
   }
   item.c.pos = { level, x, y };
   it.placed = ctx.state.seq++;
+  reindex(ctx.state, item);
   return itemId;
 }
 
@@ -1035,6 +1038,7 @@ export function placeObject(
   objNoLongerHeld(ctx, itemId);
   item.c.pos = { level, x, y };
   it.placed = ctx.state.seq++;
+  reindex(ctx.state, item);
 }
 
 /**

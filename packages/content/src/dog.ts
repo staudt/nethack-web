@@ -26,6 +26,7 @@ import {
   type MonsterDef,
   type ModApi,
   type Msg,
+  reindex,
 } from '@nh/core';
 import { makemon, mnextoPos, rndmonst } from './generation';
 import { isExtinct, MAXMONNO, mbirthLimit } from './vanquished';
@@ -785,6 +786,7 @@ function changeLevel(ctx: Ctx, from: string, fromPos: { x: number; y: number }, 
     // is placed)
     restoreCham(ctx, mon);
     mon.c.pos = { level: to, x: spot.x, y: spot.y };
+    reindex(ctx.state, mon);
     if (segs !== null) wormArrive(ctx, mon.id, segs);
   }
 }

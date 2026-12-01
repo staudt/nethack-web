@@ -25,6 +25,7 @@ import {
   type Msg,
   type Pos,
   type Trap,
+  reindex,
 } from '@nh/core';
 import { P, hasProp } from './props';
 import { boulderAt, feelObjects, rememberedBoulder } from './boulder';
@@ -166,6 +167,7 @@ function dopush(
   // ref: dopush() movobj(): "Move the boulder *after* the message." (an `I` there goes first)
   unmapInvisible(ctx, r.x, r.y);
   otmp.c.pos = { level: level.id, x: r.x, y: r.y };
+  reindex(ctx.state, otmp);
   if (otmp.c.item) otmp.c.item.placed = ctx.state.seq++;
   if (heroBlind(ctx.defs, ctx.state)) {
     feelObjects(ctx, level, r.x, r.y);

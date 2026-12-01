@@ -13,7 +13,7 @@ const LUDIOS = 'nh:ludios';
  * No vault has the portal yet, so the fort has none back (plan Q13) and the bot stays there
  * among its awake garrison, moat and eels.
  */
-const ludiosStartMod: Mod = {
+export const ludiosStartMod: Mod = {
   id: 'testkit-ludios-start',
   version: '1',
   dependsOn: ['nh'],

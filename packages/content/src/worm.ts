@@ -4,7 +4,15 @@
 // ref: src/worm.c initworm(), worm_move(), worm_nomove(), shrink_worm(),
 // place_worm_tail_randomly(), remove_worm(), worm_cross(), wormhitu(); src/trap.c
 // rnd_nextto_goodpos()
-import { getLevel, type Ctx, type Entity, type EntityId, type Level, type Pos } from '@nh/core';
+import {
+  getLevel,
+  type Ctx,
+  type Entity,
+  type EntityId,
+  type Level,
+  type Pos,
+  reindex,
+} from '@nh/core';
 import { goodposMon } from './teleport';
 import { setGiveWormTail } from './generation';
 import { mspeed } from './mstate';
@@ -102,6 +110,7 @@ export function placeWormTailRandomly(ctx: Ctx, worm: EntityId, x: number, y: nu
       break;
     }
     e.c.pos = { level: lv, x: p.x, y: p.y };
+    reindex(ctx.state, e);
     placed.push(s);
     ox = p.x;
     oy = p.y;

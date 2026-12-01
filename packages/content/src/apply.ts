@@ -29,6 +29,7 @@ import {
   type Entity,
   type Msg,
   type Offer,
+  reindex,
 } from '@nh/core';
 import { answerBreakWand, doBreakWand } from './breakwand';
 import { useContainer } from './container';
@@ -235,6 +236,7 @@ function magicWhistled(ctx: Ctx, obj: Entity): void {
     const spot = mnextoPos(ctx, level, id, hp);
     if (!spot) continue;
     mtmp.c.pos = { level: hp.level, x: spot.x, y: spot.y };
+    reindex(ctx.state, mtmp);
     if (spot.x === omx && spot.y === omy) continue;
     if (!alreadyDiscovered) {
       // rloc(RLOC_MSG): the vanishing and appearing messages

@@ -21,6 +21,7 @@ import {
   type Ctx,
   type Entity,
   type Msg,
+  reindex,
 } from '@nh/core';
 import { couldseeAt } from './apparxy';
 import { erodeObj } from './erode';
@@ -192,8 +193,10 @@ export function fillPit(ctx: Ctx, x: number, y: number, monMoving = false): void
   const b = boulderOn(ctx, levelId, x, y);
   if (!b) return;
   delete b.c.pos; // obj_extract_self()
-  if (!boulderFlooreffects(ctx, b, x, y, 'settle', false, monMoving))
+  if (!boulderFlooreffects(ctx, b, x, y, 'settle', false, monMoving)) {
     b.c.pos = { level: levelId, x, y };
+    reindex(ctx.state, b);
+  }
 }
 
 const boulderOn = (ctx: Ctx, levelId: string, x: number, y: number): Entity | null => {
@@ -426,6 +429,7 @@ function withSpot<R>(ctx: Ctx, obj: Entity, x: number, y: number, fn: () => R): 
   if (obj.c.pos || obj.c.item?.carriedBy != null || obj.c.item?.containedIn !== undefined)
     return fn();
   obj.c.pos = { level: ctx.state.currentLevel, x, y };
+  reindex(ctx.state, obj);
   try {
     return fn();
   } finally {

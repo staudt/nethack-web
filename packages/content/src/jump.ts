@@ -21,6 +21,7 @@ import {
   type Level,
   type Msg,
   type Pos,
+  reindex,
 } from '@nh/core';
 import { WT_TOOMUCH_DIAGONAL, badRock } from './actions';
 import { boulderAt } from './boulder';
@@ -413,6 +414,7 @@ function hurtleJumpStep(
   const h = hero(ctx);
   const from = { x: u.x, y: u.y };
   h.c.pos = { level: u.level, x, y };
+  reindex(ctx.state, h);
   ctx.emit({ type: 'moved', id: h.id, from, to: { x, y } });
   checkSpecialRoom(ctx, false, from);
 

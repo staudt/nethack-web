@@ -6,6 +6,15 @@ export type { ModLoadIssue } from './registry';
 export { seedRng, newRngStates, createRng, rnl } from './rng';
 export { canonicalJson, stateHash, isJsonPlain } from './hash';
 export { sortedIds, sortedEntities, cellIndex, inBounds, DIRS, DIR_LIST } from './util';
+export {
+  entitiesAt,
+  floorItemsOn,
+  creaturesOn,
+  heldBy,
+  insideOf,
+  reindex,
+  setEntityIndexCheck,
+} from './entindex';
 export { cellRules, checkStep } from './movement';
 export type { CellRules, StepCheck } from './movement';
 export { computeVisible, updateMemory, newMemory } from './vision';

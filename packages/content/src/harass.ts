@@ -20,6 +20,7 @@ import {
   type Entity,
   type LevelChange,
   type ModApi,
+  reindex,
 } from '@nh/core';
 import { PLANE_MESSAGES } from './endgame';
 import { makemon, mnextoPos } from './generation';
@@ -163,6 +164,7 @@ export function resurrect(ctx: Ctx): void {
         endMigration(ctx, id);
         setMtrapped(ctx, id, false);
         m.c.pos = { level: hp.level, x: spot.x, y: spot.y };
+        reindex(ctx.state, m);
         mon = m;
       }
       // note: there might be a second Wizard; if so, he'll have to wait until the next

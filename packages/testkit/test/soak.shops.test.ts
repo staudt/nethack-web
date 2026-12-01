@@ -1,5 +1,5 @@
 import { addToInventory, checkSpecialRoom, eshkOf, mkgold, mkshop, vanillaMod } from '@nh/content';
-import { createEngine, getLevel, getPlayer, inRooms, sortedIds, type Mod } from '@nh/core';
+import { createEngine, getLevel, getPlayer, inRooms, reindex, sortedIds, type Mod } from '@nh/core';
 import { describe, expect, test } from 'vitest';
 import { soak, soakKitMod } from '../src/index';
 
@@ -50,6 +50,7 @@ const shopStartMod: Mod = {
             if ((x === shk.shk.x && y === shk.shk.y) || at(x, y, 'monster') || !at(x, y, 'item'))
               continue;
             hero.c.pos = { level: level.id, x, y };
+            reindex(ctx.state, hero);
             addToInventory(ctx, hero.id, mkgold(ctx, 2000, hero.c.pos));
             checkSpecialRoom(ctx, false);
             shopStart.started = true;

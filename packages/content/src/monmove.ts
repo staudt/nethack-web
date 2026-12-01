@@ -24,7 +24,9 @@ import {
   type Pos,
   type Rng,
   trapAt,
-  sortedEntities,
+  reindex,
+  entitiesAt,
+  floorItemsOn,
 } from '@nh/core';
 import { openDoorAt } from './actions';
 import { beeEatJelly } from './beejelly';
@@ -109,7 +111,7 @@ import { findgold } from './steal';
 import { gdMoveLate, isGuard } from './vaultstate';
 import { TEMPLE, epriOf, histempleAt, inYourSanctuary, templeOccupied } from './epri';
 import { eshkOf, inAnyShop, inhishop, uShops } from './eshk';
-import { SCR_SCARE_MONSTER, altarScares, anyScare, onscary, scareCells } from './scary';
+import { altarScares, anyScare, onscary, scareCells } from './scary';
 import { afterShkMove } from './rooms';
 import {
   carriedPicks,
@@ -341,13 +343,10 @@ export function mfndpos(
     !def.flags.includes('mindless') &&
     (m.peaceful || (m.tame ?? 0) > 0) &&
     !shopOrTemple(pos.x, pos.y);
-  const taken = new Map<number, EntityId>();
-  for (const ent of sortedEntities(ctx.state)) {
-    const p = ent.c.pos;
-    // objects do not block (only creatures: monsters and the hero)
-    if (p && p.level === level.id && ent.id !== id && ent.c.item === undefined)
-      taken.set(cellIndex(level, p.x, p.y), ent.id);
-  }
+  // the creature on a square (the last one by id, should several share it): objects do not
+  // block (only creatures: monsters and the hero)
+  const taken = (x: number, y: number): EntityId | undefined =>
+    entitiesAt(ctx.state, level.id, x, y).findLast((ent) => ent.id !== id && !ent.c.item)?.id;
   // ref: mfndpos() `checkobj && sobj_at(BOULDER, nx, ny)` without ALLOW_ROCK: no monster here
   // throws rocks or passes walls, so none steps onto a boulder
   const boulders = boulderCells(ctx, level);
@@ -480,7 +479,7 @@ export function mfndpos(
           if (onscary(ctx, sx, sy, e, opt)) continue;
         }
         const isHero = realHero || (g !== undefined && nx === g.x && ny === g.y);
-        const occupant = realHero ? undefined : taken.get(cellIndex(level, nx, ny));
+        const occupant = realHero ? undefined : taken(nx, ny);
         if (isHero) {
           if (!(opts.allowU ?? !m.peaceful)) continue; // no ALLOW_U
         } else if (occupant !== undefined && !opts.allowM) {
@@ -619,20 +618,12 @@ function mSearchItems(
   // in shop, usually skip
   if (inAnyShop(level, pos.x, pos.y) && (ctx.rng.rn2(25) !== 0 || eshkOf(ctx, id) !== null))
     return false;
-  // the objects of the level by cell, top of each pile first
-  const piles = new Map<number, Entity[]>();
-  const scare = new Set<number>(); // scareCells(), from the same pass
-  for (const e of sortedEntities(ctx.state)) {
-    const p = e.c.pos;
-    if (!p || p.level !== level.id || !e.c.item) continue;
-    const k = cellIndex(level, p.x, p.y);
-    if (e.def === SCR_SCARE_MONSTER) scare.add(k);
-    const list = piles.get(k);
-    if (list) list.push(e);
-    else piles.set(k, [e]);
-  }
-  for (const list of piles.values())
-    list.sort((a, b) => (b.c.item?.placed ?? 0) - (a.c.item?.placed ?? 0) || a.id - b.id);
+  // the objects on a square, top of the pile first
+  const pileAt = (x: number, y: number): Entity[] =>
+    entitiesAt(ctx.state, level.id, x, y)
+      .filter((e) => e.c.item)
+      .sort((a, b) => (b.c.item?.placed ?? 0) - (a.c.item?.placed ?? 0) || a.id - b.id);
+  const scare = scareCells(ctx, level);
   const scary = anyScare(ctx, level, scare) || altarScares(ctx, mon);
   const hmx = Math.min(level.width - 1, pos.x + minr);
   const hmy = Math.min(level.height - 1, pos.y + minr);
@@ -640,8 +631,8 @@ function mSearchItems(
   const lmy = Math.max(0, pos.y - minr);
   for (let xx = lmx; xx <= hmx; xx++) {
     for (let yy = lmy; yy <= hmy; yy++) {
-      const pile = piles.get(cellIndex(level, xx, yy));
-      if (!pile) continue;
+      const pile = pileAt(xx, yy);
+      if (pile.length === 0) continue;
       if (minr < distmin(pos.x, pos.y, xx, yy)) continue; // found an object closer already
       if (!clearPath(level, opaque, pos.x, pos.y, xx, yy, blocked)) continue; // m_cansee()
       // Don't get stuck circling an Elbereth
@@ -749,6 +740,7 @@ export function moveSpecial(ctx: Ctx, id: EntityId, heroPos: Pos, o: MoveSpecial
   if (onHero) return 0;
   pos.x = nix;
   pos.y = niy;
+  reindex(ctx.state, ctx.state.entities[String(id)]);
   ctx.emit({ type: 'moved', id, from: { x: omx, y: omy }, to: { x: nix, y: niy } });
   return 1;
 }
@@ -1098,6 +1090,7 @@ function mMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos): MoveStatus {
   trackAdd(ctx, id, from.x, from.y);
   pos.x = chosen.x;
   pos.y = chosen.y;
+  reindex(ctx.state, ctx.state.entities[String(id)]);
   ctx.emit({ type: 'moved', id, from, to: { x: chosen.x, y: chosen.y } });
   // ref: m_move(): "for a long worm, insert a new segment to reconnect the head with the tail"
   if (wormRec(ctx.state, id)) wormMove(ctx, id, from);
@@ -1110,10 +1103,9 @@ function mMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos): MoveStatus {
 /** The cells of `level` with a clove of garlic on the floor. */
 function garlicCells(ctx: Pick<Ctx, 'state'>, level: Level): Set<number> {
   const out = new Set<number>();
-  for (const e of sortedEntities(ctx.state)) {
+  for (const e of floorItemsOn(ctx.state, level.id)) {
     const p = e.c.pos;
-    if (e.def === 'nh:clove_of_garlic' && e.c.item && p?.level === level.id)
-      out.add(cellIndex(level, p.x, p.y));
+    if (e.def === 'nh:clove_of_garlic' && p) out.add(cellIndex(level, p.x, p.y));
   }
   return out;
 }

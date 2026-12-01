@@ -39,7 +39,7 @@ const SIZE: readonly (readonly [number, number])[] = [
  * must be inside the level's bubble
  * bounds (bubbles.ts bubbleBounds(): x 4..width-3, y 2..height-2).
  */
-function endgameStartMod(plane: Plane): Mod {
+export function endgameStartMod(plane: Plane): Mod {
   return {
     id: 'testkit-endgame-start',
     version: '1',

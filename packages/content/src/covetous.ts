@@ -23,6 +23,7 @@ import {
   type DefId,
   type Entity,
   type EntityId,
+  reindex,
 } from '@nh/core';
 import { anyQuestArtifact, isQuestArtifact } from './artistate';
 import { expels } from './engulf';
@@ -235,12 +236,16 @@ function mnearto(ctx: Ctx, mon: Entity, x: number, y: number, moveOther: boolean
   if (!goodposMon(ctx, level, x, y, mon.id))
     to = mnextoPos(ctx, level, null, { x, y }, ctx.defs.monster(mon.def));
   if (!to) {
-    if (other && otherPos) other.c.pos = otherPos;
+    if (other && otherPos) {
+      other.c.pos = otherPos;
+      reindex(ctx.state, other);
+    }
     return false;
   }
   rlocTo(ctx, mon, to.x, to.y, true);
   if (other && otherPos) {
     other.c.pos = otherPos;
+    reindex(ctx.state, other);
     // 'move_other' is FALSE this time: next to the spot, else (no limbo here) anywhere
     const near = mnextoPos(ctx, level, null, { x, y }, ctx.defs.monster(other.def));
     if (near) rlocTo(ctx, other, near.x, near.y, true);

@@ -10,7 +10,7 @@ import type {
   ObjectClass,
   ObjectDef,
 } from '@nh/core';
-import { putIn } from '@nh/core';
+import { putIn, reindex } from '@nh/core';
 import { levelDifficulty } from './levdiff';
 import { rndmonst, setLevelObjectAt } from './generation';
 import {
@@ -296,6 +296,7 @@ export function mksobjStatue(
     if (it) {
       it.containedIn = id;
       it.placed = ctx.state.seq++;
+      reindex(ctx.state, ctx.state.entities[String(book)]);
     }
   }
   return id;

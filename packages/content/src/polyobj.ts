@@ -21,6 +21,7 @@ import {
   type DefId,
   type Entity,
   type Msg,
+  reindex,
 } from '@nh/core';
 import { BOULDER } from './boulder';
 import { POT_OIL, fixupOil } from './dilute';
@@ -241,6 +242,7 @@ export function polyObj(ctx: Ctx, obj: Entity, id: DefId | null): Entity {
     // remove_worn_item(): a worn ring comes off; the new form takes the slot it fits
     if (carried && (slot === 'ringL' || slot === 'ringR')) ringGone(ctx, obj);
     it.carriedBy = old.carriedBy;
+    reindex(ctx.state, otmp);
     it.letter = old.letter;
     it.placed = old.placed;
     // ref: src/zap.c poly_obj(): a weapon of two-weapon combat keeps it when the new form is
@@ -259,9 +261,11 @@ export function polyObj(ctx: Ctx, obj: Entity, id: DefId | null): Entity {
     }
   } else if (old.containedIn !== undefined) {
     it.containedIn = old.containedIn;
+    reindex(ctx.state, otmp);
     it.placed = old.placed;
   } else if (obj.c.pos) {
     otmp.c.pos = { ...obj.c.pos };
+    reindex(ctx.state, otmp);
     it.placed = old.placed;
   } else if (at) placeObject(ctx, otmp.id, at.level, at.x, at.y);
 

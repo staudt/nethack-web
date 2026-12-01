@@ -35,6 +35,7 @@ import type { Rng } from './types/rng';
 import type { CoreQuery } from './types/query';
 import type { GameState, StepResult } from './types/state';
 import { DIR_LIST, DIRS, cellIndex, inBounds, sortedIds, withIdCache } from './util';
+import { reindex } from './entindex';
 import { computeVisible, newMemory, updateMemory } from './vision';
 import { heroBlind, heroLights, heroOverlays, heroXray, shownAs, showsMonster } from './perception';
 import { isMarker } from './memory';
@@ -380,9 +381,13 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
         continue;
       if (e.c.item) continue; // only m_at() is moved
       const free = nearestFree(state, level, spot, id);
-      if (free) e.c.pos = { level: level.id, x: free.x, y: free.y };
+      if (free) {
+        e.c.pos = { level: level.id, x: free.x, y: free.y };
+        reindex(state, e);
+      }
     }
     hero.c.pos = { level: level.id, x: spot.x, y: spot.y };
+    reindex(state, hero);
     state.currentLevel = level.id;
   };
 

@@ -25,6 +25,7 @@ import {
   type TerrainDef,
   rnl,
   trapAt,
+  reindex,
 } from '@nh/core';
 import { mInAir, monLiquidOk } from './liquid';
 import { mApType, seemimic } from './mimicstate';
@@ -333,6 +334,8 @@ function swapWithPet(ctx: Ctx, mon: Entity, from: Pos, to: Pos, dir: Dir): numbe
   mp.y = from.y;
   hp.x = to.x;
   hp.y = to.y;
+  reindex(ctx.state, mon);
+  reindex(ctx.state, hero);
   ctx.emit({ type: 'moved', id: hero.id, from, to });
   ctx.emit({ type: 'moved', id: mon.id, from: to, to: from });
   heroPostmoveEffect(ctx, from); // ref: domove_core(): m_postmove_effect(&gy.youmonst)
@@ -813,6 +816,7 @@ function stepTo(ctx: Ctx, level: Level, from: Pos, to: Pos): number {
   if (!pos) throw new Error('Player has no position');
   pos.x = to.x;
   pos.y = to.y;
+  reindex(ctx.state, player);
   ctx.emit({ type: 'moved', id: player.id, from, to });
   // ref: domove_core(): m_postmove_effect(&gy.youmonst): her form's trail on u.ux0, u.uy0
   heroPostmoveEffect(ctx, from);
@@ -905,6 +909,7 @@ function fallingMonster(ctx: Ctx): void {
     if (!p) return;
     const from = { x: p.x, y: p.y };
     mon.c.pos = { level: level.id, x: to.x, y: to.y };
+    reindex(ctx.state, mon);
     ctx.emit({ type: 'moved', id: mon.id, from, to });
   } else rlocMon(ctx, mon, false);
 }

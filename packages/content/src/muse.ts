@@ -59,6 +59,7 @@ import {
   type Msg,
   type Pos,
   type Trap,
+  reindex,
 } from '@nh/core';
 import { isPool } from './liquid';
 import { destroyDrawbridge } from './dbridge';
@@ -863,6 +864,7 @@ function stepOnto(ctx: Ctx, mon: Entity, to: Pos): void {
   const from = { x: p.x, y: p.y };
   p.x = to.x;
   p.y = to.y;
+  reindex(ctx.state, mon);
   ctx.emit({ type: 'moved', id: mon.id, from, to: { x: to.x, y: to.y } });
   if (wormRec(ctx.state, mon.id)) wormMove(ctx, mon.id, from);
 }

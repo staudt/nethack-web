@@ -27,6 +27,7 @@ import {
   type Entity,
   type EntityId,
   type Msg,
+  reindex,
 } from '@nh/core';
 import { getmattk, hitval } from './combat';
 import { mondead, monkilled, mondied } from './mondeath';
@@ -420,6 +421,7 @@ function gulpmm(ctx: Ctx, magr: Entity, mdef: Entity, atk: AttackDef, vis: boole
   const d = { ...dp };
   // leave the defender where it is, but not on the map; the aggressor moves onto its square
   magr.c.pos = { ...d };
+  reindex(ctx.state, magr);
   ctx.emit({ type: 'moved', id: magr.id, from: { x: a.x, y: a.y }, to: { x: d.x, y: d.y } });
   setMswallower(magr.id); // corpse_chance() wants this
   let status = mdamagem(ctx, magr, mdef, atk, null, vis, 0);
@@ -432,6 +434,7 @@ function gulpmm(ctx: Ctx, magr: Entity, mdef: Entity, atk: AttackDef, vis: boole
     const p = magr.c.pos;
     if (!p) return;
     magr.c.pos = { ...a };
+    reindex(ctx.state, magr);
     ctx.emit({ type: 'moved', id: magr.id, from: { x: p.x, y: p.y }, to: { x: a.x, y: a.y } });
   };
   if (agrDied && defDied) {

@@ -22,6 +22,7 @@ import {
   type MonsterDef,
   type Msg,
   type Pos,
+  reindex,
 } from '@nh/core';
 import { BOULDER } from './boulder';
 import { unaware } from './btrapped';
@@ -286,6 +287,7 @@ function moveHero(ctx: Ctx, x: number, y: number): void {
   if (!p) return;
   const from = { x: p.x, y: p.y };
   h.c.pos = { level: p.level, x, y };
+  reindex(ctx.state, h);
   ctx.emit({ type: 'moved', id: h.id, from, to: { x, y } });
 }
 
@@ -433,7 +435,10 @@ function doEntity(ctx: Ctx, run: Run, e: Occupant): void {
     const m = monOf(e);
     if (m) {
       const p = m.c.pos;
-      if (p) m.c.pos = { level: p.level, x: to.x, y: to.y };
+      if (p) {
+        m.c.pos = { level: p.level, x: to.x, y: to.y };
+        reindex(ctx.state, m);
+      }
     } else moveHero(ctx, to.x, to.y);
     e.x = to.x;
     e.y = to.y;
@@ -621,7 +626,10 @@ export function destroyDrawbridge(ctx: Ctx, x: number, y: number, opts: DbOpts =
     const boulder = itemsAt(ctx.defs, ctx.state, level.id, x, y).find((o) => o.def === BOULDER);
     if (boulder) {
       delete boulder.c.pos; // obj_extract_self()
-      if (!flooreffects(ctx, boulder, x, y, 'fall')) boulder.c.pos = { level: level.id, x, y };
+      if (!flooreffects(ctx, boulder, x, y, 'fall')) {
+        boulder.c.pos = { level: level.id, x, y };
+        reindex(ctx.state, boulder);
+      }
     }
   } else {
     // no moat beneath

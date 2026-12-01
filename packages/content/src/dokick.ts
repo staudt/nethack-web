@@ -66,6 +66,7 @@ import {
   type Pos,
   type PromptOption,
   type TerrainDef,
+  reindex,
 } from '@nh/core';
 import { BOULDER, blockersOf, boulderAt } from './boulder';
 import { setTerrain } from './actions';
@@ -903,6 +904,7 @@ function maybeMnexto(ctx: Ctx, monId: EntityId): void {
         const from = { x: mp.x, y: mp.y };
         mp.x = cand.x;
         mp.y = cand.y;
+        reindex(ctx.state, ctx.state.entities[String(monId)]);
         ctx.emit({ type: 'moved', id: monId, from, to: { x: cand.x, y: cand.y } });
       }
       return;
@@ -985,6 +987,7 @@ function kickdmg(ctx: Ctx, monId: EntityId, clumsy: boolean, dir: { x: number; y
       say(ctx, 'kick.reels', { mon: monNam(ctx, target) });
       const from = { x: p.x, y: p.y };
       target.c.pos = to;
+      reindex(ctx.state, target);
       ctx.emit({ type: 'moved', id: monId, from, to: { x: to.x, y: to.y } });
       if (mintrap(ctx, monId) === 'killed') trapkilled = true;
     }

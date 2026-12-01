@@ -24,6 +24,7 @@ import {
   getPlayer,
   inBounds,
   sortedIds,
+  entitiesAt,
   type Ctx,
   type Dir,
   type Entity,
@@ -33,6 +34,7 @@ import {
   type Msg,
   type Pos,
   type Trap,
+  reindex,
 } from '@nh/core';
 import { isSwallowed, ustuck } from './engulfstate';
 import { mnextoPos, rlocPos } from './generation';
@@ -373,12 +375,16 @@ function putBack(ctx: Ctx, level: Level, c: Cons, dx: number, dy: number): void 
       const hero = getPlayer(ctx.state);
       const from = hero.c.pos ? { x: hero.c.pos.x, y: hero.c.pos.y } : { x: c.x, y: c.y };
       hero.c.pos = { level: level.id, x, y };
+      reindex(ctx.state, hero);
       ctx.emit({ type: 'moved', id: hero.id, from, to: { x, y } });
       // a monster already there moves next to her (mnexto())
       const m = monsterOn(ctx, level, x, y);
       if (m) {
         const to = mnextoPos(ctx, level, m.id, { x, y });
-        if (to) m.c.pos = { level: level.id, x: to.x, y: to.y };
+        if (to) {
+          m.c.pos = { level: level.id, x: to.x, y: to.y };
+          reindex(ctx.state, m);
+        }
       }
       break;
     }
@@ -389,21 +395,8 @@ function putBack(ctx: Ctx, level: Level, c: Cons, dx: number, dy: number): void 
   }
 }
 
-const monsterOn = (ctx: Ctx, level: Level, x: number, y: number): Entity | undefined => {
-  for (const id of sortedIds(ctx.state)) {
-    const e = ctx.state.entities[String(id)];
-    const p = e?.c.pos;
-    if (
-      e?.c.monster &&
-      id !== ctx.state.playerId &&
-      p?.level === level.id &&
-      p.x === x &&
-      p.y === y
-    )
-      return e;
-  }
-  return undefined;
-};
+const monsterOn = (ctx: Ctx, level: Level, x: number, y: number): Entity | undefined =>
+  entitiesAt(ctx.state, level.id, x, y).find((e) => e.c.monster && e.id !== ctx.state.playerId);
 
 /**
  * Puts a carried monster (off the map) on (x, y), or the nearest good spot, moving a monster
@@ -423,6 +416,7 @@ function mnearto(ctx: Ctx, level: Level, mon: Entity, x: number, y: number, was:
       rlocPos(ctx, level, m) ??
       back;
     m.c.pos = { level: level.id, x: to.x, y: to.y };
+    reindex(ctx.state, m);
   };
   place(mon, x, y, was);
   if (other && otherWas) place(other, x, y, otherWas);
@@ -432,6 +426,7 @@ function mnearto(ctx: Ctx, level: Level, mon: Entity, x: number, y: number, was:
   if (stuck === mon.id && isSwallowed(ctx) && p) {
     const hero = getPlayer(ctx.state);
     hero.c.pos = { level: level.id, x: p.x, y: p.y };
+    reindex(ctx.state, hero);
   }
 }
 

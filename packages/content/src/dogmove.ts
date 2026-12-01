@@ -21,7 +21,9 @@ import {
   type EntityId,
   type Level,
   type Pos,
-  sortedEntities,
+  reindex,
+  floorItemsOn,
+  heldBy,
 } from '@nh/core';
 import { blockersOf, boulderAt } from './boulder';
 import { isSokoban } from './sokoban';
@@ -338,9 +340,9 @@ function dogGoal(
   const minY = Math.max(0, omy - SQSRCHRADIUS);
   const maxY = Math.min(level.height - 1, omy + SQSRCHRADIUS);
   // nearby food is the first choice, then other objects (fobj order: newest first)
-  const floor = sortedEntities(ctx.state)
-    .filter((o) => o.c.item && o.c.pos?.level === pos.level)
-    .sort((a, b) => (b.c.item?.placed ?? 0) - (a.c.item?.placed ?? 0) || b.id - a.id);
+  const floor = floorItemsOn(ctx.state, pos.level).sort(
+    (a, b) => (b.c.item?.placed ?? 0) - (a.c.item?.placed ?? 0) || b.id - a.id,
+  );
   // he's not going anywhere... (nor is a guardian angel, with no pet record)
   const leashed = mleashed(ctx, mon.id);
   if (!e || leashed) {
@@ -410,8 +412,8 @@ function dogGoal(
       const here = level.palette[level.cells[cellIndex(level, hp.x, hp.y)] ?? 0];
       if (here && ctx.defs.terrain(here).stairs !== undefined) appr = 1;
       else {
-        for (const o of sortedEntities(ctx.state))
-          if (o.c.item?.carriedBy === hero.id && dogfood(ctx, mon, o) === DOGFOOD) {
+        for (const o of heldBy(ctx.state, hero.id))
+          if (dogfood(ctx, mon, o) === DOGFOOD) {
             appr = 1;
             break;
           }
@@ -691,6 +693,7 @@ export function dogMove(ctx: Ctx, id: EntityId): DogMoveStatus {
     const from = { x: omx, y: omy };
     pos.x = nix;
     pos.y = niy;
+    reindex(ctx.state, ctx.state.entities[String(id)]);
     ctx.emit({ type: 'moved', id, from, to: { x: nix, y: niy } });
     // ref: postmov() (m_move() goes there after dog_move()): a vampshifter onto a closed door
     // becomes a fog cloud and flows under it

@@ -15,6 +15,7 @@ import {
   type EntityId,
   type MonsterDef,
   type Msg,
+  reindex,
 } from '@nh/core';
 import { isPool } from './liquid';
 import { terrainIdAt } from './terrain';
@@ -313,6 +314,7 @@ export function makeStatue(
       removeFromInventory(ctx, o.id);
       it.containedIn = statue;
       it.placed = ctx.state.seq++;
+      reindex(ctx.state, o);
     }
     // Archeologists should not break unique statues
     if (def.genFlags.includes('uniq')) setHistoric(ctx, statue, true);

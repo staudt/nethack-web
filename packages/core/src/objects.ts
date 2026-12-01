@@ -3,7 +3,7 @@ import type { Entity } from './types/entity';
 import type { Level } from './types/level';
 import type { Registry } from './types/mod';
 import type { GameState } from './types/state';
-import { sortedEntities } from './util';
+import { entitiesAt, floorItemsOn, heldBy, insideOf, reindex } from './entindex';
 import { heroOverlays } from './perception';
 
 /** The id a player sees for an object def: its per-game appearance, or the def itself. */
@@ -41,17 +41,14 @@ export function itemsAt(
   x: number,
   y: number,
 ): Entity[] {
-  const out: Entity[] = [];
-  for (const e of sortedEntities(state)) {
-    const p = e.c.pos;
-    if (p && p.level === level && p.x === x && p.y === y && isItem(registry, e)) out.push(e);
-  }
-  return out.sort(
-    (a, b) =>
-      boulderRank(registry, b) - boulderRank(registry, a) ||
-      (b.c.item?.placed ?? 0) - (a.c.item?.placed ?? 0) ||
-      a.id - b.id,
-  );
+  return entitiesAt(state, level, x, y)
+    .filter((e) => isItem(registry, e))
+    .sort(
+      (a, b) =>
+        boulderRank(registry, b) - boulderRank(registry, a) ||
+        (b.c.item?.placed ?? 0) - (a.c.item?.placed ?? 0) ||
+        a.id - b.id,
+    );
 }
 
 /** Cell index -> the top object entity (as `itemsAt` orders a pile), for every floor object on `level`. */
@@ -61,9 +58,9 @@ export function topObjectEntities(
   level: Level,
 ): Map<number, Entity> {
   const best = new Map<number, Entity>();
-  for (const e of sortedEntities(state)) {
+  for (const e of floorItemsOn(state, level.id)) {
     const p = e.c.pos;
-    if (!p || p.level !== level.id || !isItem(registry, e)) continue;
+    if (!p || !isItem(registry, e)) continue;
     const i = p.y * level.width + p.x;
     const cur = best.get(i);
     // Ties go to the lower id (ids are visited in order), matching itemsAt.
@@ -87,10 +84,9 @@ export function sightBlockers(
   const out = new Set<number>();
   const width = state.levels[level]?.width;
   if (width === undefined) return out;
-  for (const e of sortedEntities(state)) {
+  for (const e of floorItemsOn(state, level)) {
     const p = e.c.pos;
-    if (p && p.level === level && isItem(registry, e) && registry.object(e.def).boulder)
-      out.add(p.y * width + p.x);
+    if (p && isItem(registry, e) && registry.object(e.def).boulder) out.add(p.y * width + p.x);
   }
   // "Clouds (poisonous or not) block light."
   for (const o of heroOverlays(registry, state, level).values()) if (o.opaque) out.add(o.cell);
@@ -120,11 +116,7 @@ const letterRank = (l: string | null): number => {
 
 /** Items carried by `owner`, in inventory-letter order ('$', a-z, A-Z), then by id. */
 export function inventoryOf(state: Readonly<GameState>, owner: EntityId): Entity[] {
-  const out: Entity[] = [];
-  for (const e of sortedEntities(state)) {
-    if (e.c.item?.carriedBy === owner) out.push(e);
-  }
-  return out.sort(
+  return heldBy(state, owner).sort(
     (a, b) =>
       letterRank(a.c.item?.letter ?? null) - letterRank(b.c.item?.letter ?? null) || a.id - b.id,
   );
@@ -140,11 +132,9 @@ export function isContainer(registry: Registry, e: Entity): boolean {
  * prepends to obj->cobj). Nested contents are not included.
  */
 export function contents(state: Readonly<GameState>, box: EntityId): Entity[] {
-  const out: Entity[] = [];
-  for (const e of sortedEntities(state)) {
-    if (e.c.item?.containedIn === box) out.push(e);
-  }
-  return out.sort((a, b) => (b.c.item?.placed ?? 0) - (a.c.item?.placed ?? 0) || a.id - b.id);
+  return insideOf(state, box).sort(
+    (a, b) => (b.c.item?.placed ?? 0) - (a.c.item?.placed ?? 0) || a.id - b.id,
+  );
 }
 
 /**
@@ -171,6 +161,7 @@ export function putIn(registry: Registry, state: GameState, box: EntityId, item:
   it.equipped = null;
   it.containedIn = box;
   it.placed = state.seq++;
+  reindex(state, e);
 }
 
 /**
@@ -191,17 +182,12 @@ export function takeOut(state: GameState, item: EntityId): void {
 export function allContents(state: Readonly<GameState>, box: EntityId): EntityId[] {
   const inside = new Set<EntityId>([box]);
   const out: EntityId[] = [];
-  // Ids only grow, but a container may be newer than what it holds: repeat until stable.
-  for (let grew = true; grew;) {
-    grew = false;
-    for (const e of sortedEntities(state)) {
-      const id = e.id;
-      const c = e.c.item?.containedIn;
-      if (c !== undefined && inside.has(c) && !inside.has(id)) {
-        inside.add(id);
-        out.push(id);
-        grew = true;
-      }
+  // each box's contents, then theirs (a container may be newer than what it holds)
+  for (let i = -1; i < out.length; i++) {
+    for (const e of insideOf(state, i < 0 ? box : (out[i] as EntityId))) {
+      if (inside.has(e.id)) continue;
+      inside.add(e.id);
+      out.push(e.id);
     }
   }
   return out.sort((a, b) => a - b);

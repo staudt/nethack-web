@@ -3,7 +3,16 @@
 //
 // Not ported: hurtling through regions, the steed, a cockatrice touched
 // on the way (minstapetrify()), grid bugs' diagonal rule (no grid bugs).
-import { cellRules, getLevel, getPlayer, trapAt, type Ctx, type Entity, type Msg } from '@nh/core';
+import {
+  cellRules,
+  getLevel,
+  getPlayer,
+  trapAt,
+  type Ctx,
+  type Entity,
+  type Msg,
+  reindex,
+} from '@nh/core';
 import { boulderCells } from './boulder';
 import { monsterIdAt, setMhurtle } from './combat';
 import { isFlyer, msize } from './mondata';
@@ -81,6 +90,7 @@ export function mhurtle(ctx: Ctx, mon: Entity, dx: number, dy: number, range: nu
       !boulders.has(i)
     ) {
       mon.c.pos = { ...p, x, y };
+      reindex(ctx.state, mon);
       if (isWaterwall(ctx, level, x, y)) break; // it stops in a wall of water
       if (trapAt(level, x, y)) {
         const res = mintrap(ctx, mon.id);

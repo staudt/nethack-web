@@ -41,6 +41,7 @@ import {
   type Offer,
   type PromptOption,
   type Trap,
+  reindex,
 } from '@nh/core';
 import { WT_TOOMUCH_DIAGONAL, badRock } from './actions';
 import { boulderAt } from './boulder';
@@ -222,6 +223,7 @@ function moveIntoTrap(ctx: Ctx, level: Level, t: Trap): void {
     return;
   }
   h.c.pos = { level: pos.level, x: t.x, y: t.y }; // u_on_newpos()
+  reindex(ctx.state, h);
   ctx.emit({ type: 'moved', id: h.id, from, to: { x: t.x, y: t.y } });
   checkSpecialRoom(ctx, false, from);
   // marking the trap unseen makes dotrap() treat it as a new discovery

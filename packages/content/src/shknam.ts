@@ -20,6 +20,7 @@ import {
   type ModApi,
   type ObjectDef,
   type Pos,
+  reindex,
 } from '@nh/core';
 import { SHOPKEEPER, eshkOf, insideShop, setEshk, shopDoors, type Eshk } from './eshk';
 import { makeEngrAt } from './engr';
@@ -218,6 +219,7 @@ export function shkinit(ctx: Ctx, level: Level, room: number, shp: ShopType): En
     if (to) {
       p.x = to.x;
       p.y = to.y;
+      reindex(ctx.state, e);
     }
   }
   const id = makemon(ctx, ctx.defs.monster(SHOPKEEPER), spot, { level: level.id });

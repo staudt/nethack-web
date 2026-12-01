@@ -29,9 +29,10 @@ import {
   type LevelId,
   type LevelRef,
   type Pos,
+  entitiesAt,
 } from '@nh/core';
 import { onscary, scareCells } from './scary';
-import { boulderCells } from './boulder';
+import { BOULDER } from './boulder';
 import { engrAt, moveEngr } from './engr';
 import { epriOf, inhistemple } from './epri';
 import { eshkOf, inhishop } from './eshk';
@@ -144,9 +145,13 @@ export function noteleportLevel(
 interface Occupancy {
   level: Level;
   rules: CellRules;
-  /** Cell index -> the monster there (the hero is not a monster). */
-  mons: Map<number, EntityId>;
-  boulders: Set<number>;
+  /**
+   * Cell index -> the monster there (the hero is not a monster), asked of core's entity index
+   * when needed (a search does not move anything).
+   */
+  mons: { get(i: number): EntityId | undefined; has(i: number): boolean };
+  /** Cell index -> a boulder lies there. */
+  boulders: { has(i: number): boolean };
   /** The hero's cell on this level, or -1. */
   hero: number;
   /** The hero's entity id. */
@@ -162,20 +167,19 @@ interface Occupancy {
 type OccCtx = Pick<Ctx, 'state' | 'defs'> & { rng?: Ctx['rng'] };
 
 function occupancy(ctx: OccCtx, level: Level): Occupancy {
-  const mons = new Map<number, EntityId>();
-  for (const id of sortedIds(ctx.state)) {
-    const e = ctx.state.entities[String(id)];
-    const p = e?.c.pos;
-    // a worm's tail segments are the worm (m_at()); they block like any monster
-    if ((e?.c.monster || isWormTail(e)) && p?.level === level.id && id !== ctx.state.playerId)
-      mons.set(cellIndex(level, p.x, p.y), id);
-  }
+  const at = (i: number): Entity[] =>
+    entitiesAt(ctx.state, level.id, i % level.width, Math.trunc(i / level.width));
+  // a worm's tail segments are the worm (m_at()); they block like any monster (the last one
+  // listed, should two share a square)
+  const monAt = (i: number): EntityId | undefined =>
+    at(i).findLast((e) => (e.c.monster || isWormTail(e)) && e.id !== ctx.state.playerId)?.id;
+  const mons = { get: monAt, has: (i: number): boolean => monAt(i) !== undefined };
   const hp = getPlayer(ctx.state).c.pos;
   return {
     level,
     rules: cellRules(level, ctx.defs),
     mons,
-    boulders: boulderCells(ctx, level),
+    boulders: { has: (i) => at(i).some((e) => e.def === BOULDER && e.c.item !== undefined) },
     hero: hp?.level === level.id ? cellIndex(level, hp.x, hp.y) : -1,
     heroId: ctx.state.playerId,
     heroLiquid: {

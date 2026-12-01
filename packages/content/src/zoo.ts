@@ -24,6 +24,7 @@ import {
   type MonsterDef,
   type Pos,
   type Room,
+  reindex,
 } from '@nh/core';
 import { levelDifficulty } from './levdiff';
 import { makemon } from './generation';
@@ -295,6 +296,7 @@ function fillSquareExtras(ctx: Ctx, level: Level, type: DefId, p: Pos, inMklev: 
         if (it) {
           it.containedIn = sobj;
           it.placed = ctx.state.seq++;
+          reindex(ctx.state, ctx.state.entities[String(o)]);
         }
       }
     }

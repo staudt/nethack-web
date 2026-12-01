@@ -11,6 +11,7 @@ import {
   type Ctx,
   type Entity,
   type Msg,
+  reindex,
 } from '@nh/core';
 import { burnAwaySlime } from './slimestate';
 import { done } from './end';
@@ -371,6 +372,7 @@ export function gulpmu(ctx: Ctx, mon: Entity, atk: AttackDef): number {
     const from = { x: mp.x, y: mp.y };
     setMtrapped(ctx, mon.id, false); // no longer on old trap
     mon.c.pos = { ...hp };
+    reindex(ctx.state, mon);
     ctx.emit({ type: 'moved', id: mon.id, from, to: { x: hp.x, y: hp.y } });
     setUstuck(ctx, mon.id);
     say(

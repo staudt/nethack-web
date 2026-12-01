@@ -17,6 +17,7 @@ import {
   type EntityId,
   type Msg,
   type Pos,
+  reindex,
 } from '@nh/core';
 import { BOULDER, fractureRock } from './boulder';
 import { breakStatue } from './statue';
@@ -112,6 +113,7 @@ export function scatter(
       if (otmp.def === BOULDER) {
         say(ctx, cansee(ctx, levelId, sx, sy) ? 'boulder.breaks_apart' : 'boulder.hear_breaking');
         otmp.c.pos = { level: levelId, x: sx, y: sy }; // place_object()
+        reindex(ctx.state, otmp);
         fractureRock(ctx, otmp, false);
         // (fracture_rock() restacks another boulder here to the top: boulders always are)
       } else {
@@ -122,6 +124,7 @@ export function scatter(
           say(ctx, 'statue.crumbles', { item: xnameOf(ctx.state, ctx.defs, otmp) });
         else say(ctx, 'statue.hear_crumbling');
         otmp.c.pos = { level: levelId, x: sx, y: sy }; // its contents drop at ox, oy
+        reindex(ctx.state, otmp);
         breakStatue(ctx, otmp, false);
       }
       usedUp = true;

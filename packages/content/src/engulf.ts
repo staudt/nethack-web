@@ -11,6 +11,7 @@ import {
   type Entity,
   type EntityId,
   type Msg,
+  reindex,
 } from '@nh/core';
 import { digests, enfolds, isWhirly, uswallow } from './engulfstate';
 import { setSavelifeExpels } from './end';
@@ -113,6 +114,7 @@ export function expels(ctx: Ctx, mon: Entity, message: boolean): void {
   if (spot) {
     const from = { x: p.x, y: p.y };
     mon.c.pos = { level: p.level, x: spot.x, y: spot.y };
+    reindex(ctx.state, mon);
     ctx.emit({ type: 'moved', id: mon.id, from, to: spot });
   }
 }

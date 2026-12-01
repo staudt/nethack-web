@@ -14,7 +14,7 @@
 // you!", deafness, digging down on a land mine.
 import { maybeHalfPhys } from './props';
 import { fillholetyp, liquidFlow } from './liquidflow';
-import { getPlayer, trapAt, type Ctx, type Entity, type Msg, type Trap } from '@nh/core';
+import { getPlayer, trapAt, type Ctx, type Entity, type Msg, type Trap, reindex } from '@nh/core';
 import { fillPit } from './flooreffects';
 import { losehp } from './hp';
 import { setWoundedLegs } from './legs';
@@ -159,6 +159,7 @@ function landmineMon(ctx: Ctx, mon: Entity, trap: Trap): TrapResult {
 function landminePush(ctx: Ctx, trap: Trap, boulder: Entity, what: Msg): boolean {
   if (!ctx.rng.rn2(10)) return false;
   boulder.c.pos = { level: ctx.state.currentLevel, x: trap.x, y: trap.y }; // place_object()
+  reindex(ctx.state, boulder);
   if (boulder.c.item) boulder.c.item.placed = ctx.state.seq++;
   say(ctx, 'trap.landmine.boulder', { what });
   blowUpLandmine(ctx, trap); // ... and fill_pit() there

@@ -40,6 +40,7 @@ import {
   type Params,
   type Pos,
   type Prompt,
+  reindex,
 } from '@nh/core';
 import {
   BILLSZ,
@@ -1667,11 +1668,14 @@ export function mnearto(ctx: Ctx, mid: EntityId, levelId: string, x: number, y: 
   else if (other !== true) {
     const o = ctx.state.entities[String(other)];
     const away = mnextoPos(ctx, level, other, { x, y });
-    if (o?.c.pos && away) o.c.pos = { level: level.id, x: away.x, y: away.y };
-    else to = mnextoPos(ctx, level, mid, { x, y });
+    if (o?.c.pos && away) {
+      o.c.pos = { level: level.id, x: away.x, y: away.y };
+      reindex(ctx.state, o);
+    } else to = mnextoPos(ctx, level, mid, { x, y });
   }
   if (!to) return;
   mon.c.pos = { level: level.id, x: to.x, y: to.y };
+  reindex(ctx.state, mon);
 }
 
 /** Puts him on his spot on his shop level. ref: src/shk.c home_shk() mnearto() */

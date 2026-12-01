@@ -20,6 +20,7 @@ import {
   type Json,
   type ModApi,
   type Msg,
+  reindex,
 } from '@nh/core';
 import { costlySpot, isShopType, shopKeeper } from './eshk';
 import { makemon, mnextoPos } from './generation';
@@ -143,7 +144,10 @@ export function revive(ctx: Ctx, corpse: Entity, byHero: boolean): Revived | nul
     const split = ctx.state.entities[String(sid)];
     if (split?.c.item) {
       if (corpse.c.pos) placeObject(ctx, sid, corpse.c.pos.level, corpse.c.pos.x, corpse.c.pos.y);
-      else split.c.item.carriedBy = it.carriedBy;
+      else {
+        split.c.item.carriedBy = it.carriedBy;
+        reindex(ctx.state, split);
+      }
       piece = split;
     }
   }

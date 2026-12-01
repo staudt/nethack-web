@@ -29,6 +29,7 @@ import {
   type MonsterDef,
   type Msg,
   type Trap,
+  reindex,
 } from '@nh/core';
 import { levelDifficulty } from './levdiff';
 import { fractureRock } from './boulder';
@@ -151,6 +152,7 @@ export function mkTrapStatue(
     removeFromInventory(ctx, o.id); // otmp->owornmask = 0; obj_extract_self()
     it.containedIn = statue; // add_to_container()
     it.placed = ctx.state.seq++;
+    reindex(ctx.state, o);
   }
   mongone(ctx, mtmp);
 }

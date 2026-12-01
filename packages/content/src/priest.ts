@@ -25,6 +25,7 @@ import {
   type ModApi,
   type MonsterDef,
   type Pos,
+  reindex,
 } from '@nh/core';
 import { blockersOf } from './boulder';
 import { alignGname, altarAlign } from './align';
@@ -93,6 +94,7 @@ function clearSpot(ctx: Ctx, level: Level, x: number, y: number): void {
     if (to) {
       p.x = to.x;
       p.y = to.y;
+      reindex(ctx.state, e);
     }
   }
 }

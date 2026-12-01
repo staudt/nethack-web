@@ -22,6 +22,7 @@ import {
   type Json,
   type Level,
   type Msg,
+  reindex,
 } from '@nh/core';
 import { eshkOf, inhishop, shopKeeper, uShops } from './eshk';
 import { heroFemale, polyGender } from './gender';
@@ -145,7 +146,10 @@ export function shopdig(ctx: Ctx, fall: boolean): void {
   };
   if (!next2u()) {
     const to = mnextoPos(ctx, level, shk, heroXY(ctx)); // mnexto(RLOC_MSG)
-    if (to) mon.c.pos = { level: level.id, x: to.x, y: to.y };
+    if (to) {
+      mon.c.pos = { level: level.id, x: to.x, y: to.y };
+      reindex(ctx.state, mon);
+    }
     // for some reason the shopkeeper can't come next to you
     if (!next2u()) {
       if (lang === 2) say(ctx, 'shk.damage.curses', { shk: name });
@@ -292,7 +296,10 @@ export function payForDamage(ctx: Ctx, dmgstr: DmgStr, cantMollify: boolean): vo
     if (umDist(ctx, mon.c.pos.x, mon.c.pos.y, 1) && !umDist(ctx, mon.c.pos.x, mon.c.pos.y, 3)) {
       say(ctx, 'shk.damage.leaps', { shk: shkname(ctx, e) });
       const to = mnextoPos(ctx, level, shk, h); // mnexto(RLOC_NOMSG)
-      if (to) mon.c.pos = { level: level.id, x: to.x, y: to.y };
+      if (to) {
+        mon.c.pos = { level: level.id, x: to.x, y: to.y };
+        reindex(ctx.state, mon);
+      }
     }
     pursue = umDist(ctx, mon.c.pos.x, mon.c.pos.y, 1);
     if (pursue) {

@@ -9,16 +9,19 @@ import type { GameState } from './types/state';
  * entities (the objects at a square, a monster's inventory, the monsters on a level) list them
  * thousands of times a turn on a crowded level, and listing the keys of a large table each time
  * cost about a third of a turn. Never part of the state: an entry is keyed on the `entities`
- * table, made in one scope and kept only while `nextEntityId` is unchanged (every entity is added
- * under a fresh id); each use checks every cached entry against the table, dropping the removed
- * ones and taking a replaced entity's new object. Outside a scope (tests editing the table by
- * hand, the UI's queries) nothing is cached.
+ * table and made in one scope; as every entity is added under a fresh id (`nextEntityId`), the
+ * ids from the entry's `next` on are appended when it grows. Each use checks every cached entry
+ * against the table, dropping the removed ones and taking a replaced entity's new object. Outside
+ * a scope (tests editing the table by hand, the UI's queries) nothing is cached. The entity index
+ * (entindex.ts) lives on the entry.
  */
-interface IdCache {
+export interface IdCache {
   scope: number;
   next: number;
   ids: EntityId[];
   ents: Entity[];
+  /** The entity index made from this list (entindex.ts), if a lookup asked for it. */
+  index?: unknown;
 }
 const idCache = new WeakMap<object, IdCache>();
 let cacheDepth = 0;
@@ -50,6 +53,7 @@ function listIds(table: GameState['entities']): EntityId[] {
 function entityCache(state: Readonly<GameState>): IdCache {
   const table = state.entities;
   const c = idCache.get(table);
+  if (c && c.scope === cacheScope && c.next < state.nextEntityId) appendNew(c, state);
   if (c && c.scope === cacheScope && c.next === state.nextEntityId) {
     const { ids, ents } = c;
     for (let i = 0; i < ids.length; i++) {
@@ -57,9 +61,12 @@ function entityCache(state: Readonly<GameState>): IdCache {
       // something was removed or replaced: keep what is still there, as it is now
       const keep: EntityId[] = [];
       const now: Entity[] = [];
-      for (const id of ids) {
+      for (let j = 0; j < ids.length; j++) {
+        const id = ids[j] ?? 0;
         const e = table[id];
         if (e === undefined) continue;
+        // a replaced entity is a new object: the index (entindex.ts) is made again
+        if (e !== ents[j]) delete c.index;
         keep.push(id);
         now.push(e);
       }
@@ -74,6 +81,40 @@ function entityCache(state: Readonly<GameState>): IdCache {
   const made: IdCache = { scope: cacheScope, next: state.nextEntityId, ids, ents };
   idCache.set(table, made);
   return made;
+}
+
+/**
+ * Adds the entities made since `c` was (every entity is added under a fresh id, so they are the
+ * ids from `c.next` on, above every listed one) to the end of its list.
+ */
+function appendNew(c: IdCache, state: Readonly<GameState>): void {
+  const table = state.entities;
+  const last = c.ids[c.ids.length - 1] ?? 0;
+  for (let id = c.next; id < state.nextEntityId; id++) {
+    const e = table[id];
+    if (e === undefined || id <= last) continue;
+    c.ids.push(id);
+    c.ents.push(e);
+  }
+  c.next = state.nextEntityId;
+}
+
+/**
+ * The current cache entry for `state` inside a scope, without checking it against the table
+ * (entindex.ts checks each entity it returns instead), or null outside one. Made, or brought up
+ * to date with the entities added since, unless `make` is false.
+ */
+export function liveIdCache(state: Readonly<GameState>, make = true): IdCache | null {
+  if (cacheDepth === 0) return null;
+  const c = idCache.get(state.entities);
+  if (c && c.scope === cacheScope) {
+    if (c.next === state.nextEntityId || !make) return c;
+    if (c.next < state.nextEntityId) {
+      appendNew(c, state);
+      return c;
+    }
+  }
+  return make ? entityCache(state) : null;
 }
 
 /** The ids of every entity, ascending. */

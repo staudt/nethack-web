@@ -43,6 +43,7 @@ import {
   type ModApi,
   type Pos,
   type Room,
+  reindex,
 } from '@nh/core';
 import { sticks } from './adtyping';
 import { blockersOf, BOULDER, ROCK, fractureRock } from './boulder';
@@ -853,6 +854,7 @@ export function gdMove(ctx: Ctx, id: EntityId): GdMoveResult {
   egd.ogy = y;
   gp.x = nx;
   gp.y = ny;
+  reindex(ctx.state, ctx.state.entities[String(id)]);
   ctx.emit({ type: 'moved', id, from: { x, y }, to: { x: nx, y: ny } });
   if (newspot && goldAt(ctx, level, nx, ny).length > 0) {
     // gold already here (most likely from mineralize()): he picks it up now

@@ -31,6 +31,7 @@ import {
   roomSomexy,
   trapAt,
   VANILLA_TERRAIN,
+  reindex,
 } from '@nh/core';
 import { levelDifficulty } from './levdiff';
 import { boulderAt } from './boulder';
@@ -405,6 +406,7 @@ export function addToStatue(ctx: Ctx, statue: EntityId, item: EntityId): void {
   it.equipped = null; // obj->owornmask = 0
   it.containedIn = statue;
   it.placed = ctx.state.seq++;
+  reindex(ctx.state, ctx.state.entities[String(item)]);
 }
 
 /** Empties a container: an explicit empty `contents` (SP_OBJ_CONTAINER: delete_contents()). */
