@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 7070 citations.
+278 NetHack files, 7083 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1410,7 +1410,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/dig.ts`
 - `DIGTYP_()`: `packages/content/src/dig.ts`
 - `adj_pit_checks()`: `packages/content/src/dig.ts`
-- `bury_an_obj()`: `packages/content/src/themefill.ts`
+- `bury_an_obj()`: `packages/content/src/bury.ts`, `packages/content/src/themefill.ts`
+- `bury_objs()`: `packages/content/src/bury.en.ts`, `packages/content/src/bury.ts`, `packages/content/src/shk.ts`
 - `ceiling()`: `packages/content/src/read.ts`
 - `dig()`: `packages/content/src/dig.ts`, `packages/content/src/mdig.ts`
 - `dig_check()`: `packages/content/src/dig.ts`
@@ -1430,10 +1431,13 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mkcavepos()`: `packages/content/src/dig.ts`
 - `pick_can_reach()`: `packages/content/src/dig.ts`
 - `rot_corpse()`: `packages/content/src/corpses.ts`
+- `rot_organic()`: `packages/content/src/bury.ts`
+- `unearth_objs()`: `packages/content/src/bury.ts`
 - `use_pick_axe()`: `packages/content/src/dig.ts`
 - `use_pick_axe2()`: `packages/content/src/dig.ts`
 - `watch_dig()`: `packages/content/src/watch.ts`
 - `watchman_canseeu()`: `packages/content/src/watch.ts`
+- `wiz_debug_cmd_bury()`: `packages/content/src/wizard/bury.ts`, `packages/content/src/wizard/wizard.en.ts`
 - `zap_dig()`: `packages/content/src/dig.en.ts`, `packages/content/src/dig.ts`
 
 ## src/display.c
@@ -2394,6 +2398,7 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/mkobj.c
 
 - (file): `packages/content/src/material.ts`, `packages/content/src/mkobj.ts`
+- `add_to_buried()`: `packages/content/src/buriedstate.ts`
 - `add_to_container()`: `packages/content/src/container.ts`, `packages/core/src/objects.ts`
 - `add_to_migration()`: `packages/content/src/objmigrate.ts`
 - `add_to_minv()`: `packages/content/src/mongear.ts`
@@ -2424,7 +2429,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mksobj_init()`: `packages/content/src/btrapstate.ts`, `packages/content/src/items.ts`, `packages/content/src/mkobj.ts`
 - `next_ident()`: `packages/content/src/shk.ts`
 - `obfree()`: `packages/content/src/lock.ts`
-- `obj_extract_self()`: `packages/core/src/objects.ts`
+- `obj_extract_self()`: `packages/content/src/buriedstate.ts`, `packages/core/src/objects.ts`
 - `place_object()`: `packages/content/src/items.ts`, `packages/core/src/objects.ts`, `packages/core/src/types/mod.ts`
 - `rider_revival_time()`: `packages/content/src/corpses.ts`
 - `rnd_treefruit_at()`: `packages/content/src/mkobj.ts`
@@ -3647,6 +3652,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `stoned_dialogue()`: `packages/content/src/stoning.ts`
 - `stoned_texts()`: `packages/content/src/stoning.en.ts`
 - `stop_timer()`: `packages/content/src/eggstate.ts`, `packages/content/src/figurinestate.ts`
+- `timeout_funcs()`: `packages/content/src/bury.ts`
 - `vomiting_dialogue()`: `packages/content/src/hunger.ts`
 
 ## src/topten.c

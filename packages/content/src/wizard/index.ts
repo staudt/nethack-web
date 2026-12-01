@@ -1,5 +1,6 @@
 import type { Mod } from '@nh/core';
 import { wizBorn } from './born';
+import { wizBury } from './bury';
 import { wizCast } from './cast';
 import { wizBeforeGameOver, wizDie } from './die';
 import { wizGenesis } from './genesis';
@@ -40,6 +41,7 @@ export const wizardMod: Mod = {
     api.defineAction(wizBorn);
     api.defineAction(wizThemerm);
     api.defineAction(wizRide);
+    api.defineAction(wizBury);
     api.on('beforeGameOver', wizBeforeGameOver);
   },
 };
@@ -65,3 +67,4 @@ export { WIZ_MKROOM, wizMkroom } from './mkroom';
 export { WIZ_BORN, bornLines, wizBorn } from './born';
 export { WIZ_THEMERM, wizThemerm } from './themerm';
 export { WIZ_RIDE, wizRide } from './ride';
+export { WIZ_BURY, wizBury, wizBuryHere } from './bury';

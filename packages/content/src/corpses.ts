@@ -10,6 +10,7 @@ import {
   type ModApi,
   type MonsterDef,
 } from '@nh/core';
+import { extractBuried } from './buriedstate';
 import { mswallowerOf } from './engulfstate';
 import { hungerData } from './hunger';
 import { encumberMsg } from './itemactions';
@@ -410,6 +411,7 @@ function rotCorpse(ctx: Ctx, data: Json): void {
     hungerData(ctx).victual = null;
     ctx.interrupt();
   }
+  extractBuried(ctx, id); // a buried corpse rots away where it lies (rot_organic())
   ctx.remove(id);
   if (carriedByHero) encumberMsg(ctx);
 }

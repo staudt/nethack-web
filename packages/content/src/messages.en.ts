@@ -56,6 +56,7 @@ import { tinMessagesEn } from './tin.en';
 import { dipMessagesEn } from './dip.en';
 import { towelMessagesEn } from './towel.en';
 import { settrapMessagesEn } from './settrap.en';
+import { buryMessagesEn } from './bury.en';
 import { twoweaponMessagesEn } from './twoweapon.en';
 import { conductMessagesEn } from './conduct.en';
 import { sinkMessagesEn } from './sink.en';
@@ -158,6 +159,7 @@ export const messagesEn: Record<string, string> = {
   ...dipMessagesEn,
   ...towelMessagesEn,
   ...settrapMessagesEn,
+  ...buryMessagesEn,
   ...twoweaponMessagesEn,
   ...conductMessagesEn,
   ...sinkMessagesEn,

@@ -1468,6 +1468,41 @@ export function stolenValue(
 }
 
 /**
+ * bury_objs()'s shop bill at (x, y) of the hero's level, or null where nothing is for sale (no
+ * costly spot of a shop with its keeper in it): each object buried there is charged as stolen
+ * (stolen_value(), silent: a debt while he is peaceful, else a theft) and anything but gold
+ * becomes his for free (`no_charge`); then "You owe Izchak 12 zorkmids for burying
+ * merchandise.". ref: src/dig.c bury_objs() (`costly`, `loss`)
+ */
+export function buryBilling(
+  ctx: Ctx,
+  x: number,
+  y: number,
+): { charge(ctx: Ctx, obj: Entity): number; owe(ctx: Ctx, loss: number): void } | null {
+  const level = getLevel(ctx.state);
+  const room = shopRoomAt(level, x, y);
+  const shk = room === undefined ? null : shopKeeper(ctx, level.id, room);
+  const e = shk === null ? null : eshkOf(ctx, shk);
+  if (shk === null || !e || !costlySpot(ctx, x, y)) return null;
+  return {
+    charge(c, obj) {
+      const peaceful = !!c.state.entities[String(shk)]?.c.monster?.peaceful;
+      const loss = stolenValue(c, obj, x, y, peaceful, true);
+      const it = obj.c.item;
+      if (it && c.defs.object(obj.def).class !== 'coin') it.noCharge = true;
+      return loss;
+    },
+    owe(c, loss) {
+      c.emit({
+        type: 'msg',
+        key: 'bury.owe',
+        params: { shk: shkname(c, e), n: loss, zm: zorkmids(loss) },
+      });
+    },
+  };
+}
+
+/**
  * The hero's thrown object has landed on x,y (or broke: `broken`) while she is in a shop:
  * thrown out of the shop (or into another), unpaid goods are owed; thrown onto his floor, unpaid
  * goods go back to him and her own are sold without asking. ref: src/dothrow.c check_shop_obj()

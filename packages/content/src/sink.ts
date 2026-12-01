@@ -9,8 +9,8 @@
 // levitation checks (levitation.ts) sit below this module and get dosinkring() and dosinkfall()
 // at registration (`setSinkRing()`, `setSinkFall()`).
 // Not ported: trycall() (naming an unidentified type, nowhere in the port), so a ring's line
-// names it only to the player; the ring the sink keeps 1 time in 5 is gone (no buried objects,
-// DEVIATIONS "Dungeon features"); selftouch() and stop_donning() (no multi-turn donning); Deafness (she always hears).
+// names it only to the player; selftouch() and stop_donning() (no multi-turn donning); Deafness
+// (she always hears). The ring the sink keeps 1 time in 5 lies buried under it (m30).
 import {
   cellIndex,
   getLevel,
@@ -25,6 +25,7 @@ import {
 } from '@nh/core';
 import { A_NONE, altarOf, type Aligntyp } from './aligntyp';
 import { armorOff } from './dowear';
+import { addToBuried } from './buriedstate';
 import { engrAt } from './engr';
 import { exercise } from './exercise';
 import { createGasCloud } from './gascloud';
@@ -42,6 +43,7 @@ import { setFeatureTerrain } from './levelfeat';
 import { inHell } from './levelflags';
 import { setSinkFall } from './levitation';
 import { useup } from './magic';
+import { removeFromInventory } from './items';
 import { isWeptool, objResists } from './material';
 import { mkobj, mkobjAt } from './mkobj';
 import { M_SEEN, monstseesu, monstunseesu } from './musestate';
@@ -336,7 +338,8 @@ const SEEN_RING_KEYS: Readonly<Record<string, string>> = {
  * (searching and slow digestion come back at once; hunger eats what lies on the sink;
  * teleportation moves the sink, polymorph changes it); a ring that gave no line is heard
  * "bouncing down the drainpipe". Then 1 time in 20 the sink backs up and gives it back (not
- * when the sink went), else it is gone. ref: src/do.c dosinkring()
+ * when the sink went), else 1 time in 5 it lies buried under the sink, else it is gone.
+ * ref: src/do.c dosinkring()
  */
 export function dosinkring(ctx: Ctx, obj: Entity): void {
   const spe = obj.c.item?.spe ?? 0;
@@ -447,11 +450,14 @@ export function dosinkring(ctx: Ctx, obj: Entity): void {
   if (!ctx.rng.rn2(20) && !nosink) {
     say(ctx, 'sink.backs_up', { item: ctx.defs.itemName(ctx.state, obj) });
     dropx(ctx, obj);
-  } else {
-    // 1 time in 5 add_to_buried(): there are no buried objects, so that ring is gone too
-    ctx.rng.rn2(5);
-    useup(ctx, obj.id);
-  }
+  } else if (!ctx.rng.rn2(5)) {
+    // the sink keeps it, buried under the sink (add_to_buried(): nothing else is done to it)
+    const p = getPlayer(ctx.state).c.pos;
+    if (p && ctx.state.entities[String(obj.id)]) {
+      removeFromInventory(ctx, obj.id); // freeinv()
+      addToBuried(ctx, obj, p.level, p.x, p.y);
+    }
+  } else useup(ctx, obj.id);
 }
 
 /**

@@ -27,6 +27,7 @@ import { EAT_ACTIONS, registerEat } from './eat';
 import { registerHunger } from './hunger';
 import { registerExercise } from './exerchk';
 import { registerCorpses } from './corpses';
+import { registerBury } from './bury';
 import { registerEggs } from './egg';
 import { registerFigurines } from './figurine';
 import { SIT_ACTIONS } from './dosit';
@@ -223,6 +224,7 @@ export const vanillaMod: Mod = {
     registerGasClouds(api); // run_regions() after nh_timeout(), before regen_hp()
     for (const a of EAT_ACTIONS) api.defineAction(a);
     registerCorpses(api);
+    registerBury(api); // the rot of buried objects
     registerEggs(api);
     registerFigurines(api);
     registerRevive(api);
@@ -307,6 +309,7 @@ export {
   WIZ_BORN,
   WIZ_THEMERM,
   WIZ_TELEPORT,
+  WIZ_BURY,
   parseGenesis,
   OPEN_DUNGEON_LEVELS,
   doMapping,

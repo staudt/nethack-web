@@ -6,9 +6,8 @@
 // Shared by moverock.ts (a pushed boulder), the scroll of earth (falling boulders), dropping,
 // throwing, kicking and scattering, so it sits below them and imports none of them; trap.ts uses
 // it for objects teleported onto a pit or hole (rloco()).
-// Not ported: the Plane of Water, burying the objects under a filled
-// pool or pit (bury_objs(): nothing is buried), globs merging, the
-// teetering-at-a-pit tumble, ship_object().
+// The objects in a pit, hole or pool a boulder fills are buried (bury.ts bury_objs()).
+// Not ported: the Plane of Water, globs merging, the teetering-at-a-pit tumble, ship_object().
 import {
   cellIndex,
   contents,
@@ -24,6 +23,7 @@ import {
   reindex,
 } from '@nh/core';
 import { couldseeAt } from './apparxy';
+import { buryObjs } from './bury';
 import { erodeObj } from './erode';
 import { potionVaporsLate, setFloorEffects } from './floorfx';
 import { placeOnFloor, weight } from './items';
@@ -101,8 +101,8 @@ const say = (ctx: Ctx, key: string, params?: Record<string, string | { key: stri
  * boulder's dmgval() without the hero's hmon() and its kill is no one's.
  * `seen` is moverock()'s "vision kludge": the pushed-into pit counts as in sight unless the
  * hero is blind. A trapped monster that throws rocks or passes walls is not hit, only let out.
- * The objects in the pit are not buried (bury_objs(): nothing is buried).
- * ref: src/do.c flooreffects()
+ * The objects in the pit are buried (bury_objs(); in a shop the hero owes for his goods unless
+ * `monMoving`). ref: src/do.c flooreffects()
  */
 export function boulderFlooreffects(
   ctx: Ctx,
@@ -194,6 +194,7 @@ export function boulderFlooreffects(
     if (utrap(ctx) && uAt) setUtrap(ctx, 0, 'pit');
   }
   ctx.remove(obj.id); // useupf(obj, 1L)
+  buryObjs(ctx, x, y, monMoving);
   return true;
 }
 
@@ -248,8 +249,8 @@ const canseeXY = (ctx: Ctx, x: number, y: number): boolean => {
  * trace!"), and molten lava splashes the hero next to it (`d(3, 6)`, `d(1, 6)` fire resistant).
  * The boulder is gone either way. False when (rx, ry) is no water or lava.
  * Riding, her steed pushes it ("Your pony pushes the boulder into the pool of water.").
- * ref: src/do.c boulder_hits_pool() (no Plane of Water or Deafness; the objects under it are not
- * buried)
+ * What lay in the water is buried under the new floor (bury_objs()).
+ * ref: src/do.c boulder_hits_pool() (no Plane of Water or Deafness)
  */
 export function boulderHitsPool(
   ctx: Ctx,
@@ -273,7 +274,8 @@ export function boulderHitsPool(
     else setTerrain(level, rx, ry, T.floor);
     const mtmp = monsterAt(ctx, level.id, rx, ry);
     if (mtmp && !mInAir(ctx, mtmp)) mondied(ctx, mtmp.id);
-    // no trap can lie on water; nothing is buried (bury_objs())
+    // (no trap can lie on water)
+    buryObjs(ctx, rx, ry);
     if (pushing) {
       const steed = uSteed(ctx.state);
       if (steed)

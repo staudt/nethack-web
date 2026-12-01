@@ -16,7 +16,9 @@
 // Axes chop doors and trees (dig_typ(); "You cut down the tree.", its fruit 1 time in 5 and an
 // elf's or Ranger's guilt), and digging down into a grave digs it up (dig_up_grave(): a corpse, a
 // zombie or a mummy, the grave robber's guilt) (m26 step 6).
-// Not ported (DEVIATIONS "Digging"): statue traps, burying and unearthing objects (a grave's
+// Digging a pit or hole unearths what lies buried there (maketrap(); "something unearthed": what
+// is here), and magical digging buries a land mine or bear trap first (cnv_trap_obj()) (m30).
+// Not ported (DEVIATIONS "Digging"): statue traps, the buried objects of a grave (its
 // contents are never made), impact_drop() (floor objects stay when she falls), liquid flowing into
 // a pit dug sideways (zap_dig()'s pit_flow()),
 // the air/water and Earth levels, engulfing, leashed pets, Flying (no source yet), and pits
@@ -34,6 +36,7 @@ import {
 } from './dbstate';
 import { setFeatureTerrain } from './levelfeat';
 import { fillholetyp, liquidFlow } from './liquidflow';
+import { cnvTrapObj } from './untrap';
 import { isLava, isPoolOrLava } from './liquid';
 import { mAt } from './wormstate';
 import {
@@ -47,6 +50,7 @@ import {
   inventoryOf,
   isPlainFloor,
   isVisible,
+  itemsAt,
   cellIndex,
   rnl,
   trapAt,
@@ -88,7 +92,7 @@ import {
 import { setThroneLooted } from './thronestate';
 import { confdir, uMaybeImpaired, ustuck } from './hackmove';
 import { losehp } from './hp';
-import { dropx, welded, wieldTool } from './itemactions';
+import { dropx, lookHere, welded, wieldTool } from './itemactions';
 import { mksobj, placeOnFloor } from './items';
 import { greatestErosion } from './material';
 import { xnameOf } from './objnam';
@@ -234,6 +238,10 @@ const grounded = (ctx: Ctx, mon: Entity): boolean => {
   return !f.includes('fly') && !f.includes('float') && !f.includes('cling');
 };
 
+/** The top object's id at (x, y) (C's `level.objects[x][y]`), or null. */
+const topObjId = (ctx: Ctx, levelId: string, x: number, y: number): number | null =>
+  itemsAt(ctx.defs, ctx.state, levelId, x, y)[0]?.id ?? null;
+
 /**
  * A pit or hole appears at (x, y) of the hero's level, dug by the hero (`byHero`: BY_YOU) or by
  * her broken wand (BY_OBJECT): either way she is to blame (the trap is hers, `madeby_u`, and a
@@ -287,6 +295,7 @@ export function digactualhole(
     setTerrain(level, x, y, wallDugTo(ctx, level, x, y));
   // maketrap() refuses the stairs; core keeps traps off doorways (the dug wall stays one, pitless)
   if (!isPlainFloor(ctx.defs, level, x, y)) return;
+  const oldobjs = topObjId(ctx, level.id, x, y);
   const t = maketrap(ctx, level.id, x, y, kind === 'pit' ? TRAP.pit : TRAP.hole);
   if (herosFault) setTrapData(t, { madeby_u: true });
   // tseen = 0, then seetrap() if seen or feeltrap() when she dug it
@@ -307,6 +316,8 @@ export function digactualhole(
       if (!uInAir(ctx))
         setUtrap(ctx, ctx.rng.rn2(4) + 2, 'pit'); // rn1(4, 2)
       else setUtrap(ctx, 0, 'pit');
+      // something unearthed: pickup(1) (autopickup is off: what is here)
+      if (oldobjs !== topObjId(ctx, level.id, x, y)) lookHere(ctx);
     } else if (mon) {
       const f = ctx.defs.monster(mon.def).flags;
       if (f.includes('fly') || f.includes('float')) {
@@ -467,8 +478,17 @@ export function dighole(
     liquidFlow(ctx, level, x, y, typ, 'dig.hole_fills');
     return true;
   }
-  // magical digging disarms settable traps (the bear trap would be buried)
-  if (byMagic && ttmp && ttmp.def === TRAP.bear) delfloortrap(ctx, level.id, ttmp);
+  // magical digging disarms settable traps: the trap becomes a buried object (the pit or hole
+  // dug next brings it up)
+  if (byMagic && ttmp && (ttmp.def === TRAP.landmine || ttmp.def === TRAP.bear))
+    cnvTrapObj(
+      ctx,
+      level.id,
+      ttmp,
+      ttmp.def === TRAP.landmine ? 'nh:land_mine' : 'nh:beartrap',
+      1,
+      true,
+    );
   const pit = nohole || pitOnly || check === 'destroytrap' || check === 'pitonly';
   digactualhole(ctx, x, y, true, pit ? 'pit' : 'hole');
   return true;

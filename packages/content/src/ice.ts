@@ -6,8 +6,9 @@
 //
 // Boiling water and a fountain under fire leave steam clouds (gascloud.ts, m25 step 10).
 //
-// Not ported: burying and unearthing the objects in a pool that freezes (they lie on the ice:
-// DEVIATIONS "Water"), fix_wall_spines() after a wall of lava freezes, corpse aging on ice
+// The objects in a pool that freezes are buried under the ice (potions rot there) and come up
+// when it melts (bury.ts).
+// Not ported: fix_wall_spines() after a wall of lava freezes, corpse aging on ice
 // (obj_ice_effects()), the Plane of Water under cold. Under a raised drawbridge only what lies
 // under it changes (C's `drawbridgemask`: dbstate.ts setDrawbridgeUnder()), so the bridge stays.
 import { levelTemperature } from './temperature';
@@ -25,6 +26,7 @@ import {
   type ModApi,
 } from '@nh/core';
 import { BOULDER } from './boulder';
+import { buryObjs, unearthObjs } from './bury';
 import { drawbridgeData, isDrawbridge, isRaisedSpan, setDrawbridgeUnder } from './dbstate';
 import { setLiquidRay } from './buzz';
 import { monsterIdAt } from './combat';
@@ -68,7 +70,8 @@ const monAt = (ctx: Ctx, level: Level, x: number, y: number): Entity | null => {
 
 /**
  * The ice under a trap melts: whoever it held is let go; a land mine or bear trap falls into the
- * water as an object, any other trap is gone. ref: src/trap.c trap_ice_effects(x, y, TRUE)
+ * water as an object (buried, for melt_ice()'s unearth_objs() to bring up), any other trap is
+ * gone. ref: src/trap.c trap_ice_effects(x, y, TRUE)
  */
 function trapIceEffects(ctx: Ctx, level: Level, x: number, y: number): void {
   const t = trapAt(level, x, y);
@@ -77,7 +80,7 @@ function trapIceEffects(ctx: Ctx, level: Level, x: number, y: number): void {
   if (mon && isMtrapped(ctx, mon.id)) setMtrapped(ctx, mon.id, false);
   if (t.def === TRAP.landmine || t.def === TRAP.bear) {
     // landmine or bear trap set on top of the ice falls into the water
-    cnvTrapObj(ctx, level.id, t, t.def === TRAP.landmine ? 'nh:land_mine' : 'nh:beartrap', 1);
+    cnvTrapObj(ctx, level.id, t, t.def === TRAP.landmine ? 'nh:land_mine' : 'nh:beartrap', 1, true);
   } else {
     const u = utrap(ctx);
     if (u && heroAt(ctx, level, x, y)) setUtrap(ctx, 0, u.type);
@@ -87,7 +90,8 @@ function trapIceEffects(ctx: Ctx, level: Level, x: number, y: number): void {
 
 /**
  * The ice at (x, y) melts back into the pool or moat it was ("The ice crackles and melts.", or
- * `msg`, when seen or underfoot): its timer stops, a trap on it goes, a boulder on it settles
+ * `msg`, when seen or underfoot): its timer stops, a trap on it goes (a land mine or bear trap
+ * into the water), what was buried under it comes up, a boulder on it settles
  * into the water ("A boulder settles..."), then the hero there is in water (spoteffects()) or a
  * monster there meets it (minliquid(); `monMoving` false when the hero melted it, so a kill is
  * hers). ref: src/zap.c melt_ice()
@@ -112,6 +116,7 @@ export function meltIce(
   }
   stopMeltTimer(ctx, level.id, x, y); // no more ice to melt away
   trapIceEffects(ctx, level, x, y);
+  unearthObjs(ctx, x, y, level.id); // (obj_ice_effects(): not ported)
   const current = level.id === ctx.state.currentLevel;
   if (current && (seen(ctx, level, x, y) || heroAt(ctx, level, x, y)))
     say(ctx, msg ?? 'ice.crackles_melts'); // Norep()
@@ -220,7 +225,8 @@ export function fireOverLiquid(
  * (`rn2(5)`; 14 in 15 on a hot level, 1 in 2 on a cold one: `5 + temperature * 10`, at least 2),
  * only "freezes for a moment" and stops the ray; a pool or moat freezes into ice ("The water
  * freezes.", "The moat is bridged with ice!") with a melt timer, remembering what it was; lava
- * cools into floor ("The lava cools and solidifies."), a wall of lava into a wall; range -3. The
+ * cools into floor ("The lava cools and solidifies."), a wall of lava into a wall; what lay in
+ * it is buried (bury_objs(): under ice, rocks stay and potions rot); range -3. The
  * hero in the water is out of it; sinking into the lava, she is stuck in the rock (`rn1(50, 20)`
  * turns). Ice already timed is firmed up (its timer restarts from the time left). Returns the
  * range change. ref: src/zap.c zap_over_floor() ZT_COLD
@@ -252,6 +258,7 @@ export function coldOverLiquid(ctx: Ctx, level: Level, x: number, y: number): nu
         setTerrain(level, x, y, wallAt(y - 1) || wallAt(y + 1) ? T.vwall : T.hwall);
       } else setTerrain(level, x, y, lava ? T.floor : T.ice);
     }
+    buryObjs(ctx, x, y);
     if (seeIt) {
       if (lava) say(ctx, 'zap.lava_cools');
       else if (moat) say(ctx, 'zap.bridged_ice', { water: name });

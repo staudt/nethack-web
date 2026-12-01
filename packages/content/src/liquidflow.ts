@@ -4,6 +4,7 @@
 // Above flooreffects.ts (fire_damage_chain()) and minliquid.ts; below dig.ts, breakwand.ts and
 // landmine.ts, which call it.
 import { getPlayer, inBounds, itemsAt, trapAt, type Ctx, type DefId, type Level } from '@nh/core';
+import { unearthObjs } from './bury';
 import { monsterIdAt } from './combat';
 import { fireDamageChain } from './flooreffects';
 import { isLava, isMoat, isPool, isPoolOrLava } from './liquid';
@@ -47,11 +48,11 @@ export function fillholetyp(
 
 /**
  * The liquid `typ` floods (x, y) of the hero's level: the terrain becomes it, the trap there is
- * gone (whoever it held is free), `fillmsg` ("As you dig, the hole fills with water!") is
- * said, the objects there get wet or burn, then the hero there is in it (pooleffects()) or a
- * monster there meets it (minliquid()). `typ` may be a raised drawbridge's span over the new
- * liquid (dighole(): the caller set what is under it). ref: src/dig.c liquid_flow() (with the
- * caller's terrain change; nothing is buried, so nothing is unearthed)
+ * gone (whoever it held is free), the objects buried there come up, `fillmsg` ("As you dig, the
+ * hole fills with water!") is said, the objects there get wet or burn, then the hero there is in
+ * it (pooleffects()) or a monster there meets it (minliquid()). `typ` may be a raised
+ * drawbridge's span over the new liquid (dighole(): the caller set what is under it).
+ * ref: src/dig.c liquid_flow() (with the caller's terrain change)
  */
 export function liquidFlow(
   ctx: Ctx,
@@ -78,6 +79,8 @@ export function liquidFlow(
     clearConjoinedPits(level, t);
     ctx.removeTrap(level.id, { x, y });
   }
+  // if any objects were frozen here, they're released now (obj_ice_effects(): not ported)
+  unearthObjs(ctx, x, y, level.id);
   if (fillmsg)
     ctx.emit({
       type: 'msg',

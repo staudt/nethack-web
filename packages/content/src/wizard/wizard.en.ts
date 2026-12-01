@@ -14,6 +14,12 @@ export const wizardMessagesEn: Record<string, string> = {
   'action.wiz:mkroom': 'Wizard: make this room special',
   'action.wiz:born': 'Wizard: monster births and deaths',
   'action.wiz:themerm': 'Wizard: themed room',
+  'action.wiz:bury': 'Wizard: bury objects here and adjacent',
+  // ref: src/dig.c wiz_debug_cmd_bury()
+  'wiz.bury.nothing': 'No objects here or adjacent to bury.',
+  'wiz.bury.none': 'No objects buried.',
+  'wiz.bury.one': '{n} object buried.',
+  'wiz.bury.many': '{n} objects buried.',
   'action.wiz:ride': 'Wizard: force mount',
   'action.wiz:ride_mon': 'Wizard: force mount {target|the}',
   'wiz.ride.heal_leg': 'Heal your leg?',

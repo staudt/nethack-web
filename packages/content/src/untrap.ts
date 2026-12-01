@@ -10,7 +10,7 @@
 // Not ported (see DEVIATIONS.md): Sting and fire artifacts on webs (left out of m20), grease for
 // squeaky boards (no can of grease; the potion of oil works since m29 step 5), mimics
 // (they exist since m13, the untrap checks for them are not ported), cockatrices,
-// polymorphed forms, Fumbling, burying the object of a trap she set.
+// polymorphed forms, Fumbling.
 // Riding (m28): " while mounted" and the unskilled rider's reach (try_disarm()), a web sticking
 // to her throws her off.
 // A shop door she blows up is scheduled for repair, free (C: "probably ought to charge
@@ -85,7 +85,8 @@ import { swapWep, uTwoweap } from './wield';
 import { isMtrapped, isPit, levitating, setMtrapped, setUtrap, utrap } from './trapstate';
 import { dismountSteed, riding, unskilledRider } from './steedstate';
 import { riderCantReach } from './reach';
-import { mksobj, weight } from './items';
+import { mksobj, placeObject, stackobj, weight } from './items';
+import { buryAnObj } from './bury';
 import { roleIs } from './urole';
 import { uHave } from './uhave';
 import { exercise } from './exercise';
@@ -190,18 +191,31 @@ export function untrapProb(ctx: Ctx, t: Trap): number {
 }
 
 /**
- * The trap becomes `cnt` objects on its square (merged into a pile there); whoever it held is
- * free. One she set, in a shop she is in, is sold to the keeper ("Sell your own traps only...").
- * ref: src/trap.c cnv_trap_obj() (never buried)
+ * The trap becomes `cnt` objects on its square (merged into a pile there), or with `buryIt`
+ * buried there (magical digging and melting ice: they come up again with the pit or the water);
+ * whoever it held is free. One she set, in a shop she is in, is sold to the keeper ("Sell your
+ * own traps only..."). ref: src/trap.c cnv_trap_obj()
  */
-export function cnvTrapObj(ctx: Ctx, levelId: string, t: Trap, otyp: DefId, cnt: number): void {
-  const id = mksobj(ctx, ctx.defs.object(otyp), {
-    quantity: cnt,
-    at: { level: levelId, x: t.x, y: t.y },
-  });
+export function cnvTrapObj(
+  ctx: Ctx,
+  levelId: string,
+  t: Trap,
+  otyp: DefId,
+  cnt: number,
+  buryIt = false,
+): void {
+  const id = mksobj(ctx, ctx.defs.object(otyp), { quantity: cnt, level: levelId });
+  placeObject(ctx, id, levelId, t.x, t.y);
   const o = ctx.state.entities[String(id)];
-  if (o && dataOf(t).madeby_u && levelId === ctx.state.currentLevel)
-    sellobj(ctx, o, t.x, t.y, sellobjState('normal'));
+  if (o && buryIt) {
+    // magical digging first disarms this trap, then will unearth it
+    buryAnObj(ctx, o);
+  } else if (o) {
+    // sell your own traps only...
+    if (dataOf(t).madeby_u && levelId === ctx.state.currentLevel)
+      sellobj(ctx, o, t.x, t.y, sellobjState('normal'));
+    stackobj(ctx, id);
+  }
   const p = heroPos(ctx);
   const u = utrap(ctx);
   if (u && p.level === levelId && p.x === t.x && p.y === t.y) setUtrap(ctx, 0, u.type);

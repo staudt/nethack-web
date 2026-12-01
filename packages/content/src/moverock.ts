@@ -41,6 +41,7 @@ import { addtobill, findObjowner, stolenValue, subfrombill } from './shk';
 import { levelAtDepth, randomTeleportLevel } from './teleport';
 import { boulderAt, boulderSlotFree, feelObjects, rememberedBoulder } from './boulder';
 import { boulderFlooreffects, boulderHitsPool } from './flooreffects';
+import { buryObjs } from './bury';
 import { isSokoban, maybeFinishSokoban, sokobanGuilt } from './sokoban';
 import { nhData } from './items';
 import { xnameOf } from './objnam';
@@ -485,7 +486,8 @@ export function moverock(ctx: Ctx, dir: Dir, nopick = false): 'moved' | 'blocked
         });
       ctx.removeTrap(level.id, { x: rx, y: ry }); // deltrap()
       maybeFinishSokoban(ctx, level.id);
-      ctx.remove(otmp.id); // useupf(otmp, 1L); nothing is buried here (bury_objs())
+      ctx.remove(otmp.id); // useupf(otmp, 1L)
+      buryObjs(ctx, rx, ry);
       return boulderAt(ctx, level.id, sx, sy) ? 'blocked' : 'moved';
     }
     if (ttmp && ttmp.def === TRAP.rolling && rollingPush) {

@@ -14,6 +14,7 @@ import { msgParam } from './mname';
 import { monHasAmulet, uHave } from './uhave';
 import { isVampshifter, restoreCham } from './chamstate';
 import { maybeUnhideAt } from './hide';
+import { unearthObjs } from './bury';
 import { findgd, uleftvaultLate, vaultOccupied } from './vaultstate';
 import { uRooms } from './urooms';
 import {
@@ -400,7 +401,8 @@ function chooseTrapnote(ctx: Pick<Ctx, 'rng'>, level: Level, x: number, y: numbe
 /**
  * Makes a trap of type `def` at (x, y) of `levelId`: holes are always seen, squeaky boards get
  * a note, holes and trap doors a destination (in a shop on the hero's level, scheduled for repair:
- * `add_damage(x, y, 0L)`). Returns the trap as stored. Callers keep it off the squares C's
+ * `add_damage(x, y, 0L)`); a pit, hole or trap door unearths what lies buried there
+ * (unearth_objs()). Returns the trap as stored. Callers keep it off the squares C's
  * maketrap() refuses (stairs, furniture, liquid, and a level teleporter in a branch of one level:
  * mklev.ts mktrap(), wish.ts). ref: src/trap.c maketrap() (the parts for our trap types)
  */
@@ -448,6 +450,8 @@ export function maketrap(
   }
   ctx.placeTrap(levelId, t);
   const placed = trapAt(level, x, y) ?? t;
+  // PIT, SPIKED_PIT, HOLE, TRAPDOOR: what lies buried there is in the open now
+  if (isPit(def) || isHole(def)) unearthObjs(ctx, x, y, levelId);
   // STATUE_TRAP: mk_trap_statue() (statue.ts)
   lateEffects[def]?.made?.(ctx, levelId, placed, opts.inMklev === true);
   return placed;

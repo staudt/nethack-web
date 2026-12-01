@@ -364,8 +364,9 @@ export function checkInvariants(
     else seen.set(key, id);
   }
 
-  // Items: exactly one place (floor, carrier or container), a living carrier, unique inventory
-  // letters per carrier.
+  // Items: exactly one place (floor, carrier, container or buried), a living carrier, unique
+  // inventory letters per carrier.
+  const buried = buriedPlaces(state, errs);
   const letters = new Map<string, number>();
   for (const id of ids) {
     const e = state.entities[String(id)];
@@ -378,10 +379,11 @@ export function checkInvariants(
     const places =
       Number(e.c.pos !== undefined) +
       Number(item.carriedBy !== null) +
-      Number(item.containedIn !== undefined);
+      Number(item.containedIn !== undefined) +
+      Number(buried.has(id));
     if (places !== 1)
       errs.push(
-        `item ${id}: must be in exactly one place: on the floor, carried or in a container`,
+        `item ${id}: must be in exactly one place: on the floor, carried, in a container or buried`,
       );
     if (item.containedIn !== undefined) checkContained(state, registry, id, item, errs);
     if (item.carriedBy !== null) {
@@ -791,6 +793,49 @@ function checkFleeing(state: GameState, errs: string[]): void {
 function nhTable(state: GameState): Record<string, unknown> {
   const nh = state.modData['nh'];
   return nh && typeof nh === 'object' && !Array.isArray(nh) ? (nh as Record<string, unknown>) : {};
+}
+
+/**
+ * Content's buried objects (m30, `modData.nh.buried = { [levelId]: { id, x, y }[] }`, C's
+ * level.buriedobjlist): each entry's place by item id. An entry must name an item (an entry for
+ * a removed entity is allowed: content prunes them lazily) once, on an existing level, in its
+ * bounds; the item has no other place (checked with the rest of the places).
+ */
+function buriedPlaces(
+  state: GameState,
+  errs: string[],
+): Map<number, { level: string; x: number; y: number }> {
+  const out = new Map<number, { level: string; x: number; y: number }>();
+  const t = nhTable(state)['buried'];
+  if (t === undefined) return out;
+  if (!t || typeof t !== 'object' || Array.isArray(t)) {
+    errs.push('modData.nh.buried is not a table');
+    return out;
+  }
+  const table = t as Record<string, unknown>;
+  for (const level of Object.keys(table).sort()) {
+    const list = table[level];
+    const lv = state.levels[level];
+    if (!Array.isArray(list)) {
+      errs.push(`buried: level '${level}' has no list`);
+      continue;
+    }
+    for (const b of list as { id?: unknown; x?: unknown; y?: unknown }[]) {
+      const { id, x, y } = b;
+      if (typeof id !== 'number' || typeof x !== 'number' || typeof y !== 'number') {
+        errs.push(`buried: bad entry on '${level}'`);
+        continue;
+      }
+      const e = state.entities[String(id)];
+      if (!e) continue; // removed: pruned on content's next write
+      if (!e.c.item) errs.push(`buried: entity ${id} is not an item`);
+      if (!lv) errs.push(`buried: item ${id} on unknown level '${level}'`);
+      else if (!inBounds(lv, x, y)) errs.push(`buried: item ${id} out of bounds at ${x},${y}`);
+      if (out.has(id)) errs.push(`buried: item ${id} is buried twice`);
+      else out.set(id, { level, x, y });
+    }
+  }
+  return out;
 }
 
 /** The ids of content's migrating monsters (`modData.nh.migrating`). */
@@ -1346,9 +1391,10 @@ function checkShopkeepers(state: GameState, errs: string[]): void {
  * carried by the hero (or inside something she carries) or lies inside a shop's walls (its
  * door, his spot), and a live line of some shopkeeper's bill (`modData.nh.eshk[..].bill`)
  * names it; a no-charge item lies (or is inside a container that lies) on a shop's floor or
- * walls, or is carried by a monster, and is on no bill.
+ * walls, or buried under them, or is carried by a monster, and is on no bill.
  */
 function checkShopItems(state: GameState, ids: readonly number[], errs: string[]): void {
+  const buried = buriedPlaces(state, []);
   const nh = state.modData['nh'];
   const table =
     nh && typeof nh === 'object' && !Array.isArray(nh)
@@ -1377,7 +1423,8 @@ function checkShopItems(state: GameState, ids: readonly number[], errs: string[]
     let top = state.entities[String(id)];
     for (let n = 0; top?.c.item?.containedIn !== undefined && n < 100; n++)
       top = state.entities[String(top.c.item.containedIn)];
-    const where = top?.c.pos ?? null;
+    // (get_obj_location(otop, &x, &y, BURIED_TOO))
+    const where = top?.c.pos ?? (top ? (buried.get(top.id) ?? null) : null);
     const carrier = top?.c.item?.carriedBy ?? null;
     if (item.unpaid && item.noCharge) errs.push(`item ${id}: both unpaid and no charge`);
     else if (item.unpaid) {
