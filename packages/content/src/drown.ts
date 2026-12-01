@@ -453,7 +453,9 @@ function drownKiller(ctx: Ctx): string {
  * and "You drown.", which life saving (or wizard mode's "Die?") turns into a safe spot ("You're
  * still drowning." when there is none, then a second death). True when she moved while
  * surviving. `from` is the square she came from (u.ux - u.dx), default her own.
- * ref: src/trap.c drown() (no leashes, steeds, ball and chain, gremlin splitting)
+ * Riding (a steed that cannot keep her dry, floating down at will over water), she is dismounted
+ * after the teleport try and is safe if that put her on dry land.
+ * ref: src/trap.c drown() (no leashes, ball and chain, gremlin splitting)
  */
 export function drown(ctx: Ctx, from?: Pos): boolean {
   const { level, x, y } = heroAt(ctx);
@@ -495,6 +497,13 @@ export function drown(ctx: Ctx, from?: Pos): boolean {
   }
   if (drownTeleport(ctx)) return true;
   if (ctx.state.gameOver) return true;
+  // she leaves her steed in the water (it may drown) and may come up somewhere dry
+  if (uSteed(ctx.state)) {
+    dismountSteed(ctx, 'generic');
+    if (ctx.state.gameOver) return true;
+    const p = heroAt(ctx);
+    if (!isPool(ctx, p.level, p.x, p.y)) return true;
+  }
   // if sleeping, wake up now so that we don't crawl out of water while still asleep
   wakeInWater(ctx);
   const here = heroAt(ctx);
@@ -574,7 +583,8 @@ function rescuedFromLava(ctx: Ctx): void {
  * resistance and water walking). Fire resistant and not water walking, she sinks into it
  * (`TT_LAVA`: "You sink into the molten lava, but it only burns slightly!", 1 hit point). Then
  * fire destroys items in her pack and lights her lamps. True when she was killed and saved.
- * ref: src/trap.c lava_effects() (no steeds, protected stolen items, Book of the Dead)
+ * ref: src/trap.c lava_effects() (no protected stolen items or Book of the Dead; C has no steed
+ * line here: a rider meets lava through pooleffects())
  */
 export function lavaEffects(ctx: Ctx): boolean {
   if (inLavaEffects) return false; // skipping recursive lava_effects()

@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 6985 citations.
+278 NetHack files, 6993 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1103,7 +1103,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/youprop.h
 
-- (file): `packages/content/src/artitouch.ts`, `packages/content/src/glib.ts`, `packages/content/src/invis.ts`, `packages/content/src/jump.ts`, `packages/content/src/props.ts`, `packages/content/src/stealth.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/upoly.ts`, `packages/content/src/uwater.ts`, `packages/core/src/types/entity.ts`
+- (file): `packages/content/src/artitouch.ts`, `packages/content/src/glib.ts`, `packages/content/src/invis.ts`, `packages/content/src/jump.ts`, `packages/content/src/levitation.ts`, `packages/content/src/props.ts`, `packages/content/src/stealth.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/upoly.ts`, `packages/content/src/uwater.ts`, `packages/core/src/types/entity.ts`
 - `Half_gas_damage()`: `packages/content/src/glib.ts`
 - `Hate_silver()`: `packages/content/src/silver.ts`
 - `Lev_at_will()`: `packages/content/src/trapstate.ts`
@@ -3599,6 +3599,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `tele_trap()`: `packages/content/src/trap.en.ts`, `packages/content/src/trap.ts`
 - `teleds()`: `packages/content/src/trap.en.ts`, `packages/content/src/trap.ts`
 - `teleok()`: `packages/content/src/apply.ts`, `packages/content/src/teleport.ts`
+- `teleport_pet()`: `packages/content/src/trap.ts`
 - `u_teleport_mon()`: `packages/content/src/trap.ts`
 - `vault_tele()`: `packages/content/src/trap.ts`
 
@@ -3717,6 +3718,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `set_utrap()`: `packages/content/src/trapstate.ts`
 - `sink_into_lava()`: `packages/content/src/drown.ts`
 - `sokoban_guilt()`: `packages/content/src/sokoban.ts`
+- `steedintrap()`: `packages/content/src/polyself.ts`, `packages/content/src/trap.ts`
 - `t_at()`: `packages/core/src/traps.ts`
 - `t_missile()`: `packages/content/src/trap.ts`
 - `thitm()`: `packages/content/src/trap.ts`

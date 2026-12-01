@@ -57,6 +57,7 @@ export const polyselfMessagesEn: Record<string, string> = {
   'polytrap.step_onto': 'You step onto a polymorph trap!',
   'polytrap.float_onto': 'You float onto a polymorph trap!',
   'polytrap.fly_onto': 'You fly onto a polymorph trap!',
+  'polytrap.steed_lead_onto': 'You lead {mon|the} onto a polymorph trap!',
   'polytrap.momentarily_different': 'You feel momentarily different.',
   'polytrap.change_coming': 'You feel a change coming over you.',
   'polytrap.warps': 'Your {item} warps strangely.',

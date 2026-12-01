@@ -46,6 +46,7 @@ export const magicMessagesEn: Record<string, string> = {
   'potion.uneasy_dots': 'You have an uneasy feeling...',
   'potion.stiffen': 'You stiffen momentarily.',
   'potion.suspended': 'You are motionlessly suspended.',
+  'potion.frozen_in_place': 'You are frozen in place!',
   'potion.feet_frozen': 'Your feet are frozen to the {surface}!',
   'helpless.frozen_potion': 'frozen by a potion',
   'potion.tastes_poison': 'Yecch!  This stuff tastes like poison.',

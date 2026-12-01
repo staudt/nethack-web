@@ -8,7 +8,7 @@
 // (polymorphitis, lycanthropy); src/timeout.c nh_timeout() (u.mtimedone); src/trap.c
 // trapeffect_poly_trap()
 //
-// Not ported: the steed on the polymorph trap, sitting on the trap (VIASITTING), dragon armor (no
+// Not ported: sitting on the trap (VIASITTING), dragon armor (no
 // dragons), vampires and shapeshifters, genocide ("You feel rather gnome-ish."), golems (stone
 // golem when stoned), light sources of shining forms, mimicking and hiding, a hero who sticks to a monster (no such forms
 // fight yet), pools and lava under the new form, Passes_walls and buried balls, the amulet of
@@ -87,7 +87,9 @@ import {
   deltrap,
   ironShoes,
   seetrap,
+  setSteedPoly,
   setTrapEffect,
+  steedintrap,
   type TrapResult,
 } from './trap';
 import { flying, setUtrap, uLocomotion, utrap } from './trapstate';
@@ -998,15 +1000,20 @@ export const polyselfAction: ActionDef = {
  * use the trap up and warp into kicking boots (or iron shoes): "Your pair of hard shoes warps
  * strangely." and the new inventory line; magic resistance or Unchanging: "You feel momentarily
  * different." and the trap stays; otherwise the trap is used up, "You feel a change coming over
- * you." and she polymorphs. ref: src/trap.c trapeffect_poly_trap() for the hero (no steed)
+ * you." and she polymorphs (riding, "You lead the pony onto a polymorph trap!" and her steed may
+ * change first: steedintrap()). ref: src/trap.c trapeffect_poly_trap() for the hero
  */
 function polyTrapYou(ctx: Ctx, trap: Trap): void {
   const h = getPlayer(ctx.state);
   const p = h.c.pos;
   if (!p) return;
   seetrap(trap);
-  // u_locomotion("step")
-  say(ctx, `polytrap.${uLocomotion(ctx) ?? 'step'}_onto`);
+  const steed = uSteed(ctx.state);
+  // "You lead the pony onto a polymorph trap!" (C's steed_article: no article before a name, no
+  // "saddled"), else u_locomotion("step")
+  if (steed)
+    say(ctx, 'polytrap.steed_lead_onto', { mon: monNam(ctx, steed, { suppressSaddle: true }) });
+  else say(ctx, `polytrap.${uLocomotion(ctx) ?? 'step'}_onto`);
   const shoes = ironShoes(ctx, h.id);
   if (shoes) {
     deltrap(ctx, p.level, trap);
@@ -1020,9 +1027,21 @@ function polyTrapYou(ctx: Ctx, trap: Trap): void {
     say(ctx, 'polytrap.momentarily_different');
     return;
   }
+  steedintrap(ctx, trap, null); // her steed changes first
   deltrap(ctx, p.level, trap); // delete trap before polymorph
   say(ctx, 'polytrap.change_coming');
   polyself(ctx);
+}
+
+/**
+ * steedintrap()'s polymorph trap: her steed changes shape unless magic resistance or the wand's
+ * saving throw stops it (newcham() calls poly_steed(): the saddle may fall off and throw her).
+ * Runs with the steed on her square (steedintrap()'s withSteedAt()).
+ * ref: src/trap.c steedintrap() POLY_TRAP
+ */
+function steedPolyTrap(ctx: Ctx, steed: Entity): void {
+  if (!resistsMagm(ctx, steed) && !resist(ctx, steed, 0, 'wand'))
+    newcham(ctx, steed, null, { msg: true });
 }
 
 /**
@@ -1052,6 +1071,7 @@ function polyTrapMon(ctx: Ctx, mon: Entity, trap: Trap): TrapResult {
  */
 export function registerPolyTrap(): void {
   setTrapEffect(TRAP.poly, { you: polyTrapYou, mon: polyTrapMon });
+  setSteedPoly(steedPolyTrap);
   setRehumanize(rehumanize);
   setUnwere(unwereForm);
   setPolymon((ctx, mntmp) => polymon(ctx, mntmp, true));

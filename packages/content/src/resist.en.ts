@@ -105,6 +105,7 @@ export const resistMessagesEn: Record<string, string> = {
   // stun and timed properties. ref: src/potion.c make_stunned(), src/timeout.c nh_timeout()
   'stun.stagger': 'You stagger...',
   'stun.steady': 'You feel a bit steadier now.',
+  'stun.wobble_saddle': 'You wobble in the saddle.',
   'conf.less_confused': 'You feel less confused now.',
   'conf.less_trippy': 'You feel less trippy now.',
   'blind.see_again': 'You can see again.',

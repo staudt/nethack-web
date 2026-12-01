@@ -9,7 +9,7 @@
 // Not ported: setting land mines (`use_trap()`) so none is ever the hero's (madeby_u), the
 // levitating or flying hero's "There is a trigger in a pile of soil below you." (dotrap() never
 // reaches it here: a floating hero passes over, and no forced trap reaches a floating hero),
-// steeds, doors and drawbridges under the mine (traps lie only on plain floor), the water and
+// keep_saddle_with_steedcorpse() (corpses keep no saddle), doors and drawbridges under the mine (traps lie only on plain floor), the water and
 // air levels, pools filling the pit (fillholetyp()), the sleeping hero's "The explosion awakens
 // you!", deafness, digging down on a land mine.
 import { maybeHalfPhys } from './props';
@@ -34,6 +34,7 @@ import {
   mintrap,
   seetrap,
   setTrapEffect,
+  steedintrap,
   thitm,
   type TrapResult,
 } from './trap';
@@ -83,17 +84,33 @@ export function blowUpLandmine(ctx: Ctx, trap: Trap, monMoving = false): void {
   fillPit(ctx, x, y, monMoving);
 }
 
+/** trapeffect_landmine()'s `static boolean recursive_mine`. */
+let recursiveMine = false;
+
 /**
  * The hero sets one off: "KAABLAMM!!!  You triggered a land mine!", both legs wounded for
  * `rn1(35, 41)` turns, `rnd(16)` damage (a quarter, rounded up, in iron shoes), the blast, and
  * she falls into the new pit (dotrap() again: a seen pit, so she may escape it 1 time in 5).
+ * Riding, the steed takes its own `rnd(16)` first (steedintrap()); one it kills puts her down
+ * (and the mine cannot go off again under her), else "You and the pony fall into a pit!".
  * ref: src/trap.c trapeffect_landmine()
  */
 function landmineYou(ctx: Ctx, trap: Trap): void {
   let damage = ctx.rng.rnd(16);
   if (ironShoes(ctx, ctx.state.playerId)) damage = Math.trunc((damage + 3) / 4);
+  // prevent landmine from killing steed, throwing you to the ground, and then that same
+  // landmine affecting you again because it hasn't been deleted yet
+  if (recursiveMine) return;
   seetrap(trap); // feeltrap()
   say(ctx, 'trap.landmine.you');
+  // her steed takes its own rnd(16) (C keeps its saddle with its corpse: no saddled corpses here)
+  recursiveMine = true;
+  try {
+    steedintrap(ctx, trap, null);
+  } finally {
+    recursiveMine = false;
+  }
+  if (ctx.state.gameOver) return;
   // set_wounded_legs(LEFT_SIDE, ...), set_wounded_legs(RIGHT_SIDE, ...): one leg is tracked
   setWoundedLegs(ctx, ctx.rng.rn2(35) + 41);
   setWoundedLegs(ctx, ctx.rng.rn2(35) + 41);
@@ -106,7 +123,7 @@ function landmineYou(ctx: Ctx, trap: Trap): void {
   const p = getPlayer(ctx.state).c.pos;
   const level = p ? ctx.state.levels[p.level] : undefined;
   const t = p && level ? trapAt(level, p.x, p.y) : undefined;
-  if (t) dotrap(ctx, t);
+  if (t) dotrap(ctx, t, { recursive: true });
   if (p) fillPit(ctx, p.x, p.y);
 }
 

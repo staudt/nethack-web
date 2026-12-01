@@ -446,7 +446,8 @@ function wizStairs(ctx: Pick<Ctx, 'state'>, level: Level): Pos | null {
  * Where a monster teleported at random lands: 50 random tries, then every square in a shuffled
  * order, else the first plain good position met; null when the level is full. The Wizard goes
  * to the stairs (wizStairs()) when he is free, "to block the player's escaping before he's
- * healed". ref: src/teleport.c rloc() (no steed or wizard-mode control)
+ * healed". ref: src/teleport.c rloc() (no wizard-mode control; her steed's rloc() moves her instead:
+ * trap.ts rlocMon())
  */
 export function rlocMonPos(
   ctx: Pick<Ctx, 'state' | 'defs' | 'rng'>,

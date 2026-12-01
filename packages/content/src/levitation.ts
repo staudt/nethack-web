@@ -12,7 +12,10 @@
 // floating up takes her out (spoteffects()). Over a sink she falls (dosinkfall(), sink.ts, bound
 // at registration by `setSinkFall()`): `sinkSpot()` is spoteffects()'s sink check, called after
 // each move and when she starts to levitate. Not ported: the air and water levels, lava (m15
-// step 3), the ball and chain, hurtling and the steed (DEVIATIONS.md "Levitation").
+// step 3), the ball and chain and hurtling (DEVIATIONS.md "Levitation"). Riding (m28 step 6):
+// floating up leaves a steed that neither floats nor flies ("You cannot stay on the pony.") unless
+// she floats at will ("The pony magically floats up!"); coming down on a flying steed she settles
+// in the saddle, and Sokoban's winds throw her off.
 //
 // Module graph: float_down() ends in dotrap(), but trap.ts sits above this module (its rust trap
 // reaches jewelry.ts, which calls floatDown(), through erode.ts), so trap.ts hands its trigger in
@@ -40,6 +43,7 @@ import { rnz } from './corpses';
 import {
   P,
   hasExtrinsic,
+  hasFromForm,
   hasInvoked,
   hasProp,
   setInvoked,
@@ -52,6 +56,8 @@ import { isSokoban } from './sokoban';
 import { T, surfaceKey, terrainIdAt } from './terrain';
 import { flying, levAtWillFlag, levitating, setLevAtWill, setUtrap, utrap } from './trapstate';
 import { isPool } from './liquid';
+import { isFloater, isFlyer } from './mondata';
+import { dismountSteed, uSteed } from './steedstate';
 import { drownLate, poolEffects, swimming, uinwater, wwalking } from './uwater';
 
 export { levitating };
@@ -147,7 +153,34 @@ export function floatUp(ctx: Ctx): void {
   } else {
     say(ctx, 'lev.start_to_float');
   }
+  // a steed that neither floats nor flies stays behind unless she floats at will
+  const steed = uSteed(ctx.state);
+  if (steed) {
+    const def = ctx.defs.monster(steed.def);
+    if (!isFloater(def) && !isFlyer(def)) {
+      if (levAtWill(ctx)) say(ctx, 'steed.floats_up', { mon: monNam(ctx, steed) });
+      else {
+        say(ctx, 'steed.cannot_stay_on', { mon: monNam(ctx, steed) });
+        dismountSteed(ctx, 'generic');
+      }
+    }
+  }
   encumberMsg(ctx);
+}
+
+/**
+ * Lev_at_will: the blessed potion's (HLevitation & I_SPECIAL) or an invoked artifact's
+ * (ELevitation & W_ARTI) levitation, and nothing else lifting her. ref: include/youprop.h
+ */
+function levAtWill(ctx: Pick<Ctx, 'state'>): boolean {
+  const h = hero(ctx);
+  const own = h.c.props?.[P.LEVITATION];
+  return (
+    levitationEndsAtWill(ctx) &&
+    !own?.intrinsic &&
+    !hasFromForm(h, P.LEVITATION) &&
+    !hasExtrinsic(h, P.LEVITATION)
+  );
 }
 
 /**
@@ -221,6 +254,9 @@ export function floatDown(ctx: Ctx, timed = false, arti = false, saddle = false)
     // the additional force of the air currents knocks her off her feet (no selftouch())
     say(ctx, hasProp(h, P.HALLUC) ? 'lev.crashed' : 'lev.fall_over');
     losehp(ctx, ctx.rng.rnd(2), '@killer.lev.dangerous_winds');
+    if (!ctx.state.gameOver) dismountSteed(ctx, 'fell');
+  } else if (steedFloats(ctx)) {
+    say(ctx, 'lev.settle_in_saddle');
   } else if (hasProp(h, P.HALLUC)) {
     say(ctx, isPool(ctx, level, p.x, p.y) ? 'lev.splashed_down' : 'lev.hit_ground');
   } else {
@@ -247,6 +283,14 @@ export function floatDown(ctx: Ctx, timed = false, arti = false, saddle = false)
  */
 export function resumeLevitation(ctx: Ctx, wasLevitating: boolean): void {
   if (!wasLevitating && levitating(ctx)) floatUp(ctx);
+}
+
+/** Her steed floats or flies: coming down she only settles in the saddle. */
+function steedFloats(ctx: Ctx): boolean {
+  const steed = uSteed(ctx.state);
+  if (!steed) return false;
+  const def = ctx.defs.monster(steed.def);
+  return isFloater(def) || isFlyer(def);
 }
 
 /**

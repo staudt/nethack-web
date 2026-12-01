@@ -504,15 +504,16 @@ export function uSlowDown(ctx: Ctx): void {
 }
 
 /**
- * Sets the hero's stun timer to `xtime` more turns (0 ends it), with NetHack's messages.
- * ref: src/potion.c make_stunned(). Not ported: riding ("You wobble in the saddle"),
+ * Sets the hero's stun timer to `xtime` more turns (0 ends it), with NetHack's messages ("You
+ * wobble in the saddle." while riding). ref: src/potion.c make_stunned(). Not ported:
  * hallucination wording, the Unaware (unconscious) silence.
  */
 export function makeStunned(ctx: Pick<Ctx, 'state' | 'emit'>, xtime: number, talk: boolean): void {
   const hero = getPlayer(ctx.state);
   const old = hasProp(hero, P.STUNNED);
   if (!xtime && old && talk) ctx.emit({ type: 'msg', key: 'stun.steady' });
-  if (xtime && !old && talk) ctx.emit({ type: 'msg', key: 'stun.stagger' });
+  if (xtime && !old && talk)
+    ctx.emit({ type: 'msg', key: riding(ctx.state) ? 'stun.wobble_saddle' : 'stun.stagger' });
   setItimeout(ctx.state, hero, P.STUNNED, xtime);
 }
 

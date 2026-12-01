@@ -100,8 +100,9 @@ export function render(msg: Msg | string, cat: Record<string, string> = messages
     if (mod === 'S') return poss(up(text));
     if (mod === 't') return text.replace(/^the /i, '');
     if (mod !== undefined && typeof v === 'string' && v.startsWith('=')) {
-      // a proper name: no article ("Orcus appears ...")
-      return mod.endsWith('_s') ? `${text}'s` : text;
+      // a proper name: no article ("Orcus appears ..."), capitalized by The/An as in the ui
+      const out = mod.endsWith('_s') ? `${text}'s` : text;
+      return mod.startsWith('T') || mod === 'An' ? up(out) : out;
     }
     if (mod === 'An') {
       if (/^[0-9]/.test(text)) return text;

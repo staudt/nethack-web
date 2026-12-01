@@ -9,7 +9,8 @@
 // src/pager.c doidtrap(). Also the teleport moves, which the trap code and teleds() share:
 // src/teleport.c teleds(), safe_teleds(), tele(), scrolltele(), level_tele(), rloc(),
 // rloc_to_core(), u_teleport_mon() (the spots come from teleport.ts)
-import { isSteed, setUmoved } from './steedstate';
+import { dismountSteed, isSteed, riding, setUmoved, uSteed, withSteedAt } from './steedstate';
+import { msgParam } from './mname';
 import { monHasAmulet, uHave } from './uhave';
 import { isVampshifter, restoreCham } from './chamstate';
 import { maybeUnhideAt } from './hide';
@@ -46,6 +47,7 @@ import {
   type LevelChange,
   type LevelRef,
   type ModApi,
+  type MonsterDef,
   type Msg,
   type Pos,
   type Trap,
@@ -115,7 +117,7 @@ import { setIcedpool, stopMeltTimer } from './icestate';
 import { nomulNow } from './hunger';
 import { mksobj, placeOnFloor } from './items';
 import { lookHere } from './itemactions';
-import { setFloatDownTrap, sinkSpot } from './levitation';
+import { resumeLevitation, setFloatDownTrap, sinkSpot } from './levitation';
 import { arrivalStairs, migrateToLevel, takeMigrVia, takeMigrWTower } from './migrate';
 import { placeWormTailRandomly, removeWorm, wormArrive } from './worm';
 import { mAt, takeWormMigr, wormRec } from './wormstate';
@@ -126,7 +128,7 @@ import { clearPath } from './clearpath';
 import { clearStrat, isFrozen, mstratOf, paralyzeMonst, setMConfused } from './mstate';
 import { flaming, isWhirly } from './engulfstate';
 import { doname, xnameOf } from './objnam';
-import { canSpotMon, monNam, telepathSenses } from './perception';
+import { canSpotMon, monNam, telepathSenses, yMonnam } from './perception';
 import {
   P,
   hasProp,
@@ -164,7 +166,7 @@ import {
   utrap,
 } from './trapstate';
 import { poolEffects } from './uwater';
-import { MZ_HUGE, isClinger, isRider, msize } from './mondata';
+import { MZ_HUGE, humanoid, isClinger, isRider, msize, slithy, strongmonst } from './mondata';
 import { heroForm, heroFormId } from './upoly';
 import { somexyspace } from './somexy';
 import { vaultRoom } from './vaultstate';
@@ -629,6 +631,8 @@ function arrowTrapYou(ctx: Ctx, levelId: string, trap: Trap): void {
   say(ctx, 'trap.arrow.shoots');
   const otmp = tMissile(ctx, 'nh:arrow');
   const dam = dmgvalSized(ctx.rng, otmp, ctx.defs.object(otmp.def), false);
+  // her steed takes it half the time (thitm() drops or uses up the arrow)
+  if (riding(ctx.state) && !ctx.rng.rn2(2) && steedintrap(ctx, trap, otmp)) return;
   if (thituNamed(ctx, 8, maybeHalfPhys(ctx.state, dam), 'arrow', '@killer.trap.arrow'))
     ctx.remove(otmp.id);
   else dropAt(ctx, otmp, levelId, trap.x, trap.y);
@@ -647,6 +651,8 @@ function dartTrapYou(ctx: Ctx, levelId: string, trap: Trap): void {
   // the dart object cannot carry poison (no opoisoned yet); the roll decides the hit's poison
   const poisonedDart = ctx.rng.rn2(6) === 0;
   const dam = dmgvalSized(ctx.rng, otmp, ctx.defs.object(otmp.def), false);
+  // her steed takes it half the time (thitm() drops or uses up the dart; no poison for it)
+  if (riding(ctx.state) && !ctx.rng.rn2(2) && steedintrap(ctx, trap, otmp)) return;
   if (
     thituNamed(ctx, 7, maybeHalfPhys(ctx.state, dam), 'little_dart', '@killer.trap.little_dart')
   ) {
@@ -710,13 +716,28 @@ function bearTrapYou(ctx: Ctx, trap: Trap): void {
   seetrap(trap); // feeltrap()
   // the hero is never small, amorphous, whirly or unsolid (no polymorph)
   setUtrap(ctx, ctx.rng.rn2(4) + 4, 'beartrap'); // rn1(4, 4)
-  say(ctx, 'trap.bear.closes');
-  const boots = ironShoes(ctx, ctx.state.playerId);
-  if (boots) say(ctx, 'trap.bear.protects', { obj: xnameOf(ctx.state, ctx.defs, boots) });
-  else {
-    ctx.rng.rn2(2); // RIGHT_SIDE : LEFT_SIDE (only the right leg is tracked)
-    setWoundedLegs(ctx, ctx.rng.rn2(10) + 10); // rn1(10, 10)
-    losehp(ctx, maybeHalfPhys(ctx.state, dmg), '@killer.trap.bear_trap');
+  const steed = uSteed(ctx.state);
+  if (steed) {
+    // "A bear trap closes on the saddled pony's rear hoof!"
+    say(ctx, 'trap.bear.steed_closes', {
+      mon: monNam(ctx, steed),
+      part: { key: steedFootKey(ctx.defs.monster(steed.def)) },
+    });
+    // steed died, hero not trapped (reset_utrap(TRUE))
+    if (withSteedAt(ctx, () => thitm(ctx, 0, steed, null, dmg))) {
+      const wasLev = levitating(ctx);
+      setUtrap(ctx, 0, 'beartrap');
+      resumeLevitation(ctx, wasLev);
+    }
+  } else {
+    say(ctx, 'trap.bear.closes');
+    const boots = ironShoes(ctx, ctx.state.playerId);
+    if (boots) say(ctx, 'trap.bear.protects', { obj: xnameOf(ctx.state, ctx.defs, boots) });
+    else {
+      ctx.rng.rn2(2); // RIGHT_SIDE : LEFT_SIDE (only the right leg is tracked)
+      setWoundedLegs(ctx, ctx.rng.rn2(10) + 10); // rn1(10, 10)
+      losehp(ctx, maybeHalfPhys(ctx.state, dmg), '@killer.trap.bear_trap');
+    }
   }
   exercise(ctx, 'dex', false);
 }
@@ -749,8 +770,10 @@ function pitApproach(
  * pit next to it (`from`): "You move into an adjacent pit." when the two are conjoined (no
  * damage, `rnd(4)` on spikes), else "You stumble over debris." (`rnd(3)`, `rnd(6)` on spikes).
  * In Sokoban the air currents were the message; elsewhere a floating hero is not caught (only a
- * forced trap gets this far). ref: src/trap.c trapeffect_pit() for the hero: no Flying,
- * clinging, steed or `m` prefix; no selftouch()
+ * forced trap gets this far). Riding, "You lead the poor pony into a pit!" ("You and the pony
+ * fall into a pit!" after a land mine, `recursive`) and the steed takes the damage (steedintrap()).
+ * ref: src/trap.c trapeffect_pit() for the hero: no Flying, clinging or `m` prefix; no
+ * selftouch()
  */
 function pitYou(
   ctx: Ctx,
@@ -759,14 +782,22 @@ function pitYou(
   plunged: boolean,
   from?: Pos,
   viaSitting = false,
+  recursive = false,
 ): void {
   const soko = sokobanTrap(ctx, levelId, trap);
   const { conj, adj } = pitApproach(ctx, levelId, trap, from);
   // "KMH -- You can't escape the Sokoban level traps"
   if (!soko && (levitating(ctx) || (flying(ctx) && !plunged && !viaSitting))) return;
   seetrap(trap); // feeltrap()
+  const steed = uSteed(ctx.state);
   if (!soko) {
-    if (conj) say(ctx, 'trap.pit.move_adjacent');
+    // "You lead the poor pony into a pit!"; after a land mine (RECURSIVETRAP) "You and the pony
+    // fall into a pit!"
+    if (steed)
+      say(ctx, recursive ? 'trap.pit.steed_and_fall' : 'trap.pit.steed_lead', {
+        mon: steedNamed(ctx, steed, !recursive),
+      });
+    else if (conj) say(ctx, 'trap.pit.move_adjacent');
     else if (adj) say(ctx, ctx.rng.rn2(5) === 0 ? 'trap.pit.stumble_between' : 'trap.pit.stumble');
     else say(ctx, plunged ? 'trap.pit.plunge' : 'trap.pit.fall');
   }
@@ -788,8 +819,16 @@ function pitYou(
   if (boots) {
     say(ctx, 'trap.pit.spikes_protect', { obj: xnameOf(ctx.state, ctx.defs, boots) });
     spikes = false;
-  } else if (spikes) say(ctx, conj ? 'trap.pit.spikes_step' : 'trap.pit.spikes');
+  } else if (spikes) {
+    if (steed)
+      say(ctx, conj ? 'trap.pit.steed_spikes_step' : 'trap.pit.steed_spikes', {
+        mon: steedNamed(ctx, steed, true),
+      });
+    else say(ctx, conj ? 'trap.pit.spikes_step' : 'trap.pit.spikes');
+  }
   setUtrap(ctx, ctx.rng.rn2(6) + 2, 'pit'); // rn1(6, 2)
+  // her steed takes the fall (and the spikes) instead of her
+  if (steedintrap(ctx, trap, null)) return;
   if (spikes) {
     losehp(
       ctx,
@@ -866,24 +905,44 @@ export function muMaybeDestroyWeb(
  * "You are caught by a spider web!" when forced), then she is stuck for a time set by her
  * Strength: `rn1(6, 6)` at 3, down to `rnd(2)` at 15..17 and 1 at 18..18/50; from 18/51 she
  * tears through it ("You tear through a web!") and the web is gone. `msgok` false is NOWEBMSG
- * (the "web sticks to you" of a failed #untrap). ref: src/trap.c trapeffect_web() for the hero
- * (no steed, no polymorphed forms: she is never a webmaker nor goes through webs)
+ * (the "web sticks to you" of a failed #untrap). Riding, "You lead the poor pony into a spider
+ * web!" and the steed is caught (or tears through it) as a monster would be; she is held while it
+ * is, at Strength 17 when it is strong. ref: src/trap.c trapeffect_web() for the hero (no
+ * polymorphed forms: she is never a webmaker nor goes through webs)
  */
 function webYou(ctx: Ctx, levelId: string, trap: Trap, forced: boolean, msgok: boolean): void {
   seetrap(trap); // feeltrap()
-  if (msgok)
-    say(
-      ctx,
-      forced
-        ? 'trap.web.caught_by'
-        : uLocomotion(ctx) !== null
-          ? `trap.web.${uLocomotion(ctx)}_into` // u_locomotion("stumble")
-          : 'trap.web.stumble',
-    );
+  const steed = uSteed(ctx.state);
+  if (msgok) {
+    if (!forced && steed) say(ctx, 'trap.web.steed_lead', { mon: steedNamed(ctx, steed, true) });
+    else
+      say(
+        ctx,
+        forced
+          ? 'trap.web.caught_by'
+          : uLocomotion(ctx) !== null
+            ? `trap.web.${uLocomotion(ctx)}_into` // u_locomotion("stumble")
+            : 'trap.web.stumble',
+      );
+  }
   // time will be adjusted below
   setUtrap(ctx, 1, 'web');
   // Time stuck in the web depends on your strength (ACURR(A_STR), 18/xx encoded as 18 + xx).
-  const str = heroEnt(ctx).c.attributes?.str ?? 10;
+  let str = heroEnt(ctx).c.attributes?.str ?? 10;
+  // If mounted, the steed gets trapped: mintrap() does all the work (and prints the messages); if
+  // it is caught, she is held instead, briefly when it is strong; if not, neither is she.
+  // Skipped without the messages (NOWEBMSG: the steed isn't a factor).
+  if (steed && msgok) {
+    const res = withSteedAt(ctx, () => mintrap(ctx, steed.id, { force: forced }));
+    if (res !== 'finished') {
+      setMtrapped(ctx, steed.id, false);
+      if (strongmonst(ctx.defs.monster(steed.def))) str = 17;
+    } else {
+      setUtrap(ctx, 0, 'web'); // reset_utrap(FALSE)
+      return;
+    }
+    msgok = false; // mintrap printed the messages
+  }
   const rng = ctx.rng;
   let tim: number;
   if (str <= 3)
@@ -914,6 +973,7 @@ function sleepGasYou(ctx: Ctx, trap: Trap): void {
     // ref: src/timeout.c fall_asleep(-rnd(25), TRUE)
     nomulNow(ctx, ctx.rng.rnd(25), 'helpless.asleep', { key: 'eat.wake_up' });
   }
+  steedintrap(ctx, trap, null); // her steed breathes it too
 }
 
 /**
@@ -1130,6 +1190,8 @@ export function dotrap(
     noWebMsg?: boolean;
     /** #sit on the trap (VIASITTING): a flyer is not up in the air; a level teleporter is triggered */
     viaSitting?: boolean;
+    /** RECURSIVETRAP: the trap changed into another this turn (a land mine's pit) */
+    recursive?: boolean;
   } = {},
 ): void {
   const levelId = heroPos(ctx).level;
@@ -1163,6 +1225,8 @@ export function dotrap(
       return;
     }
   }
+  const steed = uSteed(ctx.state);
+  if (steed) monLearnsTraps(ctx, steed.id, t.def);
   monsSeeTrap(ctx, levelId, t);
   switch (t.def) {
     case TRAP.arrow:
@@ -1181,7 +1245,15 @@ export function dotrap(
       return rustTrapYou(ctx, t);
     case TRAP.pit:
     case TRAP.spikedPit:
-      return pitYou(ctx, levelId, t, opts.plunged === true, opts.from, opts.viaSitting === true);
+      return pitYou(
+        ctx,
+        levelId,
+        t,
+        opts.plunged === true,
+        opts.from,
+        opts.viaSitting === true,
+        opts.recursive === true,
+      );
     case TRAP.trapdoor:
     case TRAP.hole:
       return fallThrough(ctx, levelId, t, opts.plunged === true);
@@ -1230,7 +1302,8 @@ const mEasyEscapePit = (ctx: Ctx, mon: Entity): boolean => {
  * edge of the pit." (she stays on the square), else "You are still in a pit.". With a boulder
  * on the square, one try in two her leg gets stuck in a crevice instead.
  * Floating in a Sokoban pit, she "struggles against the air currents and floats" to the edge.
- * ref: src/trap.c climb_pit() (no Passes_walls, Flying, clinging or steed;
+ * Riding, "You ride to the edge of the pit." and "Your pony is still in a pit.".
+ * ref: src/trap.c climb_pit() (no Passes_walls, Flying or clinging;
  * fill_pit() is not needed: a boulder never rests on a pit, flooreffects() always fills it)
  */
 export function climbPit(ctx: Ctx): void {
@@ -1244,14 +1317,19 @@ export function climbPit(ctx: Ctx): void {
   }
   const n = u.n - 1;
   setUtrap(ctx, n, 'pit');
+  const steed = uSteed(ctx.state);
   if (n === 0)
     say(
       ctx,
       isSokoban(getLevel(ctx.state, p.level)) && levitating(ctx)
         ? 'trap.pit.float_out'
-        : 'trap.pit.crawl_out',
+        : steed
+          ? 'trap.pit.ride_out'
+          : 'trap.pit.crawl_out',
     );
-  else say(ctx, 'trap.pit.still_in'); // u.dz || flags.verbose
+  // u.dz || flags.verbose; "Your pony is still in a pit."
+  else if (steed) say(ctx, 'trap.pit.steed_still_in', { mon: yMonnam(ctx, steed) });
+  else say(ctx, 'trap.pit.still_in');
 }
 
 /**
@@ -1263,7 +1341,9 @@ export function climbPit(ctx: Ctx): void {
  * takes one turn off, and at zero "You pull yourself to the edge of the lava." (she counts as
  * having moved: she does not sink deeper). Solidified lava (TT_INFLOOR): "You are stuck in the
  * floor." until "You finally wriggle free.".
- * Returns true if the hero may move (she never does on the turn she gets free).
+ * Riding, the lines are the steed's ("Your pony is caught in a bear trap.", "Your pony breaks
+ * out of the web.", "Your pony finally lurches free.", "You lead your pony to the edge of the
+ * lava."). Returns true if the hero may move (she never does on the turn she gets free).
  * ref: src/hack.c trapmove() TT_BEARTRAP, TT_PIT (as 3.6's domove() calls it, with the trap at
  * the destination; 3.7's domove_core() passes NULL, see DEVIATIONS "Traps: the hero")
  */
@@ -1275,14 +1355,20 @@ export function trapmove(ctx: Ctx, dir: Dir, desttrap?: Trap | null): boolean {
     climbPit(ctx);
     return false;
   }
+  // riding, the steed is the one caught: "Your pony is caught in a bear trap."
+  const steed = uSteed(ctx.state);
+  const steedname = steed ? { mon: yMonnam(ctx, steed) } : undefined;
   if (u.type === 'web') {
     const n = u.n - 1;
     setUtrap(ctx, n, 'web');
-    say(ctx, n ? 'trap.web.stuck' : 'trap.web.disentangle'); // (Norep, flags.verbose)
+    // (Norep, flags.verbose)
+    if (steedname) say(ctx, n ? 'trap.web.steed_stuck' : 'trap.web.steed_breaks_out', steedname);
+    else say(ctx, n ? 'trap.web.stuck' : 'trap.web.disentangle');
     return false;
   }
   if (u.type === 'lava') {
-    say(ctx, 'trap.lava.stuck'); // (Norep, flags.verbose)
+    if (steedname) say(ctx, 'trap.lava.steed_stuck', steedname);
+    else say(ctx, 'trap.lava.stuck'); // (Norep, flags.verbose)
     const p = heroPos(ctx);
     const tx = p.x + DIRS[dir].x;
     const ty = p.y + DIRS[dir].y;
@@ -1290,7 +1376,8 @@ export function trapmove(ctx: Ctx, dir: Dir, desttrap?: Trap | null): boolean {
       let n = u.n - 1;
       if ((n & 0xff) === 0) {
         n = 0;
-        say(ctx, 'trap.lava.pull_edge');
+        if (steedname) say(ctx, 'trap.lava.steed_lead_edge', steedname);
+        else say(ctx, 'trap.lava.pull_edge');
       }
       setUtrap(ctx, n, 'lava');
     }
@@ -1303,17 +1390,21 @@ export function trapmove(ctx: Ctx, dir: Dir, desttrap?: Trap | null): boolean {
     setUtrap(ctx, n, 'infloor');
     if (n) {
       const p = heroPos(ctx);
-      say(ctx, 'trap.infloor.stuck', {
-        surface: surfaceKey(ctx, getLevel(ctx.state, p.level), p.x, p.y),
-      });
-    } else say(ctx, 'trap.bear.free'); // wriggle_free
+      const surface = surfaceKey(ctx, getLevel(ctx.state, p.level), p.x, p.y);
+      say(
+        ctx,
+        steedname ? 'trap.infloor.steed_stuck' : 'trap.infloor.stuck',
+        steedname ? { ...steedname, surface } : { surface },
+      );
+    } else say(ctx, steedname ? 'trap.steed_lurches_free' : 'trap.bear.free', steedname); // wriggle_free
     return false;
   }
-  say(ctx, 'trap.bear.caught');
+  if (steedname) say(ctx, 'trap.bear.steed_caught', steedname);
+  else say(ctx, 'trap.bear.caught');
   let n = u.n;
   if ((DIRS[dir].x !== 0 && DIRS[dir].y !== 0) || ctx.rng.rn2(5) === 0) n--;
   setUtrap(ctx, n, 'beartrap');
-  if (n === 0) say(ctx, 'trap.bear.free');
+  if (n === 0) say(ctx, steedname ? 'trap.steed_lurches_free' : 'trap.bear.free', steedname);
   return false;
 }
 
@@ -1495,6 +1586,100 @@ export function thitm(
 export const caughtOr = (ctx: Ctx, mon: Entity, killed: boolean): TrapResult =>
   killed ? 'killed' : isMtrapped(ctx, mon.id) ? 'caught' : 'finished';
 
+/** The polymorph trap's change of her steed (polyself.ts, above this module). */
+let steedPoly: ((ctx: Ctx, steed: Entity) => void) | null = null;
+
+/** Set by polyself.ts's registerPolyTrap(). */
+export function setSteedPoly(fn: (ctx: Ctx, steed: Entity) => void): void {
+  steedPoly = fn;
+}
+
+/**
+ * Her steed takes the trap she set off: the arrow or dart (`thitm()` at level 8 or 7, the caller
+ * having rolled the 1 in 2), the sleeping gas ("The saddled pony suddenly falls asleep!", seen or
+ * not), the land mine's `rnd(16)`, the pit's `rnd(6)` (`rnd(10)` with spikes) and the polymorph
+ * trap's change (unless magic resistance or the wand's saving throw). A steed killed by it is no
+ * steed: 'killed' (the death already put her down; C's DISMOUNT_POLY then finds no steed); 1 when
+ * the steed took it, 0 for any other trap (or no steed). The steed stands on her square for the
+ * call (C sets mx,my). ref: src/trap.c steedintrap()
+ */
+export function steedintrap(ctx: Ctx, trap: Trap, otmp: Entity | null): 0 | 1 | 'killed' {
+  const steed = uSteed(ctx.state);
+  if (!steed) return 0;
+  let trapkilled = false;
+  let steedhit = false;
+  withSteedAt(ctx, () => {
+    switch (trap.def) {
+      case TRAP.arrow:
+      case TRAP.dart:
+        if (!otmp) return;
+        trapkilled = thitm(ctx, trap.def === TRAP.arrow ? 8 : 7, steed, otmp, 0);
+        steedhit = true;
+        return;
+      case TRAP.sleepGas: {
+        const def = ctx.defs.monster(steed.def);
+        const helpless = steed.c.monster?.asleep === true || isFrozen(ctx, steed.id);
+        if (!def.resists.includes('sleep') && !def.flags.includes('breathless') && !helpless) {
+          // sleep_monst(steed, rnd(25), -1): no resistance roll; no in_sight check here, you can
+          // feel it even if blind
+          paralyzeMonst(ctx, steed.id, ctx.rng.rnd(25));
+          say(ctx, 'trap.gas.mon_sleeps', { mon: monNam(ctx, steed) });
+        }
+        steedhit = true;
+        return;
+      }
+      case TRAP.landmine:
+        trapkilled = thitm(ctx, 0, steed, null, ctx.rng.rnd(16));
+        steedhit = true;
+        return;
+      case TRAP.pit:
+      case TRAP.spikedPit:
+        trapkilled = thitm(ctx, 0, steed, null, ctx.rng.rnd(trap.def === TRAP.pit ? 6 : 10));
+        steedhit = true;
+        return;
+      case TRAP.poly:
+        // newcham() will probably end up calling poly_steed()
+        steedPoly?.(ctx, steed);
+        steedhit = true;
+        return;
+      default:
+        return;
+    }
+  });
+  if (trapkilled) {
+    dismountSteed(ctx, 'poly'); // (the steed's death already dismounted her)
+    return 'killed';
+  }
+  return steedhit ? 1 : 0;
+}
+
+/**
+ * C's steed messages name her steed without "saddled" (SUPPRESS_SADDLE) and, when it has a name
+ * she sees (not hallucinating), without an article: "the poor pony", "poor Dobbin".
+ * ref: src/trap.c trapeffect_pit() `steed_article`, x_monnam(u.usteed, steed_article, "poor",
+ * SUPPRESS_SADDLE, FALSE)
+ */
+function steedNamed(ctx: Ctx, steed: Entity, poor: boolean): string {
+  const n = monNam(ctx, steed, { suppressSaddle: true });
+  return poor ? msgParam({ key: 'mon.poor', params: { mon: n } }, n.startsWith('=')) : n;
+}
+
+/**
+ * `mbodypart(mon, FOOT)` for the kinds a steed can be (and a few more): a rear hoof for horses,
+ * unicorns, centaurs, the ki-rin and the rothe, a rear paw for dogs, cats, rodents and the
+ * owlbear, a foot for yetis, cockatrices, the raven and humanoids, a rear region for a slithy one,
+ * a rear claw for other animals. ref: src/polyself.c mbodypart()
+ */
+function steedFootKey(def: MonsterDef): string {
+  const ch = def.glyph.ch;
+  if ('dfr'.includes(ch) || def.id === 'nh:owlbear') return 'trap.part.rear_paw';
+  if (ch === 'Y' || ch === 'c' || def.id === 'nh:raven') return 'trap.part.foot';
+  if ('Cu'.includes(ch) || def.id === 'nh:ki_rin' || def.id === 'nh:rothe')
+    return 'trap.part.rear_hoof';
+  if (slithy(def)) return 'trap.part.rear_region';
+  return humanoid(def) ? 'trap.part.foot' : 'trap.part.rear_claw';
+}
+
 /** Arrow, dart and falling rock traps on a monster. */
 function missileTrapMon(ctx: Ctx, levelId: string, mon: Entity, trap: Trap): TrapResult {
   const p = mon.c.pos;
@@ -1624,7 +1809,7 @@ const TEARS_WEBS: readonly DefId[] = [
  */
 function webMon(ctx: Ctx, levelId: string, mon: Entity, trap: Trap, force: boolean): TrapResult {
   const def = ctx.defs.monster(mon.def);
-  const inSight = canseemon(ctx, mon);
+  const inSight = canseemon(ctx, mon) || isSteed(ctx.state, mon.id); // (she feels her steed)
   if (webmaker(def)) return 'finished';
   if (muMaybeDestroyWeb(ctx, levelId, mon, inSight, trap)) return 'finished';
   let tearWeb = false;
@@ -1633,8 +1818,10 @@ function webMon(ctx: Ctx, levelId: string, mon: Entity, trap: Trap, force: boole
     say(ctx, 'trap.web.roaring');
     setMtrapped(ctx, mon.id, true);
   } else {
-    // S_GIANT; (S_DRAGON && extra_nasty(), long worms with more than 5 segments: none here)
-    if (def.glyph.ch === 'H') tearWeb = true;
+    // S_GIANT, S_DRAGON && extra_nasty() (a dragon steed tears it from under her); long worms
+    // with more than 5 segments: none here
+    if (def.glyph.ch === 'H' || (def.glyph.ch === 'D' && def.flags.includes('nasty')))
+      tearWeb = true;
     else if (inSight) {
       say(ctx, 'trap.web.mon_caught', { mon: monNam(ctx, mon) });
       seetrap(trap);
@@ -1882,8 +2069,9 @@ export function mintrap(ctx: Ctx, monId: EntityId, opts: { force?: boolean } = {
     monKnowsTraps(ctx, monId, trap.def) ||
     (trap.def === TRAP.hole && !def.flags.includes('mindless'));
   if (!TRAPS.some((t) => t.id === trap.def)) return 'finished'; // another mod's trap
-  // "Sokoban && (is_pit(tt) || is_hole(tt))": the trap effects handle it
-  if (!opts.force && !sokobanTrap(ctx, p.level, trap)) {
+  // "Sokoban && (is_pit(tt) || is_hole(tt))": the trap effects handle it; her steed, called
+  // from dotrap(), cannot escape it
+  if (!opts.force && !isSteed(ctx.state, monId) && !sokobanTrap(ctx, p.level, trap)) {
     if (floorTrigger(trap.def) && inAir(ctx, mon)) return 'finished'; // check_in_air()
     if (alreadySeen && ctx.rng.rn2(4) !== 0) return 'finished';
   }
@@ -1954,11 +2142,18 @@ function vibratingSquareMon(ctx: Ctx, levelId: string, mon: Entity, trap: Trap):
  * disappears!" when seen.
  * ref: src/teleport.c mtele_trap() (no leashes)
  */
+/**
+ * Whether a pet may be teleported off by a trap: never her steed (the leash is left to
+ * leashUpkeep()). ref: src/teleport.c teleport_pet() (`mtmp == u.usteed`)
+ */
+const teleportPet = (ctx: Ctx, mon: Entity): boolean => !isSteed(ctx.state, mon.id);
+
 function mteleTrap(ctx: Ctx, mon: Entity, trap: Trap, inSight: boolean): void {
   const p = mon.c.pos;
   const level = p ? ctx.state.levels[p.level] : undefined;
   // no feedback: a monster stepping on a trap and not teleporting from it isn't visible
   if (!level || noteleportLevel(ctx, level, mon.id)) return;
+  if (!teleportPet(ctx, mon)) return;
   const monname = monNam(ctx, mon); // with pre-movement visibility
   // don't remove the trap if a vault: the monster would be stuck there
   const dest = dataOf(trap).teledest;
@@ -1986,6 +2181,7 @@ function mteleTrap(ctx: Ctx, mon: Entity, trap: Trap, inSight: boolean): void {
  */
 function mlevelTeleTrap(ctx: Ctx, mon: Entity, trap: Trap, inSight: boolean): TrapResult {
   if (ustuck(ctx) === mon.id) return 'finished'; // probably a vortex
+  if (!teleportPet(ctx, mon)) return 'finished';
   const p = mon.c.pos;
   const level = p ? ctx.state.levels[p.level] : undefined;
   if (!level) return 'finished';
@@ -2014,10 +2210,11 @@ function mlevelTeleTrap(ctx: Ctx, mon: Entity, trap: Trap, inSight: boolean): Tr
  * On the Planes it stays put unless it passes 1 in 7, and never goes with the Amulet or when it is
  * an elemental on its own plane ("The salamander seems to shimmer for a moment.").
  * ref: src/trap.c trapeffect_magic_portal(); src/teleport.c mlevel_tele_trap() (MAGIC_PORTAL,
- * MIGR_PORTAL; no leashes or steeds)
+ * MIGR_PORTAL, teleport_pet(); no leashes)
  */
 function mportalTrap(ctx: Ctx, mon: Entity, trap: Trap, inSight: boolean): TrapResult {
   if (ustuck(ctx) === mon.id) return 'finished'; // probably a vortex
+  if (!teleportPet(ctx, mon)) return 'finished';
   const dst = portalDest(trap);
   const p = mon.c.pos;
   if (!dst || !p) return 'finished';
@@ -2250,7 +2447,7 @@ export function tele(ctx: Ctx, opts: TeleOptions = {}): boolean {
  * (then a random teleport), else the position prompt "Where do you want to be teleported?",
  * whose answer `handler` passes to {@link answerTeleport}. The cursor starts on the hero (C:
  * `iflags.travelcc` when set; dotele() clears it first). True when the prompt was raised.
- * ref: src/teleport.c scrolltele() (the Teleport_control / wizard branch; no steed)
+ * ref: src/teleport.c scrolltele() (the Teleport_control / wizard branch)
  */
 export function askTeleport(ctx: Ctx, handler: DefId, data: Json): boolean {
   if (unaware(ctx)) {
@@ -2258,7 +2455,14 @@ export function askTeleport(ctx: Ctx, handler: DefId, data: Json): boolean {
     safeTeleds(ctx);
     return false;
   }
-  askPosition(ctx, 'tele.where_to', handler, data, { id: 'tele-where' });
+  // "Where do you and the saddled pony want to be teleported?"
+  const steed = uSteed(ctx.state);
+  if (steed)
+    askPosition(ctx, 'tele.where_to_steed', handler, data, {
+      id: 'tele-where',
+      params: { mon: monNam(ctx, steed) },
+    });
+  else askPosition(ctx, 'tele.where_to', handler, data, { id: 'tele-where' });
   return true;
 }
 

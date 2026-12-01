@@ -107,6 +107,7 @@ export const zapMessagesEn: Record<string, string> = {
   'zap.grip_relaxes': '{mon|The_s} grip relaxes.',
   'zap.released_grasp': 'You are released from {mon|the_s} grasp.',
   'zap.you_released_trap': 'You are released from the {trap}.',
+  'zap.steed_released_trap': '{mon|The} is released from the {trap}.',
   'zap.mon_released_seen': '{mon|The} is released from the {trap}.',
   'zap.mon_released': '{mon|The} is released from {trap|an}.',
   'zap.trap_opens': 'The {trap} opens.',

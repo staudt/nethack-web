@@ -381,16 +381,24 @@ function learnScored(ctx: Ctx, src: ZapSource): void {
 // ---------------------------------------------------------------------------------------------
 // traps that hold or drop their victim
 
+/** Her steed counts as her for the holding and falling traps (`if (mon == u.usteed) ishero`). */
+const heroOrMon = (ctx: Ctx, mon: Entity | null): Entity | null =>
+  mon && isSteed(ctx.state, mon.id) ? null : mon;
+
 /**
- * ref: src/trap.c openholdingtrap(): frees the hero from a bear trap, web or pit, a monster from a
- * bear trap or web (an adjacent one may be grateful, 1 in 2: reward_untrap())
+ * ref: src/trap.c openholdingtrap(): frees the hero from a bear trap, web or pit ("The saddled
+ * pony is released from the bear trap." when she rides), a monster from a bear trap or web (an
+ * adjacent one may be grateful, 1 in 2: reward_untrap())
  */
-function openholdingtrap(ctx: Ctx, mon: Entity | null): { done: boolean; noticed: boolean } {
+function openholdingtrap(ctx: Ctx, target: Entity | null): { done: boolean; noticed: boolean } {
+  const mon = heroOrMon(ctx, target);
   if (!mon) {
     const u = utrap(ctx);
     if (!u) return { done: false, noticed: false };
+    const steed = uSteed(ctx.state);
     // defsyms[S_web], [S_pit] or [S_bear_trap].explanation: "pit" even for a spiked pit
-    say(ctx, 'zap.you_released_trap', {
+    say(ctx, steed ? 'zap.steed_released_trap' : 'zap.you_released_trap', {
+      ...(steed ? { mon: monNam(ctx, steed) } : {}),
       trap:
         u.type === 'lava'
           ? '@liquid.name.lava'
@@ -426,14 +434,19 @@ function openholdingtrap(ctx: Ctx, mon: Entity | null): { done: boolean; noticed
   return { done: true, noticed };
 }
 
-/** ref: src/trap.c closeholdingtrap(): a bear trap or web here catches the hero or monster */
-function closeholdingtrap(ctx: Ctx, mon: Entity | null): { done: boolean; noticed: boolean } {
+/**
+ * ref: src/trap.c closeholdingtrap(): a bear trap or web here catches the hero or monster (her
+ * steed's web is left out when she rides: NOWEBMSG)
+ */
+function closeholdingtrap(ctx: Ctx, target: Entity | null): { done: boolean; noticed: boolean } {
+  const mon = heroOrMon(ctx, target);
   const p = mon ? mon.c.pos : heroPos(ctx);
   const t = p ? trapHere(levelOf(ctx), p.x, p.y) : undefined;
   if (!t || (t.def !== TRAP.bear && t.def !== TRAP.web)) return { done: false, noticed: false };
   if (!mon) {
     if (utrap(ctx)) return { done: false, noticed: false };
-    dotrap(ctx, t, { force: true });
+    // dotrap calls mintrap when mounted hero encounters a web
+    dotrap(ctx, t, { force: true, ...(riding(ctx.state) ? { noWebMsg: true } : {}) });
     return { done: utrap(ctx) !== null, noticed: true };
   }
   if (isMtrapped(ctx, mon.id)) return { done: false, noticed: false };
@@ -447,9 +460,10 @@ function closeholdingtrap(ctx: Ctx, mon: Entity | null): { done: boolean; notice
  */
 function openfallingtrap(
   ctx: Ctx,
-  mon: Entity | null,
+  target: Entity | null,
   trapdoorOnly = true,
 ): { done: boolean; noticed: boolean } {
+  const mon = heroOrMon(ctx, target);
   const p = mon ? mon.c.pos : heroPos(ctx);
   const t = p ? trapHere(levelOf(ctx), p.x, p.y) : undefined;
   if (

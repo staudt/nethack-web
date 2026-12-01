@@ -36,6 +36,7 @@ export const steedMessagesEn: Record<string, string> = {
   'steed.saddled_called': 'saddled {mon} called {name}',
   'steed.wakes_up': '{mon|The} wakes up.',
   'steed.floats_up': '{mon|The} magically floats up!',
+  'steed.cannot_stay_on': 'You cannot stay on {mon|the}.',
   'steed.mount': 'You mount {mon|the}.',
   'steed.take_flight': 'You and {mon|the} take flight together.',
   'steed.not_stealthy': "You aren't stealthy anymore.",

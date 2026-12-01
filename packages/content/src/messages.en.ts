@@ -221,6 +221,7 @@ export const messagesEn: Record<string, string> = {
   'mon.your': 'your {mon}',
   'mon.your_new': 'your new {mon}',
   'mon.saddled': 'saddled {mon}',
+  'mon.poor': 'poor {mon}',
   'mon.wakes_up_calm': '{mon|The} wakes up.',
   'action.move': 'Move {dir}',
   'action.attack': 'Attack the {target}',

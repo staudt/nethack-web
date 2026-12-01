@@ -509,7 +509,8 @@ function peffectEnlightenment(ctx: Ctx, p: Entity): Effect {
 
 /**
  * Unless she has free action ("You stiffen momentarily."), her feet are frozen to the floor
- * ("You are motionlessly suspended." while levitating) for rn1(10, 25 - 12 * bcsign) turns.
+ * ("You are motionlessly suspended." while levitating, "You are frozen in place!" riding) for
+ * rn1(10, 25 - 12 * bcsign) turns.
  * ref: src/potion.c peffect_paralysis()
  */
 function peffectParalysis(ctx: Ctx, p: Entity): Effect {
@@ -517,6 +518,7 @@ function peffectParalysis(ctx: Ctx, p: Entity): Effect {
   if (hasProp(h, P.FREE_ACTION)) msg(ctx, 'potion.stiffen');
   else {
     if (levitating(ctx)) msg(ctx, 'potion.suspended');
+    else if (riding(ctx.state)) msg(ctx, 'potion.frozen_in_place');
     else {
       const pos = h.c.pos;
       const level = getLevel(ctx.state);

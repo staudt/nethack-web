@@ -1,6 +1,6 @@
 import { slipperyIceFumbling } from './fumble';
 import { exerciseSteed, stucksteed } from './steedmove';
-import { setUmoved } from './steedstate';
+import { dismountSteed, riding, setUmoved } from './steedstate';
 import { checkLeashFrom } from './leashstate';
 import {
   DIRS,
@@ -74,7 +74,15 @@ import {
   trapToConfirm,
   trapmove,
 } from './trap';
-import { isMtrapped, isPit, levitating, setMtrapped, uInPit, uLocomotion } from './trapstate';
+import {
+  flying,
+  isMtrapped,
+  isPit,
+  levitating,
+  setMtrapped,
+  uInPit,
+  uLocomotion,
+} from './trapstate';
 import {
   endLevitationAtWill,
   floatingAbove,
@@ -88,7 +96,7 @@ import { BOULDER, boulderAt, feelObjects, rememberedBoulder, sokobanBoulder } fr
 import { STATUE, rememberedStatue, statueAt } from './statuestate';
 import { isSokoban } from './sokoban';
 import { moverock } from './moverock';
-import { invWeight, weightCap } from './stats';
+import { invWeight, nearCapacity, weightCap } from './stats';
 import { enterEndgame } from './endgame';
 import { recbranchMapseen } from './mapseen';
 import { escapeDungeon } from './endstate';
@@ -1226,6 +1234,7 @@ const down: ActionDef = {
 function goDownStairs(ctx: Ctx): number {
   const level = getLevel(ctx.state);
   const p = playerAt(ctx);
+  const onLadder = isLadder(terrainIdAt(level, p.x, p.y));
   // next_level(): the stairs she takes are traversed (even when goto_level() then refuses)
   markStairsTraversed(ctx, level, p.x, p.y);
   // Branch stairs lead to the branch stairs of the other dungeon (ref: goto_level() u_on_sstairs()).
@@ -1233,6 +1242,7 @@ function goDownStairs(ctx: Ctx): number {
   if (branch) {
     recbranchMapseen(ctx, branch.to); // goto_level(at_stairs)
     ctx.goToLevel(branch.to, 'branch');
+    stairsFall(ctx, onLadder);
     noteStairsArrival(ctx, level);
     return NORMAL_SPEED;
   }
@@ -1241,10 +1251,25 @@ function goDownStairs(ctx: Ctx): number {
   const to = { dungeon: level.dungeon, dlevel: level.dlevel + 1 };
   // goto_level(): Home 1's stairs down wait for the leader's word
   if (questDescentBlocked(ctx, to)) return NORMAL_SPEED;
-  const ladder = isLadder(terrainIdAt(level, p.x, p.y)) ? ladderArrival(ctx, to, false) : null;
+  const ladder = onLadder ? ladderArrival(ctx, to, false) : null;
   ctx.goToLevel(to, ladder ?? 'up');
+  stairsFall(ctx, onLadder);
   noteStairsArrival(ctx, level);
   return NORMAL_SPEED;
+}
+
+/**
+ * Going down the stairs (or a ladder) burdened or fumbling, a rider who does not fly falls: "You
+ * fall down the stairs." and off her steed (the fall's own damage, not the tumble's `rnd(3)`).
+ * ref: src/do.c goto_level() (at_stairs, down: only the steed's case; on foot the fall is not
+ * ported, DEVIATIONS "Fumbling"; no Punished)
+ */
+function stairsFall(ctx: Ctx, ladder: boolean): void {
+  if (!riding(ctx.state) || flying(ctx)) return;
+  const h = getPlayer(ctx.state);
+  if (nearCapacity(ctx.state, ctx.defs, h.id) === 0 && !hasProp(h, P.FUMBLING)) return;
+  ctx.emit({ type: 'msg', key: ladder ? 'stairs.fall_ladder' : 'stairs.fall' });
+  dismountSteed(ctx, 'fell'); // falling off steed has its own losehp() call
 }
 
 // ref: src/do.c doup()

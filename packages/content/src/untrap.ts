@@ -79,6 +79,7 @@ import { TRAP, dataOf, deltrap, dotrap, maketrap } from './trap';
 import { isBlade } from './skills';
 import { swapWep, uTwoweap } from './wield';
 import { isMtrapped, isPit, levitating, setMtrapped, setUtrap, utrap } from './trapstate';
+import { dismountSteed, riding } from './steedstate';
 import { mksobj, weight } from './items';
 import { roleIs } from './urole';
 import { uHave } from './uhave';
@@ -247,8 +248,8 @@ function moveIntoTrap(ctx: Ctx, level: Level, t: Trap): void {
  * One try at disarming `t`: 0 when she does not even try (a monster or boulder in the way, out
  * of reach), 1 when she tries and fails ("Whoops..." sets it off 4 times in 5 with Luck 0, a
  * trapped monster takes the bear trap's bite instead, or the web may spread to her square and
- * catch her too), 2 when she succeeds. ref: src/trap.c try_disarm() (no steeds or polymorphed
- * forms)
+ * catch her too: a rider caught so falls off), 2 when she succeeds. ref: src/trap.c try_disarm()
+ * (no rider's reach line or polymorphed forms)
  */
 function tryDisarm(
   ctx: Ctx,
@@ -318,6 +319,8 @@ function tryDisarm(
             if (t2?.def === TRAP.web) {
               say(ctx, 'untrap.web_sticks');
               dotrap(ctx, t2, { noWebMsg: true });
+              // you, not steed, are trapped
+              if (riding(ctx.state) && utrap(ctx)) dismountSteed(ctx, 'fell');
             }
           }
           if (isMtrapped(ctx, mon.id))
