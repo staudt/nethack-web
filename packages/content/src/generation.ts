@@ -77,7 +77,7 @@ import {
 } from './mondata';
 import { noOfWizards, setIsWiz, WIZARD_OF_YENDOR } from './wizstate';
 import { setMspeed, setStrat } from './mstate';
-import { AMOROUS_DEMON, setMonFemale } from './gender';
+import { setMonFemale } from './gender';
 import { setEmin } from './emin';
 import type { Aligntyp } from './aligntyp';
 
@@ -682,9 +682,9 @@ export function makemon(
   const ulevel = heroLevel(ctx);
   const mlev = adjLev(mdef, difficulty, ulevel);
   const hp = newmonhp(ctx, mlev, mdef.id, level);
-  // ref: makemon(): `mtmp->female = femaleok ? rn2(2) : 0` for a kind that is neither male,
-  // female nor neuter; drawn for the amorous demon only (DEVIATIONS "Monster generation"); her
-  // own leader and nemesis take the gender role_init() drew (`ldrgend`, `nemgend`)
+  // ref: makemon(): MM_FEMALE/MM_MALE (`opts.female`) for a kind that allows it; her own leader
+  // and nemesis take the gender role_init() drew (`ldrgend`, `nemgend`); otherwise
+  // `mtmp->female = femaleok ? rn2(2) : 0` for a kind that is neither male, female nor neuter
   const femaleok = !['male', 'female', 'neuter'].some((f) => mdef.flags.includes(f));
   const qgend = isQuestLeader(ctx.state, mdef.id)
     ? questGender(ctx, 'leader')
@@ -693,11 +693,7 @@ export function makemon(
       : null;
   const female =
     femaleok &&
-    (opts.female !== undefined
-      ? opts.female
-      : qgend !== null
-        ? qgend === 1
-        : mdef.id === AMOROUS_DEMON && ctx.rng.rn2(2) === 1);
+    (opts.female !== undefined ? opts.female : qgend !== null ? qgend === 1 : ctx.rng.rn2(2) === 1);
   const peaceful = opts.angry ? false : peaceMinded(ctx, mdef);
   const id = ctx.spawn({
     def: mdef.id,

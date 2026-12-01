@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 7109 citations.
+278 NetHack files, 7123 citations.
 
 ## dat/Arc-fila.lua
 
@@ -891,8 +891,9 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/monsters.h
 
-- (file): `packages/content/src/minion.ts`, `packages/content/src/mondata.ts`, `packages/content/src/monsters.ts`, `packages/content/src/nasty.ts`, `packages/testkit/src/convert/emit.ts`
+- (file): `packages/content/src/gender.ts`, `packages/content/src/minion.ts`, `packages/content/src/mondata.ts`, `packages/content/src/monsters.ts`, `packages/content/src/nasty.ts`, `packages/testkit/src/convert/emit.ts`
 - `MON()`: `packages/content/src/monsters.ts`
+- `NAMS()`: `packages/content/src/gender.ts`
 - `PM_ALIGNED_CLERIC()`: `packages/content/src/epri.ts`, `packages/content/src/generation.ts`
 - `PM_CROESUS()`: `packages/content/src/gehennom.ts`
 - `PM_ELVEN_MONARCH()`: `packages/content/src/mongear.ts`
@@ -909,7 +910,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/obj.h
 
-- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/dilute.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/core/src/types/entity.ts`
+- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/dilute.ts`, `packages/content/src/gender.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/core/src/types/entity.ts`
 - `CORPSTAT_HISTORIC()`: `packages/content/src/statuestate.ts`
 - `Is_candle()`: `packages/content/src/burnstate.ts`, `packages/content/src/price.ts`
 - `Is_container()`: `packages/core/src/objects.ts`
@@ -1456,6 +1457,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `map_object()`: `packages/core/src/engine.ts`
 - `map_trap()`: `packages/core/src/view.ts`
 - `mon_overrides_region()`: `packages/core/src/perception.ts`, `packages/core/src/types/mod.ts`
+- `mon_to_glyph()`: `packages/content/src/gender.ts`
 - `mon_visible()`: `packages/core/src/perception.ts`
 - `newsym()`: `packages/content/src/perception.ts`, `packages/content/src/region.ts`, `packages/core/src/engine.ts`, `packages/core/src/memory.ts`, `packages/core/src/perception.ts`, `packages/core/src/query.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/view.ts`, `packages/render-ascii/src/renderer.ts`
 - `reset_glyphmap()`: `packages/core/src/view.ts`
@@ -1532,8 +1534,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `hcolor()`: `packages/content/src/hcolor.ts`
 - `mhim()`: `packages/content/src/read.ts`
 - `mon_nam()`: `packages/content/src/perception.ts`
+- `mon_pmname()`: `packages/content/src/gender.ts`
 - `name_from_player()`: `packages/content/src/call.ts`
 - `name_ok()`: `packages/content/src/call.ts`
+- `obj_pmname()`: `packages/content/src/gender.ts`
 - `objtyp_is_callable()`: `packages/content/src/call.ts`
 - `oname()`: `packages/content/src/artiname.ts`, `packages/content/src/artistate.ts`
 - `pmname()`: `packages/content/src/gender.ts`, `packages/content/src/perception.ts`
@@ -1543,7 +1547,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `safe_oname()`: `packages/content/src/call.ts`
 - `some_mon_nam()`: `packages/content/src/perception.ts`
 - `surface()`: `packages/content/src/moverock.ts`
-- `x_monnam()`: `packages/content/src/gender.ts`, `packages/content/src/mname.en.ts`, `packages/content/src/perception.ts`
+- `x_monnam()`: `packages/content/src/mname.en.ts`, `packages/content/src/perception.ts`
 - `y_monnam()`: `packages/content/src/messages.en.ts`, `packages/content/src/perception.ts`
 
 ## src/do_wear.c
@@ -2430,7 +2434,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mkobj_at()`: `packages/content/src/mkobj.ts`
 - `mkobj_erosions()`: `packages/content/src/items.ts`
 - `mkobjprobs()`: `packages/content/src/mkobj.ts`
-- `mksobj()`: `packages/content/src/items.ts`, `packages/content/src/mkobj.ts`
+- `mksobj()`: `packages/content/src/gender.ts`, `packages/content/src/items.ts`, `packages/content/src/mkobj.ts`
 - `mksobj_init()`: `packages/content/src/btrapstate.ts`, `packages/content/src/items.ts`, `packages/content/src/mkobj.ts`
 - `next_ident()`: `packages/content/src/shk.ts`
 - `obfree()`: `packages/content/src/lock.ts`
@@ -2513,7 +2517,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `m_move_aggress()`: `packages/content/src/monmove.ts`
 - `m_respond()`: `packages/content/src/mrespond.ts`
 - `m_respond_shrieker()`: `packages/content/src/mrespond.ts`
-- `make_corpse()`: `packages/content/src/corpses.ts`
+- `make_corpse()`: `packages/content/src/corpses.ts`, `packages/content/src/gender.ts`
 - `max_mon_load()`: `packages/content/src/mongear.ts`
 - `maybe_mnexto()`: `packages/content/src/dokick.ts`, `packages/testkit/src/invariants.ts`
 - `maybe_unhide_at()`: `packages/content/src/hide.ts`
@@ -2523,6 +2527,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `meatmetal()`: `packages/content/src/dog.en.ts`, `packages/content/src/meat.ts`
 - `meatobj()`: `packages/content/src/dog.en.ts`, `packages/content/src/meat.ts`
 - `mfndpos()`: `packages/content/src/mdig.ts`, `packages/content/src/monmove.ts`, `packages/core/src/types/mod.ts`, `packages/testkit/src/invariants.ts`
+- `mgender_from_permonst()`: `packages/content/src/gender.ts`
 - `minliquid()`: `packages/content/src/minliquid.ts`
 - `minliquid_core()`: `packages/content/src/minliquid.ts`
 - `mlifesaver()`: `packages/content/src/mondeath.ts`
@@ -2537,7 +2542,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `monkilled()`: `packages/content/src/golem.en.ts`, `packages/content/src/mondeath.ts`
 - `monnear()`: `packages/content/src/mhitm.ts`, `packages/content/src/monmove.ts`, `packages/content/src/quest.ts`, `packages/content/src/were.ts`
 - `monster_census()`: `packages/content/src/genocide.ts`, `packages/content/src/wizard/genesis.ts`
-- `monstone()`: `packages/content/src/mondeath.ts`, `packages/content/src/stoning.ts`
+- `monstone()`: `packages/content/src/gender.ts`, `packages/content/src/mondeath.ts`, `packages/content/src/stoning.ts`
 - `movemon()`: `packages/core/src/turn.ts`
 - `movemon_singlemon()`: `packages/content/src/monmove.ts`
 - `mpickstuff()`: `packages/content/src/mongear.ts`
@@ -3446,6 +3451,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `floodfillchk_match_under()`: `packages/content/src/orctown.ts`, `packages/content/src/selection.ts`
 - `generate_way_out_method()`: `packages/core/src/levelgen/special.ts`
 - `get_location()`: `packages/content/src/hellfill.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/levelgen/spdef.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/levelgen/theme.ts`, `packages/core/src/types/mod.ts`
+- `get_table_montype()`: `packages/content/src/sp_lev.ts`
 - `good_stair_loc()`: `packages/content/src/hellfill.ts`
 - `is_ok_location()`: `packages/content/src/sp_lev.ts`
 - `l_create_stairway()`: `packages/content/src/hellfill.ts`, `packages/content/src/ladder.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/levelgen/sprooms.ts`
@@ -3467,7 +3473,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `lspo_levregion()`: `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`
 - `lspo_map()`: `packages/content/src/mazefill.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/levelgen/spdef.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/levelgen/theme.ts`, `packages/core/src/types/mod.ts`
 - `lspo_mazewalk()`: `packages/content/src/mazewalk.ts`
-- `lspo_monster()`: `packages/content/src/quest/common.ts`, `packages/core/src/types/mod.ts`
+- `lspo_monster()`: `packages/content/src/quest/common.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/types/mod.ts`
 - `lspo_object()`: `packages/content/src/quest/common.ts`, `packages/content/src/themefill.ts`, `packages/core/src/types/mod.ts`
 - `lspo_random_corridors()`: `packages/core/src/levelgen/special.ts`, `packages/core/src/levelgen/sprooms.ts`, `packages/core/src/types/mod.ts`
 - `lspo_region()`: `packages/content/src/graveyard.ts`, `packages/content/src/quest/common.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`

@@ -21,7 +21,7 @@ import {
 } from '@nh/core';
 import { adjattrib } from './attrstate';
 import { losexp, resistsDrliHero } from './exper';
-import { AMOROUS_DEMON, genderedDef, heroFemale, monFemale } from './gender';
+import { AMOROUS_DEMON, monNameKey, heroFemale, monFemale } from './gender';
 import { pluslvl } from './hero';
 import { losehp } from './hp';
 import { canseemon } from './invis';
@@ -105,7 +105,7 @@ function who(ctx: Ctx, d: Sed, mon: Entity): string {
 
 /** noit_mon_nam(): her name even unseen ("by this point you have discovered mon's identity") */
 const noitMonNam = (ctx: Ctx, mon: Entity): string =>
-  canSpotMon(ctx, mon) ? monNam(ctx, mon) : `@${genderedDef(ctx, mon)}`;
+  canSpotMon(ctx, mon) ? monNam(ctx, mon) : `@${monNameKey(ctx, mon)}`;
 
 /** mhe(): "it" when she can't spot it. ref: src/mondata.c pronoun_gender() (no hallucination) */
 const mhe = (ctx: Ctx, mon: Entity): string =>

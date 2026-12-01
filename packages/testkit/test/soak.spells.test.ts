@@ -26,7 +26,11 @@ const spellKitMod: Mod = {
 describe('spells soak', () => {
   let cast = 0;
   let aimed = 0;
-  // seeds re-picked when the game stream changes: 321 and 327 replaced 323 and 329 in m27 step 5
+  // seeds re-picked when the game stream changes: 322 replaced 321 in m30 step 4 (the gender
+  // draws: neither 321 nor 327 aimed with them, both did with them off; of 300..345, 303, 306,
+  // 307, 308, 313, 317, 322, 329, 334, 337 and 339 aim with them, and only 322 without them too:
+  // the pair aims both ways, every seed casting without violations either way);
+  // 321 and 327 replaced 323 and 329 in m27 step 5
   // (the map-shaped rooms join the themed-room draw: neither aimed with them; of 320..340, 321,
   // 322, 327, 332 and 335 aim with them, and of those 321, 327 and 335 without them too);
   // 329 replaced 325 in m26 step 5 (the seven food
@@ -50,7 +54,7 @@ describe('spells soak', () => {
   // step 1's Gehennom layout draws (311 aims with and without them, 301 without); 305 aimed no directional spell after m15
   // step 9's dungeon rolls (309 aims with and without them); 302 aimed none after m12 step 6's
   // vault roll (nor did 303, 304 or 306)
-  for (const seed of [321, 327]) {
+  for (const seed of [322, 327]) {
     test(`seed ${seed}: 600 turns knowing every spell`, { timeout: 60000 }, () => {
       const r = soak([vanillaMod, spellKitMod], { seed, turns: 600, checkEvery: 5 });
       console.log(

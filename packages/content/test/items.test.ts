@@ -262,9 +262,13 @@ describe('mergable / merged', () => {
   test('corpses merge only for the same monster, with a weighted average age', () => {
     const s = bareState();
     const ctx = ctxFor(s);
-    const a = mksobj(ctx, obj('nh:corpse'), { init: false, corpseOf: 'nh:newt' });
-    const b = mksobj(ctx, obj('nh:corpse'), { init: false, corpseOf: 'nh:newt' });
-    const c = mksobj(ctx, obj('nh:corpse'), { init: false, corpseOf: 'nh:jackal' });
+    const a = mksobj(ctx, obj('nh:corpse'), { init: false, corpseOf: 'nh:newt', gender: 1 });
+    const b = mksobj(ctx, obj('nh:corpse'), { init: false, corpseOf: 'nh:newt', gender: 1 });
+    const c = mksobj(ctx, obj('nh:corpse'), { init: false, corpseOf: 'nh:jackal', gender: 1 });
+    // a male newt's corpse stays apart (its gender: obj->spe)
+    const d = mksobj(ctx, obj('nh:corpse'), { init: false, corpseOf: 'nh:newt', gender: 0 });
+    expect(mergable(defs, s.entities[String(a)]!, s.entities[String(d)]!, s)).toBe(false);
+    expect(mergable(defs, s.entities[String(a)]!, s.entities[String(b)]!, s)).toBe(true);
     expect(mergable(defs, s.entities[String(a)]!, s.entities[String(c)]!)).toBe(false);
     itemOf(s, a).age = 10;
     itemOf(s, a).quantity = 3;

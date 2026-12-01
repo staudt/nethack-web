@@ -74,6 +74,8 @@ import { mktrap } from './mklev';
 import { mineralize } from './mineral';
 import { setTer, ter } from './selection';
 import { undestroyableTrap } from './invocation';
+import { isQuestLeader, isQuestNemesis } from './questmon';
+import { setMonFemale } from './gender';
 import {
   T,
   isFurnitureId,
@@ -279,7 +281,10 @@ const MINES = 'nh:mines';
  * mk_mplayer() (mplayer.ts). A unique that was already made (extinct) is not made again; any other genocided or
  * extinct kind is made at random instead, and so are 2 in 3 of a dwarf or gnome hero's own kind
  * in the Mines. `female` is the gender a gendered name gives ("succubus", "incubus": no draw;
- * find_montype()'s `mgend`).
+ * find_montype()'s `mgend`); a named kind that does not fix its gender otherwise draws it
+ * (find_montype()'s `rn2(2)`, before anything else), a class letter makes it male, and that
+ * gender replaces makemon()'s (`mtmp->female = m->female`), but for her quest leader's and
+ * nemesis's kinds, which keep role_init()'s (DEVIATIONS "Monster generation").
  */
 export function createMonster(
   ctx: Ctx,
@@ -289,6 +294,16 @@ export function createMonster(
   room?: number,
   female?: boolean,
 ): EntityId | null {
+  // ref: lspo_monster() get_table_montype() -> find_montype(): the gender is read with the kind
+  const named = c.id !== undefined ? ctx.defs.monster(c.id) : null;
+  const mfemale =
+    named === null
+      ? false // tmpmons.female = 0 (a class letter)
+      : named.flags.includes('female')
+        ? true
+        : named.flags.includes('male')
+          ? false
+          : (female ?? ctx.rng.rn2(2) === 1);
   let def =
     c.id !== undefined
       ? ctx.defs.monster(c.id)
@@ -334,14 +349,17 @@ export function createMonster(
             adjacentOk: true,
             inMklev: true,
             ...(c.asleep ? { asleep: true } : {}),
-            ...(female !== undefined ? { female } : {}),
           });
   if (id !== null && (c.align !== undefined || (def && isMplayer(def))) && c.asleep) {
     const m = ctx.state.entities[String(id)]?.c.monster;
     if (m) m.asleep = true;
   }
   if (id !== null && c.appearAs) applyAppearAs(ctx, id, c.appearAs);
-  const m = id === null ? undefined : ctx.state.entities[String(id)]?.c.monster;
+  // ref: create_monster(): `mtmp->female = m->female`
+  const made = id === null ? undefined : ctx.state.entities[String(id)];
+  if (made && !isQuestLeader(ctx.state, made.def) && !isQuestNemesis(ctx.state, made.def))
+    setMonFemale(ctx, made.id, mfemale);
+  const m = made?.c.monster;
   if (m && c.peaceful !== undefined) m.peaceful = c.peaceful; // malign follows (luck.ts)
   if (id !== null && c.waiting) {
     // m23: `if (m->waiting)`: STRAT_WAITFORU; "if this is a vampire that got created already
@@ -383,11 +401,15 @@ export function createObject(
   const at = { level: level.id, x: pos.x, y: pos.y };
   if (c.id !== undefined) {
     // create_object(): mksobj_at(id, x, y, TRUE, ...), then set_corpsenm(montype) and the
-    // historic flag
+    // historic flag; a historic one's spe is CORPSTAT_HISTORIC alone (no gender)
     const id = mksobjFull(
       ctx,
       ctx.defs.object(c.id),
-      { at, ...(mon !== undefined ? { corpseOf: mon } : {}) },
+      {
+        at,
+        ...(mon !== undefined ? { corpseOf: mon } : {}),
+        ...(c.historic && c.id === STATUE ? { gender: 2 as const } : {}),
+      },
       { level: level.id, inMklev: true },
     );
     if (c.historic && c.id === STATUE) setHistoric(ctx, id, true);

@@ -54,6 +54,8 @@ import {
   mcansee,
 } from './mstate';
 import { canSpotMon, monNam, sensemon } from './perception';
+import { monFemale, pmNameKey, setMonFemale } from './gender';
+import { msgParam } from './mname';
 import { isUndetected, setUndetected } from './hidestate';
 import { mApType, seemimic } from './mimicstate';
 import { findMac } from './stats';
@@ -166,25 +168,47 @@ export function growUp(ctx: Ctx, id: EntityId, victimLevel: number | null): bool
   else if (levLimit > 49) levLimit = oldDef.level > 49 ? 50 : 49;
   m.level++;
   if (m.level >= newDef.level && newDef !== oldDef) {
+    // new form might force gender change
+    const female = monFemale(ctx, mon);
+    const fem = newDef.flags.includes('male')
+      ? false
+      : newDef.flags.includes('female')
+        ? true
+        : female;
     if (isGenocided(ctx.state, newDef.id)) {
-      // "As <mon> grows up into <a newtype>, it dies!" (allow G_EXTINCT)
+      // "As <mon> grows up into <a newtype>, it dies!" (allow G_EXTINCT): the new kind named by
+      // her present gender (pmname(ptr, Mgender(mtmp)))
       if (canSpotMon(ctx, mon))
         say(ctx, nonliving(newDef) ? 'mhitm.grows_up_expires' : 'mhitm.grows_up_dies', {
           mon: monNam(ctx, mon),
-          into: `@${newDef.id}`,
+          into: `@${pmNameKey(newDef.id, female ? 1 : 0)}`,
         });
       mon.def = newDef.id; // set_mon_data(): keep the counts accurate
       mondied(ctx, mon.id);
       return false;
     }
     if (canSpotMon(ctx, mon)) {
+      // "deal with female gnome becoming a gnome lord" or the reverse: "changes into a male ..."
       const name = monNam(ctx, mon);
-      mon.def = newDef.id;
-      say(ctx, newDef.flags.includes('humanoid') ? 'mhitm.becomes' : 'mhitm.grows_up', {
-        mon: name,
-        into: `@${newDef.id}`,
-      });
-    } else mon.def = newDef.id;
+      const newName = `@${pmNameKey(newDef.id, fem ? 1 : 0)}`;
+      const into =
+        female && !fem
+          ? msgParam({ key: 'mhitm.male_name', params: { mon: newName } }, false)
+          : fem && !female
+            ? msgParam({ key: 'mhitm.female_name', params: { mon: newName } }, false)
+            : newName;
+      say(
+        ctx,
+        fem !== female
+          ? 'mhitm.changes_into'
+          : newDef.flags.includes('humanoid')
+            ? 'mhitm.becomes'
+            : 'mhitm.grows_up',
+        { mon: name, into },
+      );
+    }
+    mon.def = newDef.id;
+    setMonFemale(ctx, mon.id, fem); // gender might be changing
     levLimit = m.level;
   }
   if (m.level > levLimit) {

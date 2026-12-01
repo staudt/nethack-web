@@ -39,7 +39,7 @@ import { mstatusline, ustatusline, ZAP_DIRECTIONS } from './zap';
 import { isStronghold, cvtSdoorToDoor } from './levelflags';
 import { T, isSdoorId, setTerrain, surfaceKey } from './terrain';
 import { ceilingKey } from './read';
-import { genderedDef } from './gender';
+import { monNameKey } from './gender';
 import { uSteed } from './steedstate';
 import { heroSeq } from './heroseq';
 
@@ -108,7 +108,7 @@ export function rawDir(value: Json): Dir | 'self' | 'up' | 'down' | undefined {
 function aMonNam(ctx: Ctx, mon: Entity): string {
   if (hasProp(getPlayer(ctx.state), P.HALLUC)) return `@${rndmonnam(ctx)}`;
   if (ctx.defs.monster(mon.def).flags.includes('pname')) return `=@${mon.def}`;
-  return `@${genderedDef(ctx, mon)}`;
+  return `@${monNameKey(ctx, mon)}`;
 }
 
 /**

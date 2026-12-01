@@ -144,20 +144,25 @@ describe('could_seduce() for the amorous demon', () => {
 });
 
 describe('the amorous demon at birth', () => {
-  test('makemon() draws its gender: both come out; a newt gets no entry', () => {
+  test("makemon() draws its gender (as every kind's since m30): both come out; a neuter kind gets no entry", () => {
     const genders = new Set<boolean>();
+    const newts = new Set<boolean>();
     for (let k = 0; k < 20; k++) {
       const { s } = setup();
       run(s.state, (ctx) => {
         for (let i = 0; i < k; i++) ctx.rng.rn2(2);
         const id = makemon(ctx, defs.monster('nh:incubus' as DefId), { x: 8, y: 4 })!;
         genders.add(monFemale(ctx, ctx.state.entities[String(id)]!));
-        makemon(ctx, defs.monster('nh:newt' as DefId), { x: 8, y: 5 });
+        const n = makemon(ctx, defs.monster('nh:newt' as DefId), { x: 8, y: 5 })!;
+        newts.add(monFemale(ctx, ctx.state.entities[String(n)]!));
+        makemon(ctx, defs.monster('nh:air_elemental' as DefId), { x: 8, y: 6 });
       });
       const t = (s.state.modData['nh'] as { mfemale?: Record<string, true> }).mfemale ?? {};
-      for (const key of Object.keys(t)) expect(s.state.entities[key]?.def).toBe('nh:incubus');
+      for (const key of Object.keys(t))
+        expect(['nh:incubus', 'nh:newt']).toContain(s.state.entities[key]?.def);
     }
     expect([...genders].sort()).toEqual([false, true]);
+    expect([...newts].sort()).toEqual([false, true]);
   });
 
   test('genesis of "succubi" makes female ones, of "incubus" male ones; "amorous demon" parses', () => {

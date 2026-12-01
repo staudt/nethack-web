@@ -26,6 +26,8 @@ export function vegetarian(def: MonsterDef): boolean {
 export interface MonName {
   id: DefId;
   name: string;
+  /** The gender a gendered name gives ("gnome lady"); none for the neutral or only name. */
+  gender?: 'male' | 'female';
 }
 
 /**
@@ -33,13 +35,14 @@ export interface MonName {
  * name that is the whole string, or is followed by a space, "s", "'", "'s" or "es", wins; an
  * exact match ends the search. "a "/"an "/"the " are skipped and "-ies"/"-ves"/"vortices" plurals
  * are folded first. `names` is in registry order, lower case (see objnam_read.ts wishNames()).
- * ref: src/mondata.c name_to_monplus(), without the alternate spellings table, gendered names
- * and rank titles (title_to_mon())
+ * `gender` is the gender a gendered name gave (gender_name_var).
+ * ref: src/mondata.c name_to_monplus(), without the alternate spellings table and rank titles
+ * (title_to_mon())
  */
 export function nameToMonplus(
   names: readonly MonName[],
   input: string,
-): { mon: DefId; rest: string } | null {
+): { mon: DefId; rest: string; gender?: 'male' | 'female' } | null {
   const lower = input.toLowerCase();
   const art = /^(a|an|the) /.exec(lower)?.[0] ?? '';
   let str = lower.slice(art.length);
@@ -75,7 +78,8 @@ export function nameToMonplus(
     }
   }
   if (!best) return null;
-  return { mon: best.id, rest: input.slice(art.length + len) };
+  const rest = input.slice(art.length + len);
+  return best.gender ? { mon: best.id, rest, gender: best.gender } : { mon: best.id, rest };
 }
 
 /** ref: src/mondata.c name_to_mon(): the monster type a typed name starts with, or null */

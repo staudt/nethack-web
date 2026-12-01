@@ -542,6 +542,7 @@ describe('falling down the stairs', () => {
     };
     eng.step(state, { type: 'mod', action: 'ft:run' as DefId });
     expect(nearCapacity(state, eng.registry, state.playerId)).toBeGreaterThan(0);
+    getPlayer(state).c.hp = { cur: 40, max: 40 }; // enough for the fall
     const before = getPlayer(state).c.hp!.cur;
     const r = eng.stepAll(state, { type: 'mod', action: 'nh:down' as DefId });
     const t = textsOf(r.events);
@@ -551,7 +552,10 @@ describe('falling down the stairs', () => {
     expect(riding(state)).toBe(false);
     expect(state.entities[String(pet.id)]?.c.pos?.level).toBe('dlvl2');
     const lost = before - getPlayer(state).c.hp!.cur;
-    expect(lost).toBeGreaterThanOrEqual(10); // rn1(10, 10)
+    // rn1(10, 10), less the few points she may regain in the turns the fall takes (no tumble's
+    // rnd(3) on top: at most 19)
+    expect(lost).toBeGreaterThanOrEqual(7);
+    expect(lost).toBeLessThanOrEqual(19);
   });
 
   test('unburdened and not fumbling, she rides down', () => {

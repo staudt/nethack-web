@@ -14,6 +14,7 @@ import { levelDifficulty } from './levdiff';
 import { levelFlags } from './levelflags';
 import { setMimicSym } from './mimicstate';
 import { mkobj, mksobjCorpse, mksobjFull } from './mkobj';
+import { setObjGender } from './gender';
 import { setCorpsenm } from './corpses';
 import { isRider } from './mondata';
 import {
@@ -315,6 +316,8 @@ export function makeniche(ctx: Ctx, level: Level, trapType: DefId | null): void 
                 inMklev: true,
               },
             );
+            // `otmp->spe = corpstatflags & CORPSTAT_SPE_VAL`: no gender (mksobj()'s is overwritten)
+            setObjGender(ctx, id, 2);
             const it = ctx.state.entities[String(id)]?.c.item;
             if (human && it) {
               if (specialCorpse(ctx, it.corpseOf) || specialCorpse(ctx, human.id))

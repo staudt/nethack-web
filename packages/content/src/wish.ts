@@ -53,6 +53,7 @@ import { isFurnitureId, terrainIdAt } from './terrain';
 import { P, heroHas } from './props';
 import { singleLevelBranch } from './levelflags';
 import { ZOMBIFY_MON } from './zombify';
+import { setObjGender } from './gender';
 
 /** ref: include/hack.h MAXWISHTRY */
 export const MAXWISHTRY = 5;
@@ -204,6 +205,26 @@ export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | n
     )
   )
     it.spe = spe;
+  // a statue's, figurine's or corpse's gender: a neuter kind's none, the one asked for unless
+  // the kind forbids it, else the kind's own or a random one (`rn2(2)`: male when nonzero); none
+  // without a monster
+  if (def.id === STATUE || def.id === 'nh:figurine' || def.id === 'nh:corpse') {
+    const pm =
+      spec.mon !== null && ctx.defs.isMonster(spec.mon) ? ctx.defs.monster(spec.mon) : null;
+    const male = pm?.flags.includes('male') === true;
+    const female = pm?.flags.includes('female') === true;
+    let g: 0 | 1 | 2 =
+      !pm || pm.flags.includes('neuter')
+        ? 2
+        : spec.mgend === 'female' && !male
+          ? 1
+          : spec.mgend === 'male' && !female
+            ? 0
+            : 2;
+    if (pm && !pm.flags.includes('neuter') && g === 2)
+      g = male ? 0 : female ? 1 : ctx.rng.rn2(2) ? 0 : 1;
+    setObjGender(ctx, id, g);
+  }
   // a historic statue
   if (spec.historic && def.id === STATUE) setHistoric(ctx, id, true);
 

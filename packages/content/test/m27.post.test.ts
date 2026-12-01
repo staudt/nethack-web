@@ -250,9 +250,17 @@ describe('the other six fills', () => {
         expect(corpse.c.pos).toBeUndefined();
         // inside the room
         expect(b.x >= r.lx && b.x <= r.hx && b.y >= r.ly && b.y <= r.hy).toBe(true);
-        expect(['nh:kobold', 'nh:gnome', 'nh:orc', 'nh:dwarf', 'nh:elf', 'nh:human']).toContain(
-          corpse.c.item?.corpseOf,
-        );
+        // (ettins and giants too past difficulty 6)
+        expect([
+          'nh:kobold',
+          'nh:gnome',
+          'nh:orc',
+          'nh:dwarf',
+          'nh:elf',
+          'nh:human',
+          'nh:ettin',
+          'nh:giant',
+        ]).toContain(corpse.c.item?.corpseOf);
         // its rot timer was replaced by the zombify timer
         const mine = ctx.state.timers.filter((t) => (t.data as { id?: number }).id === b.id);
         expect(mine.map((t) => t.kind)).toEqual([ZOMBIFY_MON]);

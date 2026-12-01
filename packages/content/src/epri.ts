@@ -26,6 +26,7 @@ import { uState } from './luck';
 import { godSuffix, haluGname } from './gods';
 import { msgParam } from './mname';
 import { uRooms } from './urooms';
+import { pmNameKey } from './gender';
 
 /** The temple priest's monster. ref: include/monsters.h PM_ALIGNED_CLERIC */
 export const ALIGNED_CLERIC = 'nh:aligned_cleric';
@@ -164,8 +165,7 @@ export function pCoaligned(ctx: Pick<Ctx, 'state'>, epri: Epri): boolean {
  * "priest of Odin" as a message param (for `{mon|the}`), the god from the hero's pantheon; a
  * high priest (`mon`) is "high priest of Odin", and on the Astral Plane only "high priest" unless
  * she is next to him (or the game is over): the endgame altars' owners are hidden from afar.
- * ref: src/priest.c priestname() (no priestesses: monsters have no gender; no invisible or
- * renegade priests)
+ * ref: src/priest.c priestname() (the plain names only: priestname() below has the rest)
  */
 export function priestName(state: Readonly<GameState>, epri: Epri, mon?: Readonly<Entity>): string {
   const god = godSuffix(state, monAligntyp(epri));
@@ -208,7 +208,8 @@ export function priestname(
   const high = mon.def === 'nh:high_priest';
   const halluc = o.hallu !== null;
   const priestly = epri !== null || aligned || high;
-  let what = `@${o.hallu ?? mon.def}`;
+  // what = Hallucination ? rndmonnam() : mon_pmname(mon)
+  let what = `@${o.hallu ?? pmNameKey(mon.def, o.female ? 1 : 0)}`;
   if (priestly)
     what = halluc ? '@priest.what.poohbah' : `@priest.what.${o.female ? 'priestess' : 'priest'}`;
   const adjs: PriestAdj[] = [];

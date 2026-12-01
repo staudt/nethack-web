@@ -19,7 +19,7 @@ import {
 import { canRide, canSaddle } from './saddle';
 import { dismountSteed, isSteed, monPos } from './steedstate';
 import { wornSaddle } from './items';
-import { genderedDef } from './gender';
+import { monNameKey } from './gender';
 import { luckOf } from './luck';
 import { P, hasProp } from './props';
 import { touchPetrifies } from './stonestate';
@@ -215,7 +215,7 @@ export function monBreakArmor(ctx: Ctx, mon: Entity, polyspot: boolean): void {
       rnl(ctx.rng, 3, luckOf(ctx.state))
     ) {
       say(ctx, 'steed.touch', { mon: name() });
-      instapetrify(ctx, `@killer.ston.falling.${genderedDef(ctx, mon)}`);
+      instapetrify(ctx, `@killer.ston.falling.${monNameKey(ctx, mon)}`);
       if (ctx.state.gameOver) return;
     }
     dismountSteed(ctx, 'fell');

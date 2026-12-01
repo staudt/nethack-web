@@ -48,6 +48,7 @@ import { maketrap, TRAP } from './trap';
 import { T, terrainIdAt } from './terrain';
 import { isGenocided } from './vanquished';
 import { ZOMBIFY_MON, zombieForm } from './zombify';
+import { objGenderFemale } from './gender';
 
 const CORPSE = 'nh:corpse';
 
@@ -174,12 +175,15 @@ export function revive(ctx: Ctx, corpse: Entity, byHero: boolean): Revived | nul
     const p = mnextoPos(ctx, level, null, pos);
     if (p) pos = p;
   }
-  // NO_MINVENT | MM_NOWAIT | MM_NOMSG | MM_NOCOUNTBIRTH
+  // NO_MINVENT | MM_NOWAIT | MM_NOMSG | MM_NOCOUNTBIRTH, and the corpse's gender (cgend:
+  // MM_MALE or MM_FEMALE)
+  const female = objGenderFemale(ctx.state, corpse.id);
   const id = makemon(ctx, mptr, pos, {
     level: level.id,
     nogroup: true,
     noInventory: true,
     noCountBirth: true,
+    ...(female !== undefined ? { female } : {}),
   });
   const mon = id === null ? undefined : ctx.state.entities[String(id)];
   if (!mon) return null;

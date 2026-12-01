@@ -46,7 +46,10 @@ const CHANGED_MESSAGE =
 // with their PORTED entries off) and after m27 step 4 (the eight subroom and terrain shapes; the
 // old hash with them gated out) and after m27 step 5 (the nineteen map-shaped rooms; the old
 // hash with them gated out of PORTED). It still plays all 400 after m29 step 8 (nohands() counting
-// M1_NOLIMBS in can_open, so snakes and worms no longer open doors; the old hash with it off).
+// M1_NOLIMBS in can_open, so snakes and worms no longer open doors; the old hash with it off),
+// and after m30 step 4 (makemon()'s gender draw for every kind, the statues', figurines' and
+// corpses' genders, sp_lev's find_montype() draw, the 1 in 10 flip of a changing form; the old
+// hash with all of them off).
 // Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 

@@ -10,9 +10,8 @@
 // changers. ref: src/mon.c pick_animal(), mon_animal_list(); src/topten.c tt_doppel()
 // On the Rogue level the random picks prefer monsters drawn with an uppercase letter.
 // Not ported: the Riders' immunity has no monster to apply to but is kept, wizard-mode form control,
-// long worms, mimics, hiding monsters, leashes, monster genders (no gender is kept for
-// a monster), monsters wielding cockatrice corpses (mselftouch()), liquid under a form that can
-// no longer swim or fly (no pools), set_apparxy() and fleeing from a scary square (an Elbereth)
+// long worms, mimics, hiding monsters, leashes, monsters wielding cockatrice corpses
+// (mselftouch()), liquid under a form that can no longer swim or fly (no pools), set_apparxy() and fleeing from a scary square (an Elbereth)
 // after a change during the monsters' move (newcham() is not told it is the monsters' move).
 import { questRole } from './questmon';
 import { questStatus } from './queststate';
@@ -48,6 +47,7 @@ import {
   VLAD_THE_IMPALER,
   WOLF,
 } from './chamstate';
+import { mgenderFromPermonst } from './gender';
 import { isPoolOrLava } from './liquid';
 import { isGenocided, MAXMONNO, mbirthLimit } from './vanquished';
 import {
@@ -402,8 +402,8 @@ export function newcham(
   }
   if (mdat.id === olddata.id) return false; // still the same monster
 
-  // (no gender kept for monsters: mgender_from_permonst() is not ported, nor its draw; a vampire
-  // would keep its gender anyway)
+  // a form that forces a gender gives it; one that leaves it free flips it 1 time in 10
+  mgenderFromPermonst(ctx, mon, mdat, isVampshifter(ctx, mon));
 
   // ref: newcham(): "throw tail away" (wormgone(); the head stays and morphs)
   wormgone(ctx, mon.id);

@@ -52,7 +52,7 @@ import { monsterNearby } from './eat';
 import { done } from './end';
 import { expels } from './engulf';
 import { flaming, isWhirly, uswallow } from './engulfstate';
-import { changeSex, genderedDef, heroFemale, setHeroFemale } from './gender';
+import { changeSex, monNameKey, heroFemale, setHeroFemale } from './gender';
 import { setUstuck, ustuck } from './hackmove';
 import { MAXULEV, levelIncrements, newhp, newpw, rndexp, setUlevelmax, ulevelmax } from './hero';
 import { losehp } from './hp';
@@ -661,7 +661,7 @@ export function polymon(ctx: Ctx, mntmpIn: DefId, sexChangeOk: boolean): boolean
       rnl(ctx.rng, 3, luckOf(ctx.state))
     ) {
       say(ctx, 'polyself.touch_steed', { mon: monNam(ctx, steed) });
-      instapetrify(ctx, `@killer.ston.riding_poly.${genderedDef(ctx, steed)}`);
+      instapetrify(ctx, `@killer.ston.riding_poly.${monNameKey(ctx, steed)}`);
       if (ctx.state.gameOver) return true;
     }
     const st = uSteed(ctx.state);

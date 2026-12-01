@@ -9,8 +9,7 @@ import {
 import { tamedog } from '../dog';
 import { makemon, mkclass, rndmonst } from '../generation';
 import { messagesEn } from '../messages.en';
-import { nameToMon } from '../mondata';
-import { AMOROUS_DEMON } from '../gender';
+import { nameToMonplus } from '../mondata';
 import { mungspaces, wishNames } from '../objnam_read';
 import { canSpotMon, monNam } from '../perception';
 import { setMinvis } from '../invis';
@@ -45,7 +44,10 @@ export interface GenesisSpec {
   saddled: boolean;
   sleeping: boolean;
   invisible: boolean;
-  /** The gender the name gave ("succubus", "incubi"), for a kind whose gender is not fixed. */
+  /**
+   * MM_FEMALE (true) or MM_MALE (false): "female"/"male" or the gender a gendered name gave
+   * ("gnome lady", "succubi"), for a kind whose gender is not fixed.
+   */
   female?: boolean;
 }
 
@@ -53,8 +55,10 @@ export interface GenesisSpec {
  * ref: src/read.c create_particular_parse(): an optional count, "saddled", "sleeping", "invisible",
  * then "tame", "peaceful" or "hostile", then `*`/"random" (a random monster), a monster name
  * (name_to_mon()) or a class symbol (name_to_monclass() for single characters). Null when nothing
- * matches. Not ported: "hidden", "female"/"male", class descriptions
- * ("dragon"), the long worm and ']' / 'I' / '~' special cases.
+ * matches. "female"/"male" (anywhere) or a gendered name ("dwarf queen") ask for a gender; an
+ * explicit word wins over a name that says otherwise ("male cavewoman" is a caveman). Not
+ * ported: "hidden", class descriptions ("dragon"), the long worm and ']' / 'I' / '~' special
+ * cases.
  */
 export function parseGenesis(ctx: Ctx, text: string): GenesisSpec | null {
   let bufp = text;
@@ -87,7 +91,18 @@ export function parseGenesis(ctx: Ctx, text: string): GenesisSpec | null {
     invisible = true;
     bufp = bufp.slice(0, inv) + ' '.repeat(10) + bufp.slice(inv + 10);
   }
-  bufp = mungspaces(bufp);
+  // check "female" before "male" to avoid false hit mid-word
+  let fem: boolean | null = null;
+  for (const [w, f] of [
+    ['female ', true],
+    ['male ', false],
+  ] as const) {
+    const at = bufp.toLowerCase().indexOf(w);
+    if (at < 0) continue;
+    fem = f;
+    bufp = bufp.slice(0, at) + ' '.repeat(w.length) + bufp.slice(at + w.length);
+  }
+  bufp = mungspaces(bufp); // after potential memset(' ')
   const lower = bufp.toLowerCase();
   let tame = false;
   let peaceful = false;
@@ -113,22 +128,23 @@ export function parseGenesis(ctx: Ctx, text: string): GenesisSpec | null {
     sleeping,
     invisible,
   };
-  if (bufp === '*' || bufp === 'random') return spec;
+  // MM_FEMALE/MM_MALE for a random or class pick or a kind that does not fix its gender
+  const gendered = (which: MonsterDef | null, female: boolean | null): GenesisSpec =>
+    female !== null &&
+    (which === null || !(which.flags.includes('male') || which.flags.includes('female')))
+      ? { ...spec, which, female }
+      : { ...spec, which };
+  if (bufp === '*' || bufp === 'random') return gendered(null, fem);
   const names = wishNames(ctx.state, ctx.defs, messagesEn).monsters;
-  const which = nameToMon(names, bufp);
-  if (which !== null) {
-    // name_to_mon()'s gender_name_var: the amorous demon's gendered names (no "male"/"female"
-    // prefixes)
-    const nm = bufp.toLowerCase().replace(/^(a|an|the) /, '');
-    const female = nm.startsWith('succub') ? true : nm.startsWith('incub') ? false : null;
-    return {
-      ...spec,
-      which: ctx.defs.monster(which),
-      ...(female !== null && which === AMOROUS_DEMON ? { female } : {}),
-    };
+  const m = nameToMonplus(names, bufp);
+  if (m !== null) {
+    // name_to_mon()'s gender_name_var: an explicit "female"/"male" keeps its say over a
+    // gendered name ("male cavewoman")
+    const female = fem ?? (m.gender === undefined ? null : m.gender === 'female');
+    return gendered(ctx.defs.monster(m.mon), female);
   }
-  if (bufp.length === 1 && ctx.defs.monsters.some((m) => m.glyph.ch === bufp))
-    return { ...spec, cls: bufp };
+  if (bufp.length === 1 && ctx.defs.monsters.some((mm) => mm.glyph.ch === bufp))
+    return { ...gendered(null, fem), cls: bufp };
   return null;
 }
 

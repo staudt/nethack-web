@@ -32,7 +32,7 @@ import { uswallow } from './engulfstate';
 import { uinwater } from './uwater';
 import { touchPetrifies } from './stonestate';
 import { instapetrify } from './stonetouch';
-import { AMOROUS_DEMON, genderedDef } from './gender';
+import { AMOROUS_DEMON, monNameKey } from './gender';
 import { exercise } from './exercise';
 import { isMinion } from './emin';
 import { eshkOf } from './eshk';
@@ -191,7 +191,7 @@ export function saddleToward(ctx: Ctx, obj: Entity, dir: Dir | 'self' | 'up' | '
   if (touchPetrifies(ptr) && !wornIn(ctx.state, h.id, 'gloves') && !hasProp(h, P.STONE_RES)) {
     say(ctx, 'steed.touch', { mon: monNam(ctx, mtmp) });
     // (instapetrify() turns a golem form into a stone golem: poly_when_stoned())
-    instapetrify(ctx, `@killer.ston.saddling.${genderedDef(ctx, mtmp)}`);
+    instapetrify(ctx, `@killer.ston.saddling.${monNameKey(ctx, mtmp)}`);
     if (ctx.state.gameOver) return NORMAL_SPEED;
   }
   if (mtmp.def === AMOROUS_DEMON) {

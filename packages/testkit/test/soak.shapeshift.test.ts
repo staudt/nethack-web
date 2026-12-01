@@ -106,9 +106,12 @@ describe('shapeshifter soak', () => {
   // step 2, whose graves, minerals and buried treasure keep what they bury (and the grave's
   // bell) on every level: 585 died at turn 1930 and reaches 2000 with the burial off; of
   // 591..614 only 592, 593, 594, 597, 600, 601, 612 and 613 reach 2000 with it, and 592, 593,
-  // 600, 601, 612 and 613 do without it
+  // 600, 601, 612 and 613 do without it; 600 replaced 590 in m30 step 4, whose gender draws
+  // (every monster made, statues, figurines, a changing form's 1 in 10 flip) shift the stream:
+  // 590 made only 17 shifts and passes with the draws off; of 590, 592, 600, 601, 612 and 613
+  // only 600 and 613 pass with them, and all six without them (593 passes with them)
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 590 runs in soak.shapeshift2.test.ts, on another worker)
+  // (seed 600 runs in soak.shapeshift2.test.ts, on another worker)
   shapeshiftSoaks([593]);
 });

@@ -3,6 +3,7 @@
 import { BELL_OF_OPENING, CANDELABRUM } from './uhave';
 import { boxTknown, isBoxTrapped } from './btrapstate';
 import { isHistoric } from './statuestate';
+import { objPmnameKey } from './gender';
 import type {
   ArmorSlot,
   Entity,
@@ -170,8 +171,12 @@ function xnameBase(state: Readonly<GameState>, defs: Registry, def: ObjectDef, i
   const plural = it !== undefined && it.quantity !== 1 ? '.plural' : '';
   const actualn = actualNameKey(state, def);
   const dn = descNameKey(state, def) ?? actualn;
+  // the monster by the object's gender: "gnome lady corpse" (obj_pmname())
   if (def.id === 'nh:corpse' && it?.corpseOf) {
-    return { key: `${def.nameKey}${plural}`, params: { mon: `@${it.corpseOf}` } };
+    return {
+      key: `${def.nameKey}${plural}`,
+      params: { mon: `@${objPmnameKey(state, item.id, it.corpseOf)}` },
+    };
   }
   // ref: xname() STATUE: "statue of a newt", "statue of the Oracle" (the_unique_pm()),
   // "statue of Medusa" (type_is_pname()); an Archeologist sees a "historic statue of ..."
@@ -183,14 +188,17 @@ function xnameBase(state: Readonly<GameState>, defs: Registry, def: ObjectDef, i
     return {
       key: `nh:statue.of${uniq ? '.the' : ''}${plural}`,
       params: {
-        mon: `${pname ? '=' : ''}@${it.corpseOf}`,
+        mon: `${pname ? '=' : ''}@${objPmnameKey(state, item.id, it.corpseOf)}`,
         historic: hist ? { key: 'nh:statue.historic' } : '',
       },
     };
   }
   // ref: xname() TOOL_CLASS FIGURINE: "figurine of a kitten" (just_an(); never a unique)
   if (def.id === 'nh:figurine' && it?.corpseOf) {
-    return { key: `nh:figurine.of${plural}`, params: { mon: `@${it.corpseOf}` } };
+    return {
+      key: `nh:figurine.of${plural}`,
+      params: { mon: `@${objPmnameKey(state, item.id, it.corpseOf)}` },
+    };
   }
   // ref: xname() FOOD_CLASS: `if (typ == TIN && known) tin_details()` (obj->known)
   if (def.id === TIN && it?.known.spe) return tinName(state, defs, item, plural);

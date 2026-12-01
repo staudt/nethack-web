@@ -31,6 +31,7 @@ import {
   isRustprone,
 } from './material';
 import { levelDifficulty } from './levdiff';
+import { GENDERED_OBJECTS, drawObjGender, objGender, setObjGender } from './gender';
 import { setBoxTknown, setBoxTrapped } from './btrapstate';
 import { CHARGED_RINGS } from './objects';
 import { mergeBills, samePrice, splitbill } from './eshk';
@@ -331,6 +332,11 @@ export interface MksobjOpts {
   artif?: boolean;
   /** The hero's starting inventory (`moves <= 1 && !in_mklev`): never made eroded. */
   initialInventory?: boolean;
+  /**
+   * A corpse's, statue's or figurine's gender (CORPSTAT_GENDER: 0 male, 1 female, 2 none), set
+   * before it can merge; omitted: mksobj()'s own, drawn for a kind that does not fix it.
+   */
+  gender?: 0 | 1 | 2;
 }
 
 /**
@@ -437,6 +443,15 @@ export function mksobj(ctx: ItemCtx, def: ObjectDef, opts: MksobjOpts = {}): Ent
   // ref: mksobj(): a potion of oil holds MAX_OIL_IN_FLASK of fuel (init or not)
   if (def.id === POT_OIL) it.age = MAX_OIL_IN_FLASK;
   const id = ctx.spawn({ def: def.id, c: { item: it } });
+  // ref: mksobj() CORPSE/STATUE/FIGURINE: `otmp->spe` gets the gender (CORPSTAT_GENDER) of the
+  // monster, drawn when its kind does not fix it; mkcorpstat() and the wish then set their own
+  // (given here, so no draw)
+  if (GENDERED_OBJECTS.has(def.id) && it.corpseOf !== undefined) {
+    const g =
+      opts.gender ??
+      (ctx.defs.isMonster(it.corpseOf) ? drawObjGender(ctx.rng, ctx.defs.monster(it.corpseOf)) : 2);
+    if (g !== 2) setObjGender(ctx, id, g);
+  }
   if ((opts.init ?? true) && lacqueredForSamurai(state, def.id)) setRknown(ctx, id, true);
   // ref: mksobj() -> set_corpsenm(): a viable egg gets its hatch timer (before it can merge)
   if (egg && !deadSpecies(ctx.state, ctx.defs, it.corpseOf)) attachEggHatchTimeout(ctx, id, 0);
@@ -448,17 +463,19 @@ export function mksobj(ctx: ItemCtx, def: ObjectDef, opts: MksobjOpts = {}): Ent
 }
 
 /**
- * A corpse of `mon`. ref: src/mkobj.c mkcorpstat(). Simplified: no gender (corpse spe), no rot
- * timer yet (the age is recorded for it), no revive timer.
+ * A corpse of `mon`. ref: src/mkobj.c mkcorpstat(): its gender is the caller's (CORPSTAT_FEMALE
+ * or CORPSTAT_MALE from the dead monster), none without one (mksobj()'s draw is overwritten).
+ * Simplified: no rot timer yet (the age is recorded for it), no revive timer.
  */
 export function mkcorpse(
   ctx: ItemCtx,
   mon: MonsterDef,
-  where: Pick<MksobjOpts, 'at' | 'carriedBy'>,
+  where: Pick<MksobjOpts, 'at' | 'carriedBy' | 'gender'>,
 ): EntityId {
   return mksobj(ctx, ctx.defs.object('nh:corpse'), {
     init: false,
     corpseOf: mon.id,
+    gender: 2,
     ...where,
   });
 }
@@ -591,6 +608,9 @@ export function mergable(
   if (erosionMatters(def) && (a.erodeproof ?? false) !== (b.erodeproof ?? false)) return false;
   if (def.class === 'food' && (a.eaten ?? 0) !== (b.eaten ?? 0)) return false;
   if ((def.id === 'nh:corpse' || def.id === EGG || def.id === TIN) && a.corpseOf !== b.corpseOf)
+    return false;
+  // ref: mergable(): `obj->spe != otmp->spe`: a corpse's gender (CORPSTAT_GENDER)
+  if (def.id === 'nh:corpse' && state && objGender(state, into.id) !== objGender(state, obj.id))
     return false;
   // hatching eggs don't merge (a typed egg's timer is unknown without the state)
   if (
@@ -1080,6 +1100,8 @@ export function splitStack(ctx: ItemCtx, itemId: EntityId, n: number): EntityId 
   if (!def) throw new Error('splitStack: missing def');
   const id = ctx.spawn({ def, c: { item: child } });
   if (rknown(ctx.state, itemId)) setRknown(ctx, id, true);
+  // `*otmp = *obj`: the split-off part keeps the gender (spe)
+  if (GENDERED_OBJECTS.has(def)) setObjGender(ctx, id, objGender(ctx.state, itemId));
   // obj_split_timers(): a hatching egg's split-off part keeps the timer
   if (def === EGG) splitEggTimer(ctx, itemId, id);
   // obj_split_light_source(): a lit part burns on with its own timer

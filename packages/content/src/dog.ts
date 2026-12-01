@@ -53,7 +53,7 @@ import {
 } from './mstate';
 import { canSpotMon, monNam } from './perception';
 import { getMleash, mUnleash, mleashed, oUnleash } from './leashstate';
-import { monFemale } from './gender';
+import { monFemale, objGenderFemale } from './gender';
 import { canseemon } from './invis';
 import { wakeNearto } from './noise';
 import { P, heroHas } from './props';
@@ -440,7 +440,19 @@ export function makeFamiliar(
     const level = figurine?.level ?? ctx.state.currentLevel;
     const hp = getPlayer(ctx.state).c.pos;
     const byyou = hp?.level === level && hp.x === x && hp.y === y;
-    id = makemon(ctx, pm, { x, y }, { level, adjacentOk: !figurine || byyou, noInventory: true });
+    // the figurine's gender (cgend: MM_FEMALE or MM_MALE)
+    const female = figurine ? objGenderFemale(ctx.state, figurine.obj.id) : undefined;
+    id = makemon(
+      ctx,
+      pm,
+      { x, y },
+      {
+        level,
+        adjacentOk: !figurine || byyou,
+        noInventory: true,
+        ...(female !== undefined ? { female } : {}),
+      },
+    );
     if (figurine && id === null) {
       // monster has been genocided or target spot is occupied
       if (!figurine.quietly) ctx.emit({ type: 'msg', key: 'figurine.shatters' });

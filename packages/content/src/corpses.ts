@@ -155,6 +155,8 @@ export interface DeadMon {
   zombify?: boolean;
   /** CORPSTAT_BURIED: its corpse is buried where it is made (xkilled()'s `burycorpse`). */
   bury?: boolean;
+  /** Its gender for the corpse (make_corpse()'s CORPSTAT_FEMALE/CORPSTAT_MALE); none without. */
+  gender?: 0 | 1 | 2;
 }
 
 /** The grown-up dragons whose scales a dead one may leave (`<colour>_dragon_scales`). */
@@ -284,8 +286,8 @@ function golemDrop(
  * ref: src/mon.c xkilled() ("corpse--none if hero was inside the monster"), make_corpse().
  * Returns the corpse (null when none was left). A zombie maker's kill (`dead.zombify`) gets a
  * zombify timer, a monster killed in a pit with a boulder about to fill it (`dead.bury`) has
- * its corpse buried at once. Not ported: the 1 in 6 random "treasure drop" (needs random object
- * generation).
+ * its corpse buried at once; the corpse takes its gender (`dead.gender`). Not ported: the 1 in 6
+ * random "treasure drop" (needs random object generation).
  */
 export function xkilledCorpse(
   ctx: Ctx,
@@ -310,7 +312,7 @@ export function xkilledCorpse(
     // ref: make_corpse() zombies, mummies and vampires: their race's corpse, and an *OLD* one. The
     // ettin mummy leaves none (no ettin here).
     if (!ctx.defs.isMonster(undead)) return null;
-    const id = mkcorpse(ctx, ctx.defs.monster(undead), { at });
+    const id = mkcorpse(ctx, ctx.defs.monster(undead), { at, gender: dead.gender ?? 2 });
     const it = ctx.state.entities[String(id)]?.c.item;
     if (it) it.age = (it.age ?? 0) - (TAINT_AGE + 1);
     startCorpseTimeout(ctx, id, false, dead.zombify === true);
@@ -318,7 +320,7 @@ export function xkilledCorpse(
   }
   if (def.genFlags.includes('nocorpse')) return null; // a straw golem
   corpseExtras(ctx, def, at, dead);
-  const id = mkcorpse(ctx, def, { at });
+  const id = mkcorpse(ctx, def, { at, gender: dead.gender ?? 2 });
   startCorpseTimeout(ctx, id, false, dead.zombify === true);
   // ref: make_corpse() default_1: CORPSTAT_BURIED buries it at once (bury_an_obj())
   const corpse = ctx.state.entities[String(id)];

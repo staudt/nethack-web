@@ -370,7 +370,9 @@ describe("the levels' own pieces", () => {
 
   test('Mon-strt: the besiegers on the open field, the tins of spinach, the unaligned altar', () => {
     let open = 0;
-    for (const seed of [1, 2, 3, 4]) {
+    // (xorns and earth elementals walk through the walls in her first turns: some seeds see one
+    // inside already)
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const state = fresh(seed, 'monk');
       heal(state);
       const home = goTo(state, QUEST, 1);

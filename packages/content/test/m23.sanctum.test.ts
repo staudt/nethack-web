@@ -34,6 +34,7 @@ import { A_NONE } from '../src/aligntyp';
 import { emin } from '../src/emin';
 import { TEMPLE, epriOf } from '../src/epri';
 import { HIGH_ALTARS, isHighAltar } from '../src/highaltar';
+import { monFemale } from '../src/gender';
 import { mksobj } from '../src/items';
 import { updateWornProps } from '../src/props';
 import { dfeatureAt } from '../src/itemactions';
@@ -249,9 +250,13 @@ describe('the Sanctum', () => {
       expect(first).toContain('"Be gone!"');
       expect(first.some((m) => /forbidding|peace/.test(m))).toBe(false);
       expect(priest.c.monster!.peaceful).toBe(false);
-      // the intoning names no god here
+      // the intoning names no god here (a high priestess by the priest's gender)
       for (const m of first.filter((t) => t.endsWith('intones:')))
-        expect(m).toBe('The high priest intones:');
+        expect(m).toBe(
+          monFemale({ state, defs: engine.registry }, priest)
+            ? 'The high priestess intones:'
+            : 'The high priest intones:',
+        );
       const again = enter();
       expect(again).toContain('"You desecrate this place by your presence!"');
     }

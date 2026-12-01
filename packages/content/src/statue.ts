@@ -50,6 +50,7 @@ import { shkYour, shopAt } from './revive';
 import { stolenValue } from './shk';
 import { mpickobj } from './steal';
 import { STATUE, isHistoric, pruneHistoric, setHistoric } from './statuestate';
+import { objGenderFemale, pruneObjGender } from './gender';
 import { TRAP, cansee, setTrapEffect } from './trap';
 import { stopOccupation } from './eat';
 import { roleIs } from './urole';
@@ -61,18 +62,25 @@ const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
 /**
  * A statue of `mon` (null: a random monster) at `at`. With `init` (CORPSTAT_INIT) it is made as
  * mksobj(STATUE, TRUE) makes it: the random monster rolled, maybe a spellbook inside, then `mon`
- * put in its place; `historic` is CORPSTAT_HISTORIC. ref: src/mkobj.c mkcorpstat(STATUE, ...)
+ * put in its place; `historic` is CORPSTAT_HISTORIC; `gender` is CORPSTAT_FEMALE or
+ * CORPSTAT_MALE (none without: `otmp->spe = corpstatflags & CORPSTAT_SPE_VAL`).
+ * ref: src/mkobj.c mkcorpstat(STATUE, ...)
  */
 export function mkcorpstat(
   ctx: MkobjCtx,
   mon: DefId | null,
   at: { level: LevelId; x: number; y: number },
-  opts: { init?: boolean; historic?: boolean; inMklev?: boolean } = {},
+  opts: { init?: boolean; historic?: boolean; inMklev?: boolean; gender?: 0 | 1 | 2 } = {},
 ): EntityId {
   const id = mksobjStatue(
     ctx,
     ctx.defs.object(STATUE),
-    { at, init: opts.init === true, ...(mon !== null ? { corpseOf: mon } : {}) },
+    {
+      at,
+      init: opts.init === true,
+      gender: opts.gender ?? 2,
+      ...(mon !== null ? { corpseOf: mon } : {}),
+    },
     { level: at.level, inMklev: opts.inMklev === true },
   );
   if (opts.historic) setHistoric(ctx, id, true);
@@ -215,6 +223,8 @@ export function animateStatue(
   // block quest guards from other roles: a doppelganger (MM_NOCOUNTBIRTH | MM_ADJACENTOK) that
   // takes the statue's form unless she is protected from shape changers
   const blocked = mptr.sound === 'guardian' && !isQuestGuardian(ctx.state, mptr.id);
+  // the statue's gender (sgend: MM_MALE or MM_FEMALE), not for the doppelganger
+  const female = blocked ? undefined : objGenderFemale(ctx.state, statue.id);
   const id = makemon(
     ctx,
     blocked ? ctx.defs.monster(DOPPELGANGER) : mptr,
@@ -225,6 +235,7 @@ export function animateStatue(
       nogroup: true,
       adjacentOk: blocked || cause === 'spell' || uAt,
       ...(blocked ? { noCountBirth: true } : {}),
+      ...(female !== undefined ? { female } : {}),
     },
   );
   const mon = id === null ? undefined : ctx.state.entities[String(id)];
@@ -338,7 +349,10 @@ const heroLevel = (ctx: Ctx): LevelId =>
 
 /** Statues: their historic flags are dropped once they are gone; the statue trap. */
 export function registerStatues(api: ModApi): void {
-  api.on('endOfTurn', (ctx) => pruneHistoric(ctx));
+  api.on('endOfTurn', (ctx) => {
+    pruneHistoric(ctx);
+    pruneObjGender(ctx);
+  });
   setTrapEffect(TRAP.statue, {
     // ref: src/trap.c trapeffect_statue_trap(): the hero sets it off at her feet
     you: (ctx, trap) => activateStatueTrap(ctx, heroLevel(ctx), trap, false) !== null,

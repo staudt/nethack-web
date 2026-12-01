@@ -287,6 +287,7 @@ describe('monsters carrying the Amulet', () => {
           ctx.remove(id);
       const id = makemon(ctx, ctx.defs.monster('nh:gnome_lord' as DefId), up, {
         adjacentOk: true,
+        female: false, // "surrounds him"
       })!;
       spot = { ...ent(ctx.state, id).c.pos! };
       ent(ctx.state, id).c.pos = { level: level.id, ...up };

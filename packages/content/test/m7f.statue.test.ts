@@ -122,8 +122,13 @@ describe('how a statue looks', () => {
     const st = mkcorpstat(ctxOf(s), 'nh:oracle' as DefId, at(6, 2), { historic: true });
     expect(isHistoric(s.state, st)).toBe(true);
     expect(render(xnameOf(s.state, defs, ent(s, st)))).toBe('statue of the Oracle');
+    // a historic statue made with no gender (spe = CORPSTAT_HISTORIC) has the neutral name
     const g = mkcorpstat(ctxOf(s), 'nh:gnome_king' as DefId, at(6, 2), { historic: true });
-    expect(render(xnameOf(s.state, defs, ent(s, g)))).toBe('statue of a gnome king');
+    expect(render(xnameOf(s.state, defs, ent(s, g)))).toBe('statue of a gnome ruler');
+    const q = mkcorpstat(ctxOf(s), 'nh:gnome_king' as DefId, at(6, 2), { gender: 1 });
+    expect(render(xnameOf(s.state, defs, ent(s, q)))).toBe('statue of a gnome queen');
+    const k = mkcorpstat(ctxOf(s), 'nh:gnome_king' as DefId, at(6, 2), { gender: 0 });
+    expect(render(xnameOf(s.state, defs, ent(s, k)))).toBe('statue of a gnome king');
   });
 });
 
@@ -332,7 +337,7 @@ describe('meeting a statue', () => {
 
   test('kicking one: "Thump!" (too heavy to move)', () => {
     const s = make();
-    const st = mkcorpstat(ctxOf(s), 'nh:gnome_lord' as DefId, at(HX + 1, HY));
+    const st = mkcorpstat(ctxOf(s), 'nh:gnome_lord' as DefId, at(HX + 1, HY), { gender: 0 });
     const out = s.text(s.mod('nh:kick'));
     out.push(...s.text(answer(s, 'e')));
     expect(out.slice(0, 2)).toEqual(['You kick a statue of a gnome lord.', 'Thump!']);

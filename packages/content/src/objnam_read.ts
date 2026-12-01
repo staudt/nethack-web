@@ -10,7 +10,7 @@
 import type { DefId, GameState, ObjectClass, Registry } from '@nh/core';
 import { artifactName } from './artistate';
 import { nameToMonplus, type MonName } from './mondata';
-import { AMOROUS_DEMON } from './gender';
+import { AMOROUS_DEMON, GENDER_NAMED, pmNameKey } from './gender';
 import { GLASS_GEMS, REAL_GEMS } from './gem';
 import { objDescKey } from './o_init';
 import { TIN, TINTXT, tinVarietyTxt } from './tins';
@@ -70,6 +70,11 @@ export interface WishSpec {
   historic: boolean;
   /** "zombifying" (d.zombify): a corpse that rises as a zombie (m30) */
   zombify: boolean;
+  /**
+   * The gender asked for (d.mgend): "female"/"male"/"neuter", else the one a gendered monster
+   * name gave ("gnome lady corpse"); null: not specified (random).
+   */
+  mgend: 'male' | 'female' | 'neuter' | null;
   /**
    * The name after " named " as typed (its case kept), or an artifact's canonical name when the
    * wish is a bare artifact name ("Excalibur", "the vorpal blade"): d.name.
@@ -222,15 +227,36 @@ export function wishNames(
       uname: un !== undefined && un !== '' ? lc(un) : null,
     };
   });
-  const monsters = defs.monsters.map((m) => ({ id: m.id, name: lc(cat[m.nameKey] ?? m.id) }));
+  // ref: src/mondata.c name_to_monplus(): each kind's pmnames[] (MALE, FEMALE, NEUTRAL: the
+  // three names of a NAMS() row, gender.ts pmNameKey(); a single name is the neutral one), then
+  // the amorous demon's irregular plurals (alt_spl's "incubi", "succubi")
+  const monsters: MonName[] = [];
+  for (const m of defs.monsters) {
+    if (!GENDER_NAMED.has(m.id)) {
+      monsters.push({ id: m.id, name: lc(cat[m.nameKey] ?? m.id) });
+      continue;
+    }
+    monsters.push({ id: m.id, name: lc(cat[m.nameKey] ?? m.id), gender: 'male' });
+    const female = cat[pmNameKey(m.id, 1)];
+    if (female !== undefined) monsters.push({ id: m.id, name: lc(female), gender: 'female' });
+    const neutral = cat[pmNameKey(m.id, 2)];
+    if (neutral !== undefined) monsters.push({ id: m.id, name: lc(neutral) });
+  }
   const tinVarieties = TINTXT.map((t) => lc(cat[t.txtKey]));
-  // ref: src/mondata.c name_to_monplus(): the amorous demon's other pmnames and its irregular
-  // plurals (alt_spl's "incubi", "succubi")
-  if (defs.isMonster(AMOROUS_DEMON))
-    for (const name of ['succubus', 'amorous demon', 'incubi', 'succubi'])
-      monsters.push({ id: AMOROUS_DEMON, name });
+  if (defs.isMonster(AMOROUS_DEMON)) {
+    monsters.push({ id: AMOROUS_DEMON, name: 'incubi', gender: 'male' });
+    monsters.push({ id: AMOROUS_DEMON, name: 'succubi', gender: 'female' });
+  }
   return { objects, monsters, tinVarieties };
 }
+
+/**
+ * name_to_monplus()'s gender_name_var: a gendered name gives its gender, a neutral one keeps a
+ * gender already asked for ("don't override with neuter if caller has already specified male or
+ * female and we've matched the neuter name").
+ */
+const genderName = (asked: Mgend, name: 'male' | 'female' | undefined): Mgend => name ?? asked;
+type Mgend = 'male' | 'female' | 'neuter' | null;
 
 /** Whitespace runs become one space, the ends are trimmed. ref: src/hacklib.c mungspaces() */
 export function mungspaces(s: string): string {
@@ -543,6 +569,7 @@ export function readobjnam(
     mon: null,
     historic: false,
     zombify: false,
+    mgend: null,
     name: null,
   };
   const typed = mungspaces(input);
@@ -636,7 +663,8 @@ export function readobjnam(
     } else if (bp.startsWith('partly eaten ') || bp.startsWith('partially eaten ')) {
       l = bp.startsWith('partly') ? 13 : 16; // parsed; partly eaten food is not made
     } else if (word('female') || word('male') || word('neuter')) {
-      // the gender is not ported; after "corpse of" it is removed from the string
+      spec.mgend = bp.startsWith('female') ? 'female' : bp.startsWith('male') ? 'male' : 'neuter';
+      // after "corpse of" it is removed from the string
       if (saveBp !== null) {
         bp = bp.slice(l);
         l = 0;
@@ -765,13 +793,16 @@ export function readobjnam(
       else {
         const v = tinVarietyTxt(rest, names.tinVarieties);
         if (v) spec.tvariety = v.variety;
-        spec.mon = nameToMonplus(names.monsters, rest.slice(v?.skip ?? 0))?.mon ?? null;
+        const m = nameToMonplus(names.monsters, rest.slice(v?.skip ?? 0));
+        spec.mon = m?.mon ?? null;
+        if (m) spec.mgend = genderName(spec.mgend, m.gender);
       }
       return fixed(TIN);
     } else if (i >= 0) {
       const m = nameToMonplus(names.monsters, bp.slice(i + 4));
       if (m) {
         spec.mon = m.mon;
+        spec.mgend = genderName(spec.mgend, m.gender);
         bp = bp.slice(0, i);
       }
     }
@@ -782,6 +813,7 @@ export function readobjnam(
     if (m) {
       const obp = bp;
       spec.mon = m.mon;
+      spec.mgend = genderName(spec.mgend, m.gender);
       bp = m.rest;
       if (bp.startsWith(' ')) bp = bp.slice(1);
       else if (bp.startsWith('s ') || bp.startsWith("' ")) bp = bp.slice(2);

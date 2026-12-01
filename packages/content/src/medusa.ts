@@ -383,7 +383,7 @@ function perseus(
   const statue = mksobjFull(
     ctx,
     ctx.defs.object(STATUE),
-    { at: { level: level.id, x: p.x, y: p.y }, corpseOf: HUMAN },
+    { at: { level: level.id, x: p.x, y: p.y }, corpseOf: HUMAN, gender: 0 }, // male = 1
     gen,
   );
   const sit = ctx.state.entities[String(statue)]?.c.item;

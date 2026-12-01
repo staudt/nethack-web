@@ -558,7 +558,13 @@ describe("the Tourist's levels", () => {
         expect(isWallId(terrainIdAt(goal, ...xy(at(TOU_GOAL, goal, 35, y))))).toBe(true);
       const shops = mapRect(TOU_GOAL, goal, [60, 14, 71, 18]);
       for (const t of goal.traps) expect(inRect(t, shops)).toBe(false);
-      expect(goal.rooms.filter((r) => r.type === 'nh:barracks')).toHaveLength(3);
+      // (one she arrives in is entered at once: an abandoned barracks becomes ordinary)
+      const hp = getPlayer(state).c.pos!;
+      const inIt = (r: (typeof goal.rooms)[number]): boolean =>
+        hp.x >= r.lx && hp.x <= r.hx && hp.y >= r.ly && hp.y <= r.hy;
+      expect(
+        goal.rooms.filter((r) => r.type === 'nh:barracks' || (r.type === undefined && inIt(r))),
+      ).toHaveLength(3);
       expect(monsOn(state, goal).filter((m) => m.def === 'nh:shopkeeper')).toHaveLength(2);
     }
   });

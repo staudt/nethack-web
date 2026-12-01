@@ -33,6 +33,7 @@ import { mksobj, placeOnFloor, removeFromInventory, weight } from './items';
 import { mkobj } from './mkobj';
 import { forgetMonster, heroSees, minvent, relobj, setMonFlag } from './mongear';
 import { forgetMState, isMrevived, unfreezeMonst } from './mstate';
+import { monObjGender } from './gender';
 import { xkilledPenalties } from './luck';
 import { epriOf, pCoaligned } from './epri';
 import { emin } from './emin';
@@ -186,7 +187,11 @@ export function lifesavedMonster(ctx: Ctx, mon: Entity): boolean {
 function deadMon(ctx: Ctx, mon: Entity): DeadMon {
   const revived = isMrevived(ctx, mon.id);
   // (named only when it can matter: the crumbling horn of a revived unicorn)
-  return { revived, seen: revived && canseemon(ctx, mon) ? monNam(ctx, mon) : null };
+  return {
+    revived,
+    seen: revived && canseemon(ctx, mon) ? monNam(ctx, mon) : null,
+    gender: monObjGender(ctx, mon),
+  };
 }
 
 /**
@@ -331,7 +336,7 @@ export function monsterDied(
  * leaves where it stands, with its possessions inside; a boulder it carries falls out. Call it
  * before the monster is removed. Returns the statue's (or the rocks') id.
  * A unique monster's statue is historic. ref: src/mon.c monstone() (the object part; no
- * vampires, life saving, lit objects or names; no genders), src/mkobj.c mkcorpstat(STATUE)
+ * vampires, life saving, lit objects or names), src/mkobj.c mkcorpstat(STATUE)
  */
 export function makeStatue(
   ctx: Ctx,
@@ -346,7 +351,12 @@ export function makeStatue(
       if (o.def === 'nh:boulder') placeOnFloor(ctx, o.id, at.level, at.x, at.y);
       else inside.push(o);
     }
-    const statue = mksobj(ctx, ctx.defs.object('nh:statue'), { init: false, corpseOf: def.id });
+    // CORPSTAT_FEMALE or CORPSTAT_MALE from the monster (monstone())
+    const statue = mksobj(ctx, ctx.defs.object('nh:statue'), {
+      init: false,
+      corpseOf: def.id,
+      gender: monObjGender(ctx, mon),
+    });
     // add_to_container()
     for (const o of inside) {
       const it = o.c.item;

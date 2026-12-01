@@ -39,12 +39,14 @@ import {
   inhistemple,
   pCoaligned,
   priestName,
+  priestname,
   setEpri,
   templeOccupied,
   type Epri,
 } from './epri';
 import { A_NONE, ALGN_DEVOUT, ALGN_SINNED, type Aligntyp } from './aligntyp';
 import { emin, setEmin } from './emin';
+import { monFemale, pmNameKey } from './gender';
 import { isHighAltar } from './highaltar';
 import { inEndgame, isSanctum } from './levelflags';
 import { mapseenTemple } from './mapseen';
@@ -385,11 +387,15 @@ export function intemple(ctx: Ctx, roomno: number, rooms0: readonly number[]): v
       if (canseeNow(ctx, priest.c.pos)) {
         // don't reveal the altar's owner upon temple entry in the endgame; for the Sanctum, the
         // next message names Moloch so suppress the "of Moloch" for him here too
+        // (a priestess by priestname(); "high priestess" in the Sanctum)
+        const female = monFemale(ctx, priest);
         const mon = halluc
           ? monNam(ctx, priest)
           : sanctum
-            ? `@${HIGH_PRIEST}`
-            : priestName(ctx.state, epri);
+            ? `@${pmNameKey(HIGH_PRIEST, female ? 1 : 0)}`
+            : female
+              ? priestname(ctx, priest, { hallu: null, invis: false, female })
+              : priestName(ctx.state, epri);
         ctx.emit({ type: 'msg', key: 'priest.intones', params: { mon } });
       } else ctx.emit({ type: 'msg', key: 'priest.voice_intones' });
       epri.intoneTime = now + ctx.rng.d(10, 500); // ~2505

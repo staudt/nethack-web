@@ -29,6 +29,7 @@ import { QUEST_ARTIFACT } from '../src/artilist';
 import { chamOf } from '../src/chamstate';
 import { domonnoise } from '../src/chat';
 import { makemon, peaceMinded } from '../src/generation';
+import { monFemale } from '../src/gender';
 import { vanillaMod } from '../src/index';
 import { malign } from '../src/luck';
 import { messagesEn } from '../src/messages.en';
@@ -312,6 +313,16 @@ describe("role_init()'s gender draws", () => {
     });
     // nothing is stored for a Valkyrie
     expect(questStatus(game('valkyrie'))).toEqual({});
+  });
+
+  test('m30: makemon() gives the nemesis the drawn gender, as the texts have it', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const state = game('wizard', seed);
+      run(state, (ctx) => {
+        const id = makemon(ctx, row('nh:dark_one'), freeSpot(state))!;
+        expect(monFemale(ctx, ent(state, id))).toBe(questGender(ctx, 'nemesis') === 1);
+      });
+    }
   });
 });
 

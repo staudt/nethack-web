@@ -444,7 +444,7 @@ setGolemStatue((ctx, mon, at) => {
   mksobjStatue(
     ctx,
     ctx.defs.object('nh:statue'),
-    { at, init: false, corpseOf: mon },
+    { at, init: false, corpseOf: mon, gender: 2 },
     {
       level: at.level,
     },

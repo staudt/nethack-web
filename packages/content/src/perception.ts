@@ -37,7 +37,7 @@ import { isUndetected } from './hidestate';
 import { isWormTail, wormHeadEntity } from './wormstate';
 import { MIMIC_APPEARANCES, mappearance, mimicShownAs } from './mimicstate';
 import { eshkOf, shkName } from './eshk';
-import { AMOROUS_DEMON, SUCCUBUS, genderedDef, monFemale } from './gender';
+import { AMOROUS_DEMON, SUCCUBUS, genderedDef, monFemale, monNameKey } from './gender';
 import { isSteed, monPos, uSteed } from './steedstate';
 
 /** A deterministic 32-bit mix of a few integers (for hallucinated glyphs, which use no RNG). */
@@ -494,11 +494,11 @@ export function monNam(
     return mon.def === 'nh:ghost'
       ? msgParam({ key: 'mname.ghost', params: { name: givenNameParam(given) } }, true)
       : givenNameParam(given);
-  // a personal name takes no article: "Medusa" (ref: x_monnam() type_is_pname()); a female
-  // amorous demon is a "succubus"
+  // a personal name takes no article: "Medusa" (ref: x_monnam() type_is_pname()); a kind with
+  // gendered names by the monster's gender: "gnome lady", "succubus" (mon_pmname())
   const name = ctx.defs.monster(mon.def).flags.includes('pname')
     ? `=@${mon.def}`
-    : `@${genderedDef(ctx, mon)}`;
+    : `@${monNameKey(ctx, mon)}`;
   // "the saddled pony" (adjectives keep the article even before a personal name)
   return !opts.suppressSaddle && saddleShown(ctx, mon) ? saddledParam(name) : name;
 }

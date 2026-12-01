@@ -95,7 +95,7 @@ import { wornSaddle } from './items';
 import { touchPetrifies } from './stonestate';
 import { instapetrify } from './stonetouch';
 import { isMinion } from './emin';
-import { monGender, genderedDef } from './gender';
+import { monGender, monNameKey } from './gender';
 import { monNam } from './perception';
 import { roleIs } from './urole';
 import { mUnleash, mleashed } from './leashstate';
@@ -210,10 +210,10 @@ function slipKiller(ctx: Ctx, mon: Entity): string {
   const given = mgivenname(ctx.state, mon.id);
   const what =
     given === null
-      ? { key: 'steed.saddled', params: { mon: `@${genderedDef(ctx, mon)}` } }
+      ? { key: 'steed.saddled', params: { mon: `@${monNameKey(ctx, mon)}` } }
       : {
           key: 'steed.saddled_called',
-          params: { mon: `@${genderedDef(ctx, mon)}`, name: givenNameParam(given) },
+          params: { mon: `@${monNameKey(ctx, mon)}`, name: givenNameParam(given) },
         };
   return `!@killer.steed.slipped|${msgParam(what, false)}`;
 }
@@ -302,7 +302,7 @@ export function mountSteed(
   const def = ctx.defs.monster(mon.def);
   if (touchPetrifies(def) && !hasProp(h, P.STONE_RES)) {
     say(ctx, 'steed.touch', { mon: monNam(ctx, mon) });
-    instapetrify(ctx, `@killer.ston.riding.${genderedDef(ctx, mon)}`);
+    instapetrify(ctx, `@killer.ston.riding.${monNameKey(ctx, mon)}`);
     if (ctx.state.gameOver) return false;
   }
   const m = mon.c.monster;
@@ -591,7 +591,7 @@ function dismountSteedImpl(ctx: Ctx, reason: DismountReason): void {
         return;
       }
       if (mtmp && mgivenname(ctx.state, steedId) === null) {
-        say(ctx, 'steed.no_name', { mon: `@${genderedDef(ctx, mtmp)}` });
+        say(ctx, 'steed.no_name', { mon: `@${monNameKey(ctx, mtmp)}` });
         if (hasProp(h, P.HALLUC)) say(ctx, 'steed.out_of_rain');
       } else say(ctx, 'steed.dismount', { mon: name });
     }
