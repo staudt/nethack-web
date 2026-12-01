@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 7017 citations.
+278 NetHack files, 7032 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1118,7 +1118,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `interrupt_occupation()`: `packages/content/src/eat.ts`
 - `makedog()`: `packages/core/src/types/mod.ts`
 - `maybe_generate_rnd_mon()`: `packages/content/src/generation.ts`
-- `moveloop_core()`: `packages/content/src/actions.ts`, `packages/content/src/detect.ts`, `packages/content/src/dig.ts`, `packages/content/src/drown.ts`, `packages/content/src/eat.ts`, `packages/content/src/engr.ts`, `packages/content/src/engrave.ts`, `packages/content/src/exerchk.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/lock.ts`, `packages/content/src/polyself.ts`, `packages/content/src/pray.ts`, `packages/content/src/spell.ts`, `packages/content/src/steed.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/storms.ts`, `packages/content/src/towel.ts`, `packages/content/src/trap.ts`, `packages/content/src/vault.ts`, `packages/content/src/wish.ts`, `packages/content/src/zap.en.ts`, `packages/core/src/turn.ts`
+- `moveloop_core()`: `packages/content/src/actions.ts`, `packages/content/src/detect.ts`, `packages/content/src/dig.ts`, `packages/content/src/drown.ts`, `packages/content/src/eat.ts`, `packages/content/src/engr.ts`, `packages/content/src/engrave.ts`, `packages/content/src/exerchk.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/heroseq.ts`, `packages/content/src/hunger.ts`, `packages/content/src/lock.ts`, `packages/content/src/polyself.ts`, `packages/content/src/pray.ts`, `packages/content/src/spell.ts`, `packages/content/src/steed.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/storms.ts`, `packages/content/src/towel.ts`, `packages/content/src/trap.ts`, `packages/content/src/vault.ts`, `packages/content/src/wish.ts`, `packages/content/src/zap.en.ts`, `packages/core/src/turn.ts`
 - `newgame()`: `packages/app/src/title.ts`, `packages/content/src/gehennom.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `regen_hp()`: `packages/content/src/hero.ts`
 - `regen_pw()`: `packages/content/src/hero.ts`
@@ -1487,7 +1487,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `engulfer_digests_food()`: `packages/content/src/digestfood.ts`
 - `final_level()`: `packages/content/src/harass.ts`
 - `flooreffects()`: `packages/content/src/align.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`
-- `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/mapseen.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/stairs.ts`, `packages/content/src/trap.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
+- `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/mapseen.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rloco.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/stairs.ts`, `packages/content/src/trap.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `heal_legs()`: `packages/content/src/legs.ts`, `packages/content/src/props.ts`
 - `hellish_smoke_mesg()`: `packages/content/src/temperature.ts`
 - `legs_in_no_shape()`: `packages/content/src/legs.ts`
@@ -1646,13 +1646,14 @@ whole. A missing function may still be ported under a citation this parser canno
 - `kickstr()`: `packages/content/src/dokick.ts`
 - `martial()`: `packages/content/src/dokick.ts`
 - `maybe_kick_monster()`: `packages/content/src/dokick.ts`
+- `obj_delivery()`: `packages/content/src/objmigrate.ts`, `packages/content/src/rloco.ts`
 - `really_kick_object()`: `packages/content/src/dokick.ts`, `packages/content/src/kick.en.ts`
 
 ## src/dothrow.c
 
 - (file): `packages/content/src/dothrow.ts`, `packages/content/src/jump.en.ts`, `packages/content/src/scatter.ts`
 - `breakmsg()`: `packages/content/src/egg.en.ts`, `packages/content/src/material.ts`
-- `breakobj()`: `packages/content/src/egghit.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`, `packages/content/src/muse.en.ts`, `packages/content/src/potionhit.ts`
+- `breakobj()`: `packages/content/src/egghit.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`, `packages/content/src/muse.en.ts`, `packages/content/src/potionhit.ts`, `packages/content/src/shk.ts`
 - `breaktest()`: `packages/content/src/material.ts`
 - `check_shop_obj()`: `packages/content/src/shk.ts`
 - `dofire()`: `packages/content/src/fire.ts`
@@ -1983,6 +1984,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `pickup_checks()`: `packages/content/src/itemactions.ts`
 - `pooleffects()`: `packages/content/src/drown.ts`, `packages/content/src/liquid.en.ts`, `packages/content/src/messages.en.ts`
 - `revive_nasty()`: `packages/content/src/moverock.ts`
+- `rock_disappear_msg()`: `packages/content/src/boulder.en.ts`, `packages/content/src/moverock.ts`
 - `rounddiv()`: `packages/content/src/eat.ts`
 - `runmode_delay_output()`: `packages/app/src/options.ts`
 - `slippery_ice_fumbling()`: `packages/content/src/fumble.ts`
@@ -2387,6 +2389,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/material.ts`, `packages/content/src/mkobj.ts`
 - `add_to_container()`: `packages/content/src/container.ts`, `packages/core/src/objects.ts`
+- `add_to_migration()`: `packages/content/src/objmigrate.ts`
 - `add_to_minv()`: `packages/content/src/mongear.ts`
 - `bcsign()`: `packages/content/src/items.ts`, `packages/content/src/muse.ts`
 - `bill_dummy_object()`: `packages/content/src/shk.ts`
@@ -3273,6 +3276,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `costly_adjacent()`: `packages/content/src/shk.ts`
 - `costly_gold()`: `packages/content/src/shk.ts`
 - `costly_spot()`: `packages/content/src/eshk.ts`
+- `credit_report()`: `packages/content/src/shk.en.ts`, `packages/content/src/shk.ts`
 - `currency()`: `packages/content/src/objnam.ts`
 - `delete_contents()`: `packages/core/src/objects.ts`
 - `deserted_shop()`: `packages/content/src/shk.ts`
@@ -4071,7 +4075,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `exclam()`: `packages/content/src/buzz.ts`, `packages/content/src/combat.ts`, `packages/content/src/hmon.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/muse.ts`, `packages/content/src/trap.ts`, `packages/content/src/zap.ts`
 - `flash_str()`: `packages/content/src/buzz.ts`
 - `flashburn()`: `packages/content/src/buzz.ts`
-- `fracture_rock()`: `packages/content/src/boulder.ts`
+- `fracture_rock()`: `packages/content/src/boulder.ts`, `packages/content/src/shk.en.ts`, `packages/content/src/shk.ts`
 - `get_obj_location()`: `packages/content/src/chesttrap.ts`, `packages/content/src/polyobj.ts`
 - `inventory_resistance_check()`: `packages/content/src/erode.ts`
 - `learnwand()`: `packages/content/src/zap.ts`

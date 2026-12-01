@@ -132,6 +132,10 @@ export const shkMessagesEn: Readonly<Record<string, string>> = {
   'shk.owe': 'You {still}owe {shk|the} {n} {zm}{forwhat}!',
   'shk.credit_reduced': 'Your credit is reduced by {n} {zm}.',
   'shk.credit_erased': 'Your credit is erased.',
+  // ref: src/zap.c fracture_rock(); src/shk.c credit_report()
+  'shk.fracture': 'You fracture {shk|s} {item}.',
+  'shk.report_credit_reduced': 'Your credit has been reduced by {n} {zm}.',
+  'shk.report_debt_increased': 'Your debt has increased by {n} {zm}.',
   'shk.debt_increases': 'Your debt increases by {n} {zm}.',
   'shk.owe_gold': 'You owe {shk|the} {n} {zm}.',
   'shk.debt_partially_paid': 'Your debt is partially paid off.',

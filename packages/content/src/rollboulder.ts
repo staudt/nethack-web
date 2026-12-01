@@ -8,13 +8,14 @@
 // hands its effects in at registration (`setTrapEffect`), as magictrap.ts does; moverock.ts gets
 // the push case the same way (`setRollingPush`).
 //
-// Not ported: boulders migrating to another level through a level teleporter (no object
-// migration: the boulder is gone), the bones-file launch spot, deafness, water and lava. (A rider: the boulder
+// Not ported: the bones-file launch spot, deafness, water and lava. (A boulder rolling onto a
+// level teleporter goes to another level: objmigrate.ts.) (A rider: the boulder
 // hits her, as C, whose launch_obj() has no steed case; the steed is off the map.)
 import {
   getPlayer,
   inBounds,
   isVisible,
+  levelIdFor,
   cellIndex,
   shownId,
   trapAt,
@@ -42,7 +43,8 @@ import { canSpotMon, monNam } from './perception';
 import { P, hasProp } from './props';
 import { rloco } from './rloco';
 import { scatter } from './scatter';
-import { randomTeleportLevel } from './teleport';
+import { levelAtDepth, randomTeleportLevel } from './teleport';
+import { migrateObj } from './objmigrate';
 import { isSdoorId, isStwallId, terrainIdAt, T } from './terrain';
 import {
   TRAP,
@@ -217,7 +219,8 @@ export function launchObj(
         case TRAP.levelTele:
         case TRAP.tele: {
           // 20% chance of picking current level: the trap does nothing
-          if (t.def === TRAP.levelTele && randomTeleportLevel(ctx, level) === level.depth) break;
+          const newlev = t.def === TRAP.levelTele ? randomTeleportLevel(ctx, level) : 0;
+          if (t.def === TRAP.levelTele && newlev === level.depth) break;
           flush();
           if (cansee(ctx, levelId, x, y)) say(ctx, 'roll.disappears');
           else say(ctx, 'roll.stop_abruptly');
@@ -225,7 +228,10 @@ export function launchObj(
           if (t.def === TRAP.tele) {
             placeObject(ctx, singleobj.id, levelId, x, y);
             rloco(ctx, singleobj);
-          } else ctx.remove(singleobj.id); // add_to_migration(): not ported
+          } else {
+            // add_to_migration() with MIGR_RANDOM, to get_level()'s level
+            migrateObj(ctx, singleobj, levelIdFor(ctx.state, levelAtDepth(ctx, level, newlev)));
+          }
           seetrap(t);
           usedUp = true;
           stopped = true;

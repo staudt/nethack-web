@@ -77,6 +77,13 @@ export interface Eshk {
    * ref: struct eshk loan
    */
   loan?: number;
+  /**
+   * The hero move (heroseq.ts heroSeqNum()) of the last breakage of his goods she caused, so he
+   * gets angry only once per move (absent: none yet, m29 step 4). ref: struct eshk break_seq
+   */
+  breakSeq?: number;
+  /** He was peaceful at the first breakage of that move. ref: struct eshk seq_peaceful */
+  seqPeaceful?: boolean;
   following: boolean;
   surcharge: boolean;
   bill: BillEntry[];

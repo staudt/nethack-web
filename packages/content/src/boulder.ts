@@ -89,15 +89,26 @@ export function feelObjects(
 export const ROCK: DefId = 'nh:rock';
 
 /**
+ * The shop's charge for a boulder or statue the hero fractures (shk.ts fractureShopBill(), above
+ * this leaf, handed in at registration).
+ */
+type FractureBill = (ctx: Ctx, obj: Entity) => void;
+let fractureBill: FractureBill | null = null;
+export function setFractureBill(fn: FractureBill): void {
+  fractureBill = fn;
+}
+
+/**
  * A boulder or a statue (statue.ts breakStatue()) becomes 7..66 rocks where it lies, back on top of its pile; no
  * messages (the caller says what was seen or heard). Sight through the square is recomputed with
- * the rest of the view at the end of the step. The hero breaking a boulder (`byYou`) is cheating
- * in Sokoban. Shop billing (breakobj() in a costly spot) is not ported.
- * ref: src/zap.c fracture_rock()
+ * the rest of the view at the end of the step. The hero breaking one (`byYou`) of a shop's goods
+ * pays for it ("You fracture Izchak's boulder.", breakobj()'s charge) and breaking a boulder is
+ * cheating in Sokoban. ref: src/zap.c fracture_rock()
  */
-export function fractureRock(ctx: Pick<Ctx, 'state' | 'rng'>, obj: Entity, byYou: boolean): void {
+export function fractureRock(ctx: Ctx, obj: Entity, byYou: boolean): void {
   const it = obj.c.item;
   if (!it) return;
+  if (byYou) fractureBill?.(ctx, obj);
   if (byYou && obj.def === BOULDER) sokobanGuilt(ctx);
   obj.def = ROCK;
   delete it.corpseOf; // dealloc_oextra(), and a rock shows no monster

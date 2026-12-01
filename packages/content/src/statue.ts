@@ -8,7 +8,7 @@
 // ref: src/mkobj.c mkcorpstat(); src/zap.c break_statue(); src/trap.c mk_trap_statue(),
 // animate_statue(), activate_statue_trap(), trapeffect_statue_trap(); src/read.c cant_revive()
 //
-// Not ported: genders, shop billing for a fractured statue (fracture_rock()'s breakobj()), saved
+// Not ported: genders (a fractured statue of his is charged: boulder.ts fractureRock()), saved
 // monster traits (`omonst`: a stoned monster's statue comes to life as a new monster of its kind),
 // named statues, mimics and hiders,
 // doppelgangers for unique monsters (a unique monster's statue does not come to life: cant_revive()

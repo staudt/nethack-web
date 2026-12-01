@@ -158,7 +158,7 @@ import { fixPetrification, isStoned } from './stonestate';
 import { merged, placeOnFloor, removeFromInventory, wornSaddle } from './items';
 import { dismountSteed, isSteed, riding, uSteed, withSteedAt } from './steedstate';
 import { steedLegKey } from './steedparts';
-import { checkUnpaid, costlyAlteration, plname } from './shk';
+import { checkUnpaid, costlyAlteration, heroBreaksFloorObj, plname } from './shk';
 import { payForDamage } from './shkpay';
 import { SHOP_DOOR_COST, addDamage, addShopDamage } from './shopdamage';
 import { askWish, answerWish, type WishData } from './wish';
@@ -1207,14 +1207,14 @@ export function bhito(
       // the boulder falls apart (seen or heard: no deafness, so the wand is always learned)
       if (obj.def === BOULDER) {
         say(ctx, cansee(ctx, x, y) ? 'zap.boulder_falls_apart' : 'zap.hear_crumbling');
-        fractureRock(ctx, obj, true);
+        fractureRock(ctx, obj, byHero); // by_you = !context.mon_moving
         learnIt = true;
         res = 1;
         break;
       }
       if (obj.def === STATUE) {
         // "The statue shatters." (a hallucinating hero sees a random monster shatter)
-        if (breakStatue(ctx, obj)) {
+        if (breakStatue(ctx, obj, byHero)) {
           if (!cansee(ctx, x, y)) say(ctx, 'zap.hear_crumbling');
           else if (hasProp(getPlayer(ctx.state), P.HALLUC))
             say(ctx, 'zap.mon_shatters', { mon: `@${rndmonnam(ctx)}` });
@@ -1224,17 +1224,20 @@ export function bhito(
         res = 1;
         break;
       }
-      // hero_breaks(): something fragile breaks (heard if not seen)
+      // hero_breaks() (a monster's zap: breaks()): something fragile breaks (heard if not seen);
+      // breakobj() charges her for a shop's goods she breaks
       if (!breaktest(ctx, obj)) break;
       const it = obj.c.item;
       if (obj.def === EGG) {
         say(ctx, 'egg.splat'); // breakmsg()
-        breakEggs(ctx, obj, true);
+        if (byHero) heroBreaksFloorObj(ctx, obj, x, y);
+        breakEggs(ctx, obj, byHero);
         learnIt = true;
         break;
       }
       if (obj.def === 'nh:cream_pie' || obj.def === MELON) {
         breakmsg(ctx, obj, cansee(ctx, x, y)); // "What a mess!" / "Splat!"
+        if (byHero) heroBreaksFloorObj(ctx, obj, x, y);
         ctx.remove(obj.id);
         learnIt = true;
         break;
@@ -1244,6 +1247,7 @@ export function bhito(
           item: xnameOf(ctx.state, ctx.defs, obj),
         });
       else say(ctx, 'zap.hear_shatter');
+      if (byHero) heroBreaksFloorObj(ctx, obj, x, y);
       ctx.remove(obj.id);
       learnIt = true;
       break;

@@ -3,10 +3,11 @@
 //
 // Ported subset: the hero is a human on foot, floating or riding (her steed pushes: "Your pony
 // moves the boulder."; no very small or giant forms, Passes_walls, the `m` prefix or tunneling),
-// there are no pools, iron bars,
-// teleporters or buried zombies (a rolling boulder trap rolls the boulder away: rollboulder.ts; a land mine goes off: landmine.ts), and pushing a boulder in a shop does not
-// bill it (DEVIATIONS.md "Boulders"). In Sokoban a boulder does not roll diagonally and
-// squeezing past one costs Luck.
+// there are no iron bars or buried zombies (a rolling boulder trap rolls the boulder away:
+// rollboulder.ts; a land mine goes off: landmine.ts; a teleporter sends it to a random spot, a
+// level teleporter to another level: objmigrate.ts). A shop's boulder pushed to his door or free
+// spot goes on her bill, back in comes off it, out of the shop is stolen (m29 step 4). In
+// Sokoban a boulder does not roll diagonally and squeezing past one costs Luck.
 import {
   DIRS,
   cellIndex,
@@ -27,8 +28,15 @@ import {
   type Pos,
   type Trap,
   reindex,
+  inRooms,
+  levelIdFor,
 } from '@nh/core';
 import { P, hasProp } from './props';
+import { costlySpot, eshkOf, isShopType, onbill, shopKeeper } from './eshk';
+import { migrateObj } from './objmigrate';
+import { rloco } from './rloco';
+import { addtobill, findObjowner, stolenValue, subfrombill } from './shk';
+import { levelAtDepth, randomTeleportLevel } from './teleport';
 import { boulderAt, feelObjects, rememberedBoulder } from './boulder';
 import { boulderFlooreffects, boulderHitsPool } from './flooreffects';
 import { isSokoban, maybeFinishSokoban, sokobanGuilt } from './sokoban';
@@ -39,7 +47,7 @@ import { uSteed } from './steedstate';
 import { mapInvisible, unmapInvisible } from './invis';
 import { invWeight } from './stats';
 import { T } from './terrain';
-import { TRAP, rlocTo } from './trap';
+import { TRAP, rlocTo, seetrap } from './trap';
 import { mnextoPos } from './generation';
 import { isRiderCorpse, reviveCorpseLate } from './rider';
 import { goodposMon } from './teleport';
@@ -161,8 +169,10 @@ function cannotPush(ctx: Ctx): 'moved' | 'blocked' {
  * Moves the boulder from (sx, sy) to (rx, ry), with "With great effort you move the boulder."
  * unless the hero has kept pushing this same boulder: the message comes for a different boulder
  * than the last one pushed, or after 2 turns without pushing it; riding, "Your pony moves the
- * boulder." and no Strength exercise. ref: src/hack.c dopush() (no shop billing; easypush only
- * applies while polymorphed, when exercise() does nothing)
+ * boulder." and no Strength exercise. A shop's boulder (`costly`: it lay on a costly spot) pushed
+ * off the shop floor (to the door or his free spot) goes on her bill; an unpaid one pushed back
+ * onto it comes off; an unpaid one fully out of the shop is stolen. ref: src/hack.c dopush()
+ * (easypush only applies while polymorphed, when exercise() does nothing)
  */
 function dopush(
   ctx: Ctx,
@@ -171,6 +181,7 @@ function dopush(
   what: Msg,
   s: { x: number; y: number },
   r: { x: number; y: number },
+  costly: boolean,
 ): void {
   const nh = nhData(ctx);
   const moves = ctx.state.turn;
@@ -196,6 +207,43 @@ function dopush(
     feelObjects(ctx, level, r.x, r.y);
     feelObjects(ctx, level, s.x, s.y);
   }
+  // maybe adjust bill if boulder was pushed across shop boundary; normally otmp->unpaid would not
+  // apply because otmp isn't in hero's inventory, but addtobill() sets it and subfrombill()
+  // clears it
+  const unpaid = otmp.c.item?.unpaid === true;
+  if (costly && !costlySpot(ctx, r.x, r.y)) {
+    // pushing from inside shop to its boundary (or free spot)
+    addtobill(ctx, otmp, false, false, false);
+  } else if (!costly && costlySpot(ctx, r.x, r.y) && unpaid) {
+    // this can happen if hero pushes boulder from farther inside shop into shop's free spot
+    // (which will add it to the bill), then teleports or Passes_walls to doorway (without
+    // exiting the shop), and then pushes the boulder from the free spot back into the shop
+    const room = inRooms(level, r.x, r.y).find((i) => isShopType(level.rooms[i]?.type));
+    const shk = room === undefined ? null : shopKeeper(ctx, level.id, room);
+    if (shk !== null && onbill(ctx, otmp.id, shk)) subfrombill(ctx, otmp, shk);
+  } else if (unpaid) {
+    // once the boulder is fully out of the shop, so that it's impossible to change your mind
+    // and push it back in without leaving and triggering Kops, switch it to stolen_value
+    const shk = findObjowner(ctx, otmp, s.x, s.y);
+    const e = shk === null ? null : eshkOf(ctx, shk);
+    if (e && !inRooms(level, r.x, r.y).includes(e.shoproom))
+      stolenValue(ctx, otmp, s.x, s.y, true, false);
+  }
+}
+
+/**
+ * "You push the boulder and suddenly it disappears!" ("Your pony pushes ...").
+ * ref: src/hack.c rock_disappear_msg()
+ */
+function rockDisappearMsg(ctx: Ctx, what: Msg): void {
+  const steed = uSteed(ctx.state);
+  if (steed)
+    ctx.emit({
+      type: 'msg',
+      key: 'boulder.steed_disappears',
+      params: { mon: yMonnam(ctx, steed), what },
+    });
+  else ctx.emit({ type: 'msg', key: 'boulder.disappears', params: { what } });
 }
 
 /**
@@ -295,6 +343,7 @@ export function moverock(ctx: Ctx, dir: Dir): 'moved' | 'blocked' {
     }
     if (reviveNasty(ctx, level, rx, ry, 'boulder.sense_movement')) return 'blocked';
     const ttmp = trapAt(level, rx, ry);
+    const costly = costlySpot(ctx, sx, sy);
     const mtmp = monsterAt(ctx, level, rx, ry);
     // a monster there blocks the boulder, unless it is trapped in a pit there (the boulder falls
     // in on it); no noncorporeal monster exists
@@ -358,8 +407,29 @@ export function moverock(ctx: Ctx, dir: Dir): 'moved' | 'blocked' {
       rollingPush(ctx, ttmp, { x: sx, y: sy }, dx, dy, what);
       return boulderAt(ctx, level.id, sx, sy) ? 'blocked' : 'moved';
     }
-    // other traps do not affect a boulder (no teleporters)
-    dopush(ctx, level, otmp, what, { x: sx, y: sy }, { x: rx, y: ry });
+    if (ttmp && (ttmp.def === TRAP.tele || ttmp.def === TRAP.levelTele)) {
+      // a level teleporter picks the current level 20% of the time (always in a single-level
+      // branch or the endgame): it does not work, and the boulder is pushed onto it
+      let dest: string | null = null;
+      if (ttmp.def === TRAP.levelTele) {
+        const newlev = randomTeleportLevel(ctx, level);
+        if (newlev !== level.depth) dest = levelIdFor(ctx.state, levelAtDepth(ctx, level, newlev)); // get_level()
+      }
+      if (ttmp.def === TRAP.tele || dest !== null) {
+        rockDisappearMsg(ctx, what);
+        if (dest === null) rloco(ctx, otmp);
+        else {
+          // add_to_migration() with MIGR_RANDOM: it lies at a random spot of that level when she
+          // gets there (objmigrate.ts)
+          if (costly) stolenValue(ctx, otmp, rx, ry, !ttmp.seen, false);
+          migrateObj(ctx, otmp, dest);
+        }
+        seetrap(ttmp);
+        return boulderAt(ctx, level.id, sx, sy) ? 'blocked' : 'moved';
+      }
+    }
+    // other traps do not affect a boulder
+    dopush(ctx, level, otmp, what, { x: sx, y: sy }, { x: rx, y: ry }, costly);
   }
   return 'moved';
 }

@@ -132,6 +132,7 @@ import {
   costlyGold,
   donateGold,
   findObjowner,
+  heroBreaksFloorObj,
   stolenValue,
   subfrombill,
 } from './shk';
@@ -797,15 +798,18 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
   }
 
   // ref: hero_breaks(): fragile objects should not be kicked (breaktest(), with its 1% resistance:
-  // potions, eggs, cream pies, melons and glass but gems); breakmsg(), then breakobj()
+  // potions, eggs, cream pies, melons and glass but gems); breakmsg(), then breakobj() (a shop's
+  // goods are charged for, and kicked from outside the shop anger him)
   if (breaktest(ctx, pile)) {
     breakmsg(ctx, pile, !hasProp(hero(ctx), P.BLINDED));
     if (pile.def === EGG) {
+      heroBreaksFloorObj(ctx, pile, x, y);
       breakEggs(ctx, pile, true);
       return true;
     }
     // breakobj(): a mirror she breaks costs 2 Luck
     if (pile.def === 'nh:mirror') changeLuck(ctx, -2);
+    heroBreaksFloorObj(ctx, pile, x, y);
     ctx.remove(pile.id);
     return true;
   }

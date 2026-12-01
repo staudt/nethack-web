@@ -15,7 +15,8 @@
 // src/mkobj.c costly_alteration(), bill_dummy_object(); src/invent.c count_contents();
 // src/dothrow.c check_shop_obj(); src/role.c Hello(); src/dog.c losedogs() (dismiss_kops)
 //
-// Shop gold (m29 step 2): costly_gold(), donate_gold(), the loan.
+// Shop gold (m29 step 2): costly_gold(), donate_gold(), the loan. Goods she breaks on his floor
+// (m29 step 4): breakobj()'s hero-caused branch, fracture_rock()'s charge, credit_report().
 // Not ported: deafness and mute keepers, globs, remembered price quotes (record_price_quote()),
 // special_stock() (Izchak refusing the Candelabrum: m23 leaves it out), balls and chains, the
 // spellbook, oil, horn and bag usage fees (no callers yet), remote_burglary(). The Keystone
@@ -91,6 +92,7 @@ import { emptyShops, setEmptyShops, setURooms, uRooms } from './urooms';
 import { angryGuards, pacifyGuards } from './watch';
 import { roleIs, urole } from './urole';
 import { exercise } from './exercise';
+import { heroSeqNum } from './heroseq';
 
 const MATTOCK = 'nh:dwarvish_mattock';
 const PICK_AXE = 'nh:pick_axe';
@@ -528,7 +530,8 @@ function xname1(ctx: Ctx, obj: Entity) {
  * in, as pick_obj() fakes u.ushops) and tells her the price: "For you, esteemed lady; only 13
  * zorkmids for this tallow candle." (`ininv`: she has it), "The X will cost you N zorkmids." A
  * container is billed with its contents, each its own entry. `dummy`: a used-up copy (eating
- * floor food). ref: src/shk.c addtobill()
+ * floor food). `oxy`: where a detached object was (C's `obj->ox, oy`; gold scattered out of the
+ * shop). ref: src/shk.c addtobill()
  */
 export function addtobill(
   ctx: Ctx,
@@ -537,13 +540,14 @@ export function addtobill(
   dummy: boolean,
   silent: boolean,
   roomno: number | undefined = uShops(ctx)[0],
+  oxy?: Pos,
 ): void {
   const shk = billable(ctx, obj, roomno, true);
   const e = shk === null ? null : eshkOf(ctx, shk);
   const it = obj.c.item;
   if (shk === null || !e || !it) return;
   if (ctx.defs.object(obj.def).class === 'coin') {
-    const at = objXY(ctx, obj);
+    const at = oxy ?? objXY(ctx, obj);
     costlyGold(ctx, at.x, at.y, it.quantity, silent);
     return;
   }
@@ -1494,6 +1498,94 @@ export function checkShopObj(ctx: Ctx, obj: Entity, x: number, y: number, broken
   }
 }
 
+/**
+ * The hero broke a shop object lying on x,y (she kicked or struck it, or fractured a boulder or
+ * statue): an unpaid one is owed as check_shop_obj() says; his goods on a costly spot are owed
+ * (stolen_value(): "You owe Izchak 10 zorkmids for it!"), and when she did it from outside his
+ * shop (or from another shop) he gets angry, only at the first breakage of her move, which also
+ * decides whether the rest of that move's breakage is a debt or a theft (`breakSeq`,
+ * `seqPeaceful`). The caller then uses the object up (or turns it into rocks).
+ * ref: src/dothrow.c breakobj() (hero_caused, !from_invent)
+ */
+export function heroBreaksFloorObj(ctx: Ctx, obj: Entity, x: number, y: number): void {
+  const it = obj.c.item;
+  if (!it) return;
+  if (it.unpaid) {
+    checkShopObj(ctx, obj, x, y, true);
+    return;
+  }
+  if (it.noCharge || !costlySpot(ctx, x, y)) return;
+  // it is assumed that the obj is a floor-object
+  const level = getLevel(ctx.state);
+  const oShop = shopRoomAt(level, x, y);
+  const shk = oShop === undefined ? null : shopKeeper(ctx, level.id, oShop);
+  const e = shk === null ? null : eshkOf(ctx, shk);
+  if (shk === null || !e) return;
+  // base shk actions on her peacefulness at start of this turn, so that "simultaneous" multiple
+  // breakage isn't drastically worse than single breakage
+  const seq = heroSeqNum(ctx);
+  if (seq !== e.breakSeq) e.seqPeaceful = !!ctx.state.entities[String(shk)]?.c.monster?.peaceful;
+  const hp = getPlayer(ctx.state).c.pos;
+  const fromOutside = oShop !== uShops(ctx)[0] || !hp || insideShop(level, hp.x, hp.y) === null;
+  if (stolenValue(ctx, obj, x, y, e.seqPeaceful === true, false) > 0 && fromOutside) {
+    // make_angry_shk() is only called on the first instance of breakage during any particular
+    // hero move
+    if (seq !== e.breakSeq) makeAngryShk(ctx, shk);
+  }
+  e.breakSeq = seq;
+}
+
+/**
+ * The hero is about to fracture a boulder or statue (into rocks): one of his goods on a costly
+ * spot is charged as broken, after "You fracture Izchak's boulder." (what the "it" of the charge
+ * is). One already on her bill is not (billable()). ref: src/zap.c fracture_rock() (by_you)
+ */
+export function fractureShopBill(ctx: Ctx, obj: Entity): void {
+  // get_obj_location(obj, &x, &y, 0): the floor, or whoever carries it
+  const it = obj.c.item;
+  const carrier =
+    it?.carriedBy !== null && it?.carriedBy !== undefined
+      ? ctx.state.entities[String(it.carriedBy)]
+      : undefined;
+  const p = obj.c.pos ?? carrier?.c.pos;
+  if (!p || p.level !== ctx.state.currentLevel || !costlySpot(ctx, p.x, p.y)) return;
+  const shk = billable(ctx, obj, shopRoomAt(getLevel(ctx.state), p.x, p.y), false);
+  const e = shk === null ? null : eshkOf(ctx, shk);
+  if (!e) return;
+  // shop message says "you owe <shk> <$> for it!" so we need to precede that with a message
+  // explaining what "it" is
+  ctx.emit({
+    type: 'msg',
+    key: 'shk.fracture',
+    params: { shk: shkname(ctx, e), item: xnameOf(ctx.state, ctx.defs, obj) },
+  });
+  // breakobj won't destroy fracturing statue or boulder but will charge for shop goods
+  heroBreaksFloorObj(ctx, obj, p.x, p.y);
+}
+
+/** His credit, debit and loan, for creditReport(). ref: src/shk.c credit_report() (idx 0) */
+export function creditSnap(ctx: Pick<Ctx, 'state'>, shk: EntityId): [number, number, number] {
+  const e = eshkOf(ctx, shk);
+  return e ? [e.credit, e.debit, e.loan ?? 0] : [0, 0, 0];
+}
+
+/**
+ * What her account lost since `before` (creditSnap()): "Your credit has been reduced by 10
+ * zorkmids." or "Your debt has increased by 10 zorkmids." (a debit or loan rise).
+ * ref: src/shk.c credit_report() (idx 1)
+ */
+export function creditReport(ctx: Ctx, shk: EntityId, before: [number, number, number]): void {
+  const now = creditSnap(ctx, shk);
+  let amt = 0;
+  let key = 'shk.report_debt_increased';
+  if (now[0] < before[0]) {
+    amt = before[0] - now[0];
+    key = 'shk.report_credit_reduced';
+  } else if (now[1] > before[1]) amt = now[1] - before[1];
+  else if (now[2] > before[2]) amt = now[2] - before[2];
+  if (amt) ctx.emit({ type: 'msg', key, params: { n: amt, zm: zorkmids(amt) } });
+}
+
 // ---------------------------------------------------------------------------------------------
 // usage fees
 
@@ -1888,7 +1980,8 @@ export function makeHappyShk(ctx: Ctx, shk: EntityId): void {
 /**
  * Her pending transactions are past due: the bill, debt and credit become robbery, "Izchak gets
  * angry!" (or "is furious!") and he goes after her. For a keeper teleported or fallen out of his
- * shop, or damage done from outside it (no caller yet: no such teleports or damage).
+ * shop, or damage done from outside it (trap.ts, dig.ts, boxdmg.ts, chesttrap.ts, polyobj.ts,
+ * heroBreaksFloorObj()).
  * ref: src/shk.c make_angry_shk()
  */
 export function makeAngryShk(ctx: Ctx, shk: EntityId): void {

@@ -103,6 +103,9 @@ import { LOOT_ACTIONS } from './container';
 import { FORCE_ACTIONS } from './force';
 import { UNTRAP_ACTIONS } from './untrap';
 import { registerShopDamage } from './shkdamage';
+import { registerObjDelivery } from './rloco';
+import { setFractureBill } from './boulder';
+import { fractureShopBill } from './shk';
 import { shkDamageAction } from './shkpay';
 import { DIP_ACTIONS } from './dip';
 import { RUB_ACTIONS } from './rub';
@@ -183,6 +186,7 @@ export const vanillaMod: Mod = {
     registerPerception(api);
     registerMState(api);
     registerLeaveShops(api); // before the pets follow, as goto_level()'s check_special_room(TRUE)
+    registerObjDelivery(api); // obj_delivery() before losedogs(), as goto_level()
     registerDog(api);
     registerLeash(api);
     registerSteed(api); // #ride: mounting and dismounting, the "Ride" status
@@ -272,6 +276,7 @@ export const vanillaMod: Mod = {
     registerMapseen(api); // recalc_mapseen() and the level's annotation, as goto_level()
     registerRooms(api); // after the pets arrive, as goto_level()
     registerShopDamage(api); // after check_special_room(FALSE), as goto_level()
+    setFractureBill(fractureShopBill); // fracture_rock()'s charge for his boulders and statues
     registerGehennom(api); // the passtune right after the layout; Gehennom's arrival message
     registerQuest(api); // the quest's arrival lines and the leader's call, as goto_level()
     registerTemperatureMsg(api); // last of goto_level()'s arrival messages

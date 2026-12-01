@@ -13,6 +13,9 @@ export const boulderMessagesEn: Record<string, string> = {
   'boulder.perhaps': "Perhaps that's why you cannot move it.",
   'boulder.perhaps_steed': "Perhaps that's why {mon} cannot move it.",
   'boulder.steed_moves': '{mon|C} moves {what|the}.',
+  // ref: src/hack.c rock_disappear_msg()
+  'boulder.disappears': 'You push {what|the} and suddenly it disappears!',
+  'boulder.steed_disappears': '{mon|C} pushes {what|the} and suddenly it disappears!',
   'boulder.steed_cannot': '{mon|C} tries to move {what|the}, but cannot.',
   'boulder.sense_movement': 'You sense movement on the other side.',
   'boulder.squeeze': 'However, you can squeeze yourself into a small opening.',

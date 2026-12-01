@@ -1,9 +1,9 @@
 // Objects blown or knocked about: a land mine's blast, kicked coins, a bag of holding's explosion.
 // ref: src/explode.c scatter()
 //
-// Not ported: the ball and chain (none exist), shop
-// billing for gold blown out of a shop (credit_report(), addtobill(): see DEVIATIONS.md, Shop
-// damage), sinks under a flying object stop it as in NetHack but nothing else (pools, lava) does.
+// Not ported: the ball and chain (none exist); sinks under a flying object stop it as in NetHack
+// but nothing else (pools, lava) does. Gold blown out of a shop is the shop's (addtobill(),
+// credit_report(): m29 step 4); other goods leaving it are not billed, as in NetHack.
 import {
   cellIndex,
   getPlayer,
@@ -11,6 +11,7 @@ import {
   isVisible,
   itemsAt,
   itemShownId,
+  inRooms,
   trapAt,
   type Ctx,
   type Entity,
@@ -33,6 +34,8 @@ import { breakPotionVapors } from './potionhit';
 import { xnameOf } from './objnam';
 import { ohitmon, thitu } from './mthrowu';
 import { TRAP, cansee } from './trap';
+import { costlySpot, isShopType, shopKeeper } from './eshk';
+import { addtobill, creditReport, creditSnap } from './shk';
 import { T, terrainIdAt } from './terrain';
 
 /**
@@ -90,6 +93,12 @@ export function scatter(
   const levelId = ctx.state.currentLevel;
   const level = ctx.state.levels[levelId];
   if (!level) return 0;
+  const shopRoom = inRooms(level, sx, sy).find((r) => isShopType(level.rooms[r]?.type));
+  const shkp = shopRoom === undefined ? null : shopKeeper(ctx, levelId, shopRoom);
+  const shopOrigin = shkp !== null && costlySpot(ctx, sx, sy);
+  // establish baseline, without msgs (credit_report(shkp, 0, TRUE))
+  const before = shkp !== null && shopOrigin ? creditSnap(ctx, shkp) : null;
+  let lostgoods = false;
   const fliers: Flier[] = [];
   let farthest = 0;
   let single: Entity | null = only ?? null;
@@ -232,12 +241,26 @@ export function scatter(
   for (const f of fliers) {
     const o = ctx.state.entities[String(f.id)];
     if (!f.live || !o?.c.item) continue;
-    if (f.x !== sx || f.y !== sy) total += o.c.item.quantity;
+    let objLeftShop = false;
+    if (f.x !== sx || f.y !== sy) {
+      total += o.c.item.quantity;
+      objLeftShop = shopOrigin && !costlySpot(ctx, f.x, f.y);
+    }
     // flooreffects(): a boulder fills a pit or hole, water and lava take what lands there (no
     // altars here)
-    if (!flooreffects(ctx, o, f.x, f.y, 'land', { monMoving: flags.monMoving === true }))
+    if (!flooreffects(ctx, o, f.x, f.y, 'land', { monMoving: flags.monMoving === true })) {
+      // "At the moment this only takes on gold": the shop's gold blown out of it is a debt, as if
+      // she had picked it up (addtobill() bills the shop she is in, at the scatter site; C's
+      // check that she is in a shop always passes: strchr() finds the '\0')
+      if (objLeftShop && o.def === 'nh:gold_piece') {
+        addtobill(ctx, o, false, false, true, undefined, { x: sx, y: sy });
+        lostgoods = true;
+      }
       placeOnFloor(ctx, o.id, levelId, f.x, f.y); // place_object() + stackobj()
+    }
   }
+  // "Your debt has increased by 10 zorkmids." (lostgoods implies shop_origin)
+  if (lostgoods && shkp !== null && before) creditReport(ctx, shkp, before);
   return total;
 }
 

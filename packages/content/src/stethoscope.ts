@@ -41,6 +41,7 @@ import { T, isSdoorId, setTerrain, surfaceKey } from './terrain';
 import { ceilingKey } from './read';
 import { genderedDef } from './gender';
 import { uSteed } from './steedstate';
+import { heroSeq } from './heroseq';
 
 export const STETHOSCOPE: DefId = 'nh:stethoscope';
 const CORPSE: DefId = 'nh:corpse';
@@ -53,11 +54,6 @@ const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
 
 type Nh = { stethoscopeSeq?: Json };
-
-/** C's hero_seq: the turn and the hero's movement points left (both change with each move). */
-function heroSeq(ctx: Ctx): [number, number] {
-  return [ctx.state.turn, getPlayer(ctx.state).c.actor?.energy ?? 0];
-}
 
 /** Whether the stethoscope was already used during this move; records this use. */
 function usedThisMove(ctx: Ctx): boolean {
