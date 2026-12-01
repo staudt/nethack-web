@@ -239,6 +239,7 @@ export function dosounds(ctx: Ctx): void {
       if (n === 2) hear(ctx, 'sound.vault.scrooge');
       else if (n === 1 && vaultOccupied(level, uRooms(ctx)) !== vr) {
         let goldInVault = false;
+        // (a vault is always a rectangle)
         for (let vx = sroom.lx; vx <= sroom.hx; vx++)
           for (let vy = sroom.ly; vy <= sroom.hy; vy++)
             if (itemsAt(ctx.defs, ctx.state, level.id, vx, vy).some((o) => o.def === GOLD_PIECE))

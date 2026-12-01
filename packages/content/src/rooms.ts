@@ -100,7 +100,7 @@ function enterDelphi(ctx: Ctx, roomno: number): void {
         e?.def === ORACLE &&
         e.c.monster !== undefined &&
         p?.level === level.id &&
-        insideRoom(room, p.x, p.y)
+        insideRoom(room, p.x, p.y, level)
       );
     });
   if (!oracle) return;

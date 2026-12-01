@@ -5,6 +5,7 @@ import {
   canonicalJson,
   inRooms,
   isPlainFloor,
+  roomHas,
   sortedIds,
   type DefId,
   type EquipSlot,
@@ -421,6 +422,7 @@ export function checkInvariants(
   checkNicheTraps(state, errs);
   checkShopkeepers(state, errs);
   checkShopItems(state, ids, errs);
+  checkRoomCells(state, errs);
   checkLight(state, ids, errs);
   checkArtifacts(state, ids, errs);
 
@@ -1139,6 +1141,62 @@ function checkNicheTraps(state: GameState, errs: string[]): void {
       if (lv.palette[lv.cells[Number(cell)] ?? -1] !== 'nh:scorr')
         errs.push(`nicheTraps: ${lid} cell ${cell} is not a secret corridor`);
     }
+  }
+}
+
+/**
+ * m27 step 6, the room-cell invariant: a map-shaped room's `cells` are ascending squares of its
+ * level whose bounding box is the room's rectangle; a shopkeeper's post (`eshk.shk`) and a
+ * priest's shrine (`epri.shrpos`) are their room's own squares (`roomHas()`: a shaped room's
+ * cells, not a subroom's), so what a special room's fill makes there lies on the room.
+ */
+function checkRoomCells(state: GameState, errs: string[]): void {
+  for (const lid of Object.keys(state.levels).sort()) {
+    const lv = state.levels[lid];
+    if (!lv) continue;
+    lv.rooms.forEach((r, i) => {
+      if (!r.cells) return;
+      let prev = -1;
+      let [lx, ly, hx, hy] = [Infinity, Infinity, -1, -1];
+      for (const c of r.cells) {
+        if (!Number.isInteger(c) || c <= prev || c >= lv.width * lv.height) {
+          errs.push(`level ${lid} room ${i}: cells not ascending squares of the level`);
+          return;
+        }
+        prev = c;
+        const x = c % lv.width;
+        const y = Math.floor(c / lv.width);
+        [lx, ly, hx, hy] = [Math.min(lx, x), Math.min(ly, y), Math.max(hx, x), Math.max(hy, y)];
+      }
+      if (lx !== r.lx || ly !== r.ly || hx !== r.hx || hy !== r.hy)
+        errs.push(
+          `level ${lid} room ${i}: cells' box ${lx},${ly}-${hx},${hy} is not its rectangle`,
+        );
+    });
+  }
+  const nh = state.modData['nh'];
+  const table = (key: string): Record<string, unknown> => {
+    const t =
+      nh && typeof nh === 'object' && !Array.isArray(nh)
+        ? (nh as Record<string, unknown>)[key]
+        : undefined;
+    return t && typeof t === 'object' && !Array.isArray(t) ? (t as Record<string, unknown>) : {};
+  };
+  const eshk = table('eshk');
+  for (const k of Object.keys(eshk).sort()) {
+    const e = eshk[k] as { shoproom?: number; shoplevel?: string; shk?: Pos } | undefined;
+    const lv = e?.shoplevel === undefined ? undefined : state.levels[e.shoplevel];
+    if (!lv || !e?.shk || e.shoproom === undefined) continue; // checkShopkeepers() reports it
+    if (!roomHas(lv, e.shoproom, e.shk.x, e.shk.y))
+      errs.push(`shopkeeper ${k}: his post ${e.shk.x},${e.shk.y} is not his shop's own square`);
+  }
+  const epri = table('epri');
+  for (const k of Object.keys(epri).sort()) {
+    const e = epri[k] as { shroom?: number; shrlevel?: string; shrpos?: Pos } | undefined;
+    const lv = e?.shrlevel === undefined ? undefined : state.levels[e.shrlevel];
+    if (!lv || !e?.shrpos || e.shroom === undefined) continue; // checkPriests() reports it
+    if (!roomHas(lv, e.shroom, e.shrpos.x, e.shrpos.y))
+      errs.push(`priest ${k}: his shrine ${e.shrpos.x},${e.shrpos.y} is not his temple's square`);
   }
 }
 

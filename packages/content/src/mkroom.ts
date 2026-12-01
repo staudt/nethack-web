@@ -11,7 +11,7 @@
 import { levelDifficulty } from './levdiff';
 import { medusaDepth } from './levelflags';
 import type { Ctx, DefId, Level, Pos, Room } from '@nh/core';
-import { cellIndex, isPlainFloor, itemsAt, roomHas, trapAt } from '@nh/core';
+import { cellIndex, insideRoom, isPlainFloor, itemsAt, roomHas, trapAt } from '@nh/core';
 import { monsterIdAt } from './combat';
 import { makemon, mkclass } from './generation';
 import { altarOf, type Aligntyp } from './aligntyp';
@@ -38,8 +38,12 @@ import {
 } from './zoo';
 import { delEngrAt } from './engr';
 
-const inside = (r: Room, x: number, y: number): boolean =>
-  x >= r.lx && x <= r.hx && y >= r.ly && y <= r.hy;
+/**
+ * Stairs in the room: its rectangle (stairs are never in its walls), a map-shaped room's cells
+ * (m27: C's inside_room() of an irregular room). ref: src/mkroom.c inside_room()
+ */
+const inside = (level: Level, r: Room, x: number, y: number): boolean =>
+  r.cells ? insideRoom(r, x, y, level) : x >= r.lx && x <= r.hx && y >= r.ly && y <= r.hy;
 
 /**
  * Up stairs (or a ladder) inside the room. The branch stairs count as up stairs: C places them
@@ -49,14 +53,14 @@ const inside = (r: Room, x: number, y: number): boolean =>
 export function hasUpstairs(level: Level, room: Room): boolean {
   const b = level.branch?.pos;
   return (
-    (level.up !== null && inside(room, level.up.x, level.up.y)) ||
-    (b !== undefined && inside(room, b.x, b.y))
+    (level.up !== null && inside(level, room, level.up.x, level.up.y)) ||
+    (b !== undefined && inside(level, room, b.x, b.y))
   );
 }
 
 /** Down stairs inside the room. ref: src/mkroom.c has_dnstairs() */
 export function hasDnstairs(level: Level, room: Room): boolean {
-  return level.down !== null && inside(room, level.down.x, level.down.y);
+  return level.down !== null && inside(level, room, level.down.x, level.down.y);
 }
 
 /** The indexes of NetHack's `svr.rooms[]`: the rooms that are not subrooms. */
@@ -67,7 +71,8 @@ const topRooms = (level: Level): number[] =>
  * An unused room, preferably with only one door: starting at a random room and wrapping round,
  * the first ordinary room with no up stairs (not strict: down stairs only 1 time in 3; strict:
  * none) that has one door, or else passes a 1 in 5 roll; the vault is a typed room, passed
- * over, and so are themed rooms (m27). ref: src/mkroom.c pick_room() (no wizard shortcut)
+ * over, and so are themed rooms (m27); a map-shaped ordinary room may be picked (its doors are
+ * those on its edge). ref: src/mkroom.c pick_room() (no wizard shortcut)
  */
 export function pickRoom(ctx: Ctx, level: Level, strict: boolean): number | null {
   const rooms = topRooms(level);
@@ -78,9 +83,7 @@ export function pickRoom(ctx: Ctx, level: Level, strict: boolean): number | null
     if (k === nroom) k = 0;
     const idx = rooms[k] as number;
     const sroom = level.rooms[idx] as Room;
-    if (sroom.type !== undefined || sroom.themed) continue; // rtype != OROOM
-    // m27: shaped rooms are not made special rooms yet (plan Q13; C takes an irregular OROOM)
-    if (sroom.cells) continue;
+    if (sroom.type !== undefined || sroom.themed) continue; // rtype != OROOM (a shaped room may)
     if (!strict) {
       if (hasUpstairs(level, sroom) || (hasDnstairs(level, sroom) && ctx.rng.rn2(3))) continue;
     } else if (hasUpstairs(level, sroom) || hasDnstairs(level, sroom)) continue;
@@ -174,7 +177,6 @@ export function mkswamp(ctx: Ctx, level: Level): void {
     if (
       sroom.type !== undefined || // rtype != OROOM
       sroom.themed ||
-      sroom.cells !== undefined || // m27: no shaped swamps yet (plan Q13)
       hasUpstairs(level, sroom) ||
       hasDnstairs(level, sroom)
     )
@@ -183,7 +185,7 @@ export function mkswamp(ctx: Ctx, level: Level): void {
     sroom.type = SWAMP;
     for (let sx = sroom.lx; sx <= sroom.hx; sx++)
       for (let sy = sroom.ly; sy <= sroom.hy; sy++) {
-        // IS_ROOM(), and this room's own square (not a subroom's)
+        // IS_ROOM(), and this room's own square (not a subroom's; a shaped room's cell)
         if (!isPlainFloor(ctx.defs, level, sx, sy) || !roomHas(level, idx, sx, sy)) continue;
         if (
           itemsAt(ctx.defs, ctx.state, level.id, sx, sy).length > 0 ||

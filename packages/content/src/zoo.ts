@@ -13,7 +13,7 @@ import {
   cellIndex,
   getLevel,
   inBounds,
-  insideRoom,
+  inRooms,
   putIn,
   roomHas,
   sortedIds,
@@ -39,7 +39,7 @@ import { heroSees, mongets } from './mongear';
 import { monNam } from './perception';
 import { P, heroHas } from './props';
 import { antholemon, courtmon, morguemon, squadmon } from './roommon';
-import { hasSubrooms, somexyspaceTry } from './somexy';
+import { cellsEdgeWhere, isIrregular, somexyspaceTry } from './somexy';
 import { T, setTerrain, terrainIdAt } from './terrain';
 
 /** ref: include/mkroom.h ZOO */
@@ -116,15 +116,21 @@ export function roomDoors(
 ): Pos[] {
   const r = level.rooms[roomIndex];
   if (!r) return [];
+  const isDoor = (x: number, y: number): boolean => {
+    const id = level.palette[level.cells[cellIndex(level, x, y)] ?? 0];
+    return (
+      id !== undefined && (ctx.defs.terrain(id).door !== undefined || (secret && SDOORS.has(id)))
+    );
+  };
+  // a map-shaped room (m27): the doors on its edge (`roomno == rmno`)
+  if (r.cells) return cellsEdgeWhere(level, roomIndex, isDoor);
   const out: Pos[] = [];
   for (let y = r.ly - 1; y <= r.hy + 1; y++)
     for (let x = r.lx - 1; x <= r.hx + 1; x++) {
       const edgeX = x === r.lx - 1 || x === r.hx + 1;
       const edgeY = y === r.ly - 1 || y === r.hy + 1;
       if (edgeX === edgeY || !inBounds(level, x, y)) continue; // inside, or a corner
-      const id = level.palette[level.cells[cellIndex(level, x, y)] ?? 0];
-      if (id === undefined) continue;
-      if (ctx.defs.terrain(id).door !== undefined || (secret && SDOORS.has(id))) out.push({ x, y });
+      if (isDoor(x, y)) out.push({ x, y });
     }
   return out;
 }
@@ -175,10 +181,10 @@ export function fillZoo(ctx: Ctx, level: Level, roomIndex: number, inMklev = tru
   const type = room?.type;
   if (!room || type === undefined) return;
   const difficulty = levelDifficulty(ctx, level);
-  // a LevelDef region (Sokoban's zoo) is irregular, and so is a room with subrooms (m27's themed
-  // rooms: lspo_room() makes the parent irregular); other rooms made by level generation or a
-  // RoomDef are not
-  const sub = hasSubrooms(level, roomIndex);
+  // a LevelDef region (Sokoban's zoo) is irregular, and so are a map-shaped room and a room with
+  // subrooms (m27's themed rooms: lspo_region(), and lspo_room() makes the parent irregular);
+  // other rooms made by level generation or a RoomDef are not
+  const sub = isIrregular(level, roomIndex);
   const irregular = (level.def !== undefined && room.defPath === undefined) || sub;
   const doors = roomDoors(ctx, level, roomIndex, !irregular || sub);
   const door = doors[doors.length - 1]; // svd.doors[sroom->fdoor]
@@ -201,7 +207,7 @@ export function fillZoo(ctx: Ctx, level: Level, roomIndex: number, inMklev = tru
       x: room.lx + Math.trunc((room.hx - room.lx + 1) / 2),
       y: room.ly + Math.trunc((room.hy - room.ly + 1) / 2),
     };
-    // (a room with subrooms: C's `roomno != rmno || edge`)
+    // (a shaped room or one with subrooms: C's `roomno != rmno || edge`)
     if (
       irregular &&
       (sub
@@ -430,7 +436,7 @@ export function enterZoo(ctx: Ctx, roomno: number): void {
   else if (rt === COURT)
     ctx.emit({
       type: 'msg',
-      key: furniturePresent(level, room, T.throne) ? 'mkroom.court' : 'mkroom.court_no_throne',
+      key: furniturePresent(level, roomno, T.throne) ? 'mkroom.court' : 'mkroom.court_no_throne',
     });
   else if (rt === LEPREHALL) ctx.emit({ type: 'msg', key: 'mkroom.leprehall' });
   else if (rt === BEEHIVE) ctx.emit({ type: 'msg', key: 'mkroom.beehive' });
@@ -441,7 +447,7 @@ export function enterZoo(ctx: Ctx, roomno: number): void {
   else if (rt === BARRACKS)
     ctx.emit({
       type: 'msg',
-      key: SOLDIERS.some((pm) => monstinroom(ctx, level, room, pm))
+      key: SOLDIERS.some((pm) => monstinroom(ctx, level, roomno, pm))
         ? 'mkroom.barracks'
         : 'mkroom.barracks_abandoned',
     });
@@ -452,7 +458,9 @@ export function enterZoo(ctx: Ctx, roomno: number): void {
     const m = e?.c.monster;
     const p = e?.c.pos;
     if (!e || !m || id === ctx.state.playerId || p?.level !== level.id) continue;
-    if (!insideRoom(room, p.x, p.y)) continue;
+    // C's `roomno == levl[mx][my].roomno`: its own squares, walls and doors (an irregular room's
+    // edge), not a subroom's
+    if (!inRooms(level, p.x, p.y).includes(roomno)) continue;
     if (heroHas(ctx.state, P.STEALTH) || ctx.rng.rn2(3) !== 0) continue;
     if (m.asleep && heroSees(ctx, p))
       ctx.emit({ type: 'msg', key: 'mon.wakes_up_calm', params: { mon: monNam(ctx, e) } });
@@ -463,20 +471,32 @@ export function enterZoo(ctx: Ctx, roomno: number): void {
 /** ref: src/hack.c check_special_room() BARRACKS */
 const SOLDIERS: readonly DefId[] = ['nh:soldier', 'nh:sergeant', 'nh:lieutenant', 'nh:captain'];
 
-/** A monster of type `pm` stands in the room. ref: src/hack.c monstinroom() */
-function monstinroom(ctx: Ctx, level: Level, room: Room, pm: DefId): boolean {
+/** A monster of type `pm` stands in the room (`in_rooms()`). ref: src/hack.c monstinroom() */
+function monstinroom(ctx: Ctx, level: Level, roomno: number, pm: DefId): boolean {
   for (const id of sortedIds(ctx.state)) {
     const e = ctx.state.entities[String(id)];
     const p = e?.c.pos;
-    if (e?.def === pm && e.c.monster && p?.level === level.id && insideRoom(room, p.x, p.y))
+    if (
+      e?.def === pm &&
+      e.c.monster &&
+      p?.level === level.id &&
+      inRooms(level, p.x, p.y).includes(roomno)
+    )
       return true;
   }
   return false;
 }
 
-/** Some square of the room holds terrain `id`. ref: src/hack.c furniture_present() */
-function furniturePresent(level: Level, room: Room, id: DefId): boolean {
-  for (let x = room.lx; x <= room.hx; x++)
-    for (let y = room.ly; y <= room.hy; y++) if (terrainIdAt(level, x, y) === id) return true;
+/**
+ * Some square of the room holds terrain `id` ("the inside_room() check handles irregularly
+ * shaped rooms": a shaped room's cells, not a subroom's squares). ref: src/hack.c
+ * furniture_present()
+ */
+function furniturePresent(level: Level, roomno: number, id: DefId): boolean {
+  const room = level.rooms[roomno];
+  if (!room) return false;
+  for (let y = room.ly; y <= room.hy; y++)
+    for (let x = room.lx; x <= room.hx; x++)
+      if (terrainIdAt(level, x, y) === id && roomHas(level, roomno, x, y)) return true;
   return false;
 }

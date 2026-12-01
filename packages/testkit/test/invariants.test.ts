@@ -294,6 +294,34 @@ describe('invariants', () => {
     expect(errs(s).join('\n')).toMatch(/not on plain floor/);
   });
 
+  test("the room-cell invariant: a shaped room's cells, a shop post and a shrine on the room", () => {
+    const s = fresh();
+    const l = getLevel(s);
+    const r = l.rooms[0]!;
+    const cell = (x: number, y: number): number => y * l.width + x;
+    // the room's floor as cells: its own box, ascending
+    const all: number[] = [];
+    for (let y = r.ly; y <= r.hy; y++) for (let x = r.lx; x <= r.hx; x++) all.push(cell(x, y));
+    r.cells = all;
+    expect(errs(s)).toEqual([]);
+    r.cells = [...all].reverse();
+    expect(errs(s).join('\n')).toMatch(/room 0: cells not ascending/);
+    r.cells = all.filter((c) => c % l.width !== r.lx); // its box no longer reaches lx
+    expect(errs(s).join('\n')).toMatch(/room 0: cells' box/);
+    r.cells = all;
+    // a shopkeeper whose post is off his shop's squares
+    const nh = s.modData['nh'] as Record<string, unknown>;
+    nh['eshk'] = {
+      [String(s.playerId)]: { shoproom: 0, shoplevel: l.id, shk: { x: r.lx - 1, y: r.ly } },
+    };
+    expect(errs(s).join('\n')).toMatch(/his post .* is not his shop's own square/);
+    delete nh['eshk'];
+    nh['epri'] = {
+      [String(s.playerId)]: { shroom: 0, shrlevel: l.id, shrpos: { x: r.hx + 1, y: r.ly } },
+    };
+    expect(errs(s).join('\n')).toMatch(/his shrine .* is not his temple's square/);
+  });
+
   test('non-plain state', () => {
     const s = fresh();
     (s.modData as Record<string, unknown>)['x'] = new Map();

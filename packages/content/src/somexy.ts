@@ -1,7 +1,7 @@
 // Random squares in a room. A leaf: mklev.ts, mkroom.ts and zoo.ts share it.
 // ref: src/mkroom.c somexy(), somexyspace(); src/mklev.c occupied()
 import type { Ctx, Level, Pos, Room } from '@nh/core';
-import { cellIndex, roomSomexy, trapAt, VANILLA_TERRAIN } from '@nh/core';
+import { cellIndex, roomHas, roomSomexy, trapAt, VANILLA_TERRAIN } from '@nh/core';
 
 /**
  * Whether room `index` has subrooms: NetHack makes such a room irregular (lspo_room() "added a
@@ -10,6 +10,45 @@ import { cellIndex, roomSomexy, trapAt, VANILLA_TERRAIN } from '@nh/core';
  */
 export const hasSubrooms = (level: Level, index: number): boolean =>
   level.rooms.some((r) => r.parent === index);
+
+/**
+ * Whether room `index` is NetHack's irregular room: a map-shaped room (m27's `Room.cells`,
+ * lspo_region() `irregular`) or a room with subrooms (lspo_room()). Its own squares are core's
+ * `roomHas()` (C's `roomno == rmno && !edge`).
+ */
+export const isIrregular = (level: Level, index: number): boolean =>
+  level.rooms[index]?.cells !== undefined || hasSubrooms(level, index);
+
+/**
+ * Whether x,y is on the edge of the map-shaped room `index` (m27's `Room.cells`): not one of its
+ * cells but next to one, 8 ways (C's `edge` squares with its roomno: flood_fill_rm() marks the
+ * walls and doors round its floor). ref: src/mkmap.c flood_fill_rm()
+ */
+export function onCellsEdge(level: Level, index: number, x: number, y: number): boolean {
+  if (roomHas(level, index, x, y)) return false;
+  for (let dx = -1; dx <= 1; dx++)
+    for (let dy = -1; dy <= 1; dy++) if (roomHas(level, index, x + dx, y + dy)) return true;
+  return false;
+}
+
+/**
+ * The squares of the map-shaped room `index`'s edge for which `pick` holds, row by row (y, then
+ * x) as link_doors_rooms() walks the map: its doors, as add_door() lists an irregular room's.
+ * ref: src/sp_lev.c link_doors_rooms(), maybe_add_door() (`roomno == rmno`)
+ */
+export function cellsEdgeWhere(
+  level: Level,
+  index: number,
+  pick: (x: number, y: number) => boolean,
+): Pos[] {
+  const r = level.rooms[index];
+  const out: Pos[] = [];
+  if (!r) return out;
+  for (let y = Math.max(r.ly - 1, 0); y <= Math.min(r.hy + 1, level.height - 1); y++)
+    for (let x = Math.max(r.lx - 1, 0); x <= Math.min(r.hx + 1, level.width - 1); x++)
+      if (onCellsEdge(level, index, x, y) && pick(x, y)) out.push({ x, y });
+  return out;
+}
 
 /**
  * Whether x,y holds a trap or furniture. ref: src/mklev.c occupied() (t_at() or IS_FURNITURE();

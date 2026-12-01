@@ -5,15 +5,17 @@
 // mkshobj_at(), get_shop_item(), shkveg(), mkveggy_at(); src/sp_lev.c fill_special_room() (the
 // shop branch); src/mkroom.c mkshop() (random dungeon shops)
 //
-// Not ported: the tribute novel, irregular shops of `Room.cells` (m27 step 6; a room with subrooms,
-// irregular in NetHack, is handled), Orcus's ghost town, the scroll of charging shopkeepers carry
-// (not in the object table: the roll is made).
+// Irregular shops (m27: a map-shaped room's `Room.cells` or a room with subrooms) take
+// good_shopdoor()'s and stock_room_goodpos()'s irregular branches.
+// Not ported: the tribute novel, Orcus's ghost town, the scroll of charging shopkeepers carry (not
+// in the object table: the roll is made).
 import { levelDifficulty } from './levdiff';
 import { mAt } from './wormstate';
 import { doorTrapped, setDoorTrapped } from './btrapstate';
 import {
   cellIndex,
   inRooms,
+  insideRoom,
   roomHas,
   sortedIds,
   type Ctx,
@@ -33,7 +35,7 @@ import { TIN, setTinVariety } from './tins';
 import { mkmonmoney, mongets } from './mongear';
 import { T, isLockedSdoorId, isSdoorId, setTerrain, terrainIdAt } from './terrain';
 import { monLearnsTraps } from './trapstate';
-import { hasSubrooms } from './somexy';
+import { isIrregular } from './somexy';
 import {
   SHTYPES,
   SHK_GENERAL,
@@ -127,14 +129,14 @@ function isRoomCell(ctx: Pick<Ctx, 'defs'>, level: Level, x: number, y: number):
 // the shopkeeper
 
 /**
- * Where the shopkeeper stands for the door `d` of room `room`: one step inside; in a room with
- * subrooms (C's irregular room) the first of west, east, north and south of the door that is
- * the room's own square, else none. ref: src/shknam.c good_shopdoor()
+ * Where the shopkeeper stands for the door `d` of room `room`: one step inside; in an irregular
+ * room (a map-shaped one or one with subrooms) the first of west, east, north and south of the
+ * door that is the room's own square, else none. ref: src/shknam.c good_shopdoor()
  */
 function shkSpot(level: Level, room: number, d: Pos): Pos | null {
   const r = level.rooms[room];
   if (!r) return null;
-  if (hasSubrooms(level, room)) {
+  if (isIrregular(level, room)) {
     for (const [dx, dy] of [
       [-1, 0],
       [1, 0],
@@ -282,9 +284,9 @@ export function shkinit(ctx: Ctx, level: Level, room: number, shp: ShopType): En
 }
 
 /**
- * Not a square for stock: the row (or column) along the wall of the shop door (in a room with
- * subrooms, C's irregular room: a square not the room's own or within one of the door), and
- * anything but room floor. ref: src/shknam.c stock_room_goodpos()
+ * Not a square for stock: the row (or column) along the wall of the shop door (in an irregular
+ * room, a map-shaped one or one with subrooms: a square not the room's own or within one of the
+ * door), and anything but room floor. ref: src/shknam.c stock_room_goodpos()
  */
 function stockGoodpos(
   ctx: Pick<Ctx, 'defs'>,
@@ -296,7 +298,7 @@ function stockGoodpos(
 ): boolean {
   const r = level.rooms[room];
   if (!r) return false;
-  if (hasSubrooms(level, room)) {
+  if (isIrregular(level, room)) {
     if (!roomHas(level, room, x, y) || Math.max(Math.abs(x - d.x), Math.abs(y - d.y)) <= 1)
       return false;
   } else if (
@@ -323,7 +325,10 @@ export function stockRoom(ctx: Ctx, level: Level, room: number, shp: ShopType): 
   // make sure no doorways without doors, and no secret doors, in shops
   const { x, y } = e.shd;
   const id = level.palette[level.cells[cellIndex(level, x, y)] ?? -1];
-  const vertical = x === r.lx - 1 || x === r.hx + 1; // a door in a left or right wall
+  // a door in a left or right wall (a map-shaped room's: its floor to the west or east)
+  const vertical = r.cells
+    ? roomHas(level, room, x - 1, y) || roomHas(level, room, x + 1, y)
+    : x === r.lx - 1 || x === r.hx + 1;
   if (id === T.doorway) setTerrain(level, x, y, vertical ? T.door_open_v : T.door_open_h);
   else if (isSdoorId(id))
     setTerrain(level, x, y, isLockedSdoorId(id) ? T.door_locked : T.door_closed);
@@ -426,7 +431,11 @@ function invalidShopShape(level: Level, r: Level['rooms'][number], door: Pos): b
 /** Whether stairs (up, down or the branch's) lie inside the room. ref: has_upstairs(), has_dnstairs() */
 function hasStairs(level: Level, r: Level['rooms'][number]): boolean {
   return [level.up, level.down, level.branch?.pos ?? null].some(
-    (p) => p !== null && p.x >= r.lx && p.x <= r.hx && p.y >= r.ly && p.y <= r.hy,
+    (p) =>
+      p !== null &&
+      (r.cells
+        ? insideRoom(r, p.x, p.y, level) // a map-shaped room's cells (m27)
+        : p.x >= r.lx && p.x <= r.hx && p.y >= r.ly && p.y <= r.hy),
   );
 }
 
@@ -443,7 +452,6 @@ export function mkshop(ctx: Ctx, level: Level): number | null {
     const r = level.rooms[i];
     if (!r || r.parent !== undefined) continue;
     if (r.type !== undefined || r.themed) continue; // not an ordinary room (rtype != OROOM)
-    if (r.cells) continue; // m27: no shaped shops yet (plan Q13)
     if (hasStairs(level, r)) continue;
     const doors = shopDoors(ctx.defs, level, i);
     const door = doors[0];

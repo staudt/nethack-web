@@ -2,7 +2,8 @@
 // (modData.nh.themerm, C's THEMERM: half the room passes make it) on new Dungeons of Doom levels:
 // its floor is the flood of its map from filler_region()'s spot, its walls are joined by the
 // wall pass, a corridor reaches it through its own walls, and it is stocked as an ordinary room
-// (themed with a fill 30% of the time). The water-surrounded vault is closed, holds four chests
+// (themed with a fill 30% of the time; step 6: an ordinary one may become a special room,
+// m27.special.test.ts). The water-surrounded vault is closed, holds four chests
 // (one with an escape item) and a nasty undead, and no random arrival lands in it.
 // ref: dat/themerms.lua the map rooms, filler_region(), "Water-surrounded vault"; src/sp_lev.c
 // lspo_map(), lspo_region(), lspo_exclusion(); src/mkmaze.c is_exclusion_zone()
@@ -176,8 +177,8 @@ describe('the map-shaped rooms', () => {
           rooms++;
           const r = level.rooms[i]!;
           if (r.themed) themed++;
-          // pickRoom() passes over shaped rooms until step 6 (plan Q13)
-          expect(r.type).toBeUndefined();
+          // a themed one is never a special room (step 6: an ordinary one may be)
+          if (r.themed) expect(r.type).toBeUndefined();
           const on = Object.values(state.entities).filter((e: Entity) => {
             const p = e.c.pos;
             return p?.level === level.id && roomHas(level, i, p.x, p.y) && e.id !== state.playerId;
@@ -192,13 +193,13 @@ describe('the map-shaped rooms', () => {
     expect(stocked).toBeGreaterThan(rooms / 3);
   });
 
-  test('pickRoom() never picks a shaped room (plan Q13, until step 6)', () => {
+  test('pickRoom() never picks a themed shaped room (step 6: an ordinary one, m27.special)', () => {
     for (const m of levels('Cross', [3, 4], [1, 2])) {
       run(m.state, (ctx) => {
         const level = getLevel(ctx.state);
         for (let k = 0; k < 30; k++) {
           const i = pickRoom(ctx, level, false);
-          if (i !== null) expect(level.rooms[i]?.cells).toBeUndefined();
+          if (i !== null) expect(level.rooms[i]?.themed).toBeUndefined();
         }
       });
     }

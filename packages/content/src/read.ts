@@ -628,7 +628,7 @@ export function litroom(ctx: Ctx, on: boolean, blessed: boolean, sunsword = fals
   if (!level || !pos) return;
   if (rogue) {
     // ref: litroom(): "rogue lighting must light the entire room" (`roomno - ROOMOFFSET`: none
-    // on a shared wall)
+    // on a shared wall; the Rogue level's rooms are rectangles)
     const rooms = inRooms(level, pos.x, pos.y);
     const room = rooms.length === 1 ? level.rooms[rooms[0] ?? -1] : undefined;
     if (!room) return;

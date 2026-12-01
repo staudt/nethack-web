@@ -20,6 +20,7 @@ import {
   type Registry,
 } from '@nh/core';
 import { uShopRooms } from './urooms';
+import { cellsEdgeWhere } from './somexy';
 
 /** The shopkeeper's monster. ref: include/monsters.h PM_SHOPKEEPER */
 export const SHOPKEEPER = 'nh:shopkeeper';
@@ -127,7 +128,10 @@ export function inAnyShop(level: Level, x: number, y: number): boolean {
   return inRooms(level, x, y).some((r) => isShopType(level.rooms[r]?.type));
 }
 
-/** The door cells of the room's walls, in order: top wall, bottom, left, right, each ascending. */
+/**
+ * The door cells of the room's walls, in order: top wall, bottom, left, right, each ascending; a
+ * map-shaped room's (m27) on its edge, row by row.
+ */
 export function shopDoors(defs: Registry, level: Level, room: number): Pos[] {
   const r = level.rooms[room];
   if (!r) return [];
@@ -137,6 +141,7 @@ export function shopDoors(defs: Registry, level: Level, room: number): Pos[] {
     if (id === undefined) return false;
     return defs.terrain(id).door !== undefined || SECRET_DOORS.has(id);
   };
+  if (r.cells) return cellsEdgeWhere(level, room, isDoor);
   const out: Pos[] = [];
   for (const y of [r.ly - 1, r.hy + 1])
     for (let x = r.lx; x <= r.hx; x++) if (isDoor(x, y)) out.push({ x, y });

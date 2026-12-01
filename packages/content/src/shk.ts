@@ -187,6 +187,7 @@ function desertedShop(ctx: Ctx, level: Level, room: number): void {
     const mon = ctx.state.entities[String(id)];
     const p = mon?.c.pos;
     if (!mon?.c.monster || !p || p.level !== level.id) continue;
+    // C's rectangle, an irregular shop's too
     if (p.x < r.lx || p.x > r.hx || p.y < r.ly || p.y > r.hy) continue;
     if (hp && p.x === hp.x && p.y === hp.y) continue;
     ++n;
@@ -1791,6 +1792,7 @@ export function shkgone(ctx: Ctx, shk: EntityId): void {
   for (const o of allItems(ctx)) {
     const p = o.c.pos;
     if (o.c.item?.carriedBy !== null || !p || p.level !== level.id) continue;
+    // (C's rectangle, an irregular shop's too)
     if (p.x >= r.lx && p.x <= r.hx && p.y >= r.ly && p.y <= r.hy) delete o.c.item.noCharge;
   }
   // make sure bill is set only when the dead shk is the resident shk

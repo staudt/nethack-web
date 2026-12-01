@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 6902 citations.
+278 NetHack files, 6905 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1927,7 +1927,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/hack.c
 
-- (file): `packages/content/src/dog.en.ts`, `packages/content/src/drown.ts`, `packages/content/src/eshk.ts`, `packages/content/src/run.ts`, `packages/content/src/shk.en.ts`, `packages/testkit/src/invariants.ts`
+- (file): `packages/content/src/dog.en.ts`, `packages/content/src/drown.ts`, `packages/content/src/eshk.ts`, `packages/content/src/run.ts`, `packages/content/src/shk.en.ts`, `packages/content/src/zoo.ts`, `packages/testkit/src/invariants.ts`
 - `accessible()`: `packages/content/src/muse.ts`
 - `air_turbulence()`: `packages/content/src/bubbles.ts`, `packages/content/src/messages.en.ts`
 - `avoid_trap_andor_region()`: `packages/content/src/actions.ts`, `packages/content/src/trap.ts`
@@ -1953,7 +1953,6 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dosinkfall()`: `packages/content/src/sink.ts`
 - `escape_from_sticky_mon()`: `packages/content/src/hackmove.ts`, `packages/content/src/resist.en.ts`
 - `findtravelpath()`: `packages/content/src/travel.ts`
-- `furniture_present()`: `packages/content/src/zoo.ts`
 - `hcolor()`: `packages/content/src/hcolor.ts`
 - `hcolors()`: `packages/content/src/hcolor.ts`
 - `impaired_movement()`: `packages/content/src/hackmove.ts`
@@ -2327,7 +2326,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `N_P1_ITER()`: `packages/core/src/levelgen/mkmap.ts`
 - `dirs()`: `packages/core/src/levelgen/mkmap.ts`
 - `finish_map()`: `packages/core/src/levelgen/mkmap.ts`
-- `flood_fill_rm()`: `packages/core/src/levelgen/grid.ts`, `packages/core/src/levelgen/mkmap.ts`, `packages/core/src/levelgen/theme.ts`, `packages/core/src/types/mod.ts`
+- `flood_fill_rm()`: `packages/content/src/somexy.ts`, `packages/core/src/levelgen/grid.ts`, `packages/core/src/levelgen/mkmap.ts`, `packages/core/src/levelgen/theme.ts`, `packages/core/src/types/mod.ts`
 - `get_map()`: `packages/core/src/levelgen/mkmap.ts`
 - `init_fill()`: `packages/core/src/levelgen/mkmap.ts`
 - `join_map()`: `packages/core/src/levelgen/mkmap.ts`
@@ -2435,7 +2434,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `fill_zoo()`: `packages/content/src/zoo.ts`
 - `has_dnstairs()`: `packages/content/src/mkroom.ts`, `packages/content/src/shknam.ts`
 - `has_upstairs()`: `packages/content/src/mkroom.ts`, `packages/content/src/shknam.ts`
-- `inside_room()`: `packages/core/src/levelgen/grid.ts`, `packages/core/src/rooms.ts`
+- `inside_room()`: `packages/content/src/mkroom.ts`, `packages/core/src/levelgen/grid.ts`, `packages/core/src/rooms.ts`
 - `invalid_shop_shape()`: `packages/content/src/shknam.ts`
 - `isbig()`: `packages/content/src/shknam.ts`
 - `mk_zoo_thronemon()`: `packages/content/src/zoo.ts`
@@ -3417,7 +3416,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `l_create_stairway()`: `packages/content/src/hellfill.ts`, `packages/content/src/ladder.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/levelgen/sprooms.ts`
 - `l_push_mkroom_table()`: `packages/core/src/levelgen/theme.ts`, `packages/core/src/types/mod.ts`
 - `light_region()`: `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`
-- `link_doors_rooms()`: `packages/content/src/sp_lev.ts`, `packages/content/src/zoo.ts`, `packages/core/src/levelgen/special.ts`
+- `link_doors_rooms()`: `packages/content/src/somexy.ts`, `packages/content/src/sp_lev.ts`, `packages/content/src/zoo.ts`, `packages/core/src/levelgen/special.ts`
 - `load_special()`: `packages/content/src/detect.ts`, `packages/content/src/sp_lev.ts`
 - `lspo_altar()`: `packages/core/src/types/mod.ts`
 - `lspo_door()`: `packages/content/src/oracle.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/levelgen/roomparts.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`
@@ -3450,7 +3449,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `map_cleanup()`: `packages/content/src/hellfill.ts`
 - `mapfrag_match()`: `packages/content/src/selection.ts`
 - `match_maptyps()`: `packages/content/src/selection.ts`
-- `maybe_add_door()`: `packages/content/src/zoo.ts`
+- `maybe_add_door()`: `packages/content/src/somexy.ts`, `packages/content/src/zoo.ts`
 - `maze1xy()`: `packages/content/src/mazefill.ts`
 - `mksobj_at()`: `packages/content/src/mklev.ts`
 - `noncoalignment()`: `packages/content/src/quest/common.ts`

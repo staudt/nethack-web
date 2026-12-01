@@ -1,4 +1,4 @@
-import { getLevel, getPlayer, type ActionDef, type Ctx, type DefId } from '@nh/core';
+import { getLevel, getPlayer, roomHas, type ActionDef, type Ctx, type DefId } from '@nh/core';
 import { TEMPLE } from '../epri';
 import { makeTemple } from '../mkroom';
 import { FILLED_ZOO_KINDS, fillZoo } from '../zoo';
@@ -10,14 +10,15 @@ export const WIZ_MKROOM = 'wiz:mkroom';
 
 const say = (ctx: Ctx, key: string): void => ctx.emit({ type: 'msg', key });
 
-/** The ordinary room (not a subroom, not typed) whose floor holds the hero, or null. */
+/**
+ * The ordinary room (not a subroom, not typed) whose own floor holds the hero (`roomHas()`: not
+ * a subroom's square; a map-shaped room's cells), or null.
+ */
 function heroRoom(ctx: Ctx): number | null {
   const level = getLevel(ctx.state);
   const p = getPlayer(ctx.state).c.pos;
   if (!p) return null;
-  const i = level.rooms.findIndex(
-    (r) => r.parent === undefined && p.x >= r.lx && p.x <= r.hx && p.y >= r.ly && p.y <= r.hy,
-  );
+  const i = level.rooms.findIndex((r, j) => r.parent === undefined && roomHas(level, j, p.x, p.y));
   const r = level.rooms[i];
   return r && r.type === undefined ? i : null;
 }
