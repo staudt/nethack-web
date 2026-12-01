@@ -17,6 +17,7 @@ import {
   type MonsterDef,
 } from '@nh/core';
 import { golemhp, isGolem, polyWhenStoned } from './golem';
+import { passesWalls, throwsRocks } from './mondata';
 import { isGenocided } from './vanquished';
 
 /** The polymorphed hero. ref: include/you.h */
@@ -73,6 +74,18 @@ export function heroForm(ctx: Pick<Ctx, 'state' | 'defs'>): MonsterDef | null {
   const id = heroFormId(ctx.state);
   return id !== null && ctx.defs.isMonster(id) ? ctx.defs.monster(id) : null;
 }
+
+/** `throws_rocks(youmonst.data)`: she is a giant. ref: include/mondata.h throws_rocks() */
+export const uThrowsRocks = (ctx: Pick<Ctx, 'state' | 'defs'>): boolean => {
+  const form = heroForm(ctx);
+  return form !== null && throwsRocks(form);
+};
+
+/** Passes_walls: she is a wall-walking form (no other source here). ref: include/youprop.h */
+export const uPassesWalls = (ctx: Pick<Ctx, 'state' | 'defs'>): boolean => {
+  const form = heroForm(ctx);
+  return form !== null && passesWalls(form);
+};
 
 /**
  * Her own hit points (u.uhp/u.uhpmax): the parked ones while polymorphed, else `c.hp`. The

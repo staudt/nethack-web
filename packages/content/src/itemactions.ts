@@ -71,7 +71,7 @@ import {
   verysmall,
   wrappingAllowed,
 } from './mondata';
-import { heroForm } from './upoly';
+import { heroForm, uThrowsRocks } from './upoly';
 import { aAlign, alignGname, alignStr, altarAlign, doaltarobj } from './align';
 import { nomul } from './nomul';
 import { setSwapWep, setTwoweap, swapWep, twoweaponOk, untwoweapon, uTwoweap } from './wield';
@@ -87,7 +87,8 @@ import { JAPANESE_ITEMS } from './kittab';
 import { roleIs } from './urole';
 import { calcCapacity, invWeight, moneyCount, nearCapacity, weightCap } from './stats';
 import { HERE } from './priority';
-import { BOULDER } from './boulder';
+import { BOULDER, boulderSlotFree } from './boulder';
+import { isSokoban } from './sokoban';
 import { regDamg, visibleRegionAt } from './region';
 import { costlySpot, isShopType, uShops } from './eshk';
 import {
@@ -497,17 +498,29 @@ export function carryCount(ctx: Ctx, obj: Entity, count: number): { qq: number; 
 }
 
 /**
- * A loadstone is lifted whatever it weighs, unless the hero is out of letters and already has
- * one that it would not merge with: 'lift', 'refuse' (with the message), or null for any other
- * object. ref: src/pickup.c lift_object()
+ * A boulder on a level with Sokoban's rules is refused ("You cannot get your hand around this
+ * boulder."). A loadstone, and a boulder for a giant form, is lifted whatever it weighs, unless
+ * the hero is out of letters and already has one that it would not merge with: 'lift', 'refuse'
+ * (with the message), or null for any other object. ref: src/pickup.c lift_object()
  */
-export function liftLoadstone(ctx: Ctx, obj: Entity): 'lift' | 'refuse' | null {
-  if (obj.def !== 'nh:loadstone') return null;
+export function liftRegardless(ctx: Ctx, obj: Entity): 'lift' | 'refuse' | null {
   const state = ctx.state;
+  if (obj.def === BOULDER && isSokoban(getLevel(state))) {
+    ctx.emit({
+      type: 'msg',
+      key: 'pickup.cannot_get_hand_around',
+      params: { item: xnameOf(state, ctx.defs, obj) },
+    });
+    return 'refuse';
+  }
+  // override weight consideration for loadstone picked up by anybody and for boulder picked up
+  // by hero poly'd into a giant; override availability of open inventory slot iff not already
+  // carrying one
+  if (obj.def !== 'nh:loadstone' && !(obj.def === BOULDER && uThrowsRocks(ctx))) return null;
   const inv = inventoryOf(state, state.playerId);
   if (
     invCount(ctx, state.playerId) < 52 ||
-    !inv.some((o) => o.def === 'nh:loadstone') ||
+    !inv.some((o) => o.def === obj.def) ||
     inv.some((o) => mergable(ctx.defs, o, obj, state))
   )
     return 'lift';
@@ -544,7 +557,7 @@ function pickupObject(ctx: Ctx, obj: Entity, data: PickData): PickResult {
     if (fatalCorpseMistake(ctx, obj) || riderCorpseRevival(ctx, obj, false)) return 'abort';
     // ref: pickup.c pickup_object(obj, count): a count from the menu caps what is lifted
     const want = Math.min(data.counts?.[String(obj.id)] ?? it.quantity, it.quantity);
-    const lift = liftLoadstone(ctx, obj);
+    const lift = liftRegardless(ctx, obj);
     if (lift === 'refuse') return 'abort';
     if (lift === 'lift')
       qq = want; // lift regardless of current situation
@@ -736,14 +749,17 @@ const pickup: ActionDef = {
   id: 'nh:pickup',
   labelKey: 'action.nh:pickup',
   handles: 'mod',
-  // a lone boulder is not offered: it is far too heavy to lift (pickup.c carry_count())
-  // nor in a form that can't take things (notake())
+  // a lone boulder is not offered: it is far too heavy to lift (pickup.c carry_count()), but to
+  // a giant form that could take it (lift_object()'s exception: not in Sokoban, a free letter or
+  // none carried yet); nor in a form that can't take things (notake())
   offer: (ctx, target) =>
     target.kind === 'self' &&
     !isSwallowed(ctx) &&
     !formNotake(ctx) &&
     !bottomHidden(ctx) &&
-    floorHere(ctx).some((e) => e.def !== BOULDER)
+    floorHere(ctx).some(
+      (e) => e.def !== BOULDER || (uThrowsRocks(ctx) && boulderSlotFree(ctx, getLevel(ctx.state))),
+    )
       ? [
           {
             action: { type: 'mod', action: 'nh:pickup' },

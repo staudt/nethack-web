@@ -12,6 +12,7 @@ import {
   getLevel,
   getPlayer,
   inBounds,
+  inventoryOf,
   type ActionDef,
   type DefId,
   type Offer,
@@ -31,7 +32,7 @@ import {
 } from '@nh/core';
 import { mInAir, monLiquidOk } from './liquid';
 import { mApType, seemimic } from './mimicstate';
-import { stumbleOnDoorMimic } from './mimic';
+import { stumbleOnDoorMimic, stumbleOntoMimic } from './mimic';
 import { heroAttack, monsterIdAt } from './combat';
 import { escapeFromStickyMon, impairedDir, ustuck } from './hackmove';
 import { airTurbulence, maybeAdjustHeroBubble, waterTurbulence } from './bubbles';
@@ -55,7 +56,7 @@ import { wormCross } from './worm';
 import { mAt } from './wormstate';
 import { epriOf } from './epri';
 import { eshkOf } from './eshk';
-import { P, hasProp, wornIn } from './props';
+import { P, hasProp, protFromShapeChangers, wornIn } from './props';
 import { T, isSdoorId, setTerrain, surfaceKey, terrainIdAt } from './terrain';
 import { cvtSdoorToDoor } from './levelflags';
 import { questDescentBlocked } from './questgate';
@@ -95,7 +96,7 @@ import { checkSpecialRoom } from './rooms';
 import { BOULDER, boulderAt, feelObjects, rememberedBoulder, sokobanBoulder } from './boulder';
 import { STATUE, rememberedStatue, statueAt } from './statuestate';
 import { isSokoban } from './sokoban';
-import { moverock } from './moverock';
+import { couldMoveOntoBoulder, moverock } from './moverock';
 import { invWeight, nearCapacity, weightCap } from './stats';
 import { enterEndgame } from './endgame';
 import { recbranchMapseen } from './mapseen';
@@ -105,8 +106,9 @@ import { doorTrapped } from './btrapstate';
 import { bTrapped, blowDoor } from './btrapped';
 import { SHOP_DOOR_COST } from './shopdamage';
 import { fightWeb } from './web';
-import { nohands } from './mondata';
-import { heroForm } from './upoly';
+import { nohands, verysmall } from './mondata';
+import { heroForm, uPassesWalls, uThrowsRocks } from './upoly';
+import { currMonLoad } from './mongear';
 import { pooleffects, swimMoveDanger } from './drown';
 import { VIBRATING_SQUARE, invocationMessage } from './invocation';
 import { askGehennomGate, enterGehennomGate } from './gehennom';
@@ -278,8 +280,9 @@ function fightEmpty(ctx: Ctx, level: Level, to: Pos): number {
 }
 
 /**
- * The hero and the pet (or peaceful monster) trade squares, unless it can't fit or a trap is
- * in the way. ref: src/hack.c domove_swap_with_pet() (no boulders or pits yet)
+ * The hero and the pet (or peaceful monster) trade squares, unless it can't fit (diagonally, or
+ * onto the boulder she stands on) or a trap is in the way. ref: src/hack.c domove_swap_with_pet()
+ * (no pits yet)
  */
 function swapWithPet(ctx: Ctx, mon: Entity, from: Pos, to: Pos, dir: Dir): number {
   const tame = (mon.c.monster?.tame ?? 0) > 0;
@@ -300,6 +303,16 @@ function swapWithPet(ctx: Ctx, mon: Entity, from: Pos, to: Pos, dir: Dir): numbe
     return 0; // didn't move after all
   };
   if (diagonal && def.id === 'nh:grid_bug') return stop('dog.cant_diagonal');
+  // can't swap places when pet won't fit there with the boulder (she stands on one as a giant,
+  // a tiny or wall-walking form, or squeezed there)
+  if (
+    boulderAt(ctx, level.id, from.x, from.y) &&
+    !(
+      verysmall(def) &&
+      (inventoryOf(ctx.state, mon.id).length === 0 || currMonLoad(ctx, mon.id) <= 600)
+    )
+  )
+    return stop('dog.wont_fit_spot');
   if (
     diagonal &&
     badRock(to.x, from.y) &&
@@ -569,44 +582,7 @@ const move: ActionDef = {
   },
   perform(ctx, action: PlayerAction) {
     if (action.type !== 'move') throw new Error('nh:move can only perform move actions');
-    const player = getPlayer(ctx.state);
-    const pos = player.c.pos;
-    if (!pos) throw new Error('Player has no position');
-    const level = getLevel(ctx.state, pos.level);
-    const from = { x: pos.x, y: pos.y };
-    const swallowed = attackEngulfer(ctx);
-    if (swallowed !== null) return swallowed;
-    // ref: src/hack.c domove_core(): air_turbulence() on the Plane of Air,
-    // slippery_ice_fumbling(), impaired_movement() picks a random direction when stunned (and the
-    // move is lost if none is found), water_turbulence() in water, then escape_from_sticky_mon()
-    if (airTurbulence(ctx)) return NORMAL_SPEED;
-    slipperyIceFumbling(ctx);
-    const want = impairedDir(ctx, action.dir);
-    if (want === null) return NORMAL_SPEED;
-    const dir = waterTurbulence(ctx, want, DIRS[want]);
-    if (dir === null) return NORMAL_SPEED;
-    const d = DIRS[dir];
-    const to = { x: from.x + d.x, y: from.y + d.y };
-    if (inBounds(level, to.x, to.y) && escapeFromStickyMon(ctx, to)) return NORMAL_SPEED;
-    // ref: src/hack.c domove(): a monster at the target is attacked before test_move() is
-    // consulted, so attacks work diagonally through doorways. (domove_core's "don't attack if
-    // running" check belongs to travel/run, which is a different action.)
-    const victim = monsterIdAt(ctx, to, pos.level);
-    const vmon = victim === null ? undefined : ctx.state.entities[String(victim)];
-    // ref: src/hack.c domove_attackmon_at(): "only attack if we know it's there ... or if it
-    // hides_under, in which case we call do_attack() to print the Wait! message"; a ceiling
-    // hider she does not sense is walked under (spoteffects() drops it on her)
-    if (
-      vmon &&
-      (!isUndetected(ctx, vmon.id) || sensemon(ctx, vmon) || hidesUnder(ctx.defs.monster(vmon.def)))
-    ) {
-      const cost = doAttack(ctx, vmon, 'nh:move', to);
-      if (cost !== null) return cost;
-    } else if (!vmon && markedUnseen(ctx, to.x, to.y)) {
-      // ref: src/hack.c domove_fight_empty(): "remembered an 'I' && didn't use a move command"
-      return fightEmpty(ctx, level, to);
-    }
-    return walk(ctx, dir, false);
+    return domove(ctx, action.dir, false);
   },
   // The answer to "Really attack?" (yes attacks), "Really step onto that trap?" or "Really step
   // into the water?" (yes steps); anything else costs nothing (context.move = 0).
@@ -628,6 +604,109 @@ const move: ActionDef = {
     const hit =
       at && typeof at.x === 'number' && typeof at.y === 'number' ? { x: at.x, y: at.y } : undefined;
     return heroAttack(ctx, victim, hit);
+  },
+};
+
+/**
+ * Moving with the `m` prefix into a monster she can spot (or a remembered `I`) only bumps it and
+ * uses the move: a disguised mimic is stumbled onto, a peaceful one gets "Pardon me, dog.", any
+ * other "You move right into the jackal."; true when that happened.
+ * ref: src/hack.c domove_bump_mon()
+ */
+function bumpMon(ctx: Ctx, mon: Entity, to: Pos): boolean {
+  if (!canSpotMon(ctx, mon) && !markedUnseen(ctx, to.x, to.y)) return false;
+  if (mApType(ctx, mon.id) !== null && !protFromShapeChangers(ctx.state) && !sensemon(ctx, mon))
+    stumbleOntoMimic(ctx, mon);
+  else if (mon.c.monster?.peaceful && !hasProp(getPlayer(ctx.state), P.HALLUC))
+    ctx.emit({ type: 'msg', key: 'move.pardon_me', params: { mon: monNam(ctx, mon) } });
+  else ctx.emit({ type: 'msg', key: 'move.right_into', params: { mon: monNam(ctx, mon) } });
+  ctx.interrupt();
+  return true;
+}
+
+/**
+ * The hero moves in direction `dir`: an attack on a monster there, else walk(). `nopick` is C's
+ * `m` prefix (the "Step over" offer): a monster she spots there is only bumped, no trap, cloud
+ * or water question is asked, and a boulder there is stepped over, not pushed (moverock()).
+ * ref: src/hack.c domove(), domove_core()
+ */
+function domove(ctx: Ctx, wantDir: Dir, nopick: boolean): number {
+  const player = getPlayer(ctx.state);
+  const pos = player.c.pos;
+  if (!pos) throw new Error('Player has no position');
+  const level = getLevel(ctx.state, pos.level);
+  const from = { x: pos.x, y: pos.y };
+  const swallowed = attackEngulfer(ctx);
+  if (swallowed !== null) return swallowed;
+  // ref: src/hack.c domove_core(): air_turbulence() on the Plane of Air,
+  // slippery_ice_fumbling(), impaired_movement() picks a random direction when stunned (and the
+  // move is lost if none is found), water_turbulence() in water, then escape_from_sticky_mon()
+  if (airTurbulence(ctx)) return NORMAL_SPEED;
+  slipperyIceFumbling(ctx);
+  const want = impairedDir(ctx, wantDir);
+  if (want === null) return NORMAL_SPEED;
+  const dir = waterTurbulence(ctx, want, DIRS[want]);
+  if (dir === null) return NORMAL_SPEED;
+  const d = DIRS[dir];
+  const to = { x: from.x + d.x, y: from.y + d.y };
+  if (inBounds(level, to.x, to.y) && escapeFromStickyMon(ctx, to)) return NORMAL_SPEED;
+  // ref: src/hack.c domove(): a monster at the target is attacked before test_move() is
+  // consulted, so attacks work diagonally through doorways. (domove_core's "don't attack if
+  // running" check belongs to travel/run, which is a different action.)
+  const victim = monsterIdAt(ctx, to, pos.level);
+  const vmon = victim === null ? undefined : ctx.state.entities[String(victim)];
+  // ref: domove_core(): `if (mtmp && domove_bump_mon(mtmp, glyph)) return;`
+  if (nopick && vmon && bumpMon(ctx, vmon, to)) return NORMAL_SPEED;
+  // ref: src/hack.c domove_attackmon_at(): "only attack if we know it's there ... or if it
+  // hides_under, in which case we call do_attack() to print the Wait! message"; a ceiling
+  // hider she does not sense is walked under (spoteffects() drops it on her)
+  if (
+    vmon &&
+    (!isUndetected(ctx, vmon.id) || sensemon(ctx, vmon) || hidesUnder(ctx.defs.monster(vmon.def)))
+  ) {
+    const cost = doAttack(ctx, vmon, 'nh:move', to);
+    if (cost !== null) return cost;
+  } else if (!vmon && markedUnseen(ctx, to.x, to.y)) {
+    // ref: src/hack.c domove_fight_empty(): "remembered an 'I' && didn't use a move command"
+    return fightEmpty(ctx, level, to);
+  }
+  // the `m` prefix asks nothing (avoid_trap_andor_region() and swim_move_danger() skip it)
+  return nopick ? walk(ctx, dir, true, true) : walk(ctx, dir, false);
+}
+
+/**
+ * "Step over the boulder": a giant form steps onto an adjacent boulder's square without pushing
+ * it ("You step over a boulder here."; cheating in Sokoban), offered where she knows of a
+ * boulder, no monster is seen and she could move onto it (not into a diagonal squeeze between
+ * rock). It stands for C's `m<dir>` (the general `m` prefix is not ported: m29 Q3); walking into
+ * the boulder still pushes it first. ref: src/hack.c moverock_core() `context.nopick`
+ */
+const stepOver: ActionDef = {
+  id: 'nh:stepover',
+  labelKey: 'action.nh:stepover',
+  handles: 'mod',
+  offer(ctx, target) {
+    if (target.kind !== 'cell' || isSwallowed(ctx) || !uThrowsRocks(ctx)) return [];
+    const from = playerAt(ctx);
+    const dir = dirTo(from, target.pos);
+    if (!dir) return [];
+    const level = getLevel(ctx.state);
+    const { x, y } = target.pos;
+    if (!rememberedBoulder(ctx, level, x, y) || markedUnseen(ctx, x, y)) return [];
+    if (ctx.query.describe(target.pos).entities.some((e) => ctx.defs.isMonster(e.def))) return [];
+    if (!checkStep(level, cellRules(level, ctx.defs), from, dir).ok) return [];
+    if (!couldMoveOntoBoulder(ctx, x, y)) return [];
+    return [
+      {
+        action: { type: 'mod', action: 'nh:stepover', args: { dir } },
+        labelKey: 'action.nh:stepover',
+      },
+    ];
+  },
+  perform(ctx, action) {
+    const raw = action.type === 'mod' ? (action.args as { dir?: unknown } | undefined)?.dir : null;
+    const dir = DIR_LIST.find((d) => d === raw);
+    return dir ? domove(ctx, dir, true) : 0;
   },
 };
 
@@ -673,7 +752,7 @@ export function badRock(ctx: Ctx, level: Level, x: number, y: number): boolean {
  * ref: src/hack.c domove_core() avoid_trap_andor_region(), trapmove(), test_move(),
  * swim_move_danger() (asked before trapmove() here: DEVIATIONS "Water"), spoteffects()
  */
-function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region'): number {
+function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region', nopick = false): number {
   const player = getPlayer(ctx.state);
   const pos = player.c.pos;
   if (!pos) throw new Error('Player has no position');
@@ -781,9 +860,14 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region'): number {
       ctx.interrupt();
       return 0;
     }
-    // ref: test_move(): `if (sobj_at(BOULDER, x, y) ...) moverock() < 0 -> return FALSE`: a
-    // boulder that won't move keeps the hero in place and takes no time
-    if (boulderAt(ctx, level.id, to.x, to.y) && moverock(ctx, dir) === 'blocked') {
+    // ref: test_move(): `if (sobj_at(BOULDER, x, y) && (Sokoban || !Passes_walls)) ...
+    // moverock() < 0 -> return FALSE`: a boulder that won't move keeps the hero in place and
+    // takes no time; a wall-walking form walks onto it outside Sokoban
+    if (
+      boulderAt(ctx, level.id, to.x, to.y) &&
+      (isSokoban(level) || !uPassesWalls(ctx)) &&
+      moverock(ctx, dir, nopick) === 'blocked'
+    ) {
       ctx.interrupt();
       return 0;
     }
@@ -1350,4 +1434,4 @@ const up: ActionDef = {
   },
 };
 
-export const ACTIONS: readonly ActionDef[] = [move, fight, open, wait, search, down, up];
+export const ACTIONS: readonly ActionDef[] = [move, fight, stepOver, open, wait, search, down, up];

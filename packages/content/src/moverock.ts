@@ -1,9 +1,11 @@
 // Pushing boulders. ref: src/hack.c moverock(), moverock_core(), dopush(), cannot_push(),
 // cannot_push_msg(), could_move_onto_boulder()
 //
-// Ported subset: the hero is a human on foot, floating or riding (her steed pushes: "Your pony
-// moves the boulder."; no very small or giant forms, Passes_walls, the `m` prefix or tunneling),
-// there are no iron bars or buried zombies (a rolling boulder trap rolls the boulder away:
+// Ported subset: the hero on foot, floating or riding (her steed pushes: "Your pony moves the
+// boulder."), in a very small form (too small to push, she squeezes onto it), a giant form (m29
+// step 6: "With little effort", she maneuvers over a boulder that won't move, and the "Step over"
+// offer stands for the `m` prefix: actions.ts) or a Passes_walls form (she walks onto it: no
+// tunneling forms chewing it), there are no iron bars or buried zombies (a rolling boulder trap rolls the boulder away:
 // rollboulder.ts; a land mine goes off: landmine.ts; a teleporter sends it to a random spot, a
 // level teleporter to another level: objmigrate.ts). A shop's boulder pushed to his door or free
 // spot goes on her bill, back in comes off it, out of the shop is stolen (m29 step 4). In
@@ -37,7 +39,7 @@ import { migrateObj } from './objmigrate';
 import { rloco } from './rloco';
 import { addtobill, findObjowner, stolenValue, subfrombill } from './shk';
 import { levelAtDepth, randomTeleportLevel } from './teleport';
-import { boulderAt, feelObjects, rememberedBoulder } from './boulder';
+import { boulderAt, boulderSlotFree, feelObjects, rememberedBoulder } from './boulder';
 import { boulderFlooreffects, boulderHitsPool } from './flooreffects';
 import { isSokoban, maybeFinishSokoban, sokobanGuilt } from './sokoban';
 import { nhData } from './items';
@@ -52,7 +54,9 @@ import { mnextoPos } from './generation';
 import { isRiderCorpse, reviveCorpseLate } from './rider';
 import { goodposMon } from './teleport';
 import { exercise } from './exercise';
-import { isMtrapped, isPit, levitating } from './trapstate';
+import { flying, isMtrapped, isPit, levitating, uLocomotion } from './trapstate';
+import { heroForm, uPassesWalls, uThrowsRocks } from './upoly';
+import { verysmall } from './mondata';
 
 /**
  * A boulder pushed onto a rolling boulder trap rolls away (rollboulder.ts, which sits above
@@ -89,13 +93,42 @@ const squeezeablyLightInvent = (ctx: Ctx): boolean => {
   );
 };
 
+/** IS_OBSTRUCTED(): rock, walls, trees, secret doors and corridors (iron bars are not). */
+function obstructed(ctx: Ctx, level: Level, x: number, y: number): boolean {
+  if (!inBounds(level, x, y)) return true;
+  const id = level.palette[level.cells[cellIndex(level, x, y)] ?? 0] ?? T.stone;
+  const t = ctx.defs.terrain(id);
+  return id !== T.iron_bars && !t.passable && t.door === undefined;
+}
+
 /**
- * Whether the hero can move onto a square holding boulders: only on foot, carrying almost
- * nothing. ref: src/hack.c could_move_onto_boulder() (no Passes_walls, giant or tiny forms)
+ * Whether the hero can move onto a square holding boulders: a Passes_walls form; not riding; a
+ * giant form unless that is a diagonal squeeze between rock to (sx, sy) (orthogonal when the
+ * square is not given: C's travel reads a stale u.dx); a very small form; else only carrying
+ * almost nothing. ref: src/hack.c could_move_onto_boulder()
  */
-export const couldMoveOntoBoulder = (ctx: Ctx): boolean =>
+export function couldMoveOntoBoulder(ctx: Ctx, sx?: number, sy?: number): boolean {
+  // can if able to phaze through rock (must be poly'd, so not riding)
+  if (uPassesWalls(ctx)) return true;
   // can't when riding
-  uSteed(ctx.state) === null && squeezeablyLightInvent(ctx);
+  if (uSteed(ctx.state) !== null) return false;
+  // can if a giant, unless doing so allows hero to pass into a diagonal squeeze at the same time
+  if (uThrowsRocks(ctx)) {
+    const hp = getPlayer(ctx.state).c.pos;
+    if (sx === undefined || sy === undefined || !hp) return true;
+    const level = getLevel(ctx.state, hp.level);
+    return (
+      sx === hp.x ||
+      sy === hp.y ||
+      !(obstructed(ctx, level, hp.x, sy) && obstructed(ctx, level, sx, hp.y))
+    );
+  }
+  // can if tiny (implies carrying very little else couldn't move at all)
+  const form = heroForm(ctx);
+  if (form && verysmall(form)) return true;
+  // can squeeze to spot if carrying extremely little, otherwise can't
+  return squeezeablyLightInvent(ctx);
+}
 
 /**
  * Rushing and running (not the Shift run) stop in front of a boulder the hero cannot squeeze
@@ -110,7 +143,7 @@ export function boulderStops(ctx: Ctx, run: number, to: Pos): boolean {
     boulderAt(ctx, ctx.state.currentLevel, to.x, to.y) !== null &&
     !heroBlind(ctx.defs, ctx.state) &&
     !hasProp(hero, P.HALLUC) &&
-    !couldMoveOntoBoulder(ctx)
+    !couldMoveOntoBoulder(ctx, to.x, to.y)
   );
 }
 
@@ -152,12 +185,25 @@ function cannotPushMsg(ctx: Ctx, what: Msg): void {
 }
 
 /**
- * The push failed: the hero squeezes onto the boulder's square if she carries almost nothing
- * ('moved'; cheating in Sokoban), else she stays ('blocked'). ref: src/hack.c cannot_push()
- * (no giant forms)
+ * The push failed: a giant form maneuvers over the boulder ("However, you maneuver over it and
+ * could pick it up."); else the hero squeezes onto the boulder's square if she can
+ * (couldMoveOntoBoulder()); either is 'moved' (cheating in Sokoban), else she stays ('blocked').
+ * ref: src/hack.c cannot_push() (autopickup is off, so never "However, you easily pick it up.";
+ * a giant form cannot ride, so never "You aren't skilled enough to push aside the boulder from
+ * your pony.")
  */
-function cannotPush(ctx: Ctx): 'moved' | 'blocked' {
-  if (couldMoveOntoBoulder(ctx)) {
+function cannotPush(ctx: Ctx, sx: number, sy: number): 'moved' | 'blocked' {
+  if (uThrowsRocks(ctx)) {
+    // `canpickup && !willpickup`: "and could pick it up"
+    const canpickup = boulderSlotFree(ctx, getLevel(ctx.state));
+    ctx.emit({ type: 'msg', key: canpickup ? 'boulder.maneuver_pickup' : 'boulder.maneuver' });
+    // similar to dropping everything and squeezing onto a Sokoban boulder's spot, moving to same
+    // breaks the Sokoban rules because on next step you could go past it without pushing it to
+    // plug a pit or hole
+    sokobanGuilt(ctx);
+    return 'moved';
+  }
+  if (couldMoveOntoBoulder(ctx, sx, sy)) {
     ctx.emit({ type: 'msg', key: 'boulder.squeeze' });
     sokobanGuilt(ctx);
     return 'moved';
@@ -167,12 +213,12 @@ function cannotPush(ctx: Ctx): 'moved' | 'blocked' {
 
 /**
  * Moves the boulder from (sx, sy) to (rx, ry), with "With great effort you move the boulder."
- * unless the hero has kept pushing this same boulder: the message comes for a different boulder
- * than the last one pushed, or after 2 turns without pushing it; riding, "Your pony moves the
- * boulder." and no Strength exercise. A shop's boulder (`costly`: it lay on a costly spot) pushed
+ * ("With little effort" for a giant form, which does not exercise Strength) unless the hero has
+ * kept pushing this same boulder: the message comes for a different boulder than the last one
+ * pushed, or after 2 turns without pushing it; riding, "Your pony moves the boulder." and no
+ * Strength exercise. A shop's boulder (`costly`: it lay on a costly spot) pushed
  * off the shop floor (to the door or his free spot) goes on her bill; an unpaid one pushed back
  * onto it comes off; an unpaid one fully out of the shop is stolen. ref: src/hack.c dopush()
- * (easypush only applies while polymorphed, when exercise() does nothing)
  */
 function dopush(
   ctx: Ctx,
@@ -189,8 +235,14 @@ function dopush(
   const givemesg = moves > nh.bldrpush.time + 2 || moves < nh.bldrpush.time;
   const steed = uSteed(ctx.state);
   if (!steed) {
-    if (givemesg) ctx.emit({ type: 'msg', key: 'boulder.push', params: { what } });
-    exercise(ctx, 'str', true);
+    const easypush = uThrowsRocks(ctx);
+    if (givemesg)
+      ctx.emit({
+        type: 'msg',
+        key: easypush ? 'boulder.push_easy' : 'boulder.push',
+        params: { what },
+      });
+    if (!easypush) exercise(ctx, 'str', true);
   } else if (givemesg)
     ctx.emit({
       type: 'msg',
@@ -286,9 +338,12 @@ export function reviveNasty(
  * The hero walks into a square holding boulders, direction `dir`: each boulder there is pushed
  * one square on (the second one is "the next boulder"). 'moved' means the hero then steps onto
  * the vacated square (one move); 'blocked' means she stays and no time passes, as test_move()
- * returning FALSE. ref: src/hack.c moverock(), moverock_core()
+ * returning FALSE. `nopick` is C's `m<dir>` (the "Step over" offer): a giant form steps onto the
+ * boulder's square ("You step over a boulder here."), a form that could move onto it squeezes
+ * there, anyone else is told "There is a boulder in your way." (nothing is pushed).
+ * ref: src/hack.c moverock(), moverock_core()
  */
-export function moverock(ctx: Ctx, dir: Dir): 'moved' | 'blocked' {
+export function moverock(ctx: Ctx, dir: Dir, nopick = false): 'moved' | 'blocked' {
   const hero = getPlayer(ctx.state);
   const hp = hero.c.pos;
   if (!hp) return 'blocked';
@@ -313,11 +368,42 @@ export function moverock(ctx: Ctx, dir: Dir): 'moved' | 'blocked' {
     firstboulder = false;
     ctx.interrupt(); // nomul(0)
 
+    // using m<dir> towards an adjacent boulder steps over/onto it if poly'd into a giant or
+    // squeezes under/beside it if small/light enough but is a no-op in other circumstances
+    if (nopick) {
+      if (heroBlind(ctx.defs, ctx.state)) feelObjects(ctx, level, sx, sy); // feel_location()
+      const loco = uLocomotion(ctx);
+      if (uThrowsRocks(ctx)) {
+        // step to boulder's spot without pushing it; might be levitating or flying
+        ctx.emit({ type: 'msg', key: `boulder.step_over${loco ? `_${loco}` : ''}` });
+        sokobanGuilt(ctx);
+        return 'moved';
+      }
+      if (couldMoveOntoBoulder(ctx, sx, sy)) {
+        ctx.emit({
+          type: 'msg',
+          key: flying(ctx) ? 'boulder.squeeze_over' : 'boulder.squeeze_against',
+        });
+        sokobanGuilt(ctx);
+        return 'moved';
+      }
+      // (C uses a move when this taught her of the boulder: here she already knew of it)
+      ctx.emit({ type: 'msg', key: 'boulder.in_your_way' });
+      return 'blocked';
+    }
+
     // "You don't have enough leverage to push the boulder." (no squeezing past it either)
     if (levitating(ctx)) {
       if (heroBlind(ctx.defs, ctx.state)) feelObjects(ctx, level, sx, sy); // feel_location()
       ctx.emit({ type: 'msg', key: 'boulder.no_leverage', params: { what } });
       return 'blocked';
+    }
+    // "You're too small to push that boulder." (then squeezes onto it)
+    const form = heroForm(ctx);
+    if (form && verysmall(form) && !uSteed(ctx.state)) {
+      if (heroBlind(ctx.defs, ctx.state)) feelObjects(ctx, level, sx, sy);
+      ctx.emit({ type: 'msg', key: 'boulder.too_small', params: { what } });
+      return cannotPush(ctx, sx, sy);
     }
 
     const t = inBounds(level, rx, ry) ? (level.cells[cellIndex(level, rx, ry)] ?? 0) : -1;
@@ -329,7 +415,7 @@ export function moverock(ctx: Ctx, dir: Dir): 'moved' | 'blocked' {
     const diagonalDoor = dx !== 0 && dy !== 0 && rules.intactDoor[t] === true;
     if (obstructed || diagonalDoor || boulderAt(ctx, level.id, rx, ry)) {
       cannotPushMsg(ctx, what);
-      return cannotPush(ctx);
+      return cannotPush(ctx, sx, sy);
     }
     // "KMH -- Sokoban doesn't let you push boulders diagonally"
     if (isSokoban(level) && dx !== 0 && dy !== 0) {
@@ -339,7 +425,7 @@ export function moverock(ctx: Ctx, dir: Dir): 'moved' | 'blocked' {
         key: 'boulder.wont_roll_diagonally',
         params: { what, surface: surfaceKey(level, sx, sy) },
       });
-      return cannotPush(ctx);
+      return cannotPush(ctx, sx, sy);
     }
     if (reviveNasty(ctx, level, rx, ry, 'boulder.sense_movement')) return 'blocked';
     const ttmp = trapAt(level, rx, ry);
@@ -368,11 +454,11 @@ export function moverock(ctx: Ctx, dir: Dir): 'moved' | 'blocked' {
           params: { mon: yMonnam(ctx, steed) },
         });
       else ctx.emit({ type: 'msg', key: 'boulder.perhaps' });
-      return cannotPush(ctx);
+      return cannotPush(ctx, sx, sy);
     }
     if (rules.closedDoor[t]) {
       cannotPushMsg(ctx, what);
-      return cannotPush(ctx);
+      return cannotPush(ctx, sx, sy);
     }
     if (boulderHitsPool(ctx, otmp, rx, ry, true)) continue;
     if (ttmp && ttmp.def === TRAP.landmine && landminePush?.(ctx, ttmp, otmp, what)) {

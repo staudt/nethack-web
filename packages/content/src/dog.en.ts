@@ -46,6 +46,7 @@ export const dogMessagesEn: Record<string, string> = {
   'dog.doesnt_move': "{mon|The} doesn't seem to move!",
   'dog.cant_diagonal': "You stop.  Your {mon} can't move diagonally.",
   'dog.wont_fit': "You stop.  Your {mon} won't fit through.",
+  'dog.wont_fit_spot': "You stop.  Your {mon} won't fit into the same spot that you're at.",
   'fight.thin_air': 'You attack thin air.',
   'fight.harmless': 'You harmlessly attack {what|the}.',
   'action.nh:fight': 'Fight {target|the}',

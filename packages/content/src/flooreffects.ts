@@ -61,12 +61,26 @@ import {
 import { doname, xnameOf } from './objnam';
 import { yMonnam } from './perception';
 import { uSteed } from './steedstate';
+import { uPassesWalls, uThrowsRocks } from './upoly';
 
 /**
  * A boulder's damage to a monster: `rnd(20)` (objects.h BOULDER sdam = ldam = 20; it is never
  * blessed, enchanted or eroded). ref: src/weapon.c dmgval()
  */
 export const boulderDmgval = (ctx: Pick<Ctx, 'rng'>): number => ctx.rng.rnd(20);
+
+/**
+ * The hero's boulder hitting a monster (thrown by a giant form, or falling into a pit she pushed
+ * it into): dmgval() plus the increase-damage and Str bonuses, at least 1.
+ * ref: src/uhitm.c hmon_hitmon_misc_obj(), hmon_hitmon_dmg_recalc()
+ */
+export function uBoulderDmg(ctx: Ctx): number {
+  let dmg = boulderDmgval(ctx);
+  // hmon_hitmon_dmg_recalc(): u.udaminc and the Str bonus (no launcher)
+  if (dmg > 0) dmg += ringBonus(ctx.state, 'nh:ring_of_increase_damage');
+  dmg += dbonU(ctx);
+  return dmg < 1 ? 1 : dmg;
+}
 
 /**
  * The verb of flooreffects(): `"fall"` from moverock() and the scroll of earth, `"land"` from
@@ -81,7 +95,7 @@ const say = (ctx: Ctx, key: string, params?: Record<string, string | { key: stri
  * The boulder `obj` lands at (x, y) of the hero's level. On a pit or hole: a monster trapped
  * there is hit by it (thrown by the hero: hmon() with the boulder's `rnd(20)` plus the
  * increase-damage and Str bonuses) and let out of the pit; the hero trapped there is squished
- * (`rnd(15)`); then "The boulder fills a pit." (or plugs the hole), the trap is gone and the
+ * (`rnd(15)`) unless she is a giant or wall-walking form (let out); then "The boulder fills a pit." (or plugs the hole), the trap is gone and the
  * boulder used up. Returns false (nothing happened, the caller places the boulder) anywhere else.
  * With `monMoving` (a rolling boulder set off by a monster) the trapped monster takes the
  * boulder's dmgval() without the hero's hmon() and its kill is no one's.
@@ -145,15 +159,11 @@ export function boulderFlooreffects(
       else setMtrapped(ctx, trappedMon.id, false);
     } else if (trappedMon) {
       // hmon(mtmp, obj, HMON_THROWN, dieroll 1)
-      let dmg = boulderDmgval(ctx);
-      // hmon_hitmon_dmg_recalc(): u.udaminc and the Str bonus (no launcher)
-      if (dmg > 0) dmg += ringBonus(ctx.state, 'nh:ring_of_increase_damage');
-      dmg += dbonU(ctx);
-      if (dmg < 1) dmg = 1;
-      hmonThrownHit(ctx, trappedMon, dmg, xnameOf(ctx.state, ctx.defs, obj));
+      hmonThrownHit(ctx, trappedMon, uBoulderDmg(ctx), xnameOf(ctx.state, ctx.defs, obj));
       if (ctx.state.entities[String(trappedMon.id)]) setMtrapped(ctx, trappedMon.id, false);
+    } else if (uPassesWalls(ctx) || uThrowsRocks(ctx)) {
+      setUtrap(ctx, 0, 'pit'); // reset_utrap(TRUE): a giant or wall-walking form is let out
     } else {
-      // no Passes_walls or giant form for the hero
       losehp(ctx, ctx.rng.rnd(15), '!@killer.boulder.squished');
       squished = true;
     }

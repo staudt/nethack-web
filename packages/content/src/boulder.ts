@@ -11,6 +11,7 @@ import {
   type Level,
   type LevelId,
   floorItemsOn,
+  inventoryOf,
 } from '@nh/core';
 import { isSokoban, sokobanGuilt } from './sokoban';
 
@@ -28,6 +29,23 @@ export function boulderAt(
   y: number,
 ): Entity | null {
   return itemsAt(ctx.defs, ctx.state, level, x, y).find((e) => e.def === BOULDER) ?? null;
+}
+
+/** ref: include/hack.h invlet_basic: the 52 letters */
+const INVLET_BASIC = 52;
+
+/**
+ * Whether a giant hero could take a boulder: not on a level with Sokoban's rules, and she has a
+ * free letter or no boulder yet (the extra one goes to the overflow slot; boulders never merge).
+ * ref: src/hack.c cannot_push() `canpickup`; src/pickup.c lift_object()'s boulder exception
+ */
+export function boulderSlotFree(ctx: Pick<Ctx, 'state'>, level: Level): boolean {
+  const inv = inventoryOf(ctx.state, ctx.state.playerId);
+  return (
+    !isSokoban(level) &&
+    (inv.filter((e) => e.c.item?.letter !== '$').length < INVLET_BASIC || // inv_cnt(FALSE)
+      !inv.some((e) => e.def === BOULDER))
+  );
 }
 
 /** Cell indices of the floor boulders on `level`. */

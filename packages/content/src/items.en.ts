@@ -62,6 +62,8 @@ export const itemMessagesEn: Record<string, string> = {
   'pickup.full_gold': 'Your knapsack cannot accommodate any more items (except gold).',
   'pickup.too_much_another': 'You are carrying too much stuff to pick up another {item}.',
   'pickup.too_much_more': 'You are carrying too much stuff to pick up more {item}.',
+  // ref: src/pickup.c lift_object() (body_part(HAND): a human's)
+  'pickup.cannot_get_hand_around': 'You cannot get your hand around this {item}.',
 
   // dropping
   'drop.menu': 'Drop what?',

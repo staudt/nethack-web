@@ -3,7 +3,8 @@
 // hmon_hitmon(); shop goods thrown (check_shop_obj(), in shk.ts)
 import { bumpConduct } from './conduct';
 import { isVampshifter, monHatesSilver } from './chamstate';
-import { flooreffects } from './flooreffects';
+import { flooreffects, uBoulderDmg } from './flooreffects';
+import { BOULDER } from './boulder';
 import { containerImpactDmg } from './boxdmg';
 import { T, terrainIdAt } from './terrain';
 import { isPool } from './liquid';
@@ -79,7 +80,7 @@ import { questStatus } from './queststate';
 import { fullyIdentify } from './read';
 import { AMULET_OF_YENDOR, isUniqueRelic } from './uhave';
 import { losehp } from './hp';
-import { heroForm } from './upoly';
+import { heroForm, uThrowsRocks } from './upoly';
 import { exercise } from './exercise';
 import { polydRace, yourRace } from './race';
 import { raceIs, roleIs, urace, urole } from './urole';
@@ -356,6 +357,17 @@ export function thitmonst(
     }
     if (guaranteedHit) return false; // (never: the hit above is guaranteed)
     tmiss(ctx, mon, missile, shot);
+    return false;
+  }
+
+  // ref: thitmonst(): a boulder (thrown by a giant form: +6 to hit in omon_adj()) exercises Str,
+  // and Dex when it hits; hmon() with its dmgval(); it is not used up
+  if (obj.def === BOULDER) {
+    exercise(ctx, 'str', true);
+    if (tmp >= dieroll) {
+      exercise(ctx, 'dex', true);
+      hmonThrownHit(ctx, mon, uBoulderDmg(ctx), missile, shot);
+    } else tmiss(ctx, mon, missile, shot);
     return false;
   }
 
@@ -732,7 +744,9 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
       msg(ctx, `throw.by_hand.${odef.weapon?.skill ?? 'bow'}`);
     }
   }
-  if (isArt(obj, 'nh:mjollnir')) range = Math.trunc((range + 1) / 2); // it's heavy
+  if (obj.def === BOULDER)
+    range = 20; // you must be giant
+  else if (isArt(obj, 'nh:mjollnir')) range = Math.trunc((range + 1) / 2); // it's heavy
 
   // ref: src/zap.c bhit() for THROWN_WEAPON: a monster stops it; so does anything that is not
   // open floor (a wall, stone, a closed door), in which case it drops in the cell before.
@@ -1026,8 +1040,10 @@ export function throwObj(ctx: Ctx, obj: Entity, dir: Dir): number {
     msg(ctx, 'throw.must_wield', { item: theXname(ctx.state, ctx.defs, obj) });
     return 0;
   }
-  if (isArt(obj, 'nh:mjollnir') && (heroEntity(ctx).c.attributes?.str ?? 10) < 125) {
-    // ACURR(A_STR) < STR19(25)
+  if (
+    (isArt(obj, 'nh:mjollnir') && (heroEntity(ctx).c.attributes?.str ?? 10) < 125) || // STR19(25)
+    (obj.def === BOULDER && !uThrowsRocks(ctx))
+  ) {
     msg(ctx, 'throw.too_heavy');
     return NORMAL_SPEED;
   }

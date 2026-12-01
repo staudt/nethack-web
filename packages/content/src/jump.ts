@@ -26,6 +26,7 @@ import {
 } from '@nh/core';
 import { WT_TOOMUCH_DIAGONAL, badRock } from './actions';
 import { boulderAt } from './boulder';
+import { uThrowsRocks } from './upoly';
 import { monsterIdAt } from './combat';
 import { isSwallowed } from './engulfstate';
 import { askPosition, positionAnswer } from './getpos';
@@ -145,9 +146,9 @@ export function walkPath(
 }
 
 /**
- * One cell of the path: walls, closed doors and boulders stop a jump; an open door stops one
- * across it or diagonally through it (not a magical one). The hero is never a giant.
- * ref: src/apply.c check_jump() (no Passes_walls)
+ * One cell of the path: walls, closed doors and boulders stop a jump (a giant form jumps over
+ * them and may land on one); an open door stops one across it or diagonally through it (not a
+ * magical one). ref: src/apply.c check_jump() (no Passes_walls)
  */
 function checkJump(ctx: Ctx, level: Level, traj: number, x: number, y: number): boolean {
   const typ = terrainIdAt(level, x, y);
@@ -161,7 +162,8 @@ function checkJump(ctx: Ctx, level: Level, traj: number, x: number, y: number): 
     (traj === J_DIAG || ((traj & J_HORZ) !== 0) === horizontalDoor(typ))
   )
     return false;
-  return !boulderAt(ctx, level.id, x, y);
+  // let giants jump over boulders
+  return !boulderAt(ctx, level.id, x, y) || uThrowsRocks(ctx);
 }
 
 /**

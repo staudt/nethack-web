@@ -146,6 +146,8 @@ export const strongmonst = (def: MonsterDef): boolean => has(def, 'strong');
 export const throwsRocks = (def: Readonly<MonsterDef>): boolean => def.flags.includes('rockthrow');
 /** ref: include/mondata.h is_giant(): M2_GIANT */
 export const isGiant = (def: Readonly<MonsterDef>): boolean => def.flags.includes('giant');
+/** ref: include/mondata.h passes_walls(): M1_WALLWALK */
+export const passesWalls = (def: Readonly<MonsterDef>): boolean => def.flags.includes('wallwalk');
 /** ref: include/mondata.h is_flyer() */
 export const isFlyer = (def: MonsterDef): boolean => has(def, 'fly');
 /** ref: include/mondata.h is_clinger() */

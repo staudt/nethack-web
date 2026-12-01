@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 7048 citations.
+278 NetHack files, 7062 citations.
 
 ## dat/Arc-fila.lua
 
@@ -714,7 +714,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `VAULT_GUARD_TIME()`: `packages/content/src/vaultstate.ts`
 - `VIS_EFFECTS()`: `packages/content/src/scatter.ts`
 - `WAND_BACKFIRE_CHANCE()`: `packages/content/src/engrave.ts`, `packages/content/src/muse.ts`, `packages/content/src/zap.ts`
-- `invlet_basic()`: `packages/content/src/wish.ts`
+- `invlet_basic()`: `packages/content/src/boulder.ts`, `packages/content/src/wish.ts`
 - `isok()`: `packages/core/src/levelgen/grid.ts`, `packages/core/src/levelgen/mkmap.ts`
 - `makeknown()`: `packages/content/src/o_init.ts`
 - `nonrotting_food()`: `packages/content/src/eat.ts`
@@ -836,7 +836,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `noncorporeal()`: `packages/content/src/mondata.ts`
 - `nonliving()`: `packages/content/src/mondata.ts`
 - `notake()`: `packages/content/src/itemactions.ts`, `packages/content/src/mondata.ts`
-- `passes_walls()`: `packages/content/src/muse.ts`
+- `passes_walls()`: `packages/content/src/mondata.ts`, `packages/content/src/muse.ts`
 - `perceives()`: `packages/content/src/invis.ts`
 - `pm_invisible()`: `packages/content/src/invis.ts`, `packages/content/src/polyself.ts`
 - `poisonous()`: `packages/content/src/dog.ts`
@@ -853,7 +853,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `strongmonst()`: `packages/content/src/mondata.ts`
 - `telepathic()`: `packages/content/src/givit.ts`, `packages/content/src/polyself.ts`, `packages/content/src/price.ts`
 - `thick_skinned()`: `packages/content/src/dokick.ts`
-- `throws_rocks()`: `packages/content/src/mondata.ts`, `packages/content/src/muse.ts`
+- `throws_rocks()`: `packages/content/src/mondata.ts`, `packages/content/src/muse.ts`, `packages/content/src/upoly.ts`
 - `touch_petrifies()`: `packages/content/src/stonestate.ts`
 - `tunnels()`: `packages/content/src/mdig.ts`
 - `unsolid()`: `packages/content/src/leash.ts`, `packages/content/src/mhitm.ts`, `packages/content/src/polyself.ts`
@@ -1941,7 +1941,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `avoid_trap_andor_region()`: `packages/content/src/actions.ts`, `packages/content/src/trap.ts`
 - `bad_rock()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.ts`, `packages/content/src/drown.ts`, `packages/content/src/monmove.ts`, `packages/content/src/steed.ts`
 - `calc_capacity()`: `packages/content/src/stats.ts`
-- `cannot_push()`: `packages/content/src/boulder.en.ts`, `packages/content/src/moverock.ts`
+- `cannot_push()`: `packages/content/src/boulder.en.ts`, `packages/content/src/boulder.ts`, `packages/content/src/moverock.ts`
 - `cannot_push_msg()`: `packages/content/src/boulder.en.ts`, `packages/content/src/moverock.ts`
 - `check_capacity()`: `packages/content/src/magic.ts`
 - `check_leash()`: `packages/content/src/leashstate.ts`
@@ -1952,6 +1952,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `distmin()`: `packages/content/src/zoo.ts`
 - `domove()`: `packages/content/src/actions.ts`, `packages/content/src/combat.ts`, `packages/content/src/engr.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/travel.ts`
 - `domove_attackmon_at()`: `packages/content/src/actions.ts`
+- `domove_bump_mon()`: `packages/content/src/actions.ts`
 - `domove_core()`: `packages/content/src/actions.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/run.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/travel.ts`
 - `domove_fight_empty()`: `packages/content/src/actions.ts`
 - `domove_fight_web()`: `packages/content/src/actions.ts`, `packages/content/src/trap.en.ts`, `packages/content/src/web.ts`
@@ -1979,7 +1980,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `monstinroom()`: `packages/content/src/zoo.ts`
 - `move_update()`: `packages/content/src/rooms.ts`, `packages/content/src/urooms.ts`
 - `moverock()`: `packages/content/src/landmine.ts`, `packages/content/src/moverock.ts`, `packages/content/src/rollboulder.ts`, `packages/content/src/trap.en.ts`
-- `moverock_core()`: `packages/content/src/boulder.en.ts`, `packages/content/src/moverock.ts`
+- `moverock_core()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.en.ts`, `packages/content/src/moverock.ts`
 - `movobj()`: `packages/content/src/moverock.ts`
 - `near_capacity()`: `packages/content/src/stats.ts`
 - `nomul()`: `packages/content/src/combat.ts`, `packages/content/src/nomul.ts`, `packages/core/src/types/entity.ts`
@@ -2871,7 +2872,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `fatal_corpse_mistake()`: `packages/content/src/stonetouch.ts`
 - `in_container()`: `packages/content/src/container.ts`, `packages/content/src/uhave.ts`, `packages/testkit/src/invariants.ts`
 - `is_boh_item_gone()`: `packages/content/src/container.ts`
-- `lift_object()`: `packages/content/src/container.ts`, `packages/content/src/itemactions.ts`
+- `lift_object()`: `packages/content/src/boulder.ts`, `packages/content/src/container.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/items.en.ts`
 - `loot_mon()`: `packages/content/src/saddling.ts`
 - `mbag_explodes()`: `packages/content/src/container.ts`
 - `mbag_item_gone()`: `packages/content/src/container.ts`
@@ -3810,9 +3811,9 @@ whole. A missing function may still be ported under a citation this parser canno
 - `hmon_hitmon()`: `packages/content/src/combat.ts`, `packages/content/src/hmon.ts`
 - `hmon_hitmon_()`: `packages/content/src/combat.ts`
 - `hmon_hitmon_barehands()`: `packages/content/src/combat.ts`
-- `hmon_hitmon_dmg_recalc()`: `packages/content/src/combat.ts`, `packages/content/src/dothrow.ts`
+- `hmon_hitmon_dmg_recalc()`: `packages/content/src/combat.ts`, `packages/content/src/dothrow.ts`, `packages/content/src/flooreffects.ts`
 - `hmon_hitmon_jousting()`: `packages/content/src/combat.ts`
-- `hmon_hitmon_misc_obj()`: `packages/content/src/dothrow.ts`, `packages/content/src/egg.en.ts`, `packages/content/src/egghit.ts`
+- `hmon_hitmon_misc_obj()`: `packages/content/src/dothrow.ts`, `packages/content/src/egg.en.ts`, `packages/content/src/egghit.ts`, `packages/content/src/flooreffects.ts`
 - `hmon_hitmon_msg_hit()`: `packages/content/src/combat.ts`, `packages/content/src/hmon.ts`
 - `hmon_hitmon_msg_silver()`: `packages/content/src/hmon.ts`, `packages/content/src/silver.ts`, `packages/content/src/uhitm.en.ts`
 - `hmon_hitmon_pet()`: `packages/content/src/combat.ts`, `packages/content/src/dog.ts`, `packages/content/src/hmon.ts`

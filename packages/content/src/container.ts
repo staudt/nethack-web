@@ -45,7 +45,7 @@ import { chestTrap } from './chesttrap';
 import { nomulNow } from './hunger';
 import { BOULDER } from './boulder';
 import { STATUE } from './statuestate';
-import { carryCount, encumberMsg, invOption, liftLoadstone, prinv } from './itemactions';
+import { carryCount, encumberMsg, invOption, liftRegardless, prinv } from './itemactions';
 import {
   MSIZE,
   addToInventory,
@@ -330,7 +330,7 @@ function outContainer(
   if (fatalCorpseMistake(ctx, obj)) return -1;
   let qq = Math.min(count, it.quantity);
   // lift_object(): a loadstone is lifted regardless of its weight
-  const lift = liftLoadstone(ctx, obj);
+  const lift = liftRegardless(ctx, obj);
   if (lift === 'refuse') return -1;
   if (lift === null) {
     if (!held(ctx, box)) {

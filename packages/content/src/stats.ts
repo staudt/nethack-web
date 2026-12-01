@@ -15,7 +15,8 @@ import { MZ_HUMAN, WT_HUMAN, msize, strongmonst } from './mondata';
 import { flying, levitating } from './trapstate';
 import { uState } from './luck';
 import { uspellOf } from './uenergy';
-import { heroForm } from './upoly';
+import { heroForm, uThrowsRocks } from './upoly';
+import { BOULDER } from './boulder';
 import { monMovement } from './mcalcmove';
 import { multiTurnMove, steedMoved, steedState, uSteed } from './steedstate';
 
@@ -142,14 +143,14 @@ export function weightCap(state: Readonly<GameState>, defs: Registry, id: Entity
 /** Weight carried minus capacity (negative when below). ref: src/hack.c inv_weight() */
 export function invWeight(state: Readonly<GameState>, defs: Registry, id: EntityId): number {
   let wt = 0;
+  // a giant form's boulders weigh nothing (they weigh again when she changes back)
+  const giant = id === state.playerId && uThrowsRocks({ state, defs });
   for (const o of inventoryOf(state, id)) {
     const it = o.c.item;
     if (!it) continue;
     // gold is (quan + 50) / 100 without weight()'s minimum of 1
-    wt +=
-      defs.object(o.def).class === 'coin'
-        ? Math.trunc((it.quantity + 50) / 100)
-        : weight(defs, o, state);
+    if (defs.object(o.def).class === 'coin') wt += Math.trunc((it.quantity + 50) / 100);
+    else if (o.def !== BOULDER || !giant) wt += weight(defs, o, state);
   }
   return wt - weightCap(state, defs, id);
 }
