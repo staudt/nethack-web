@@ -377,6 +377,7 @@ export {
   type EngrType,
 } from './engr';
 export { LOOK_ID, readEngrAt } from './engrave';
+export { THEMEROOMS, THEMEROOM_FILLS, type ThemeEntry, type ThemermChoice } from './themetable';
 export { nomul } from './nomul';
 export {
   P,
