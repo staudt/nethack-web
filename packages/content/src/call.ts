@@ -6,6 +6,7 @@
 // do_mgivenname(), alreadynamed(), do_oname(), name_ok(), name_from_player(), docall(),
 // objtyp_is_callable(), call_ok(); the names show in xname() as "dagger named X" and "potion
 // called X" (objnam.ts).
+import { deaf } from './deafstate';
 import { bumpConduct } from './conduct';
 import {
   getPlayer,
@@ -399,7 +400,10 @@ function nameMonster(ctx: Ctx, id: EntityId, name: string): void {
   if (def.genFlags.includes('uniq') && !priest) {
     if (!alreadynamed(ctx, mon, name))
       ctx.emit({ type: 'msg', key: 'mname.uniq', params: { mon: mnam() } });
-  } else if (eshk && !helpless(ctx, id) && !animalSound(monSound(ctx, def, id))) {
+  } else if (
+    eshk &&
+    !(deaf(ctx.state) || helpless(ctx, id) || animalSound(monSound(ctx, def, id)))
+  ) {
     if (!alreadynamed(ctx, mon, name))
       ctx.emit({
         type: 'msg',

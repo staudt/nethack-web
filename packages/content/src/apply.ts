@@ -12,9 +12,10 @@
 // src/mon.c wake_nearby(), wake_nearto_core() (petcall); src/teleport.c tele_to_rnd_pet();
 // src/vault.c vault_summon_gd() (a cursed tin whistle)
 //
-// Not ported (see DEVIATIONS.md): the tools outside the subset, Deafness, being underwater,
+// Not ported (see DEVIATIONS.md): the tools outside the subset, being underwater,
 // stasis, and the combined one-sentence report of a known magic whistle (each kind of move is
 // its own sentence here).
+import { deaf } from './deafstate';
 import { levelDifficulty } from './levdiff';
 import { retouchObject } from './artitouch';
 import { vaultSummonGd } from './vaultstate';
@@ -202,9 +203,12 @@ function wakeNearby(ctx: Ctx): void {
 
 /** ref: src/apply.c use_whistle() */
 function useWhistle(ctx: Ctx, obj: Entity): void {
-  say(ctx, 'whistle.sound', {
-    how: { key: obj.c.item?.buc === 'cursed' ? 'whistle.shrill' : 'whistle.high' },
-  });
+  if (deaf(ctx.state))
+    say(ctx, 'whistle.tickle'); // You_feel(): she is awake
+  else
+    say(ctx, 'whistle.sound', {
+      how: { key: obj.c.item?.buc === 'cursed' ? 'whistle.shrill' : 'whistle.high' },
+    });
   wakeNearby(ctx);
   if (obj.c.item?.buc === 'cursed') vaultSummonGd(ctx); // a cursed one summons the vault guard
 }
@@ -337,7 +341,7 @@ function useLeaf(ctx: Ctx, obj: Entity): void {
 /** ref: src/apply.c use_magic_whistle() */
 function useMagicWhistle(ctx: Ctx, obj: Entity): void {
   if (obj.c.item?.buc === 'cursed' && !ctx.rng.rn2(2)) {
-    say(ctx, 'whistle.humming');
+    say(ctx, deaf(ctx.state) ? 'whistle.high_vibration' : 'whistle.humming');
     wakeNearby(ctx);
     const level = ctx.state.levels[hero(ctx).c.pos?.level ?? ''];
     if (!ctx.rng.rn2(2) && level && !noteleportLevel(ctx, level, ctx.state.playerId))
@@ -345,7 +349,7 @@ function useMagicWhistle(ctx: Ctx, obj: Entity): void {
     return;
   }
   // it's magic!  it works underwater too (at a higher pitch)
-  say(ctx, 'whistle.sound', {
+  say(ctx, deaf(ctx.state) ? 'whistle.vibration' : 'whistle.sound', {
     how: { key: heroHas(ctx.state, P.HALLUC) ? 'whistle.normal' : 'whistle.strange' },
   });
   magicWhistled(ctx, obj);

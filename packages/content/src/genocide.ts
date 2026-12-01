@@ -7,6 +7,7 @@
 // Not ported (see DEVIATIONS.md "Genocide"): quest monsters' feedback, the vampire-shifted hero's
 // revert, class names ("dogs") in class genocide (a symbol or a monster name only), livelog and
 // conduct, wizard mode's '*'.
+import { deaf } from './deafstate';
 import { otherRolesQuestMon } from './questmon';
 import {
   getPlayer,
@@ -248,8 +249,10 @@ function answerType(ctx: Ctx, value: Json, data: GenoData): boolean {
   if (ptr.flags.includes('human')) adjalign(ctx, -sgn);
   if (ptr.flags.includes('demon')) adjalign(ctx, sgn);
   if (!ptr.genFlags.includes('geno')) {
-    say(ctx, 'genocide.thunderous');
-    say(ctx, 'genocide.no_mortal');
+    if (!deaf(ctx.state)) {
+      say(ctx, 'genocide.thunderous');
+      say(ctx, 'genocide.no_mortal');
+    }
     return retry();
   }
   // KMH -- Unchanging prevents rehumanization

@@ -13,10 +13,9 @@
 // calm_nymphs(), charm_monsters(); src/invent.c consume_obj_charge(); src/mondata.c can_blow();
 // src/monmove.c onscary() (its <0,0> auditory case); src/hacklib.c mungspaces(), highc()
 //
-// Not ported (see DEVIATIONS.md "Instruments"): Deafness's other branches (only the leather
-// drum's deafening row deafens; no "You feel ... vibrations" lines), being underwater,
-// Hero_playnotes() (sound), vault guards, and the scare exemptions for the Wizard,
-// minions, Angels and the Riders (none exist here).
+// Not ported (see DEVIATIONS.md "Instruments"): being underwater, Hero_playnotes() (sound), vault
+// guards, and the scare exemptions for the Wizard, minions, Angels and the Riders (none exist
+// here).
 import { youHear } from './hear';
 import {
   NORMAL_SPEED,
@@ -388,10 +387,10 @@ function doImprovisation(ctx: Ctx, instr: Entity, handler: DefId): number {
       say(ctx, 'music.start_playing', { item });
       break;
     case 1:
-      say(ctx, 'music.droning');
+      say(ctx, deaf(ctx.state) ? 'music.monotonous' : 'music.droning');
       break;
     case 2:
-      say(ctx, 'music.raucous');
+      say(ctx, deaf(ctx.state) ? 'music.jarring' : 'music.raucous');
       break;
     case 4:
       say(ctx, 'music.butterflies');
@@ -406,7 +405,9 @@ function doImprovisation(ctx: Ctx, instr: Entity, handler: DefId): number {
   switch (otyp) {
     case INSTR.magicFlute: // make monster fall asleep
       consumeObjCharge(ctx, instr);
-      say(ctx, `music.magic_flute${halluc ? '_piped' : ''}${same ? '_familiar' : ''}`);
+      say(ctx, `music.magic_flute${halluc ? '_piped' : ''}${same ? '_familiar' : ''}`, {
+        seem: deaf(ctx.state) ? '@music.seem_to' : '',
+      });
       putMonstersToSleep(ctx, ulevel * 5);
       exercise(ctx, 'dex', true);
       break;
@@ -414,7 +415,9 @@ function doImprovisation(ctx: Ctx, instr: Entity, handler: DefId): number {
       // may charm snakes (the roll is made either way: C's `do_spec &=`)
       const skilled = ctx.rng.rn2(dex) + ulevel > 25;
       doSpec = doSpec && skilled;
-      say(ctx, `music.flute_${doSpec ? 'trills' : 'toots'}${same ? '_familiar' : ''}`, { item });
+      if (!deaf(ctx.state))
+        say(ctx, `music.flute_${doSpec ? 'trills' : 'toots'}${same ? '_familiar' : ''}`, { item });
+      else say(ctx, doSpec ? 'music.feel_flute_trill' : 'music.feel_flute_toot', { item });
       if (doSpec) charmSnakes(ctx, ulevel * 3);
       exercise(ctx, 'dex', true);
       break;
@@ -429,18 +432,22 @@ function doImprovisation(ctx: Ctx, instr: Entity, handler: DefId): number {
       );
       return 0;
     case INSTR.tooledHorn: // awaken or scare monsters
-      say(ctx, same ? 'music.tooled_horn_familiar' : 'music.tooled_horn');
+      if (!deaf(ctx.state)) say(ctx, same ? 'music.tooled_horn_familiar' : 'music.tooled_horn');
+      else say(ctx, 'music.blow_horn');
       awakenMonsters(ctx, ulevel * 30);
       exercise(ctx, 'wis', false);
       break;
     case INSTR.bugle: // awaken & attract soldiers
-      say(ctx, same ? 'music.bugle_familiar' : 'music.bugle', { item });
+      if (!deaf(ctx.state)) say(ctx, same ? 'music.bugle_familiar' : 'music.bugle', { item });
+      else say(ctx, 'music.blow_bugle');
       awakenSoldiers(ctx);
       exercise(ctx, 'wis', false);
       break;
     case INSTR.magicHarp: // charm monsters
       consumeObjCharge(ctx, instr);
-      say(ctx, same ? 'music.magic_harp_familiar' : 'music.magic_harp', { item });
+      if (!deaf(ctx.state))
+        say(ctx, same ? 'music.magic_harp_familiar' : 'music.magic_harp', { item });
+      else say(ctx, 'music.very_soothing');
       charmMonsters(ctx, Math.trunc((ulevel - 1) / 3) + 1);
       exercise(ctx, 'dex', true);
       break;
@@ -448,17 +455,19 @@ function doImprovisation(ctx: Ctx, instr: Entity, handler: DefId): number {
       // may calm nymphs
       const skilled = ctx.rng.rn2(dex) + ulevel > 25;
       doSpec = doSpec && skilled;
-      say(
-        ctx,
-        doSpec
-          ? same
-            ? 'music.harp_lilting_familiar'
-            : 'music.harp_lilting'
-          : same
-            ? 'music.harp_twangs_familiar'
-            : 'music.harp_twangs',
-        { item },
-      );
+      if (!deaf(ctx.state))
+        say(
+          ctx,
+          doSpec
+            ? same
+              ? 'music.harp_lilting_familiar'
+              : 'music.harp_lilting'
+            : same
+              ? 'music.harp_twangs_familiar'
+              : 'music.harp_twangs',
+          { item },
+        );
+      else say(ctx, 'music.soothing');
       if (doSpec) calmNymphs(ctx, ulevel * 3);
       exercise(ctx, 'dex', true);
       break;
@@ -670,7 +679,9 @@ const countMsg = (what: 'tumbler' | 'gear', n: number): Msg => ({
  * ref: src/music.c do_play_instrument()
  */
 function playTune(ctx: Ctx, instr: Entity, buf: string): number {
-  say(ctx, 'music.strange_sound', { item: xnameOf(ctx.state, ctx.defs, instr) });
+  say(ctx, deaf(ctx.state) ? 'music.strange_vibrations' : 'music.strange_sound', {
+    item: xnameOf(ctx.state, ctx.defs, instr),
+  });
   const level = getLevel(ctx.state);
   const hp = getPlayer(ctx.state).c.pos;
   if (level.def !== CASTLE || !hp) return NORMAL_SPEED;
@@ -691,6 +702,8 @@ function playTune(ctx: Ctx, instr: Entity, buf: string): number {
       }
     return NORMAL_SPEED;
   }
+  // a deaf hero learns nothing from a wrong tune
+  if (deaf(ctx.state)) return NORMAL_SPEED;
   if (uheardTune(ctx) < 1) setUheardTune(ctx, 1);
   // okay, it wasn't the right tune, but perhaps we can give the player some hints like in the
   // Mastermind game

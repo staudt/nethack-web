@@ -17,8 +17,7 @@
 // action's rate in ink each action (5.0's engrave()), and dries out mid-text. A towel writes
 // nothing: it wipes out a dust, blood or graffiti engraving (and dries a little doing so).
 // Not ported: Fire Brand's burning (left out of m20: it engraves as any blade), the literate
-// conduct (no conducts), body_part() (always "fingertip" and "hand"), Deaf (never deaf: "You
-// hear drilling!").
+// conduct (no conducts), body_part() (always "fingertip" and "hand").
 import { deaf } from './deaf';
 import { bumpConduct } from './conduct';
 import {

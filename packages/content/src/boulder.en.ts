@@ -12,6 +12,9 @@ export const boulderMessagesEn: Record<string, string> = {
   'boulder.no_leverage': "You don't have enough leverage to push {what|the}.",
   'boulder.perhaps': "Perhaps that's why you cannot move it.",
   'boulder.perhaps_steed': "Perhaps that's why {mon} cannot move it.",
+  // a deaf hero who did not hear the monster (ref: src/hack.c moverock_core() deliver_part1)
+  'boulder.cannot_move': 'You cannot move {what|the}.',
+  'boulder.steed_cannot_move': '{mon|C} cannot move {what|the}.',
   'boulder.steed_moves': '{mon|C} moves {what|the}.',
   // ref: src/hack.c rock_disappear_msg()
   'boulder.disappears': 'You push {what|the} and suddenly it disappears!',

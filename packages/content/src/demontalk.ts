@@ -7,8 +7,9 @@
 // Blackmail!"; src/sounds.c domonnoise() MS_BRIBE
 //
 // A wielded Excalibur or Demonbane makes him angry instead ("Asmodeus looks very angry.").
-// Not ported (see DEVIATIONS.md "Monster AI"): Deafness, the livelog. A demon angered by the answer attacks on its next
-// move: the prompt ends the move it was asked in (C goes on with that move).
+// A deaf hero cannot be asked: his demand is unmeetable and he gets angry at once.
+// Not ported (see DEVIATIONS.md "Monster AI"): the livelog. A demon angered by the answer attacks
+// on its next move: the prompt ends the move it was asked in (C goes on with that move).
 import {
   getLevel,
   getPlayer,
@@ -21,7 +22,7 @@ import {
 import { uWieldArt } from './artistate';
 import { heroFemale } from './gender';
 import { isHelpless } from './hunger';
-import { clearMinvis, monInvisible } from './invis';
+import { canseemon, clearMinvis, monInvisible } from './invis';
 import { inHell } from './levelflags';
 import { uState } from './luck';
 import { isDemon, isDprince } from './mondata';
@@ -30,6 +31,7 @@ import { bribe, moneyCnt } from './money';
 import { clearStrat } from './mstate';
 import { unmulNow } from './nomul';
 import { canSpotMon, monNam } from './perception';
+import { deaf } from './deafstate';
 import { teleRestrict } from './teleport';
 import { rlocMon } from './trap';
 import { heroForm } from './upoly';
@@ -82,9 +84,11 @@ export function demonTalk(ctx: Ctx, id: EntityId): boolean {
   const form = heroForm(ctx);
   if (form && form.glyph.ch === '&') {
     // Won't blackmail their own.
-    say(ctx, heroFemale(ctx.state) ? 'demon.good_hunting_sister' : 'demon.good_hunting_brother', {
-      mon: monNam(ctx, mon),
-    });
+    if (!deaf(ctx.state))
+      say(ctx, heroFemale(ctx.state) ? 'demon.good_hunting_sister' : 'demon.good_hunting_brother', {
+        mon: monNam(ctx, mon),
+      });
+    else if (canseemon(ctx, mon)) say(ctx, 'demon.signs_something', { mon: monNam(ctx, mon) });
     if (!teleRestrict(ctx, mon)) rlocMon(ctx, mon, true);
     return true;
   }
@@ -101,7 +105,15 @@ export function demonTalk(ctx: Ctx, id: EntityId): boolean {
   // make sure that the demand is unmeetable if the monster has the Amulet, preventing monster
   // from being satisfied and removed from the game (along with said Amulet...); 125: 5*25 in
   // case hero has maximum possible charisma
-  if (monHasAmulet(ctx.state, id)) demand = cash + ctx.rng.rn2(1000) + 125; // rn1(1000, 125)
+  // also unmeetable if the hero is Deaf, to simplify handling that case as player-won't-pay
+  if (monHasAmulet(ctx.state, id) || deaf(ctx.state)) demand = cash + ctx.rng.rn2(1000) + 125; // rn1(1000, 125)
+  if (deaf(ctx.state)) {
+    // no bribe() question: no offer, so he gets angry
+    if (canseemon(ctx, mon)) say(ctx, 'demon.seems_demanding', { mon: monNam(ctx, mon) });
+    say(ctx, 'demon.gets_angry', { mon: monNam(ctx, mon) });
+    m.peaceful = false;
+    return false;
+  }
   say(ctx, demand === 1 ? 'demon.demands_one' : 'demon.demands', {
     mon: monNam(ctx, mon),
     n: demand,

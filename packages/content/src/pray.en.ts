@@ -103,7 +103,7 @@ export const prayMessagesEn: Record<string, string> = {
   'pray.destroy_servants.m': '"Destroy him, my servants!"',
   'pray.loosens_grip': '{mon|The} loosens its grip slightly.',
   'pray.pulls_back': '{mon|The} starts to attack you, but pulls back.',
-  'pray.something_moves': 'You feel something move nearby.',
+  'pray.something_moves': 'something move nearby.',
   'attrcurse.warmer': 'You feel warmer.',
   'attrcurse.sick': 'You feel a little sick!',
   'attrcurse.senses_fail': 'Your senses fail!',

@@ -17,7 +17,7 @@
 // The guard (DEVIATIONS.md "Vaults"): C keeps a dismissed or dead guard on the monster list at
 // <0,0> until his corridor is gone; here the monster is removed and his record (vaultstate.ts
 // `Egd.parked`) closes the corridor at the end of each turn. A guard killed by any means is
-// noticed after the hero's action or at the end of the turn (grddead()). No deaf hero, no hero
+// noticed after the hero's action or at the end of the turn (grddead()). No hero
 // hiding or mimicking, no gold eating (the guard never witnesses it), no Punishment, no graves
 // (paygd()'s grave for Croesus).
 import { youHear } from './hear';
@@ -58,7 +58,9 @@ import { moneyCnt } from './money';
 import { forgetMState } from './mstate';
 import { unmulNow } from './nomul';
 import { mungspaces } from './objnam_read';
-import { canSpotMon, monNam } from './perception';
+import { canSpotMon, monNam, noitMonNam } from './perception';
+import { noitMhis } from './pronoun';
+import { deaf } from './deafstate';
 import { P, hasProp, isStrangled } from './props';
 import { containedGold } from './price';
 import { T, isObstructedId, isStwallId, isWallId, setTerrain, terrainIdAt } from './terrain';
@@ -539,7 +541,7 @@ function wallifyVault(ctx: Ctx, id: EntityId, egd: Egd): void {
 function gdMvMonaway(ctx: Ctx, id: EntityId, level: Level, nx: number, ny: number): void {
   const mon = monAt(ctx, level, nx, ny);
   if (mon && mon.id !== id) {
-    say(ctx, 'vault.out_of_my_way');
+    if (!deaf(ctx.state)) say(ctx, 'vault.out_of_my_way');
     rlocMon(ctx, mon, true); // (m_into_limbo() when there is no room: not ported)
   }
 }
@@ -617,7 +619,7 @@ function gdMoveCleanup(
  * The guard's move: leads the hero out of the vault along the corridor he digs, warns her while
  * she lingers or keeps gold, gets angry when she does not listen. -1 lets the normal monster
  * move run (an angry guard, one teleported away), 0 he stays, 1 he moved, -2 he is gone.
- * ref: src/vault.c gd_move() (no deaf hero, no witnessed gold eating, no pools)
+ * ref: src/vault.c gd_move() (no witnessed gold eating, no pools)
  */
 export function gdMove(ctx: Ctx, id: EntityId): GdMoveResult {
   const egd = egdOf(ctx.state, id);
@@ -662,7 +664,7 @@ export function gdMove(ctx: Ctx, id: EntityId): GdMoveResult {
   };
   if (egd.fakecorr.length === 1) {
     if (uInVault && (carry || umDist(ctx, gp.x, gp.y, 1))) {
-      if (egd.warncnt === 3) {
+      if (egd.warncnt === 3 && !deaf(ctx.state)) {
         const what = carry ? (umoney === 0 ? 'hidden_gold' : 'gold') : 'none';
         if (egd.dropgoldcnt || !carry) say(ctx, `vault.repeat_follow.${what}`);
         else say(ctx, `vault.follow.${what}`);
@@ -671,7 +673,7 @@ export function gdMove(ctx: Ctx, id: EntityId): GdMoveResult {
       if (egd.warncnt === 7) {
         const mx = gp.x;
         const my = gp.y;
-        say(ctx, 'vault.warned_knave');
+        if (!deaf(ctx.state)) say(ctx, 'vault.warned_knave');
         m.peaceful = false;
         const to = mnextoPos(ctx, level, id, h);
         if (to) rlocTo(ctx, g, to.x, to.y, false);
@@ -693,7 +695,8 @@ export function gdMove(ctx: Ctx, id: EntityId): GdMoveResult {
         gdLetknow(ctx, g);
         return -1;
       }
-      if ((gp.x - h.x) ** 2 + (gp.y - h.y) ** 2 <= 100) say(ctx, 'vault.begone');
+      if (!deaf(ctx.state) && (gp.x - h.x) ** 2 + (gp.y - h.y) ** 2 <= 100)
+        say(ctx, 'vault.begone');
       egd.gddone = true;
       return gdMoveCleanup(ctx, id, egd, false, false);
     }
@@ -715,10 +718,14 @@ export function gdMove(ctx: Ctx, id: EntityId): GdMoveResult {
     if (carry && (inFcorridor(egd, h.x, h.y) || uInVault)) {
       if (egd.warncnt < 6) {
         egd.warncnt = 6;
-        say(ctx, 'vault.drop_all_gold');
+        if (!deaf(ctx.state)) say(ctx, 'vault.drop_all_gold');
+        else if (!hasProp(getPlayer(ctx.state), P.BLINDED))
+          say(ctx, 'vault.palm_demanding', { mon: noitMonNam(ctx, g), his: noitMhis(ctx, g) });
         return 0;
       }
-      say(ctx, 'vault.so_be_it');
+      if (!deaf(ctx.state)) say(ctx, 'vault.so_be_it');
+      else if (!hasProp(getPlayer(ctx.state), P.BLINDED))
+        say(ctx, 'vault.rubs_hands', { mon: noitMonNam(ctx, g), his: noitMhis(ctx, g) });
       m.peaceful = false;
       return -1;
     }
@@ -739,7 +746,7 @@ export function gdMove(ctx: Ctx, id: EntityId): GdMoveResult {
     return 0;
   }
   if (umDist(ctx, gp.x, gp.y, 1) || egd.gddone) {
-    if (!egd.gddone && !ctx.rng.rn2(10) && !uswallow(ctx)) {
+    if (!egd.gddone && !ctx.rng.rn2(10) && !deaf(ctx.state) && !uswallow(ctx)) {
       const stuck = ustuck(ctx);
       const form = heroForm(ctx);
       if (stuck === null || (form !== null && sticks(form))) say(ctx, 'vault.move_along');
@@ -872,7 +879,7 @@ export function gdMove(ctx: Ctx, id: EntityId): GdMoveResult {
  * name: a text prompt answered through {@link VAULT_GUARD_ID}. Once a couple of guards have died,
  * the count goes on only now and then. The guard's door is made before the question (C makes
  * it after the answer; the guard does not stand in the wall while she answers).
- * ref: src/vault.c invault() (no deaf hero, no hero hiding or mimicking an object)
+ * ref: src/vault.c invault() (no hero hiding or mimicking an object)
  */
 export function invault(ctx: Ctx): void {
   const level = getLevel(ctx.state);
@@ -977,7 +984,7 @@ export function invault(ctx: Ctx): void {
   }
   if (uswallow(ctx)) {
     // can't interrogate hero, don't interrogate engulfer
-    say(ctx, 'vault.whats_going_on');
+    if (!deaf(ctx.state)) say(ctx, 'vault.whats_going_on');
     if (!spotted) say(ctx, 'vault.presence_vanishes');
     guardGone(ctx, id);
     return;
@@ -988,7 +995,8 @@ export function invault(ctx: Ctx): void {
     (form !== null && (form.sound ?? 'silent') === 'silent') ||
     isHelpless(ctx)
   ) {
-    say(ctx, 'vault.be_back');
+    if (deaf(ctx.state)) say(ctx, 'vault.huffs', { mon: noitMonNam(ctx, g) });
+    else say(ctx, 'vault.be_back');
     guardGone(ctx, id);
     return;
   }
@@ -1011,7 +1019,12 @@ interface AskData {
 
 function askName(ctx: Ctx, guard: EntityId, tries: number): void {
   ctx.ask(
-    { id: 'vault-guard', kind: 'text', key: 'vault.who_are_you', maxLength: NAME_MAX },
+    {
+      id: 'vault-guard',
+      kind: 'text',
+      key: deaf(ctx.state) ? 'vault.supply_name' : 'vault.who_are_you',
+      maxLength: NAME_MAX,
+    },
     VAULT_GUARD_ID,
     { guard, tries } satisfies AskData as unknown as Json,
   );
@@ -1034,6 +1047,8 @@ function answerName(ctx: Ctx, value: Json, data: Json): number {
   const egd = egdOf(ctx.state, d.guard);
   const g = monOf(ctx, d.guard);
   if (!egd || !g) return 0;
+  const isDeaf = deaf(ctx.state);
+  const blind = hasProp(getPlayer(ctx.state), P.BLINDED);
   // a lawful hero who gives a name other than her own lies (trailing text is ignored, in case she
   // adds her rank); in a game without a name strncmpi() over no characters always matches
   const lc = buf.toLowerCase();
@@ -1041,23 +1056,42 @@ function answerName(ctx: Ctx, value: Json, data: Json): number {
   if (uState(ctx.state).alignType === A_LAWFUL && !lc.startsWith(own)) adjalign(ctx, -1); // Liar!
   if (lc === 'croesus' || lc === 'kroisos' || lc === 'creosote') {
     if (!deaths(ctx.state, CROESUS)) {
-      say(ctx, 'vault.sorry_disturbed');
+      if (!isDeaf) say(ctx, 'vault.sorry_disturbed');
+      else if (!blind) say(ctx, 'vault.waves_goodbye', { mon: noitMonNam(ctx, g) });
       guardGone(ctx, d.guard);
     } else {
       setmangry(ctx, d.guard, false);
-      say(ctx, 'vault.back_from_dead');
+      if (!isDeaf) say(ctx, 'vault.back_from_dead');
+      else if (!blind) say(ctx, 'vault.mouths_angry', { mon: noitMonNam(ctx, g) });
       // don't want guard to waste next turn wielding a weapon
       if (!monWep(ctx, d.guard)) monWieldItem(ctx, d.guard);
     }
     return 0;
   }
-  say(ctx, 'vault.dont_know_you');
+  const mon = noitMonNam(ctx, g);
+  if (!isDeaf) say(ctx, 'vault.dont_know_you');
+  else say(ctx, blind ? 'vault.doesnt_recognize' : 'vault.doesnt_appear_recognize', { mon });
   const umoney = moneyCnt(ctx, ctx.state.playerId);
-  if (!umoney && !hiddenGold(ctx)) say(ctx, 'vault.please_follow');
-  else {
-    if (!umoney) say(ctx, 'vault.hidden_gold');
-    say(ctx, 'vault.stolen');
-    say(ctx, 'vault.please_drop');
+  if (!umoney && !hiddenGold(ctx)) {
+    if (!isDeaf) say(ctx, 'vault.please_follow');
+    else say(ctx, blind ? 'vault.stomps' : 'vault.stomps_beckons', { mon });
+  } else {
+    if (!umoney) {
+      if (!isDeaf) say(ctx, 'vault.hidden_gold');
+      else if (!blind)
+        say(
+          ctx,
+          inventoryOf(ctx.state, ctx.state.playerId).length ? 'vault.glares_stuff' : 'vault.glares',
+          { mon },
+        );
+    }
+    if (!isDeaf) {
+      say(ctx, 'vault.stolen');
+      say(ctx, 'vault.please_drop');
+    } else if (!blind) {
+      const his = noitMhis(ctx, g);
+      say(ctx, 'vault.palm_beckons', { mon, his, his2: noitMhis(ctx, g) });
+    }
     egd.dropgoldcnt++;
   }
   egd.warncnt = 1;

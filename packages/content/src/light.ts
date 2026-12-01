@@ -15,6 +15,7 @@
 //
 // Not ported: light sources carried while the hero is away from the level (their timers simply
 // run on; burn_object()'s "timeout while away" catch-up is not needed).
+import { youSee } from './hear';
 import {
   NORMAL_SPEED,
   getLevel,
@@ -177,7 +178,7 @@ function burnObject(ctx: Ctx, data: unknown): void {
     if (canseeit) {
       if (w === 'invent' || w === 'minvent')
         say(ctx, 'oil.burnt_away', { whose: shkYour(ctx, obj, true) });
-      else if (w === 'floor') say(ctx, 'oil.see_go_out');
+      else if (w === 'floor') youSee(ctx, 'oil.see_go_out');
     }
     endBurn(ctx, obj, false); // turn off light source
     burnUp(ctx, obj);
@@ -200,7 +201,7 @@ function burnObject(ctx: Ctx, data: unknown): void {
           if (w === 'invent') say(ctx, `lamp.your_flickers${much}`, { item: name });
           else if (w === 'minvent')
             say(ctx, `lamp.mon_flickers${much}`, { mon: holder(), item: name });
-          else if (w === 'floor') say(ctx, `lamp.see_flicker${much}`, { item: name });
+          else if (w === 'floor') youSee(ctx, `lamp.see_flicker${much}`, { item: name });
         }
       }
       break;
@@ -209,7 +210,7 @@ function burnObject(ctx: Ctx, data: unknown): void {
         if (lantern) lanternMessage(ctx, w, holder);
         else if (w === 'invent') say(ctx, 'lamp.your_about_out', { item: name });
         else if (w === 'minvent') say(ctx, 'lamp.mon_about_out', { mon: holder(), item: name });
-        else if (w === 'floor') say(ctx, 'lamp.see_about_out', { item: name });
+        else if (w === 'floor') youSee(ctx, 'lamp.see_about_out', { item: name });
       }
       break;
     case 0:
@@ -223,7 +224,7 @@ function burnObject(ctx: Ctx, data: unknown): void {
             item: name,
           });
         else if (w === 'floor')
-          say(ctx, lantern ? 'lamp.see_lantern_out' : 'lamp.see_go_out', { item: name });
+          youSee(ctx, lantern ? 'lamp.see_lantern_out' : 'lamp.see_go_out', { item: name });
       }
       endBurn(ctx, obj, false);
       break;
@@ -264,13 +265,13 @@ function burnCandle(
     case 75:
       if (canseeit) {
         if (carried) say(ctx, `candle.short${pl}`, { whose: shkYour(ctx, obj, true) });
-        else if (w === 'floor') say(ctx, `candle.see_short${pl}`);
+        else if (w === 'floor') youSee(ctx, `candle.see_short${pl}`);
       }
       break;
     case 15:
       if (canseeit) {
         if (carried) say(ctx, `candle.flicker_low${pl}`, { whose: shkYour(ctx, obj, true) });
-        else if (w === 'floor') say(ctx, `candle.see_flicker_low${pl}`);
+        else if (w === 'floor') youSee(ctx, `candle.see_flicker_low${pl}`);
       }
       break;
     case 0:
@@ -279,7 +280,7 @@ function burnCandle(
         const name = xnameOf(ctx.state, ctx.defs, obj);
         if (carried)
           say(ctx, `candle.consumed${pl}`, { whose: shkYour(ctx, obj, true), item: name });
-        else if (w === 'floor') say(ctx, `candle.see_consumed${pl}`, { item: name });
+        else if (w === 'floor') youSee(ctx, `candle.see_consumed${pl}`, { item: name });
         // post message
         if (heroHas(ctx.state, P.HALLUC)) say(ctx, `candle.shriek${pl}`);
         else if (!heroHas(ctx.state, P.BLINDED)) say(ctx, `candle.flame_dies${pl}`);
@@ -316,7 +317,7 @@ function burnMenorah(
       const k = age === 75 ? 'short' : 'flicker_low';
       if (canseeit) {
         if (carried) say(ctx, `menorah.${k}${pl}`, { whose: shkYour(ctx, obj, true) });
-        else if (w === 'floor') say(ctx, `menorah.see_${k}${pl}`);
+        else if (w === 'floor') youSee(ctx, `menorah.see_${k}${pl}`);
       }
       break;
     }
@@ -324,7 +325,7 @@ function burnMenorah(
       // we know even if blind and in our inventory
       if (knows) {
         if (carried) say(ctx, `menorah.flames_die${pl}`, { whose: shkYour(ctx, obj, true) });
-        else if (w === 'floor') say(ctx, `menorah.see_flames_die${pl}`);
+        else if (w === 'floor') youSee(ctx, `menorah.see_flames_die${pl}`);
       }
       endBurn(ctx, obj, false);
       it.spe = 0; // no candles
@@ -344,7 +345,7 @@ function lanternMessage(ctx: Ctx, w: ReturnType<typeof where>, holder: () => Msg
   if (w === 'invent') {
     say(ctx, 'lamp.lantern_dim');
     if (heroHas(ctx.state, P.HALLUC)) say(ctx, 'lamp.batteries');
-  } else if (w === 'floor') say(ctx, 'lamp.see_lantern_dim');
+  } else if (w === 'floor') youSee(ctx, 'lamp.see_lantern_dim');
   else if (w === 'minvent') say(ctx, 'lamp.mon_lantern_dim', { mon: holder() });
 }
 

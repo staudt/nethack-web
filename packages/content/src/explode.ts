@@ -7,7 +7,7 @@
 // Her steed, which stands on no square, is caught on hers (m28).
 // Not ported (see DEVIATIONS.md): engulfing (the hero inside an engulfer), polymorphed
 // heroes (grabbing, ugolemeffects()), golems (golemeffects(), completelyburns()), shields shown
-// on resisting targets, hallucinated names, Deafness, Invulnerable, Half_physical_damage,
+// on resisting targets, hallucinated names, Invulnerable, Half_physical_damage,
 // hallucinated monster explosion names.
 // A shop door the blast destroys is the hero's damage to pay for (pay_for_damage()): every
 // explosion here is hers (C's type >= 0).

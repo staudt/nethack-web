@@ -296,7 +296,8 @@ function kickDoor(ctx: Ctx, x: number, y: number, avrg: number): void {
     watchmanThiefArrest(ctx, x, y); // in town
   } else {
     exercise(ctx, 'str', true);
-    say(ctx, ctx.rng.rn2(3) === 0 ? 'kick.door_thwack' : 'kick.door_whammm');
+    // "Whammm" has a strong connotation of noise that a deaf hero shouldn't hear
+    say(ctx, deaf(ctx.state) || ctx.rng.rn2(3) === 0 ? 'kick.door_thwack' : 'kick.door_whammm');
     watchmanDoorDamage(ctx, x, y); // in town
   }
 }
@@ -362,7 +363,7 @@ function kickSink(ctx: Ctx, x: number, y: number): void {
     return;
   }
   if (ctx.rng.rn2(5)) {
-    say(ctx, 'kick.sink_klunk');
+    say(ctx, deaf(ctx.state) ? 'kick.sink_klunk_deaf' : 'kick.sink_klunk');
     exercise(ctx, 'dex', true);
     return;
   }
@@ -838,8 +839,8 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
     if (!isgold) {
       id = splitStack(ctx, pile.id, 1);
     } else if (ctx.rng.rn2(20) !== 0) {
-      // the coins fly off in all directions (no deafness)
-      say(ctx, 'kick.thwwpingg');
+      // the coins fly off in all directions
+      if (!deaf(ctx.state)) say(ctx, 'kick.thwwpingg');
       say(ctx, `kick.coins_scatter.${ctx.rng.rn2(3)}`); // ROLL_FROM(flyingcoinmsg)
       scatter(ctx, x, y, ctx.rng.rnd(3), { visEffects: true, mayHit: true }, pile);
       return true;

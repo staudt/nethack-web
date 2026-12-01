@@ -8,8 +8,8 @@
 //
 // State `modData.nh.oracle`: `minor`/`major` (u.uevent.minor_oracle, major_oracle) and `left`,
 // C's oracle_loc[1..oracle_cnt-1] as ORACLE_TEXTS indices with its "move the last one into this
-// slot" removal (absent: 1..20, as init_oracles() reads them). Not ported: Deafness ("signs"),
-// SetVoice(), a missing oracles file.
+// slot" removal (absent: 1..20, as init_oracles() reads them). Not ported: SetVoice(), a missing
+// oracles file.
 import {
   NORMAL_SPEED,
   type ActionDef,
@@ -26,6 +26,7 @@ import { zorkmids } from './objnam';
 import { ORACLE_TEXTS } from './oracletxt';
 import { monNam } from './perception';
 import { getrumor } from './rumors';
+import { deaf } from './deafstate';
 
 export const CONSULT_ID = 'nh:consult';
 
@@ -108,7 +109,8 @@ function outrumorOracle(ctx: Ctx): void {
       : ctx.rng.rn2(2)
         ? 'nonchalantly'
         : 'plain';
-  say(ctx, `oracle.says.${how}`);
+  // says(): "signs" to a deaf hero
+  say(ctx, `oracle.says.${how}`, { says: deaf(ctx.state) ? '@oracle.signs' : '@oracle.says' });
   say(ctx, 'oracle.rumor', { line });
 }
 

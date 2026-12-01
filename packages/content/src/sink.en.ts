@@ -101,6 +101,7 @@ export const sinkMessagesEn: Record<string, string> = {
   'killer.sink.fell': 'falling onto a sink',
   // kick_nondoor() IS_SINK
   'kick.sink_klunk': 'Klunk!  The pipes vibrate noisily.',
+  'kick.sink_klunk_deaf': 'Klunk!',
   'kick.sink_gushing': 'a gushing sound.',
   'kick.sink_ooze': 'A {color} ooze gushes up from the drain!',
   'kick.sink_dish_washer': 'The dish washer returns!',

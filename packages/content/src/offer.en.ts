@@ -27,6 +27,7 @@ export const offerMessagesEn: Record<string, string> = {
   'offer.too_soon.ashamed': 'ashamed',
   'offer.thunderclap': 'a nearby thunderclap.',
   'offer.mistake': 'You realize you have made a mistake.',
+  'offer.oh_no': 'Oh, no.', // ref: src/pray.c offer_fake_amulet() (Deaf: no thunderclap heard)
   'offer.mistake_halluc': 'You realize you have made a boo-boo.',
   // offer_real_amulet() to Moloch
   'offer.real_amulet': 'You offer the Amulet of Yendor to {god}...',

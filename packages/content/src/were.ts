@@ -3,7 +3,7 @@
 // ref: src/were.c were_change(), new_were(), were_summon(); src/mhitu.c summonmu() (the were
 // half); src/weapon.c possibly_unwield()
 import { deaf } from './deaf';
-import { youHear } from './hear';
+import { youHear, youFeel } from './hear';
 import {
   getPlayer,
   type Ctx,
@@ -259,16 +259,19 @@ export function summonWereMu(ctx: Ctx, mon: Entity, youseeit: boolean, mux?: Pos
     const { total, visible } = wereSummon(ctx, mon.def);
     if (youseeit) {
       if (total > 0) {
-        if (visible === 0) say(ctx, 'were.hemmed_in');
+        if (visible === 0) youFeel(ctx, 'were.hemmed_in');
       } else say(ctx, 'were.none_comes');
     } else {
-      say(ctx, 'were.something_sound', {
-        sound: `@were.sound.${growlSound(ctx.defs.monster(mon.def).sound)}`,
-      });
+      // a deaf hero does not hear it call: they come "from nowhere"
+      const from = deaf(ctx.state) ? '@were.from_nowhere' : '';
+      if (!deaf(ctx.state))
+        say(ctx, 'were.something_sound', {
+          sound: `@were.sound.${growlSound(ctx.defs.monster(mon.def).sound)}`,
+        });
       if (total > 0) {
-        if (visible < 1) say(ctx, 'were.hemmed_in');
-        else if (visible === 1) say(ctx, 'were.appears', { what: `@were.helper.${generic}` });
-        else say(ctx, `were.appear.${generic}`);
+        if (visible < 1) youFeel(ctx, 'were.hemmed_in');
+        else if (visible === 1) say(ctx, 'were.appears', { what: `@were.helper.${generic}`, from });
+        else say(ctx, `were.appear.${generic}`, { from });
       }
     }
   }

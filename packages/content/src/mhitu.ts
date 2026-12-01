@@ -1,6 +1,7 @@
 // Monster attacks on the hero: damage and the special damage types, gazes and explosions.
 // ref: src/mhitu.c hitmu(), mdamageu(), magic_negation(), gazemu(), explmu(); src/uhitm.c
 // mhitm_adtyping() (the `mdef == &gy.youmonst` branches live in adtyping.ts)
+import { youFeel } from './hear';
 import { defended } from './artidef';
 import { ugolemeffects } from './golemfx';
 import {
@@ -506,7 +507,7 @@ export function gulpmu(ctx: Ctx, mon: Entity, atk: AttackDef): number {
     case 'cold':
       if (!mcan && ctx.rng.rn2(2)) {
         if (hasProp(hero, P.COLD_RES)) {
-          say(ctx, 'engulf.mildly_chilly');
+          youFeel(ctx, 'engulf.mildly_chilly');
           ugolemeffects(ctx, 'cold', tmp);
           tmp = 0;
         } else say(ctx, 'engulf.freezing');
@@ -515,7 +516,7 @@ export function gulpmu(ctx: Ctx, mon: Entity, atk: AttackDef): number {
     case 'fire':
       if (!mcan && ctx.rng.rn2(2)) {
         if (hasProp(hero, P.FIRE_RES)) {
-          say(ctx, 'engulf.mildly_hot');
+          youFeel(ctx, 'engulf.mildly_hot');
           ugolemeffects(ctx, 'fire', tmp);
           tmp = 0;
         } else say(ctx, 'engulf.burning');

@@ -5,7 +5,7 @@
 //
 // shk.ts and mondeath.ts sit below this module (shk.ts is imported by trap.ts, which
 // covetous.ts and generation's callers reach), so they reach it through the hooks set at the
-// bottom. Not ported: deafness (the alarm is always heard), remote_burglary() (no telekinesis or
+// bottom. Not ported: remote_burglary() (no telekinesis or
 // grappling hook), flags.verbose (always on).
 import { getLevel, sortedIds, type Ctx, type DefId, type Entity, type Pos } from '@nh/core';
 import { makemon, mnextoPos } from './generation';
@@ -15,6 +15,7 @@ import { canSpotMon } from './perception';
 import { setKopsHooks } from './shk';
 import { isGone } from './vanquished';
 import { angryGuards } from './watch';
+import { deaf } from './deafstate';
 
 /** ref: makekops() k_mndx[] */
 const KOPS: readonly DefId[] = [
@@ -69,10 +70,12 @@ export function makekops(ctx: Ctx, mm: Pos): void {
  * ref: src/shk.c call_kops()
  */
 export function callKops(ctx: Ctx, shk: Entity, nearshop: boolean): void {
-  say(ctx, 'shk.alarm');
+  const isDeaf = deaf(ctx.state);
+  if (!isDeaf) say(ctx, 'shk.alarm');
   const nokops = noKops(ctx);
-  if (!angryGuards(ctx, false) && nokops) {
-    say(ctx, 'shk.no_one_responds');
+  // a deaf hero neither hears the alarm nor is told of the Watch (angry_guards(!!Deaf))
+  if (!angryGuards(ctx, isDeaf) && nokops) {
+    if (!isDeaf) say(ctx, 'shk.no_one_responds'); // flags.verbose && !Deaf
     return;
   }
   if (nokops) return;

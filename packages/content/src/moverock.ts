@@ -10,6 +10,7 @@
 // level teleporter to another level: objmigrate.ts). A shop's boulder pushed to his door or free
 // spot goes on her bill, back in comes off it, out of the shop is stolen (m29 step 4). In
 // Sokoban a boulder does not roll diagonally and squeezing past one costs Luck.
+import { deaf } from './deafstate';
 import { youHear } from './hear';
 import {
   DIRS,
@@ -437,6 +438,8 @@ export function moverock(ctx: Ctx, dir: Dir, nopick = false): 'moved' | 'blocked
     // a monster there blocks the boulder, unless it is trapped in a pit there (the boulder falls
     // in on it); no noncorporeal monster exists
     if (mtmp && !(isMtrapped(ctx, mtmp.id) && ttmp && isPit(ttmp.def))) {
+      // deliver_part1: the monster was seen, or heard
+      let part1 = true;
       if (canSpotMon(ctx, mtmp)) {
         ctx.emit({
           type: 'msg',
@@ -445,18 +448,24 @@ export function moverock(ctx: Ctx, dir: Dir, nopick = false): 'moved' | 'blocked
         });
       } else {
         youHear(ctx, 'boulder.hear_monster', { what });
+        part1 = !deaf(ctx.state);
         mapInvisible(ctx, rx, ry);
       }
-      // flags.verbose: "Perhaps that's why you cannot move it." ("why your pony cannot";
-      // deliver_part1 is always set: the monster was seen, or heard as the hero is never Deaf)
+      // flags.verbose: "Perhaps that's why you cannot move it." ("why your pony cannot"), or
+      // for a deaf hero who learned nothing "You cannot move the boulder."
       const steed = uSteed(ctx.state);
       if (steed)
         ctx.emit({
           type: 'msg',
-          key: 'boulder.perhaps_steed',
-          params: { mon: yMonnam(ctx, steed) },
+          key: part1 ? 'boulder.perhaps_steed' : 'boulder.steed_cannot_move',
+          params: { mon: yMonnam(ctx, steed), what },
         });
-      else ctx.emit({ type: 'msg', key: 'boulder.perhaps' });
+      else
+        ctx.emit({
+          type: 'msg',
+          key: part1 ? 'boulder.perhaps' : 'boulder.cannot_move',
+          params: { what },
+        });
       return cannotPush(ctx, sx, sy);
     }
     if (rules.closedDoor[t]) {

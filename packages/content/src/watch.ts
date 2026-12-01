@@ -6,9 +6,11 @@
 //
 // src/fountain.c watchman_warn_fountain(); src/dig.c watch_dig()
 //
-// Not ported: shops (6b3), the Deaf branches (the hero is never deaf) and the shrill-whistle sound
-// effect.
+// Not ported: shops (6b3) and the shrill-whistle sound effect.
 import { youHear } from './hear';
+import { deaf } from './deafstate';
+import { mhis } from './pronoun';
+import { nolimbs } from './mondata';
 import {
   cellIndex,
   cellRules,
@@ -111,9 +113,23 @@ export function pacifyGuards(ctx: Ctx): void {
 
 /** '"A watchman yells:"' (or "You hear someone yell:") and the shout. ref: mon_yells() */
 export function monYells(ctx: Ctx, mon: Entity, shout: string): void {
+  if (deaf(ctx.state)) {
+    // "A watchman angrily waves her arms!" (a female watchman is still a watchman: career name)
+    if (canSpotMon(ctx, mon)) wavesArms(ctx, mon, 'watch.angrily_waves', 'watch.angrily_shakes');
+    return;
+  }
   if (canSpotMon(ctx, mon)) say(ctx, 'watch.yells', { mon: monNam(ctx, mon) });
   else youHear(ctx, 'watch.someone_yells');
   say(ctx, shout);
+}
+
+/**
+ * "{mon} angrily waves {his} arms!" (a limbless one shakes its head) for a deaf hero.
+ * ref: src/monmove.c mon_yells(); src/fountain.c watchman_warn_fountain()
+ */
+function wavesArms(ctx: Ctx, mon: Entity, waves: string, shakes: string): void {
+  const limbless = nolimbs(ctx.defs.monster(mon.def));
+  say(ctx, limbless ? shakes : waves, { mon: monNam(ctx, mon), his: mhis(ctx, mon) });
 }
 
 // D_WARNED: a door the Watch has warned the hero about, kept by level and cell index in
@@ -174,14 +190,16 @@ function watchmanCanSeeU(ctx: Ctx): Entity | null {
 
 /**
  * The hero used a town fountain: a peaceful watchman she could see yells "Hey, stop using that
- * fountain!". Returns whether one did. ref: src/fountain.c watchman_warn_fountain() through
- * get_iter_mons() (the hero is never deaf)
+ * fountain!" (a deaf hero sees it wave its arms). Returns whether one did.
+ * ref: src/fountain.c watchman_warn_fountain() through get_iter_mons()
  */
 export function watchmanWarnFountain(ctx: Ctx): boolean {
   const mon = watchmanInSight(ctx);
   if (!mon) return false;
-  say(ctx, 'watch.yells', { mon: monNam(ctx, mon) });
-  say(ctx, 'watch.stop_fountain');
+  if (!deaf(ctx.state)) {
+    say(ctx, 'watch.yells', { mon: monNam(ctx, mon) });
+    say(ctx, 'watch.stop_fountain');
+  } else wavesArms(ctx, mon, 'watch.earnestly_waves', 'watch.earnestly_shakes');
   return true;
 }
 
@@ -252,7 +270,7 @@ export function watchOnDuty(ctx: Ctx, id: EntityId): void {
   // couldsee(mtmp->mx, mtmp->my) again in C: the same test here
   if (isWarned(ctx, level.id, door.x, door.y)) {
     monYells(ctx, mon, 'watch.halt_thief');
-    angryGuards(ctx, false);
+    angryGuards(ctx, deaf(ctx.state));
   } else {
     monYells(ctx, mon, 'watch.stop_picking');
     setWarned(ctx, level.id, door.x, door.y);
@@ -288,7 +306,7 @@ function watchDigBy(ctx: Ctx, mon: Entity | null, x: number, y: number, zap: boo
   const dig = diggingOf(ctx);
   if (zap || dig?.warned) {
     say(ctx, 'watch.halt_vandal'); // verbalize()
-    angryGuards(ctx, false);
+    angryGuards(ctx, deaf(ctx.state));
   } else {
     // IS_DOOR(): a closed door (a secret door is still a wall); IS_OBSTRUCTED(): wall
     const what = closed ? 'door' : id === T.tree ? 'tree' : id === T.fountain ? 'fountain' : 'wall';

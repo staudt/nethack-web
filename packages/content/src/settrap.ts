@@ -9,10 +9,10 @@
 //
 // Module graph: apply.ts dispatches to this module (it does not import apply.ts back).
 //
-// Not ported: nohands() (doapply() refuses a handless form before use_trap()), deafness (the
-// shopkeeper's line is always heard), being engulfed resetting the attempt (gulpmu()'s
-// `reset_occupations()`: she is refused while engulfed anyway). A trap is set only on plain
+// Not ported: nohands() (doapply() refuses a handless form before use_trap()), being engulfed
+// resetting the attempt (gulpmu()'s `reset_occupations()`: she is refused while engulfed anyway). A trap is set only on plain
 // floor: core keeps traps off doorways, so there it is "You can't set a trap here!".
+import { deaf } from './deafstate';
 import {
   NORMAL_SPEED,
   getLevel,
@@ -162,8 +162,10 @@ function startOccupation(ctx: Ctx): void {
  */
 function useUnpaidTrapobj(ctx: Ctx, obj: Entity, x: number, y: number): void {
   if (!obj.c.item?.unpaid) return;
-  const shk = findObjowner(ctx, obj, x, y);
-  if (shk !== null && !muteshk(ctx, shk)) say(ctx, 'settrap.you_buy_it');
+  if (!deaf(ctx.state)) {
+    const shk = findObjowner(ctx, obj, x, y);
+    if (shk !== null && !muteshk(ctx, shk)) say(ctx, 'settrap.you_buy_it');
+  }
   billDummyObject(ctx, obj, false);
 }
 

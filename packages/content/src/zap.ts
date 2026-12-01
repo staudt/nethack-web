@@ -23,7 +23,7 @@
 // zapnodir().
 // Not ported (see DEVIATIONS.md): breaking (applying) wands, the wands
 // outside the subset, monster reflection (no monster can reflect yet), lightning blinding
-// monsters, the Deaf/Half_spell_damage/engulfing cases, mimics, shops,
+// monsters, the Half_spell_damage/engulfing cases, mimics, shops,
 // the ray animation. Opening, locking, striking and their spells work drawbridges (zap_map(),
 // zap_updown(): dbridge.ts). Striking and force bolt break statues
 // (statue.ts breakStatue()) or set off a statue trap under them; probing lists what a statue
@@ -1210,12 +1210,13 @@ export function bhito(
       break;
     case WAN.striking:
     case SPE.forceBolt: {
-      // the boulder falls apart (seen or heard: no deafness, so the wand is always learned)
+      // learn the type if you see or hear something break (the sound could be implicit)
+      const maybeLearn = cansee(ctx, x, y) || !deaf(ctx.state);
       if (obj.def === BOULDER) {
         if (cansee(ctx, x, y)) say(ctx, 'zap.boulder_falls_apart');
         else youHear(ctx, 'zap.hear_crumbling');
         fractureRock(ctx, obj, byHero); // by_you = !context.mon_moving
-        learnIt = true;
+        learnIt = maybeLearn;
         res = 1;
         break;
       }
@@ -1227,7 +1228,7 @@ export function bhito(
             say(ctx, 'zap.mon_shatters', { mon: `@${rndmonnam(ctx)}` });
           else say(ctx, 'statue.shatters');
         }
-        learnIt = true;
+        learnIt = maybeLearn;
         res = 1;
         break;
       }
@@ -1239,14 +1240,14 @@ export function bhito(
         say(ctx, 'egg.splat'); // breakmsg()
         if (byHero) heroBreaksFloorObj(ctx, obj, x, y);
         breakEggs(ctx, obj, byHero);
-        learnIt = true;
+        learnIt = maybeLearn;
         break;
       }
       if (obj.def === 'nh:cream_pie' || obj.def === MELON) {
         breakmsg(ctx, obj, cansee(ctx, x, y)); // "What a mess!" / "Splat!"
         if (byHero) heroBreaksFloorObj(ctx, obj, x, y);
         ctx.remove(obj.id);
-        learnIt = true;
+        learnIt = maybeLearn;
         break;
       }
       if (cansee(ctx, x, y))
@@ -1256,7 +1257,7 @@ export function bhito(
       else youHear(ctx, 'zap.hear_shatter');
       if (byHero) heroBreaksFloorObj(ctx, obj, x, y);
       ctx.remove(obj.id);
-      learnIt = true;
+      learnIt = maybeLearn;
       break;
     }
     case WAN.opening:
@@ -1305,9 +1306,10 @@ export function bhito(
           say(ctx, 'zap.corpse_disappears', { corpse: corpsname });
         }
       } else {
-        // couldn't see corpse's location: a Healer hears it (no deafness)
+        // couldn't see corpse's location: a Healer hears it
         if (
           roleIs(ctx.state, 'healer') &&
+          !deaf(ctx.state) &&
           corpsenm !== undefined &&
           ctx.defs.isMonster(corpsenm) &&
           !nonliving(ctx.defs.monster(corpsenm))
@@ -1425,7 +1427,8 @@ function bhit(ctx: Ctx, src: ZapSource, dir: Dir): void {
         otyp === SPE.forceBolt)
     ) {
       const res = doorlock(ctx, otyp, x, y);
-      if (res && (cansee(ctx, x, y) || otyp === WAN.striking)) learn(ctx, src);
+      if (res && (cansee(ctx, x, y) || (otyp === WAN.striking && !deaf(ctx.state))))
+        learn(ctx, src);
       if (res === 'broken' && inAnyShop(level, x, y)) {
         shopdoor = true;
         addDamage(ctx, x, y, SHOP_DOOR_COST);

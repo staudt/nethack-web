@@ -14,8 +14,8 @@ export const gascloudMessagesEn: Record<string, string> = {
   'gascloud.fltxt': 'gas cloud',
   'killer.gas_cloud': 'a gas cloud',
   'gascloud.dissipates_around': 'The gas cloud around you dissipates.',
-  'gascloud.see_dissipate': 'You see a gas cloud dissipate.',
-  'gascloud.see_dissipate_some': 'You see some gas clouds dissipate.',
+  'gascloud.see_dissipate': 'a gas cloud dissipate.',
+  'gascloud.see_dissipate_some': 'some gas clouds dissipate.',
   // fumaroles() (Norep, Deaf-aware)
   'gascloud.whoosh': 'You hear a whoosh!',
   'gascloud.whoosh_loud': 'You hear a loud whoosh!',

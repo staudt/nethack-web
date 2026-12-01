@@ -8,7 +8,7 @@
 // Which squares are drawbridges (and the tune) is dbstate.ts, a leaf; this module has the entity
 // code and needs drowning (drown.ts), monsters in water (minliquid.ts) and deaths, so the zap,
 // kick and music code call it directly and lower modules late-bind it.
-// Not ported: revive_nasty() (no Riders), Deafness (she always hears), the iron chains a
+// Not ported: revive_nasty() (no Riders), the iron chains a
 // destroyed bridge scatters (there is no iron chain: the rolls are drawn, nothing is made), the
 // Underwater view (she always sees the bridge "coming"), a long worm's tail riding the bridge (a
 // tail segment stays where it is). (A rider: dbridge.c has no steed case; the steed is off the

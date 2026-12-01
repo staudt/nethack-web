@@ -106,6 +106,7 @@ export const uhitmMessagesEn: Record<string, string> = {
   'uhitm.you_steal': 'You steal:',
   // a nymph form hit by a nymph
   'uhitm.nymph_brags': '{mon|The} brags about the goods some dungeon explorer provided.',
+  'uhitm.nymph_unheard': "{mon|The} says something but you can't hear it.", // Deaf
   'uhitm.nymph_remarks': '{mon|The} makes some remarks about how difficult theft is lately.',
   // passiveum()
   'passiveum.splashed': '{mon|The} is splashed by acid!',

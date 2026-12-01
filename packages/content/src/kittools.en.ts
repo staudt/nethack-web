@@ -7,6 +7,7 @@
 export const kitToolsMessagesEn: Record<string, string> = {
   // the stethoscope
   'steth.interferes': '{mon|The} interferes.',
+  'steth.cant_hear': "You can't hear anything!", // ref: src/apply.c use_stethoscope() (Deaf)
   'steth.hellfire': 'the crackling of hellfire.',
   'steth.floor_healthy': 'The {surface} seems healthy enough.',
   'steth.heart_beat': 'your heart beat.',

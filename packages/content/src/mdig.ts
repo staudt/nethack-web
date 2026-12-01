@@ -10,6 +10,7 @@
 // A tree tunnelled through drops a tree fruit 1 time in 3 (rnd_treefruit_at(), m26 step 6).
 // Not ported (DEVIATIONS "Digging"): the Rogue level; mon->weapon_check
 // is not kept, so a digger that found nothing to wield is not left wanting a pick.
+import { unaware } from './aware';
 import { youHear } from './hear';
 import {
   getPlayer,
@@ -162,12 +163,6 @@ export function mDigweaponCheck(ctx: Ctx, mon: Entity, nx: number, ny: number): 
   } else return false;
   if (!obj) return false;
   return monWield(ctx, mon.id, obj, false);
-}
-
-/** Asleep, fainted or knocked out. ref: src/hack.c unconscious() (Unaware) */
-function unaware(ctx: Ctx): boolean {
-  const r = getPlayer(ctx.state).c.helpless?.reasonKey;
-  return r === 'helpless.asleep' || r === 'helpless.fainted' || r === 'helpless.rotten_food';
 }
 
 const DRAFT_REACTION = ['enlisting', 'marching', 'protesting', 'fleeing'] as const;

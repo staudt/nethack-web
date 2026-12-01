@@ -13,9 +13,9 @@
 // reaches it here: a floating hero passes over, and no forced trap reaches a floating hero),
 // keep_saddle_with_steedcorpse() (corpses keep no saddle), doors and drawbridges under the mine (traps lie only on plain floor), the water and
 // air levels, pools filling the pit (fillholetyp()), the sleeping hero's "The explosion awakens
-// you!", deafness, digging down on a land mine.
+// you!", digging down on a land mine.
 import { deaf } from './deaf';
-import { maybeHalfPhys } from './props';
+import { P, heroHas, maybeHalfPhys } from './props';
 import { fillholetyp, liquidFlow } from './liquidflow';
 import { getPlayer, trapAt, type Ctx, type Entity, type Msg, type Trap, reindex } from '@nh/core';
 import { fillPit } from './flooreffects';
@@ -161,9 +161,7 @@ function landmineMon(ctx: Ctx, mon: Entity, trap: Trap): TrapResult {
     say(
       ctx,
       dataOf(trap).madeby_u ? 'trap.landmine.mon_triggers_yours' : 'trap.landmine.mon_triggers',
-      {
-        mon: monNam(ctx, mon),
-      },
+      { mon: monNam(ctx, mon), boom: deaf(ctx.state) ? '' : '@trap.kaablamm' },
     );
   if (!inSight && !deaf(ctx.state)) say(ctx, 'trap.landmine.hear');
   blowUpLandmine(ctx, trap, true);
@@ -188,8 +186,13 @@ function landminePush(ctx: Ctx, trap: Trap, boulder: Entity, what: Msg): boolean
   boulder.c.pos = { level: ctx.state.currentLevel, x: trap.x, y: trap.y }; // place_object()
   reindex(ctx.state, boulder);
   if (boulder.c.item) boulder.c.item.placed = ctx.state.seq++;
+  // "KAABLAMM!!" even when deaf if she sees it, "Gadzooks" when she only feels it
   say(ctx, dataOf(trap).madeby_u ? 'trap.landmine.boulder_yours' : 'trap.landmine.boulder', {
     what,
+    boom:
+      !deaf(ctx.state) || !heroHas(ctx.state, P.BLINDED)
+        ? '@trap.landmine.kaablamm2'
+        : '@trap.landmine.gadzooks',
   });
   blowUpLandmine(ctx, trap); // ... and fill_pit() there
   return true;

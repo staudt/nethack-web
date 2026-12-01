@@ -78,7 +78,10 @@ export function bareState(seed = 1): GameState {
  */
 export function heardKey(e: { key: string; params?: Msg['params'] }): string {
   const line = e.params?.['line'];
-  return /^hear\.(you|barely|dream)$/.test(e.key) && typeof line === 'object' ? line.key : e.key;
+  return /^hear\.(you|barely|dream|feel|feel_dream|see|see_dream)$/.test(e.key) &&
+    typeof line === 'object'
+    ? line.key
+    : e.key;
 }
 
 /** Renders a Msg with the English catalog; `{x|an}` adds a/an unless the text starts with a digit or "the "; `{x|the}`, `{x|The}`, `{x|the_s}`, `{x|The_s}` as in the UI ('=Name' is a proper name; '{...}' a message in JSON). */

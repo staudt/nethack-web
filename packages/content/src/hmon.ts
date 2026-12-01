@@ -11,6 +11,7 @@ import { wakeup } from './peaceful';
 import { monNam } from './perception';
 import { ghodHitsu } from './priest';
 import { silverSearsMon } from './silver';
+import { deaf } from './deafstate';
 import { angryGuards, isWatch } from './watch';
 
 /** The ordinal of a volley shot, "the 2nd dagger". ref: src/objnam.c mshot_xname() */
@@ -100,7 +101,7 @@ export function hmonThrownHit(
     wakeup(ctx, monId); // angers a peaceful (not a pet)
   }
   if (epri && ctx.rng.rn2(2) === 0) ghodHitsu(ctx, epri);
-  if (angerGuards) angryGuards(ctx, false);
+  if (angerGuards) angryGuards(ctx, deaf(ctx.state)); // angry_guards(!!Deaf)
 }
 
 /**
@@ -111,5 +112,5 @@ export function hmonNoDamage(ctx: Ctx, mon: Entity): void {
   const epri = epriOf(ctx, mon.id);
   const angerGuards = mon.c.monster?.peaceful === true && (isWatch(mon.def) || epri !== null);
   if (epri && ctx.rng.rn2(2) === 0) ghodHitsu(ctx, epri);
-  if (angerGuards) angryGuards(ctx, false);
+  if (angerGuards) angryGuards(ctx, deaf(ctx.state)); // angry_guards(!!Deaf)
 }

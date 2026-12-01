@@ -1,5 +1,6 @@
 // Monster movement and turn logic: mcalcmove, disturb, mfndpos, m_move and dochug.
 import { deaf } from './deaf';
+import { noitMhis } from './pronoun';
 import { youHear } from './hear';
 import { mPoisongasOk, monPostmoveEffect, poisonCloudCells } from './region';
 import { resists } from './mresist';
@@ -273,8 +274,7 @@ export function mBreakBoulder(ctx: Ctx, mon: Entity, x: number, y: number): void
   if (!otmp) return;
   if (!isRider(mon.def)) {
     const hp = getPlayer(ctx.state).c.pos;
-    // (the hero is never Deaf here)
-    if (hp && hp.level === p.level && dist2(p.x, p.y, hp.x, hp.y) < 4 * 4)
+    if (!deaf(ctx.state) && hp && hp.level === p.level && dist2(p.x, p.y, hp.x, hp.y) < 4 * 4)
       ctx.emit({
         type: 'msg',
         key: epriOf(ctx, mon.id) ? 'mon.mutters_prayer' : 'mon.mutters_incantation',
@@ -921,11 +921,18 @@ export function shkMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos = heroPos)
     if (eshk.following) {
       // (the customer is always this hero: no "I was looking for")
       if (ctx.state.turn > followmsg(ctx) + 4) {
-        ctx.emit({
-          type: 'msg',
-          key: 'shk.forget_to_pay',
-          params: { hello: hello(ctx), name: plname(ctx) },
-        });
+        if (!deaf(ctx.state))
+          ctx.emit({
+            type: 'msg',
+            key: 'shk.forget_to_pay',
+            params: { hello: hello(ctx), name: plname(ctx) },
+          });
+        else
+          ctx.emit({
+            type: 'msg',
+            key: 'shk.holds_out_hand',
+            params: { shk: shkname(ctx, eshk), his: noitMhis(ctx, e) },
+          });
         setFollowmsg(ctx, ctx.state.turn);
         if (!ctx.rng.rn2(9)) {
           ctx.emit({ type: 'msg', key: 'shk.doesnt_like', params: { shk: shkname(ctx, eshk) } });

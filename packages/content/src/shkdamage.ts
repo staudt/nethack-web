@@ -270,7 +270,7 @@ function repairDamage(ctx: Ctx, shk: EntityId, dam: ShopDamage, catchup: boolean
   } else if (isWallId(dam.typ)) {
     const h = heroXY(ctx);
     if (insideShop(level, h.x, h.y) === e.shoproom) say(ctx, 'shk.damage.claustrophobic');
-    else if (!ctx.rng.rn2(10)) say(ctx, 'shk.damage.acoustics'); // Norep()
+    else if (!deaf(ctx.state) && !ctx.rng.rn2(10)) say(ctx, 'shk.damage.acoustics'); // Norep()
   }
   if (stopPick) stopPicking(ctx);
   if (disposition < 3) disposition = 2;

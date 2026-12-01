@@ -16,6 +16,7 @@ export const alignMessagesEn: Record<string, string> = {
   'altar.lands_pl': '{item|An} land on the altar.',
   'altar.desecrate': 'How darest thou desecrate my altar!',
   'altar.whisper': 'A voice (could it be {god}?) whispers:',
+  'altar.despite_deafness': 'Despite your deafness, you seem to hear {god} say:',
   'altar.infidel': '"Thou shalt pay, infidel!"',
   'kick.altar': 'You kick the altar.',
   'kick.something': 'You kick something.',

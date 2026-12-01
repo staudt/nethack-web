@@ -27,6 +27,7 @@
 //
 // Not ported: monstseesu() (monsters do not learn her resistances); body_part()
 // (always "eyes" and "lungs").
+import { youSee } from './hear';
 import { deaf } from './deaf';
 import {
   cellIndex,
@@ -379,7 +380,7 @@ export function runRegions(ctx: Ctx): void {
     if (heroXray(ctx.defs, ctx.state) <= 1) diss.seen = 0;
   }
   if (diss.seen)
-    say(ctx, diss.seen === 1 ? 'gascloud.see_dissipate' : 'gascloud.see_dissipate_some');
+    youSee(ctx, diss.seen === 1 ? 'gascloud.see_dissipate' : 'gascloud.see_dissipate_some');
 }
 
 const HEZROU = 'nh:hezrou';

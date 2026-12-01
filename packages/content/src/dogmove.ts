@@ -2,6 +2,7 @@
 // ref: src/dogmove.c dog_move(), dog_goal(), dog_invent(), dog_eat(), dog_nutrition(),
 // dog_hunger(), dog_starve(), can_reach_location(), could_reach_item(); src/mhitm.c
 // max_passive_dmg()
+import { deaf } from './deafstate';
 import { monSound } from './questmon';
 import { findPortal } from './portal';
 import { isLava, isPool } from './liquid';
@@ -660,8 +661,9 @@ export function dogMove(ctx: Ctx, id: EntityId): DogMoveStatus {
       // A leashed pet is pulled onto it, whimpering.
       if (c.trap) {
         const trap = trapAt(level, nx, ny);
-        if (leashed) whimper(ctx, mon);
-        else if (trap?.seen && ctx.rng.rn2(40) !== 0) continue;
+        if (leashed) {
+          if (!deaf(ctx.state)) whimper(ctx, mon);
+        } else if (trap?.seen && ctx.rng.rn2(40) !== 0) continue;
       }
       // the dog eschews cursed objects, but likes dog food (a minion isn't interested)
       let food: Entity | null = null;

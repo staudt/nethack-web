@@ -17,6 +17,13 @@ export const seduceMessagesEn: Record<string, string> = {
   'seduce.replaces': '{who|The} replaces {old} with {item}.',
   'seduce.murmurs_naked': '{who|The} murmurs sweet nothings into your ear.',
   'seduce.murmurs_undress': '{who|The} murmurs in your ear, while helping you undress.',
+  // a deaf hero (ref: src/mhitu.c doseduce(), mayberem())
+  'seduce.seems_murmur': '{who|The} seems to murmur into your ear.',
+  'seduce.seems_murmur_undress':
+    '{who|The} seems to murmur into your ear, while helping you undress.',
+  'seduce.takes_off': '{who|The} takes off your {item}.',
+  'seduce.sighs': '{mon|The} appears to sigh.',
+  'seduce.no_charge': 'No charge.',
   'seduce.shall_i_remove': '"Shall I remove your {item}, {pet}?"',
   'seduce.pet.lover': 'lover',
   'seduce.pet.dear': 'dear',

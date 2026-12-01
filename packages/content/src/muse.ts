@@ -24,7 +24,7 @@
 // itself, may seem disoriented instead of teleporting, cannot level teleport and may be held back
 // by the mysterious force climbing out of Gehennom.
 //
-// Not ported: Pestilence, Fort Ludios (m_next2m(): never reached), deafness (never deaf), tins (no lizard tin), pools (but
+// Not ported: Pestilence, Fort Ludios (m_next2m(): never reached), tins (no lizard tin), pools (but
 // the wand of create monster's spot), lava, ice and drawbridges, `trycall()` (naming unknown types), the fire and
 // frost horns and the expensive camera (no such objects), Half_spell_damage (no source). The
 // scroll of earth spares her steed, as C's own "TODO: handle steeds" does (it is off the map).
@@ -1689,13 +1689,14 @@ function mplayhorn(ctx: Ctx, mon: Entity, otmp: Entity, self: boolean): void {
  * A read scroll: "The gnome lord reads a scroll of teleportation!" when seen; otherwise "You hear
  * someone reading a scroll labeled FOO." (a square she could see within 10 remembers an unseen
  * monster), and confused "Being confused, the gnome lord mispronounces the magic words..."
- * ref: src/muse.c mreadmsg() (never deaf; the unseen reader is "someone"/"something": no
- * meverseen; the "incant" rewording of an unknown label is not ported)
+ * Unseen by a deaf hero, nothing. ref: src/muse.c mreadmsg() (the unseen reader is
+ * "someone"/"something": no meverseen; the "incant" rewording of an unknown label is not ported)
  */
 function mreadmsg(ctx: Ctx, mon: Entity, otmp: Entity): void {
   const it = otmp.c.item;
   const one: Entity = it ? { ...otmp, c: { ...otmp.c, item: { ...it, quantity: 1 } } } : otmp;
   const vismon = canseemon(ctx, mon);
+  if (!vismon && deaf(ctx.state)) return; // no feedback
   if (vismon) {
     say(ctx, 'muse.reads', { mon: monNam(ctx, mon), item: doname(ctx.state, ctx.defs, one) });
   } else {

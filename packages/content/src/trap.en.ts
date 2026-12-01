@@ -89,6 +89,8 @@ export const trapMessagesEn: Record<string, string> = {
 
   // squeaky board. ref: trapnote() with just_an()
   'trap.squeak.you': 'A board beneath you squeaks {note} loudly.',
+  'trap.squeak.vibrates': 'A board beneath you vibrates.', // Deaf
+  'trap.squeak.cringe': '{mon|The} stops momentarily and appears to cringe.', // Deaf
   'trap.squeak.mon': 'A board beneath {mon|the} squeaks {note} loudly.',
   'trap.squeak.hear_near': '{note} squeak nearby.',
   'trap.squeak.hear_far': '{note} squeak in the distance.',
@@ -407,12 +409,13 @@ export const trapMessagesEn: Record<string, string> = {
   'fire.steamy_bubbles': 'A cascade of steamy bubbles erupts from {box|the}!',
 
   // rolling boulder trap. ref: src/trap.c trapeffect_rolling_boulder_trap(), launch_obj()
-  'trap.rolling.trigger': 'Click!  You trigger a rolling boulder trap!',
+  'trap.click': 'Click!  ', // not to a deaf hero
+  'trap.rolling.trigger': '{click}You trigger a rolling boulder trap!',
   'trap.rolling.none': 'Fortunately for you, no boulder was released.',
   'trap.rolling.none_known': 'No boulder was released.',
-  'trap.rolling.mon_triggers': 'Click!  {mon|The} triggers a rolling boulder trap.',
-  'trap.rolling.mon_triggers_something': 'Click!  {mon|The} triggers something.',
-  'roll.see_start': 'You see a boulder start to roll.',
+  'trap.rolling.mon_triggers': '{click}{mon|The} triggers a rolling boulder trap.',
+  'trap.rolling.mon_triggers_something': '{click}{mon|The} triggers something.',
+  'roll.see_start': 'a boulder start to roll.',
   'roll.hear_bowling': 'someone bowling.',
   'roll.hear_nearby': 'rumbling nearby.',
   'roll.hear_distance': 'rumbling in the distance.',
@@ -433,12 +436,15 @@ export const trapMessagesEn: Record<string, string> = {
   // land mines. ref: src/trap.c trapeffect_landmine(), src/hack.c moverock()
   'trap.landmine.you': 'KAABLAMM!!!  You triggered a land mine!',
   'trap.landmine.you_yours': 'KAABLAMM!!!  You triggered your land mine!',
-  'trap.landmine.mon_triggers': 'KAABLAMM!!!  {mon|The} triggers a land mine!',
-  'trap.landmine.mon_triggers_yours': 'KAABLAMM!!!  {mon|The} triggers your land mine!',
+  'trap.kaablamm': 'KAABLAMM!!!  ', // not to a deaf hero
+  'trap.landmine.mon_triggers': '{boom}{mon|The} triggers a land mine!',
+  'trap.landmine.mon_triggers_yours': '{boom}{mon|The} triggers your land mine!',
   'trap.landmine.mon_trigger_appears': 'A trigger appears in a pile of soil below {mon|the}.',
   'trap.landmine.air_currents': 'The air currents set it off!',
   'trap.landmine.air_currents_mine': 'The air currents set a land mine off!',
   'trap.landmine.hear': 'Kaablamm!  You hear an explosion in the distance!',
-  'trap.landmine.boulder': 'KAABLAMM!!  {what|The} triggers a land mine.',
-  'trap.landmine.boulder_yours': 'KAABLAMM!!  {what|The} triggers your land mine.',
+  'trap.landmine.boulder': '{boom}!  {what|The} triggers a land mine.',
+  'trap.landmine.boulder_yours': '{boom}!  {what|The} triggers your land mine.',
+  'trap.landmine.kaablamm2': 'KAABLAMM!',
+  'trap.landmine.gadzooks': 'Gadzooks',
 };

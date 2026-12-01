@@ -252,7 +252,7 @@ const canseeXY = (ctx: Ctx, x: number, y: number): boolean => {
  * The boulder is gone either way. False when (rx, ry) is no water or lava.
  * Riding, her steed pushes it ("Your pony pushes the boulder into the pool of water.").
  * What lay in the water is buried under the new floor (bury_objs()).
- * ref: src/do.c boulder_hits_pool() (no Plane of Water or Deafness)
+ * ref: src/do.c boulder_hits_pool() (no Plane of Water)
  */
 export function boulderHitsPool(
   ctx: Ctx,

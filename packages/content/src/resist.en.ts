@@ -116,6 +116,11 @@ export const resistMessagesEn: Record<string, string> = {
   'hear.you': 'You hear {line}',
   'hear.barely': 'You barely hear {line}',
   'hear.dream': 'You dream that you hear {line}',
+  // ref: src/pline.c You_feel(), You_see(): {line} is what she feels or sees
+  'hear.feel': 'You feel {line}',
+  'hear.feel_dream': 'You dream that you feel {line}',
+  'hear.see': 'You see {line}',
+  'hear.see_dream': 'You dream that you see {line}',
   'blind.far_out': 'Far out!  Everything is all cosmic again!',
   'blind.darkness': 'A cloud of darkness falls upon you.',
   'blind.bummer': 'Oh, bummer!  Everything is dark!  Help!',
@@ -125,8 +130,8 @@ export const resistMessagesEn: Record<string, string> = {
   'halluc.boring_feels': 'Everything feels SO boring now.',
   'halluc.vision_flattens': 'Your vision seems to flatten for a moment but is normal now.',
   'halluc.eyes_itch': 'Your eyes momentarily itch.',
-  'timeout.slow_down': 'You feel yourself slow down.',
-  'timeout.slow_down_bit': 'You feel yourself slow down a bit.',
+  'timeout.slow_down': 'yourself slow down.',
+  'timeout.slow_down_bit': 'yourself slow down a bit.',
   'timeout.acid_unsafe': 'You no longer feel safe from acid.',
   'timeout.stone_unsafe': 'You no longer feel safe from becoming petrified.',
 

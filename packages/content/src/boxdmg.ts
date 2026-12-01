@@ -4,8 +4,7 @@
 // (which dokick.ts imports) holds it.
 // ref: src/dokick.c container_impact_dmg()
 //
-// Not ported: dropping a box from a height (hitfloor() -> dropz(with_impact)), Deafness,
-// Soundeffect().
+// Not ported: dropping a box from a height (hitfloor() -> dropz(with_impact)), Soundeffect().
 import { youHear } from './hear';
 import { contents, getLevel, getPlayer, type Ctx, type Entity, type Msg } from '@nh/core';
 import { EGG } from './eggstate';

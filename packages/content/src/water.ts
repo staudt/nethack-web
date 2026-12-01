@@ -7,6 +7,7 @@
 // A towel gets wetter (glib.ts's wet_a_towel()).
 // Not ported (DEVIATIONS "Dipping"): grease, cans of grease, mail and novels (none of them
 // exist).
+import { deaf } from './deafstate';
 import {
   cellIndex,
   contents,
@@ -60,15 +61,24 @@ const blind = (ctx: Ctx): boolean => hasProp(getPlayer(ctx.state), P.BLINDED);
 /**
  * A lit light source splashed with water: a carried brass lantern only crackles and flickers,
  * anything else goes out. True when it went out. ref: src/apply.c splash_lit() (the hero is
- * never under water and nothing is deaf here, so a carried lantern always crackles)
+ * never under water here; a monster's lantern is not ported)
  */
 function splashLit(ctx: Ctx, obj: Entity): boolean {
   const it = obj.c.item;
   if (!it?.lit) return false;
   if (obj.def === LAMP.lantern && it.carriedBy === ctx.state.playerId) {
-    say(ctx, blind(ctx) ? 'water.lantern_crackles' : 'water.lantern_flickers', {
-      item: xnameOf(ctx.state, ctx.defs, obj),
-    });
+    const useeit = !blind(ctx);
+    const uhearit = !deaf(ctx.state);
+    if (useeit || uhearit)
+      say(
+        ctx,
+        !useeit
+          ? 'water.lantern_crackles'
+          : uhearit
+            ? 'water.lantern_flickers'
+            : 'water.lantern_only_flickers',
+        { item: xnameOf(ctx.state, ctx.defs, obj) },
+      );
     return false;
   }
   return snuffLit(ctx, obj);

@@ -106,6 +106,7 @@ export const erodeMessagesEn: Record<string, string> = {
   'water.cannot_get_into': 'The water cannot get into your {item}.',
   'water.lantern_flickers': 'Your {item} crackles and flickers.',
   'water.lantern_crackles': 'Your {item} crackles.',
+  'water.lantern_only_flickers': 'Your {item} flickers.',
   'water.dilute': 'Your {item} dilutes.',
   'water.dilute_pl': 'Your {item} dilute.',
   'water.dilute_further': 'Your {item} dilutes further.',

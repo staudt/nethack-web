@@ -15,15 +15,16 @@
 // A cancelled caster (`mcan`) only curses. An invisible hero is where the caster thinks she is
 // (`ap`, C's mux/muy: apparxy.ts), so a directed spell may go "at thin air". Not ported (see
 // DEVIATIONS.md "Monster spellcasting"): reading the M_SEEN resistance memory (`m_seenres()`;
-// the AD_FIRE/AD_COLD casts record it), the hero's displacement, Deaf, Norep,
+// the AD_FIRE/AD_COLD casts record it), the hero's displacement, Norep,
 // shieldeff(). The AD_FIRE and AD_COLD AT_MAGC attacks (Asmodeus's) envelop her in flames or
 // cover her in frost; the AD_MAGM one (a shower of missiles) scuffs the engraving under her
 // (mon_spell_hits_spot()).
 // Clone wizard is the Wizard's alone, while he is the only one ("Double Trouble..."). Insects are
 // always "insects" (no hallucinated names); no melting ice. The touch of death's "he"/"she" is
 // mhe() (pronoun.ts).
+import { unaware } from './aware';
 import { deaf } from './deaf';
-import { youHear } from './hear';
+import { youHear, youFeel } from './hear';
 import {
   NORMAL_SPEED,
   cellRules,
@@ -385,7 +386,8 @@ export function castmu(
   ctx.interrupt(); // nomul(0)
   if (ctx.rng.rn2(ml * 10) < (isMConfused(ctx, monId) ? 100 : 20)) {
     // fumbled attack
-    if (canseemon(ctx, mon)) say(ctx, 'mcastu.air_crackles', { mon: monNam(ctx, mon) });
+    if (canseemon(ctx, mon) && !deaf(ctx.state))
+      say(ctx, 'mcastu.air_crackles', { mon: monNam(ctx, mon) });
     return false;
   }
   const undirected = isUndirectedSpell(spellnum);
@@ -468,7 +470,7 @@ function mcastStunYou(ctx: Ctx): void {
   const hero = getPlayer(ctx.state);
   const stunned = hasProp(hero, P.STUNNED);
   if (hasProp(hero, P.ANTIMAGIC) || hasProp(hero, P.FREE_ACTION)) {
-    if (!stunned) say(ctx, 'mcastu.disoriented');
+    if (!stunned) youFeel(ctx, 'mcastu.disoriented');
     makeStunned(ctx, 1, false);
   } else {
     say(ctx, stunned ? 'mcastu.struggle' : 'mcastu.reel');
@@ -483,7 +485,7 @@ function mcastStunYou(ctx: Ctx): void {
 /** ref: src/mcastu.c mcast_weaken_you(): drains rnd(m_lev - 6) Str (at least 1) */
 function mcastWeakenYou(ctx: Ctx, mon: Entity): void {
   if (hasProp(getPlayer(ctx.state), P.ANTIMAGIC)) {
-    say(ctx, 'mcastu.momentarily_weakened');
+    youFeel(ctx, 'mcastu.momentarily_weakened');
     return;
   }
   say(ctx, 'mcastu.weaker');
@@ -592,26 +594,22 @@ function mcastInsects(ctx: Ctx, mon: Entity, ap: Pos): void {
   const what = cls === 'S' ? '@mcastu.snakes' : '@mcastu.insects';
   if (!seecaster) {
     // unseen caster fails or summons unseen critters, or unconscious hero
-    if (newseen <= oldseen || unconscious(ctx)) youHear(ctx, 'mcastu.hear_summoning', { what });
-    else if (!deaf(ctx.state))
-      youHear(
-        ctx,
-        newseen === oldseen + 1 ? 'mcastu.hear_summoning_one' : 'mcastu.hear_summoning_many',
-        {
-          what: cls === 'S' ? '@mcastu.snake' : '@mcastu.insect',
-        },
-      );
+    if (newseen <= oldseen || unaware(ctx)) youHear(ctx, 'mcastu.hear_summoning', { what });
+    else {
+      // unseen caster summoned seen critter(s)
+      const one = newseen === oldseen + 1;
+      const arg = one ? (cls === 'S' ? '@mcastu.snake' : '@mcastu.insect') : what;
+      if (!deaf(ctx.state))
+        youHear(ctx, one ? 'mcastu.hear_summoning_one' : 'mcastu.hear_summoning_many', {
+          what: arg,
+        });
+      else say(ctx, one ? 'mcastu.appears' : 'mcastu.appear', { what: arg });
+    }
   } else if (!success) say(ctx, 'mcastu.sticks', { mon: monNam(ctx, mon) });
   else if (cls === 'S') say(ctx, 'mcastu.transforms', { mon: monNam(ctx, mon), what });
   else if (missesInvisible(ctx, mon, ap))
     say(ctx, 'mcastu.summons_near_you', { mon: monNam(ctx, mon), what });
   else say(ctx, 'mcastu.summons', { mon: monNam(ctx, mon), what });
-}
-
-/** Asleep, fainted or knocked out. ref: src/hack.c unconscious() (Unaware) */
-function unconscious(ctx: Ctx): boolean {
-  const r = getPlayer(ctx.state).c.helpless?.reasonKey;
-  return r === 'helpless.asleep' || r === 'helpless.fainted' || r === 'helpless.rotten_food';
 }
 
 /**
@@ -666,14 +664,14 @@ function mcastParalyze(ctx: Ctx, mon: Entity): number {
 function mcastConfuseYou(ctx: Ctx, mon: Entity): void {
   const hero = getPlayer(ctx.state);
   if (hasProp(hero, P.ANTIMAGIC)) {
-    say(ctx, 'mcastu.dizzy');
+    youFeel(ctx, 'mcastu.dizzy');
     return;
   }
   const oldprop = hasProp(hero, P.CONFUSION);
   const dmg = maybeHalfSpell(ctx.state, mon.c.monster?.level ?? 0);
   makeConfused(ctx, timeoutLeft(ctx.state, hero, P.CONFUSION) + dmg, true);
-  if (hasProp(hero, P.HALLUC)) say(ctx, oldprop ? 'mcastu.trippier' : 'mcastu.trippy');
-  else say(ctx, oldprop ? 'mcastu.more_confused' : 'mcastu.confused');
+  if (hasProp(hero, P.HALLUC)) youFeel(ctx, oldprop ? 'mcastu.trippier' : 'mcastu.trippy');
+  else youFeel(ctx, oldprop ? 'mcastu.more_confused' : 'mcastu.confused');
 }
 
 /** ref: src/mcastu.c mcast_open_wounds(): magic resistance halves it */
@@ -771,12 +769,12 @@ export function mcastSpell(ctx: Ctx, mon: Entity, dmg: number, s: McastSpell, ap
   if (dmg === 0 && !isUndirectedSpell(s)) return;
   switch (s) {
     case 'aggravation':
-      say(ctx, 'mcastu.aware');
+      youFeel(ctx, 'mcastu.aware');
       aggravate(ctx);
       dmg = 0;
       break;
     case 'curse_items':
-      say(ctx, 'mcastu.need_help');
+      youFeel(ctx, 'mcastu.need_help');
       rndcurse(ctx);
       dmg = 0;
       break;

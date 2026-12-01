@@ -67,6 +67,7 @@ import { canSpotMon, monNam } from './perception';
 import { monLearnsTraps } from './trapstate';
 import { exercise } from './exercise';
 import { mhis } from './pronoun';
+import { deaf } from './deafstate';
 
 /** ref: include/hack.h BOLT_LIM */
 const BOLT_LIM = 8;
@@ -366,7 +367,8 @@ function canseeNow(ctx: Ctx, at: Pos): boolean {
  * her ("An enormous ghost" while fewer than five ghosts were born) and frightens her helpless for
  * 3 turns. Moloch's high priest greets her first entry into the Sanctum with "Infidel, you have
  * entered Moloch's Sanctum!" and becomes hostile; in the endgame's high temples (and the
- * Sanctum) no feeling is given. ref: src/priest.c intemple() (no deafness or mapseen)
+ * Sanctum) no feeling is given; a deaf hero hears none of it. ref: src/priest.c intemple() (no
+ * mapseen)
  */
 export function intemple(ctx: Ctx, roomno: number, rooms0: readonly number[]): void {
   const level = getLevel(ctx.state);
@@ -384,7 +386,7 @@ export function intemple(ctx: Ctx, roomno: number, rooms0: readonly number[]): v
       priest.def === HIGH_PRIEST && (isSanctum(ctx.state, level) || inEndgame(ctx.state, level));
     const canSpeak = !priest.c.monster.asleep && !isFrozen(ctx, pid); // !helpless()
     const halluc = hasProp(getPlayer(ctx.state), P.HALLUC);
-    if (canSpeak && now >= epri.intoneTime) {
+    if (canSpeak && !deaf(ctx.state) && now >= epri.intoneTime) {
       if (canseeNow(ctx, priest.c.pos)) {
         // don't reveal the altar's owner upon temple entry in the endgame; for the Sanctum, the
         // next message names Moloch so suppress the "of Moloch" for him here too
@@ -421,7 +423,7 @@ export function intemple(ctx: Ctx, roomno: number, rooms0: readonly number[]): v
     } else if (now >= epri.enterTime) {
       msg1 = shrined ? 'priest.pilgrim_sacred' : 'priest.pilgrim_desecrated';
     }
-    if (msg1 && canSpeak) {
+    if (msg1 && canSpeak && !deaf(ctx.state)) {
       ctx.emit({ type: 'msg', key: msg1 });
       if (msg2) ctx.emit({ type: 'msg', key: msg2 });
       epri.enterTime = now + ctx.rng.d(10, 100); // ~505

@@ -452,6 +452,13 @@ const saddledParam = (name: string): string =>
   msgParam({ key: 'mon.saddled', params: { mon: name } }, false);
 
 /**
+ * noit_mon_nam()/noit_Monnam(): the monster's name even when she can't spot it (the caller knows
+ * who it is), else as monNam(). ref: src/do_name.c noit_mon_nam()
+ */
+export const noitMonNam = (ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic'>, mon: Entity): string =>
+  canSpotMon(ctx, mon) ? monNam(ctx, mon) : `@${monNameKey(ctx, mon)}`;
+
+/**
  * A monster's name as a message param, as the hero perceives it: '@pronoun.it' when she can't see or
  * sense it (Monnam's "it"); a priest's or minion's name with its god (epri.ts priestname():
  * "priest of Odin", "renegade Angel of Set", in JSON for the ui); a random monster while

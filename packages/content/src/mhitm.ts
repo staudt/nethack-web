@@ -108,7 +108,7 @@ const helpless = (ctx: Ctx, id: EntityId): boolean =>
 
 /**
  * "You hear some noises." for fights the hero cannot see, at most every 10 turns unless the
- * distance changes. ref: src/mhitm.c noises() (the hero is never Deaf here)
+ * distance changes; nothing for a deaf hero. ref: src/mhitm.c noises()
  */
 function noises(ctx: Ctx, magr: Entity): void {
   const hp = getPlayer(ctx.state).c.pos;

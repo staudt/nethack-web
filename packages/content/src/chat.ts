@@ -3,7 +3,7 @@
 // (in shk.ts); src/rumors.c doconsult() (in consult.ts)
 //
 // Riding, she can talk down to her steed (m28 step 7).
-// Not ported: polymorph (silent forms), engulfing, water, deafness, statues, full moon and night (no
+// Not ported: polymorph (silent forms), engulfing, water, statues, full moon and night (no
 // clock), "remembered, unseen" markers, monster confusion and blindness, quest talk,
 // and every sound no monster here makes. A hallucinating hero gets no funny currency or wall
 // lines beyond the wall table.
@@ -32,7 +32,8 @@ import { monsterIdAt } from './combat';
 import { edogOf, meating } from './dog';
 import { DIRECTION_OPTIONS } from './dothrow';
 import { epriOf } from './epri';
-import { isMplayer } from './mondata';
+import { humanoid as isHumanoid, isMplayer } from './mondata';
+import { deaf } from './deafstate';
 import { inEndgame } from './levelflags';
 import { mplayerTalk } from './mplayer';
 import { eshkOf } from './eshk';
@@ -133,6 +134,8 @@ export function domonnoise(ctx: Ctx, id: EntityId): ChatResult {
   // the row as role_init() left it; her leader, even polymorphed, speaks as the leader while he
   // can talk, and another role's guardian as the player monster it stands for (questmon.ts)
   let msound = monSound(ctx, def, id);
+  // presumably nearness and sleep checks have already been made
+  if (deaf(ctx.state)) return 0;
   if (msound === 'silent') return 0;
   const halluc = heroHas(ctx.state, P.HALLUC);
   const tame = m.tame ?? 0;
@@ -465,7 +468,7 @@ function chatDir(ctx: Ctx, want: ChatDir): ChatResult {
   if (id === null || !mon?.c.monster) {
     const i = ty * level.width + tx;
     const here = level.palette[level.cells[i] ?? -1];
-    if (here !== undefined && WALLS.has(here)) {
+    if (!deaf(ctx.state) && here !== undefined && WALLS.has(here)) {
       // when blind, you can only talk to a wall if it has already been mapped as a wall
       const seen = level.palette[ctx.state.memory[level.id]?.[i] ?? -1];
       if (heroHas(ctx.state, P.BLINDED) && !(seen !== undefined && WALLS.has(seen))) return 0;
@@ -484,8 +487,21 @@ function chatDir(ctx: Ctx, want: ChatDir): ChatResult {
   }
   // if this monster is waiting for something, prod it into action
   clearWaitMask(ctx, id);
-  if ((m.tame ?? 0) > 0 && meating(ctx, id) > 0) {
+  if (!deaf(ctx.state) && (m.tame ?? 0) > 0 && meating(ctx, id) > 0) {
     say(ctx, 'chat.eating', { mon: monNam(ctx, mon) });
+    return 0;
+  }
+  if (deaf(ctx.state)) {
+    // "falls on deaf ears" for a humanoid form, else "is inaudible"
+    const ears = isHumanoid(heroForm(ctx) ?? ctx.defs.monster('nh:human'));
+    const seen = canSpotMon(ctx, mon);
+    ctx.emit({
+      type: 'msg',
+      key: ears ? 'chat.deaf_ears' : 'chat.inaudible',
+      params: {
+        from: seen ? { key: 'chat.response_from', params: { mon: monNam(ctx, mon) } } : '',
+      },
+    });
     return 0;
   }
   return domonnoise(ctx, id);
@@ -547,7 +563,8 @@ const chat: ActionDef = {
     // standing on something in a shop and chatting causes the shopkeeper to describe the
     // price(s)
     const hp = getPlayer(ctx.state).c.pos;
-    const otmp = hp && !heroHas(ctx.state, P.BLINDED) ? shopObject(ctx, hp.x, hp.y) : null;
+    const otmp =
+      hp && !deaf(ctx.state) && !heroHas(ctx.state, P.BLINDED) ? shopObject(ctx, hp.x, hp.y) : null;
     if (otmp) {
       priceQuote(ctx, otmp);
       return NORMAL_SPEED;

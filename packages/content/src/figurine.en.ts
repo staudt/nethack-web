@@ -23,8 +23,8 @@ export const figurineMessagesEn: Record<string, string> = {
 
   // transforming on its own
   'figurine.who': '{mon|an}',
-  'figurine.pack_feel': 'You feel something {verb} from your pack!',
-  'figurine.pack_see': 'You see {who} {verb} out of your pack{vanish}!',
+  'figurine.pack_feel': 'something {verb} from your pack!',
+  'figurine.pack_see': '{who} {verb} out of your pack{vanish}!',
   'figurine.suddenly_vanishes': '{fig|An} suddenly vanishes!',
   'figurine.floor_see': 'You see a figurine transform into {who}{vanish}!',
   'figurine.minvent_see': 'You see {who} {verb} out of {from}{vanish}!',

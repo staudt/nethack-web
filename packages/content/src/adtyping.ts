@@ -9,7 +9,7 @@
 // `NO_HITMSG` lists the types whose mhitu branch gives none. Types not handled here yet (later
 // m9 steps) do physical damage, as before.
 import { deaf } from './deaf';
-import { youHear } from './hear';
+import { youHear, youFeel } from './hear';
 import { retouchEquipment } from './artitouch';
 import { ucreamed } from './creamed';
 import { loseAbon } from './dowear';
@@ -1639,7 +1639,7 @@ const adDeth: Handler = (ctx, magr, atk, mdef, mhm, env) => {
       return;
     }
     if (r >= 5) {
-      say(ctx, 'rider.life_force');
+      youFeel(ctx, 'rider.life_force');
       mhm.permdmg = 1; // actual damage done by caller
       return;
     }
@@ -1733,10 +1733,16 @@ function adSedu(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: Mhm, 
       if (isCancelled(ctx, magr.id)) return;
       // continue below
     } else if (uform?.attacks.some((a) => a.ad === 'sedu' || a.ad === 'ssex')) {
-      // a nymph form: it brags or complains instead (never Deaf)
-      say(ctx, minvent(ctx, magr.id).length > 0 ? 'uhitm.nymph_brags' : 'uhitm.nymph_remarks', {
-        mon: monNam(ctx, magr),
-      });
+      // a nymph form: it brags or complains instead (unheard by a deaf hero)
+      say(
+        ctx,
+        deaf(ctx.state)
+          ? 'uhitm.nymph_unheard'
+          : minvent(ctx, magr.id).length > 0
+            ? 'uhitm.nymph_brags'
+            : 'uhitm.nymph_remarks',
+        { mon: monNam(ctx, magr) },
+      );
       if (!teleRestrict(ctx, magr)) rlocMon(ctx, magr, true);
       mhm.hitflags = M_ATTK.AGR_DONE; // return 3???
       mhm.done = true;
@@ -1857,7 +1863,7 @@ const adDgst: Handler = (ctx, magr, _atk, mdef, mhm, env) => {
   }
   const ap = magr.c.pos;
   // `flags.verbose && !Deaf`: verbalize("Burrrrp!")
-  say(ctx, 'adtyp.burrrrp');
+  if (!deaf(ctx.state)) say(ctx, 'adtyp.burrrrp');
   if (ap) wakeNearto(ctx, ap.x, ap.y, 2 * 2); // Burrrrp!
   mhm.damage = mdef.c.hp?.cur ?? 0;
   // Use up amulet of life saving
@@ -1916,7 +1922,7 @@ function doStoneMon(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: M
  * A cockatrice's touch. Against the hero, 1 time in 3 it hisses ("You hear the cockatrice's
  * hissing!"; a cancelled one only coughs), and 1 time in 10 of those she starts turning to stone
  * (do_stone_u()); against a monster, it turns to stone unless cancelled or resistant.
- * ref: src/uhitm.c mhitm_ad_ston() (no moon phases: never a new moon; the hero is never deaf)
+ * ref: src/uhitm.c mhitm_ad_ston() (no moon phases: never a new moon)
  */
 const adSton: Handler = (ctx, magr, atk, mdef, mhm, env) => {
   if (isU(ctx, magr)) {
@@ -2197,8 +2203,7 @@ const adHeal: Handler = (ctx, magr, atk, mdef, mhm, env) => {
     }
     mhm.damage = 0;
   } else if (roleIs(ctx.state, 'healer')) {
-    // (the hero is never deaf)
-    if (ctx.state.turn % 5 === 0) say(ctx, 'nurse.doc');
+    if (!deaf(ctx.state) && ctx.state.turn % 5 === 0) say(ctx, 'nurse.doc');
     mhm.damage = 0;
   } else hitmsg();
 };

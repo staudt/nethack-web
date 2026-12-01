@@ -1,6 +1,7 @@
 // Throwing objects. ref: src/dothrow.c dothrow(), throw_obj(), throwit(), thitmonst(), tmiss(),
 // hitfloor(), hero_breaks(), breakobj(); src/zap.c bhit() (thrown objects only); src/uhitm.c
 // hmon_hitmon(); shop goods thrown (check_shop_obj(), in shk.ts)
+import { deaf } from './deafstate';
 import { bumpConduct } from './conduct';
 import { isVampshifter, monHatesSilver } from './chamstate';
 import { flooreffects, uBoulderDmg } from './flooreffects';
@@ -204,7 +205,7 @@ function leaderCatches(ctx: Ctx, mon: Entity, obj: Entity): boolean | null {
     !m.peaceful
   ) {
     // give an explanation for keeping the item only if leader is not doing it out of anger
-    if (m.peaceful) {
+    if (m.peaceful && !deaf(ctx.state)) {
       // just in case, identify the object so its name will appear in the message
       fullyIdentify(ctx, obj);
       msg(ctx, 'quest.part_finished', { obj: theXname(ctx.state, ctx.defs, obj) });

@@ -4,8 +4,8 @@
 // One use per hero move is free, another takes the move (C's `context.stethoscope_seq` against
 // `hero_seq`, here `modData.nh.stethoscopeSeq`: the turn and the hero's movement points, which
 // together change with each move she makes). Riding, listening down is the steed's status.
-// Not ported: Deafness, being underwater,
-// mapping a corpse felt while blind; mstatusline() is the probing line zap.ts prints.
+// Not ported: being underwater, mapping a corpse felt while blind; mstatusline() is the probing line zap.ts prints.
+import { deaf } from './deafstate';
 import { youHear } from './hear';
 import {
   DIRS,
@@ -78,10 +78,14 @@ export const isStethData = (data: Json): data is { steth: number } =>
   typeof data['steth'] === 'number';
 
 /**
- * Applying a stethoscope: "You have no free hand." when both are taken, else "In what
- * direction?". Takes no time. ref: src/apply.c use_stethoscope()
+ * Applying a stethoscope: "You can't hear anything!" when deaf, "You have no free hand." when
+ * both are taken, else "In what direction?". Takes no time. ref: src/apply.c use_stethoscope()
  */
 export function useStethoscope(ctx: Ctx, obj: Entity, handler: DefId): number {
+  if (deaf(ctx.state)) {
+    say(ctx, 'steth.cant_hear');
+    return 0;
+  }
   if (!freehand(ctx)) {
     say(ctx, 'loot.no_free_hand');
     return 0;

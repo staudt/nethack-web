@@ -10,6 +10,7 @@
 // Slippery fingers (Glib): slippery gloves keep rings from going on or coming off.
 // Not ported: handedness (the hero is right-handed), polymorphed forms without hands or limbs,
 // the rings and amulets outside our subset.
+import { unaware } from './aware';
 import { retouchObject } from './artitouch';
 import {
   NORMAL_SPEED,
@@ -704,12 +705,6 @@ export const JEWELRY_ACTIONS: readonly ActionDef[] = [puton, remove];
 // ---------------------------------------------------------------------------------------------
 // timers
 
-/** Asleep, fainted or knocked out. ref: src/hack.c unconscious() */
-function unconscious(ctx: Ctx): boolean {
-  const r = hero(ctx).c.helpless?.reasonKey;
-  return r === 'helpless.asleep' || r === 'helpless.fainted' || r === 'helpless.rotten_food';
-}
-
 /**
  * The Strangled and Sleepy timeouts, ahead of props.ts's countdown: the dialogues come before
  * the decrement, and the expiry is handled here. In NetHack terms the timeout value before the
@@ -747,7 +742,7 @@ function jewelryTimeouts(ctx: Ctx): void {
     if (i === 4) say(ctx, 'sleepy.yawn');
     if (i === 1) {
       setItimeout(ctx.state, h, P.SLEEPY, 0);
-      if (unconscious(ctx) || hasProp(h, P.SLEEP_RES)) {
+      if (unaware(ctx) || hasProp(h, P.SLEEP_RES)) {
         incrItimeout(ctx.state, h, P.SLEEPY, ctx.rng.rnd(100));
       } else if (hasProp(h, P.SLEEPY)) {
         say(ctx, 'sleepy.fall');

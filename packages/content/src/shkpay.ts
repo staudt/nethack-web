@@ -4,7 +4,7 @@
 // shkdamage.ts (above trap.ts; this module is below it: buzz.ts and dig.ts call it).
 // ref: src/shk.c shopdig(), getcad(), pay_for_damage(), cad()
 //
-// Not ported: deafness, invisibility, polymorphed heroes, Keystone Kops; a shopkeeper is never an
+// Not ported: invisibility, polymorphed heroes, Keystone Kops; a shopkeeper is never an
 // animal or mute by nature, so only a helpless one is mute (muteshk()).
 import { deaf } from './deaf';
 import { youHear } from './hear';
@@ -26,7 +26,7 @@ import {
   type Msg,
   reindex,
 } from '@nh/core';
-import { eshkOf, inhishop, shopKeeper, uShops } from './eshk';
+import { eshkOf, inhishop, shopKeeper, uShops, type Eshk } from './eshk';
 import { heroFemale, polyGender } from './gender';
 import { mnextoPos } from './generation';
 import { addToInventory, removeFromInventory } from './items';
@@ -36,6 +36,7 @@ import { zorkmids } from './objnam';
 import { canSpotMon } from './perception';
 import { heroInvisible } from './invis';
 import {
+  ANGRYTEXTS,
   checkCredit,
   helpless,
   homeShk,
@@ -130,7 +131,7 @@ export function shopdig(ctx: Ctx, fall: boolean): void {
   // 0 == can't speak, 2 == speaks
   const lang = helpless(ctx, shk) ? 0 : 2;
   if (!fall) {
-    if (lang === 2 && !muteshk(ctx, shk))
+    if (lang === 2 && !deaf(ctx.state) && !muteshk(ctx, shk))
       say(
         ctx,
         (utrap(ctx)?.type === 'pit' ? 'shk.damage.careful' : 'shk.damage.dont_damage') +
@@ -192,7 +193,7 @@ const DMGSTR_KEY: Readonly<Record<DmgStr, string>> = {
 /**
  * He is after her: "How dare you break my door?" when she is in a shop, he is pursuing her or the
  * damage is next to her, else "Izchak shouts:" "Who dared break my door?" ("shop" for a dug
- * wall); a helpless keeper says nothing. ref: src/shk.c getcad() (no deafness)
+ * wall); a helpless keeper says nothing; a deaf hero sees how angry he is. ref: src/shk.c getcad()
  */
 function getcad(
   ctx: Ctx,
@@ -212,12 +213,36 @@ function getcad(
   if (muteshk(ctx, shk) || !e) {
     // (no keeper is an animal to yelp)
   } else if (pursue || uinshp || !umDist(ctx, x, y, 1)) {
-    say(ctx, 'shk.damage.how_dare', params);
+    if (!deaf(ctx.state)) say(ctx, 'shk.damage.how_dare', params);
+    else deafCad(ctx, shk, e, 'shk.damage.is_angry_you', params);
   } else {
-    say(ctx, 'shk.damage.shouts', { shk: shkname(ctx, e) });
-    say(ctx, 'shk.damage.who_dared', params);
+    if (!deaf(ctx.state)) {
+      say(ctx, 'shk.damage.shouts', { shk: shkname(ctx, e) });
+      say(ctx, 'shk.damage.who_dared', params);
+    } else deafCad(ctx, shk, e, 'shk.damage.is_angry_someone', params);
   }
   hotPursuit(ctx, shk);
+}
+
+/**
+ * getcad()'s lines for a deaf hero: "Izchak is furious that you decided to break his door!"
+ * (ROLL_FROM(angrytexts), then noit_mhis()). ref: src/shk.c getcad()
+ */
+function deafCad(
+  ctx: Ctx,
+  shk: EntityId,
+  e: Eshk,
+  key: string,
+  params: { what: Msg; my: Msg },
+): void {
+  const mon = ctx.state.entities[String(shk)];
+  const angry = ANGRYTEXTS[ctx.rng.rn2(ANGRYTEXTS.length)] ?? ANGRYTEXTS[0];
+  say(ctx, key, {
+    shk: shkname(ctx, e),
+    angry,
+    his: mon ? noitMhis(ctx, mon) : '@pronoun.his',
+    ...params,
+  });
 }
 
 /** The data of a pending "Pay?". */
@@ -385,7 +410,7 @@ export function answerPayForDamage(ctx: Ctx, value: Json, raw: Json): number {
     }
     return 0;
   }
-  say(ctx, muteshk(ctx, shk) ? 'shk.damage.lunges' : 'shk.damage.youll_pay', {
+  say(ctx, deaf(ctx.state) || muteshk(ctx, shk) ? 'shk.damage.lunges' : 'shk.damage.youll_pay', {
     shk: shkname(ctx, e),
     his: noitMhis(ctx, mon),
   });

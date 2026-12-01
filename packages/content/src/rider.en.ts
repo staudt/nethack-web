@@ -5,7 +5,7 @@
 export const riderMessagesEn: Record<string, string> = {
   'rider.deadly_touch': '{mon|The} reaches out with its deadly touch.',
   'rider.touch_of_death_q': 'Was that the touch of death?',
-  'rider.life_force': 'You feel your life force draining away...',
+  'rider.life_force': 'your life force draining away...',
   'rider.lucky': "Lucky for you, it didn't work!",
   'rider.fever_chills': '{mon|The} reaches out, and you feel fever and chills.',
   'rider.body_shrivels': '{mon|The} reaches out, and your body shrivels.',

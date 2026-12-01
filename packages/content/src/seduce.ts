@@ -3,10 +3,11 @@
 // and SEDUCE_ID's answer() goes on from where it stopped (the state in the prompt's data), so
 // the whole of doseduce() is one prompt chain. ref: src/mhitu.c doseduce(), mayberem()
 //
-// Not ported: Deaf (she is never deaf here), stop_donning() (wearing and taking off take effect
+// Not ported: stop_donning() (wearing and taking off take effect
 // at once in this port), Half_physical_damage (no source), ld()'s leap-day line
 // ("Well, then you owe me ... gloves!": no calendar in the core), the cloak/suit/helm simple
 // names (armor_simple_name()'s "cloak", "suit", "helm").
+import { deaf } from './deafstate';
 import {
   getPlayer,
   inventoryOf,
@@ -21,7 +22,7 @@ import {
 } from '@nh/core';
 import { adjattrib } from './attrstate';
 import { losexp, resistsDrliHero } from './exper';
-import { AMOROUS_DEMON, monNameKey, heroFemale, monFemale } from './gender';
+import { AMOROUS_DEMON, heroFemale, monFemale } from './gender';
 import { pluslvl } from './hero';
 import { losehp } from './hp';
 import { canseemon } from './invis';
@@ -33,7 +34,7 @@ import { money2mon, moneyCnt } from './money';
 import { isCancelled, mspecUsed, setCancelled, setMspecUsed } from './mstate';
 import { discover } from './o_init';
 import { armorSimpleName, xnameOf } from './objnam';
-import { canSpotMon, monNam } from './perception';
+import { monNam, noitMonNam } from './perception';
 import { updateWornProps } from './props';
 import { mpickobj, removeWornItem, unresponsive } from './steal';
 import { teleRestrict } from './teleport';
@@ -104,10 +105,6 @@ function who(ctx: Ctx, d: Sed, mon: Entity): string {
   return d.seewho ? monNam(ctx, mon) : d.fem ? '@pronoun.she' : '@pronoun.he';
 }
 
-/** noit_mon_nam(): her name even unseen ("by this point you have discovered mon's identity") */
-const noitMonNam = (ctx: Ctx, mon: Entity): string =>
-  canSpotMon(ctx, mon) ? monNam(ctx, mon) : `@${monNameKey(ctx, mon)}`;
-
 /** yname(): "your <xname>" */
 const yname = (ctx: Ctx, obj: Entity): Msg => ({
   key: 'steal.your',
@@ -169,7 +166,17 @@ function run(ctx: Ctx, d: Sed): void {
     const naked = !['cloak', 'boots', 'gloves', 'shield', 'helm', 'shirt'].some((s) =>
       worn(ctx, s),
     );
-    say(ctx, naked ? 'seduce.murmurs_naked' : 'seduce.murmurs_undress', { who: who(ctx, d, mon) });
+    say(
+      ctx,
+      deaf(ctx.state)
+        ? naked
+          ? 'seduce.seems_murmur'
+          : 'seduce.seems_murmur_undress'
+        : naked
+          ? 'seduce.murmurs_naked'
+          : 'seduce.murmurs_undress',
+      { who: who(ctx, d, mon) },
+    );
   }
   while (d.ai < 7) {
     const step = d.ai++;
@@ -220,8 +227,8 @@ function ringLoop(ctx: Ctx, d: Sed, mon: Entity): 'ask' | 'done' | 'gone' {
       if (d.sub === 1) {
         if (isWorn() && worn(ctx, 'gloves')) continue; // next ring might not be worn
         d.sub = 2;
-        // confirmation prompt when charisma is high
-        if (ctx.rng.rn2(20) < cha(ctx)) {
+        // confirmation prompt when charisma is high bypassed if deaf
+        if (!deaf(ctx.state) && ctx.rng.rn2(20) < cha(ctx)) {
           const item = xnameOf(ctx.state, ctx.defs, ring); // named before makeknown()
           discover(ctx, ADORNMENT);
           return ask(ctx, d, 'ring', ring, 'seduce.may_i_have', { item });
@@ -250,7 +257,8 @@ function ringLoop(ctx: Ctx, d: Sed, mon: Entity): 'ask' | 'done' | 'gone' {
     if (d.sub === 1) {
       if (worn(ctx, 'gloves')) break; // no point trying further rings
       d.sub = 2;
-      if (ctx.rng.rn2(20) < cha(ctx)) {
+      // confirmation prompt when charisma is high bypassed if deaf
+      if (!deaf(ctx.state) && ctx.rng.rn2(20) < cha(ctx)) {
         const item = xnameOf(ctx.state, ctx.defs, ring); // named before makeknown()
         discover(ctx, ADORNMENT);
         return ask(ctx, d, 'ring', ring, 'seduce.wear_it', { item });
@@ -330,12 +338,14 @@ function mayberem(ctx: Ctx, d: Sed, mon: Entity, slot: string): boolean {
   // removal of a previous item might have sent the hero elsewhere
   if (!next2u(ctx, mon)) return false;
   const str = armorSimpleName(ctx.defs.object(obj.def));
-  if (ctx.rng.rn2(20) < cha(ctx)) {
+  // being deaf overrides confirmation prompt for high charisma
+  if (deaf(ctx.state)) say(ctx, 'seduce.takes_off', { who: who(ctx, d, mon), item: str });
+  else if (ctx.rng.rn2(20) < cha(ctx)) {
     const pet = !ctx.rng.rn2(2) ? 'lover' : !ctx.rng.rn2(2) ? 'dear' : 'sweetheart';
     ask(ctx, d, 'rem', obj, 'seduce.shall_i_remove', { item: str, pet: `@seduce.pet.${pet}` });
     return true;
-  }
-  say(ctx, 'seduce.take_off', { item: str, why: `@${REASON[slot] ?? 'seduce.why.in_the_way'}` });
+  } else
+    say(ctx, 'seduce.take_off', { item: str, why: `@${REASON[slot] ?? 'seduce.why.in_the_way'}` });
   removeWornItem(ctx, obj);
   return false;
 }
@@ -361,9 +371,12 @@ function finish(ctx: Ctx, d: Sed, mon: Entity): void {
   // removing armor might have moved her: no longer next to it
   if (!next2u(ctx, mon)) return;
   if (worn(ctx, 'body') || worn(ctx, 'cloak')) {
-    say(ctx, 'seduce.wish', {
-      what: heroFemale(ctx.state) ? '@seduce.sweet_lady' : '@seduce.nice_guy',
-    });
+    if (!deaf(ctx.state))
+      say(ctx, 'seduce.wish', {
+        what: heroFemale(ctx.state) ? '@seduce.sweet_lady' : '@seduce.nice_guy',
+      });
+    else if (d.seewho) say(ctx, 'seduce.sighs', { mon: monNam(ctx, mon) });
+    // else no regret message if can't see or hear seducer
     if (!teleRestrict(ctx, mon)) rlocMon(ctx, mon, true);
     return;
   }
@@ -477,7 +490,7 @@ function pay(ctx: Ctx, mon: Entity): void {
   if (m.peaceful) cost = Math.max(1, Math.floor(cost / 5));
   if (cost > umoney) cost = umoney;
   if (!cost) {
-    say(ctx, 'seduce.on_the_house');
+    say(ctx, deaf(ctx.state) ? 'seduce.no_charge' : 'seduce.on_the_house');
     return;
   }
   say(ctx, cost === 1 ? 'seduce.takes_one' : 'seduce.takes', {

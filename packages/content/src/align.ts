@@ -4,6 +4,7 @@
 //
 // The gods are the hero's pantheon: her own role's (`urole.lgod/ngod/cgod`), or for a Priest
 // another role's drawn at new game (`modData.nh.pantheon`), and Moloch for unaligned altars.
+import { deaf } from './deafstate';
 import { bumpConduct } from './conduct';
 import {
   cellIndex,
@@ -107,7 +108,8 @@ export function godvoice(ctx: Ctx, align: number, words: string | null): void {
 /**
  * The altar's god is offended (kicking it): its own believer (with a record above -rn2(4))
  * loses a point of Wisdom and of alignment record; anyone else is promised payment and loses
- * Luck (more likely the higher it is). ref: src/pray.c altar_wrath() (no deafness)
+ * Luck (more likely the higher it is); a deaf hero hears the god "despite her deafness".
+ * ref: src/pray.c altar_wrath()
  */
 export function altarWrath(ctx: Ctx, x: number, y: number): void {
   const altaralign = aAlign(ctx, x, y);
@@ -118,7 +120,9 @@ export function altarWrath(ctx: Ctx, x: number, y: number): void {
     adjattrib(ctx, 'wis', -1, false);
     setU(ctx, { alignRecord: uState(ctx.state).alignRecord - 1 });
   } else {
-    say(ctx, 'altar.whisper', { god: alignGname(ctx.state, altaralign) });
+    say(ctx, deaf(ctx.state) ? 'altar.despite_deafness' : 'altar.whisper', {
+      god: alignGname(ctx.state, altaralign),
+    });
     say(ctx, 'altar.infidel');
     const luck = luckOf(ctx.state);
     if (luck > -5 && ctx.rng.rn2(luck + 6) !== 0) changeLuck(ctx, ctx.rng.rn2(20) !== 0 ? -1 : -2);

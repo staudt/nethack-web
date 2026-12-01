@@ -17,7 +17,7 @@
 //
 // Shop gold (m29 step 2): costly_gold(), donate_gold(), the loan. Goods she breaks on his floor
 // (m29 step 4): breakobj()'s hero-caused branch, fracture_rock()'s charge, credit_report().
-// Not ported: deafness and mute keepers, globs, remembered price quotes (record_price_quote()),
+// Not ported: mute keepers by nature (none is an animal or silent), globs, remembered price quotes (record_price_quote()),
 // special_stock() (Izchak refusing the Candelabrum: m23 leaves it out), balls and chains, the
 // spellbook, oil, horn and bag usage fees (no callers yet), remote_burglary(). The Keystone
 // Kops are kops.ts's (call_kops(), kops_gone()).
@@ -100,6 +100,16 @@ import { noitMhe, noitMhim, noitMhis } from './pronoun';
 const MATTOCK = 'nh:dwarvish_mattock';
 const PICK_AXE = 'nh:pick_axe';
 const isDigTool = (def: string): boolean => def === PICK_AXE || def === MATTOCK;
+
+const say = (ctx: Ctx, key: string, params?: Params): void =>
+  ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
+
+/** ref: src/shk.c angrytexts[] (ROLL_FROM(): the deaf hero's lines) */
+export const ANGRYTEXTS = [
+  '@shk.angry.quite_upset',
+  '@shk.angry.ticked_off',
+  '@shk.angry.furious',
+] as const;
 
 /**
  * The shopkeeper's name as a proper-name param; while the hero hallucinates, a random name from a
@@ -240,29 +250,48 @@ export function uEnteredShop(ctx: Ctx, room: number): void {
   }
   if (helpless(ctx, shk) || eshk.following) return; // no dialog
 
+  // !Deaf && !muteshk(): a deaf hero sees what he means instead (he is not helpless here)
+  const hears = !deaf(ctx.state);
   if (heroInvisible(ctx.state)) {
     ctx.emit({ type: 'msg', key: 'shk.senses_presence', params: { shk: shkname(ctx, eshk) } });
-    ctx.emit({ type: 'msg', key: 'shk.invisible_not_welcome' });
+    if (hears) ctx.emit({ type: 'msg', key: 'shk.invisible_not_welcome' });
+    else if (mon) say(ctx, 'shk.stands_firm', { shk: shkname(ctx, eshk), he: noitMhe(ctx, mon) });
     return;
   }
   const shop = shopNameParam(level, room);
   const name = plname(ctx);
   if (!mon?.c.monster?.peaceful) {
-    ctx.emit({
-      type: 'msg',
-      key: 'shk.dare_return',
-      params: { name, shk: shkname(ctx, eshk), shop },
-    });
+    if (hears)
+      ctx.emit({
+        type: 'msg',
+        key: 'shk.dare_return',
+        params: { name, shk: shkname(ctx, eshk), shop },
+      });
+    else if (mon) {
+      const angry = ANGRYTEXTS[ctx.rng.rn2(ANGRYTEXTS.length)] ?? ANGRYTEXTS[0]; // ROLL_FROM()
+      say(ctx, 'shk.seems_upset_return', {
+        shk: shkname(ctx, eshk),
+        angry,
+        his: noitMhis(ctx, mon),
+        shop,
+      });
+    }
   } else if (eshk.surcharge) {
-    ctx.emit({ type: 'msg', key: 'shk.back_again', params: { name } });
+    if (hears) ctx.emit({ type: 'msg', key: 'shk.back_again', params: { name } });
+    else say(ctx, 'shk.unwelcoming', { shk: shkname(ctx, eshk), shop });
   } else if (eshk.robbed > 0) {
-    ctx.emit({ type: 'msg', key: 'shk.mutters', params: { shk: shkname(ctx, eshk) } });
+    if (hears) ctx.emit({ type: 'msg', key: 'shk.mutters', params: { shk: shkname(ctx, eshk) } });
+    else if (mon) say(ctx, 'shk.combing', { shk: shkname(ctx, eshk), his: noitMhis(ctx, mon) });
   } else {
-    ctx.emit({
-      type: 'msg',
-      key: eshk.visitct++ ? 'shk.welcome_again' : 'shk.welcome',
-      params: { hello: hello(ctx), name, shk: shkname(ctx, eshk), shop },
-    });
+    const again = eshk.visitct++;
+    if (hears)
+      ctx.emit({
+        type: 'msg',
+        key: again ? 'shk.welcome_again' : 'shk.welcome',
+        params: { hello: hello(ctx), name, shk: shkname(ctx, eshk), shop },
+      });
+    else
+      say(ctx, again ? 'shk.you_enter_again' : 'shk.you_enter', { shk: shkname(ctx, eshk), shop });
   }
   // can't do anything about blocking if teleported in
   const hp = getPlayer(ctx.state).c.pos;
@@ -283,18 +312,30 @@ export function uEnteredShop(ctx: Ctx, room: number): void {
       // [ALI] Shopkeeper identifies mattock(s)
       if (!hasProp(getPlayer(ctx.state), P.BLINDED)) discover(ctx, MATTOCK);
     }
-    ctx.emit({
-      type: 'msg',
-      key: notUpset ? 'shk.leave_outside_please' : 'shk.leave_outside',
-      params: { tool: `@shk.${tool}` },
-    });
+    if (hears)
+      ctx.emit({
+        type: 'msg',
+        key: notUpset ? 'shk.leave_outside_please' : 'shk.leave_outside',
+        params: { tool: `@shk.${tool}` },
+      });
+    else
+      say(ctx, notUpset ? 'shk.hesitant_tool' : 'shk.refuses_tool', {
+        shk: shkname(ctx, eshk),
+        tool: `@shk.${tool}`,
+      });
     shouldBlock = true;
   } else if (steed) {
-    ctx.emit({
-      type: 'msg',
-      key: notUpset ? 'shk.leave_steed_outside_please' : 'shk.leave_steed_outside',
-      params: { mon: yMonnam(ctx, steed) },
-    });
+    if (hears)
+      ctx.emit({
+        type: 'msg',
+        key: notUpset ? 'shk.leave_steed_outside_please' : 'shk.leave_steed_outside',
+        params: { mon: yMonnam(ctx, steed) },
+      });
+    else
+      say(ctx, notUpset ? 'shk.doesnt_want_steed' : 'shk.refuses_steed', {
+        shk: shkname(ctx, eshk),
+        mon: yMonnam(ctx, steed),
+      });
     shouldBlock = true;
   } else shouldBlock = fastWithPickHere(ctx);
   // shk gets extra move (C calls dochug(); here a turn's worth of energy, so he moves next)
@@ -340,11 +381,16 @@ export function uLeftShop(
   if (left.length === 0 && !helpless(ctx, shk)) {
     // Player just stepped onto shop-boundary: try to intimidate him into paying his bill
     // (a mute keeper cannot, and she has robbed him)
-    ctx.emit({
-      type: 'msg',
-      key: e.surcharge ? 'shk.dont_leave' : 'shk.pay_before_leaving',
-      params: { name: plname(ctx) },
-    });
+    if (!deaf(ctx.state))
+      ctx.emit({
+        type: 'msg',
+        key: e.surcharge ? 'shk.dont_leave' : 'shk.pay_before_leaving',
+        params: { name: plname(ctx) },
+      });
+    else
+      say(ctx, e.surcharge ? 'shk.makes_clear_pay' : 'shk.points_out_pay', {
+        shk: shkname(ctx, e),
+      });
     return;
   }
   // nearshop: she merely stepped out (from the shop's edge, not leaving the level)
@@ -585,8 +631,8 @@ export function addtobill(
   if (silent) return;
   const zm = ltmp === 1 ? '@shk.zorkmid' : '@shk.zorkmids';
   const shkn = shkname(ctx, e);
-  if (helpless(ctx, shk)) {
-    // muteshk()
+  if (deaf(ctx.state) || helpless(ctx, shk)) {
+    // Deaf || muteshk()
     if (ltmp)
       ctx.emit({
         type: 'msg',
@@ -1067,7 +1113,9 @@ export function sellobj(
   rouseShk(ctx, shkMon, e); // wake up sleeping or paralyzed shk
   if (!shkMon.c.monster?.peaceful) {
     // they become shop-objects, no pay
-    ctx.emit({ type: 'msg', key: 'shk.thank_you_scum' });
+    if (!deaf(ctx.state) && !helpless(ctx, shk))
+      ctx.emit({ type: 'msg', key: 'shk.thank_you_scum' });
+    else say(ctx, 'shk.smirks', { shk: shkname(ctx, e) });
     subfrombill(ctx, obj, shk);
     return null;
   }
@@ -1087,7 +1135,8 @@ export function sellobj(
     // shop robbed by previous customer. C's `(robbed -= offer < 0L)` subtracts nothing and then
     // clears it: any contribution (gold too, the gold then his) makes up for the robbery
     e.robbed = 0;
-    ctx.emit({ type: 'msg', key: 'shk.restock_thanks' });
+    if (!deaf(ctx.state) && !helpless(ctx, shk))
+      ctx.emit({ type: 'msg', key: 'shk.restock_thanks' });
     subfrombill(ctx, obj, shk);
     return null;
   }
@@ -1696,7 +1745,7 @@ export function checkUnpaid(ctx: Ctx, obj: Entity, altusage = false): void {
   if (tmp === 0) return;
   const hey = ctx.rng.rn2(3) === 0 ? '@shk.hey' : '';
   const ahem = ctx.rng.rn2(3) === 0 ? '@shk.ahem' : '';
-  if (!helpless(ctx, shk)) {
+  if (!deaf(ctx.state) && !helpless(ctx, shk)) {
     ctx.emit({
       type: 'msg',
       key: 'shk.usage_fee',
@@ -1874,8 +1923,9 @@ function callKops(ctx: Ctx, shk: EntityId, nearshop: boolean): void {
     callKopsFn(ctx, mon, nearshop);
     return;
   }
-  ctx.emit({ type: 'msg', key: 'shk.alarm' });
-  if (!angryGuards(ctx, false)) ctx.emit({ type: 'msg', key: 'shk.no_one_responds' });
+  const isDeaf = deaf(ctx.state);
+  if (!isDeaf) ctx.emit({ type: 'msg', key: 'shk.alarm' });
+  if (!angryGuards(ctx, isDeaf) && !isDeaf) ctx.emit({ type: 'msg', key: 'shk.no_one_responds' });
 }
 
 /** A shopkeeper on the hero's level is angry. ref: src/shk.c angry_shk_exists() */
@@ -2109,7 +2159,8 @@ const IZCHAK_SPEAKS = 9;
 /**
  * What he says when she chats with him: his anger, "Didn't you forget to pay?" while following
  * her, the bill, debt or credit, the robbery, the surcharge, business, or small talk (Izchak's
- * sayings). ref: src/shk.c shk_chat() (no deafness or mute keepers)
+ * sayings). Its Deaf/muteshk() alternatives ("indicates") are not needed: #chat refuses a deaf
+ * hero and a helpless keeper first. ref: src/shk.c shk_chat()
  */
 export function shkChat(ctx: Ctx, shk: EntityId): void {
   const mon = ctx.state.entities[String(shk)];

@@ -8,6 +8,7 @@
 // Not ported (DEVIATIONS "Dipping"): poisoning weapons in sickness (no
 // `opoisoned`), naming the old potion type after a unicorn horn or amethyst changed it (docall())
 // and trycall(), livelog.
+import { deaf } from './deafstate';
 import { bumpConduct } from './conduct';
 import {
   NORMAL_SPEED,
@@ -467,7 +468,7 @@ function dipPotionExplosion(ctx: Ctx, obj: Entity, dmg: number): boolean {
     (obj.def === POT.oil && it.lit) ||
     !ctx.rng.rn2(smock ? 30 : 10)
   ) {
-    say(ctx, 'dip.boom');
+    say(ctx, 'dip.boom', { boom: deaf(ctx.state) ? '' : '@dip.boom_word' });
     const p = getPlayer(ctx.state).c.pos;
     if (p) wakeNearto(ctx, p.x, p.y, (BOLT_LIM + 1) * (BOLT_LIM + 1));
     exercise(ctx, 'str', false);

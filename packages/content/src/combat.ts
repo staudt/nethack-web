@@ -1,5 +1,5 @@
 // Melee combat: the hero attacking monsters and monsters attacking the hero.
-import { youHear } from './hear';
+import { youHear, youFeel } from './hear';
 import { bumpConduct, conductOf, setConduct } from './conduct';
 import { isWeptool } from './material';
 import { levelDifficulty } from './levdiff';
@@ -132,6 +132,7 @@ import { exercise } from './exercise';
 import { polydRace } from './race';
 import { dmgval, dmgvalSized, shadeGlare } from './dmgval';
 import { isShade, shadeAware, shadeMiss } from './shade';
+import { deaf } from './deafstate';
 import { angryGuards, isWatch } from './watch';
 import { epriOf } from './epri';
 import { ghodHitsu } from './priest';
@@ -878,7 +879,7 @@ function artiNoHit(
   hit: { mhit: boolean } | undefined,
 ): boolean {
   if (epri && ctx.rng.rn2(2) === 0) ghodHitsu(ctx, epri);
-  if (angerGuards) angryGuards(ctx, false);
+  if (angerGuards) angryGuards(ctx, deaf(ctx.state)); // angry_guards(!!Deaf)
   const hp = target.c.hp;
   if (hp && ctx.rng.rn2(25) === 0 && hp.cur < Math.trunc(hp.max / 2))
     monflee(ctx, target.id, ctx.rng.rn2(3) === 0 ? ctx.rng.rnd(100) : 0, false, true);
@@ -1278,7 +1279,7 @@ export function knownHitum(
     if (ctx.state.entities[String(targetId)]?.c.monster) return true; // life-saved
     gainExperience(ctx, hero.id, experienceFor(def, mon.level, ctx.state));
     if (epri && ctx.rng.rn2(2) === 0) ghodHitsu(ctx, epri);
-    if (angerGuards) angryGuards(ctx, false);
+    if (angerGuards) angryGuards(ctx, deaf(ctx.state)); // angry_guards(!!Deaf)
     return false;
   }
   // ref: src/uhitm.c hmon_hitmon_splitmon(): a pudding that is "alive and healthy enough to
@@ -1341,7 +1342,7 @@ export function knownHitum(
   // it (`!rn2(25) && mon->mhp < mon->mhpmax / 2`); hmon_hitmon_msg_hit()'s wakeup() comes first
   wakeup(ctx, targetId);
   if (epri && ctx.rng.rn2(2) === 0) ghodHitsu(ctx, epri);
-  if (angerGuards) angryGuards(ctx, false);
+  if (angerGuards) angryGuards(ctx, deaf(ctx.state)); // angry_guards(!!Deaf)
   if (ctx.rng.rn2(25) === 0 && hp.cur < Math.trunc(hp.max / 2)) {
     // ref: src/uhitm.c known_hitum() (the hero's sticky hold is released inside monflee())
     monflee(ctx, targetId, ctx.rng.rn2(3) === 0 ? ctx.rng.rnd(100) : 0, false, true);
@@ -1601,7 +1602,7 @@ export function monsterAttack(ctx: Ctx, monId: EntityId, ap?: Pos): void {
   if (uState(ctx.state).uinvulnerable) {
     if (ustuck(ctx) === monId) say0(ctx, 'pray.loosens_grip', { mon: name });
     else if (canSpotMon(ctx, mon)) say0(ctx, 'pray.pulls_back', { mon: name });
-    else say0(ctx, 'pray.something_moves');
+    else youFeel(ctx, 'pray.something_moves');
     return;
   }
   const ac = findAc(ctx.state, ctx.defs, hero.id);

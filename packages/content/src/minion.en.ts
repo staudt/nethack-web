@@ -22,6 +22,11 @@ export const minionMessagesEn: Record<string, string> = {
   'minion.looks_puzzled': '{mon|The} looks puzzled for a moment.',
   // ref: src/minion.c gain_guardian_angel(), lose_guardian_angel()
   'minion.voice_booms_plain': 'A voice booms:',
+  // a deaf hero (ref: src/minion.c summon_minion(), gain_guardian_angel(), lose_guardian_angel())
+  'minion.feel_booming_god': '{god|s} booming voice:',
+  'minion.feel_booming': 'a booming voice:',
+  'minion.feel_soft_voice': 'a soft voice:',
+  'minion.vanishes': '{mon|The} vanishes!',
   'minion.conflict_fulfilled': '"Thy desire for conflict shall be fulfilled!"',
   'minion.voice_whispers': 'A voice whispers:',
   'minion.worthy': '"Thou hast been worthy of me!"',
@@ -35,6 +40,9 @@ export const minionMessagesEn: Record<string, string> = {
   'demon.appears_before_you': '{mon|An} appears before you.',
   'demon.good_hunting_brother': '{mon|An} says, "Good hunting, Brother."',
   'demon.good_hunting_sister': '{mon|An} says, "Good hunting, Sister."',
+  // ref: src/minion.c demon_talk() (Deaf; says(): "signs")
+  'demon.signs_something': '{mon|An} signs something.',
+  'demon.seems_demanding': '{mon|An} seems to be demanding something.',
   'demon.demands': '{mon|An} demands {n} zorkmids for safe passage.',
   'demon.demands_one': '{mon|An} demands 1 zorkmid for safe passage.',
   'demon.offer_prompt': 'How much will you offer?',

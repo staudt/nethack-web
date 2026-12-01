@@ -1,6 +1,7 @@
 // A monster's response to the hero's presence or actions (not a passive attack): the shrieker's
 // shriek, Medusa's gaze, the erinyes' aggravation. ref: src/mon.c m_respond(),
 // m_respond_shrieker(), m_respond_medusa()
+import { deaf } from './deafstate';
 import { getLevel, getPlayer, type Ctx, type Entity } from '@nh/core';
 import { levelDifficulty } from './levdiff';
 import { mCanSeeU } from './apparxy';
@@ -36,12 +37,14 @@ export function mRespond(ctx: Ctx, mon: Entity): void {
 /**
  * Shriek, maybe summon a monster, aggravate. "1/10 chance per shriek to create a monster"; the new
  * monster "has a 1/13 chance to be a purple worm, random otherwise; baby purple worm if adult is
- * too difficult". ref: src/mon.c m_respond_shrieker() (the hero is never Deaf)
+ * too difficult"; a deaf hero is not told. ref: src/mon.c m_respond_shrieker()
  */
 function mRespondShrieker(ctx: Ctx, mon: Entity): void {
   // (the same line as #chat's MS_SHRIEK in domonnoise())
-  ctx.emit({ type: 'msg', key: 'chat.shrieks', params: { mon: monNam(ctx, mon) } });
-  stopOccupation(ctx);
+  if (!deaf(ctx.state)) {
+    ctx.emit({ type: 'msg', key: 'chat.shrieks', params: { mon: monNam(ctx, mon) } });
+    stopOccupation(ctx);
+  }
   if (!ctx.rng.rn2(10)) {
     let def = null;
     if (!ctx.rng.rn2(13)) {

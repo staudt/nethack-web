@@ -15,10 +15,10 @@
 // Astral Plane it is an escape in celestial disgrace, to her own god her ascension.
 //
 // Not ported (DEVIATIONS.md "Sacrifice"): the Riders' revival, former pets' corpses (a corpse
-// does not remember its monster), the conducts and livelog, Deafness ("Oh,
-// no."), body parts (always feet), the atheism conduct. The choice is one menu of the corpses
+// does not remember its monster), the conducts and livelog, body parts (always feet), the atheism conduct. The choice is one menu of the corpses
 // here and then the carried corpses and Amulets (C asks about each floor corpse, then
 // getobj()).
+import { deaf } from './deafstate';
 import { youHear } from './hear';
 import { bumpConduct, conductOf } from './conduct';
 import {
@@ -266,6 +266,7 @@ function offerFakeAmulet(ctx: Ctx, obj: Entity, highaltar: boolean, altaralign: 
     return;
   }
   // don't you dare try to fool the gods
+  if (deaf(ctx.state)) say(ctx, 'offer.oh_no'); // didn't hear thunderclap
   changeLuck(ctx, -3);
   adjalign(ctx, -1);
   setU(ctx, { ugangr: uState(ctx.state).ugangr + 3 });

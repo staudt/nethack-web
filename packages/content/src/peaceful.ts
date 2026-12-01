@@ -34,6 +34,7 @@ import { adjalign, setAngerQuestGuardians, uState } from './luck';
 import { delEngrAt, sengrAt } from './engr';
 import { onscary } from './scary';
 import { growl } from './dog';
+import { deaf } from './deafstate';
 import { angryGuards, isWatch } from './watch';
 import { dropEpri, epriOf, findpriest, pCoaligned, templeOccupied } from './epri';
 import { setEmin } from './emin';
@@ -210,7 +211,7 @@ function peacefulsRespond(ctx: Ctx, victim: EntityId): void {
     if (isWatch(mon.def)) {
       // verbalize()
       say(ctx, 'watch.halt_arrest');
-      angryGuards(ctx, false);
+      angryGuards(ctx, deaf(ctx.state));
       continue;
     }
     // temple priests might gasp in surprise, but they won't become angry here; quest leader will

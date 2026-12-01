@@ -4,6 +4,7 @@
 //
 // Not ported (see DEVIATIONS.md "Figurines"): air, water and pools (none exist), object names,
 // migrating figurines.
+import { youFeel, youSee } from './hear';
 import {
   DIRS,
   NORMAL_SPEED,
@@ -223,8 +224,8 @@ export function figTransform(ctx: Ctx, data: Json): void {
     }
     switch (loc.where) {
       case 'invent':
-        if (blind(ctx) || suppressSee) say(ctx, 'figurine.pack_feel', { verb });
-        else say(ctx, 'figurine.pack_see', { who, verb, vanish: andVanish });
+        if (blind(ctx) || suppressSee) youFeel(ctx, 'figurine.pack_feel', { verb });
+        else youSee(ctx, 'figurine.pack_see', { who, verb, vanish: andVanish });
         break;
       case 'floor':
         if (canseeSpot && !silent) {

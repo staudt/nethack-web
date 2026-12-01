@@ -4,6 +4,7 @@
 //
 // Tameness is core's `MonsterComponent.tame` (mtame); the rest of NetHack's `struct edog` lives
 // in `modData.nh.edog[id]`, and a meal in progress (`mtmp->meating`) in `modData.nh.meating[id]`.
+import { deaf } from './deafstate';
 import { bumpConduct } from './conduct';
 import { questMonDef } from './questmon';
 import { questStatus } from './queststate';
@@ -493,7 +494,14 @@ export function yelp(ctx: Ctx, mon: Entity): void {
   if (ch !== 'f' && ch !== 'd') return;
   ctx.emit({
     type: 'msg',
-    key: ch === 'f' ? 'dog.yowls' : 'dog.yelps',
+    // a deaf hero sees it arch or recoil
+    key: deaf(ctx.state)
+      ? ch === 'f'
+        ? 'dog.arches'
+        : 'dog.recoils'
+      : ch === 'f'
+        ? 'dog.yowls'
+        : 'dog.yelps',
     params: { mon: monNam(ctx, mon) },
   });
   ctx.interrupt(); // if (context.run) nomul(0)

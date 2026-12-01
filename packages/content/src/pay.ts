@@ -6,7 +6,7 @@
 //
 // Not ported: the menu of bill items (other menustyles, the 'm' answer), containers on the bill
 // as one line (each billed object is its own line here: buy_container()), getpos() for "Pay
-// whom?" (a menu of the shopkeepers in view instead), deafness and mute keepers.
+// whom?" (a menu of the shopkeepers in view instead).
 import {
   NORMAL_SPEED,
   getPlayer,
@@ -46,6 +46,8 @@ import {
   shopNameParam,
 } from './shk';
 import { noitMhe, noitMhim, noitMhis } from './pronoun';
+import { deaf } from './deafstate';
+import { nolimbs } from './mondata';
 
 export const PAY_ID: DefId = 'nh:pay';
 
@@ -174,20 +176,40 @@ function rejectPurchase(ctx: Ctx, shk: Entity, obj: Entity, billedQuan: number):
   const intact = it.quantity;
   // temporarily change obj to refer to the used up portion
   const usedPart = { ...obj, c: { ...obj.c, item: { ...it, quantity: billedQuan - intact } } };
-  say(ctx, angry(shk) ? 'pay.reject_angry' : 'pay.reject', {
-    item: xnameOf(ctx.state, ctx.defs, usedPart),
-    which: intact > 1 ? '@pay.these' : '@pay.this_one',
-  });
+  const item = xnameOf(ctx.state, ctx.defs, usedPart);
+  if (!deaf(ctx.state) && !helpless(ctx, shk.id))
+    say(ctx, angry(shk) ? 'pay.reject_angry' : 'pay.reject', {
+      item,
+      which: intact > 1 ? '@pay.these' : '@pay.this_one',
+    });
+  else {
+    const e = eshkOf(ctx, shk.id);
+    say(ctx, 'pay.reject_points', {
+      shk: e ? shkname(ctx, e) : `@${shk.def}`,
+      angrily: angry(shk) ? '@pay.angrily' : '',
+      verb: nolimbs(ctx.defs.monster(shk.def)) ? '@pay.motions_to' : '@pay.points_out',
+      item,
+    });
+  }
 }
 
 /** The "Thank you" line and the action's cost. */
 function finishPay(ctx: Ctx, shk: Entity, e: Eshk, payDone: boolean, paid: boolean): number {
   if (payDone && !angry(shk) && paid) {
     const level = ctx.state.levels[e.shoplevel];
-    say(ctx, e.surcharge ? 'pay.thank_you_surcharge' : 'pay.thank_you', {
-      shk: shkname(ctx, e),
-      shop: level ? shopNameParam(level, e.shoproom) : '@shop.name.general',
-    });
+    const shop = level ? shopNameParam(level, e.shoproom) : '@shop.name.general';
+    // {mute shk,deaf hero}-aware thank you message
+    if (!deaf(ctx.state) && !helpless(ctx, shk.id))
+      say(ctx, e.surcharge ? 'pay.thank_you_surcharge' : 'pay.thank_you', {
+        shk: shkname(ctx, e),
+        shop,
+      });
+    else
+      say(ctx, e.surcharge ? 'pay.nods' : 'pay.nods_appreciatively', {
+        shk: shkname(ctx, e),
+        his: noitMhis(ctx, shk),
+        shop,
+      });
   }
   return paid ? NORMAL_SPEED : 0;
 }

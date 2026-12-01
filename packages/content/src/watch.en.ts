@@ -3,6 +3,11 @@
 // watchman_door_damage(); src/fountain.c watchman_warn_fountain()
 export const watchMessagesEn: Record<string, string> = {
   'watch.yells': '{mon|An} yells:',
+  // a deaf hero sees it (ref: src/monmove.c mon_yells(); src/fountain.c watchman_warn_fountain())
+  'watch.angrily_waves': '{mon|An} angrily waves {his} arms!',
+  'watch.angrily_shakes': '{mon|An} angrily shakes {his} head!',
+  'watch.earnestly_waves': '{mon|An} earnestly waves {his} arms!',
+  'watch.earnestly_shakes': '{mon|An} earnestly shakes {his} head!',
   'watch.someone_yells': 'someone yell:',
   'watch.stop_fountain': '"Hey, stop using that fountain!"',
   'watch.stop_damaging_door': '"Hey, stop damaging that door!"',

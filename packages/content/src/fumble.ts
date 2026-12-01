@@ -12,9 +12,10 @@
 // gives Fumbling intrinsically) with a one-turn timeout, so she may slip at the end of the turn.
 // Riding: the steed slips on the ice and she may lose her balance; fumbling throws her (unless the
 // saddle is cursed: "You slide to one side of the saddle."). m28 step 6.
-// Not ported: Deafness (she always hears the noise), "it"/"them" for the object just
+// Not ported: "it"/"them" for the object just
 // named by "You see here" (she trips over its full name), body parts of other forms (her feet),
 // sliding a square on ice (no hurtle() for the hero).
+import { deaf } from './deafstate';
 import {
   getLevel,
   getPlayer,
@@ -184,7 +185,7 @@ function fumbleExpired(ctx: Ctx): void {
     nomulNow(ctx, 2, 'helpless.fumbling', null); // nomovemsg ""
     // the more you are carrying the more likely you are to make noise when you fumble
     if (invWeight(ctx.state, ctx.defs, ctx.state.playerId) > -WT_NOISY_INV) {
-      say(ctx, 'fumble.noise');
+      if (!deaf(ctx.state)) say(ctx, 'fumble.noise');
       wakeNearby(ctx);
     }
   }

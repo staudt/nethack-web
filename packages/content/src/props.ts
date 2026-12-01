@@ -14,6 +14,7 @@
 // `props['<name>:form']`, written by `setFormProps()` (set_uasmon()). A property an artifact's
 // #invoke toggled on (C's W_ARTI bit: conflict, levitation) is the entry `props['<name>:invoked']`,
 // written by `setInvoked()` (invoke.ts) and left alone by the cache's rebuild.
+import { youFeel } from './hear';
 import {
   getPlayer,
   inventoryOf,
@@ -673,10 +674,7 @@ function timeoutExpired(ctx: Ctx, hero: Entity, name: string): void {
       break;
     case P.FAST:
       // "a bit" when an intrinsic remains; Very_fast is only the timed part, so it is over now
-      ctx.emit({
-        type: 'msg',
-        key: hasProp(hero, P.FAST) ? 'timeout.slow_down_bit' : 'timeout.slow_down',
-      });
+      youFeel(ctx, hasProp(hero, P.FAST) ? 'timeout.slow_down_bit' : 'timeout.slow_down');
       break;
     case P.WOUNDED_LEGS:
       // ref: src/do.c heal_legs(0): "Your leg feels better." (only the right leg is ever hurt);

@@ -12,6 +12,7 @@
 // reachable as C's keep_mon_accessible() keeps him on the migrating list; one that left by the
 // stairs, a trap or a level teleport (migrating) has no last-move time here (DEVIATIONS "The
 // Wizard's harassment").
+import { deaf } from './deafstate';
 import {
   getLevel,
   getPlayer,
@@ -176,8 +177,10 @@ export function resurrect(ctx: Ctx): void {
   clearStrat(ctx, mon.id, 'waitForU', 'close'); // STRAT_WAITMASK
   delete mon.c.monster.tame;
   mon.c.monster.peaceful = false; // paranoia
-  ctx.emit({ type: 'msg', key: 'harass.voice_booms' });
-  ctx.emit({ type: 'msg', key: `harass.so_thou_thought.${verb}` });
+  if (!deaf(ctx.state)) {
+    ctx.emit({ type: 'msg', key: 'harass.voice_booms' });
+    ctx.emit({ type: 'msg', key: `harass.so_thou_thought.${verb}` });
+  }
 }
 
 /**

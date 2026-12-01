@@ -12,6 +12,8 @@
 // (G_GONE), as do genocided and extinct kinds (a unique is extinct once made). A game saved
 // before birth counts existed (m18) has no extinct list: there a unique also counts as gone while
 // one is alive or after one died.
+import { deaf } from './deafstate';
+import { youFeel } from './hear';
 import { bumpConduct, conductOf } from './conduct';
 import { hearAgain } from './deaf';
 import {
@@ -186,11 +188,13 @@ export function summonMinion(ctx: Ctx, alignment: Aligntyp, talk: boolean): void
     setEmin(ctx, id, { minAlign: alignment, renegade: false, malign: fixed });
   }
   if (talk) {
-    ctx.emit({
-      type: 'msg',
-      key: 'minion.voice_booms',
-      params: { god: alignGname(ctx.state, alignment) },
-    });
+    if (!deaf(ctx.state))
+      ctx.emit({
+        type: 'msg',
+        key: 'minion.voice_booms',
+        params: { god: alignGname(ctx.state, alignment) },
+      });
+    else youFeel(ctx, 'minion.feel_booming_god', { god: alignGname(ctx.state, alignment) });
     ctx.emit({ type: 'msg', key: 'minion.indiscretion' });
     if (canSpotMon(ctx, mon))
       ctx.emit({ type: 'msg', key: 'demon.appears_before_you', params: { mon: monNam(ctx, mon) } });
@@ -368,13 +372,15 @@ export function msummon(ctx: Ctx, mon: Entity | null): number {
  * The guardian angel has been affected by Conflict (`mon`), or Conflict kept it from coming
  * (null): "The Angel rebukes you, saying: "Since you desire conflict, have some more!"", it
  * is gone, and 2 to 4 hostile Angels of her god come in its place next to her.
- * ref: src/minion.c lose_guardian_angel() (no Deafness)
+ * A deaf hero sees it vanish. ref: src/minion.c lose_guardian_angel()
  */
 export function loseGuardianAngel(ctx: Ctx, mon: Entity | null): void {
   if (mon) {
     if (canSpotMon(ctx, mon)) {
-      ctx.emit({ type: 'msg', key: 'minion.rebukes', params: { mon: monNam(ctx, mon) } });
-      ctx.emit({ type: 'msg', key: 'minion.have_some_more' });
+      if (!deaf(ctx.state)) {
+        ctx.emit({ type: 'msg', key: 'minion.rebukes', params: { mon: monNam(ctx, mon) } });
+        ctx.emit({ type: 'msg', key: 'minion.have_some_more' });
+      } else ctx.emit({ type: 'msg', key: 'minion.vanishes', params: { mon: monNam(ctx, mon) } });
     }
     mongone(ctx, mon.id);
   }
@@ -398,22 +404,24 @@ export function loseGuardianAngel(ctx: Ctx, mon: Entity | null): void {
  * its weapon (a silver saber when it has none) blessed and raised to at least +1 more, and an
  * amulet of reflection unless it has a shield of reflection. Being a minion it has no pet record
  * (it eats nothing and fetches nothing); for a hero who never had a pet it is only peaceful, so
- * as not to break her petless conduct; first Hear_again() may cure her deafness.
- * ref: src/minion.c gain_guardian_angel() (no Deaf branches yet)
+ * as not to break her petless conduct; first Hear_again() may cure her deafness (a deaf hero
+ * feels the voice, and still gets its words). ref: src/minion.c gain_guardian_angel()
  */
 export function gainGuardianAngel(ctx: Ctx): void {
   const hero = getPlayer(ctx.state);
   // attempt to cure any deafness now (the divine message is heard even if that fails)
   hearAgain(ctx);
   if (conflictOn(ctx.state)) {
-    ctx.emit({ type: 'msg', key: 'minion.voice_booms_plain' });
+    if (!deaf(ctx.state)) ctx.emit({ type: 'msg', key: 'minion.voice_booms_plain' });
+    else youFeel(ctx, 'minion.feel_booming');
     ctx.emit({ type: 'msg', key: 'minion.conflict_fulfilled' });
     // send in some hostile angels instead
     loseGuardianAngel(ctx, null);
     return;
   }
   if (uState(ctx.state).alignRecord <= 8) return; // not fervent
-  ctx.emit({ type: 'msg', key: 'minion.voice_whispers' });
+  if (!deaf(ctx.state)) ctx.emit({ type: 'msg', key: 'minion.voice_whispers' });
+  else youFeel(ctx, 'minion.feel_soft_voice');
   ctx.emit({ type: 'msg', key: 'minion.worthy' });
   const hp = hero.c.pos;
   if (!hp) return;

@@ -8,11 +8,11 @@
 // hands its effects in at registration (`setTrapEffect`), as magictrap.ts does; moverock.ts gets
 // the push case the same way (`setRollingPush`).
 //
-// Not ported: the bones-file launch spot, deafness, water and lava. (A boulder rolling onto a
+// Not ported: the bones-file launch spot, water and lava. (A boulder rolling onto a
 // level teleporter goes to another level: objmigrate.ts.) (A rider: the boulder
 // hits her, as C, whose launch_obj() has no steed case; the steed is off the map.)
 import { deaf } from './deaf';
-import { youHear } from './hear';
+import { youHear, youSee } from './hear';
 import {
   getPlayer,
   inBounds,
@@ -154,7 +154,7 @@ export function launchObj(
   const dy = sgn(y2 - y1);
   const hp = getPlayer(ctx.state).c.pos;
   if (style.unseen) {
-    if (cansee(ctx, levelId, x1, y1)) say(ctx, 'roll.see_start');
+    if (cansee(ctx, levelId, x1, y1)) youSee(ctx, 'roll.see_start');
     else if (hasProp(getPlayer(ctx.state), P.HALLUC)) youHear(ctx, 'roll.hear_bowling');
     else {
       const distu = hp ? (hp.x - x1) ** 2 + (hp.y - y1) ** 2 : Infinity;
@@ -322,13 +322,13 @@ export function launchObj(
         // breaks; hit_bars(): "Whang!", noise 4 * 4 at the bars
         ctx.rng.rn2(20);
         flush();
-        say(ctx, 'roll.whang');
+        if (!deaf(ctx.state)) say(ctx, 'roll.whang');
         wakeNearto(ctx, fx, fy, 4 * 4);
         break;
       } else if (isStwallId(typ) || typ === T.tree) {
         stopHere(); // object stops here
         flush();
-        say(ctx, 'roll.thump');
+        if (!deaf(ctx.state)) say(ctx, 'roll.thump');
         wakeNearto(ctx, x2, y2, 16);
         break;
       }
@@ -363,7 +363,7 @@ const ends = (trap: Trap): { a: Pos; b: Pos } => {
 function rollingYou(ctx: Ctx, trap: Trap): void {
   const known = trap.seen;
   seetrap(trap); // feeltrap()
-  say(ctx, 'trap.rolling.trigger');
+  say(ctx, 'trap.rolling.trigger', { click: deaf(ctx.state) ? '' : '@trap.click' });
   const { a, b } = ends(trap);
   if (!launchObj(ctx, a.x, a.y, b.x, b.y, { known }))
     say(ctx, known ? 'trap.rolling.none_known' : 'trap.rolling.none');
@@ -381,6 +381,7 @@ function rollingMon(ctx: Ctx, mon: Entity, trap: Trap): TrapResult {
   if (inSight)
     say(ctx, trap.seen ? 'trap.rolling.mon_triggers' : 'trap.rolling.mon_triggers_something', {
       mon: monNam(ctx, mon),
+      click: deaf(ctx.state) ? '' : '@trap.click',
     });
   const { a, b } = ends(trap);
   let killed = false;

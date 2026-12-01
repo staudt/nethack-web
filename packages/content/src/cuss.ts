@@ -3,6 +3,7 @@
 // ref: src/wizard.c cuss(), random_insult[], random_malediction[]; the demons' and Angels' lines
 // are dat/quest.lua questtext demon_cuss and angel_cuss, delivered by src/questpgr.c com_pager() (a random entry of
 // the array)
+import { deaf } from './deafstate';
 import { getPlayer, type Ctx, type Entity, type Msg } from '@nh/core';
 import { wakeNearto } from './noise';
 import { monNam } from './perception';
@@ -59,10 +60,12 @@ function wizardCuss(ctx: Ctx, mon: Entity): void {
  * A monster's "extra emotional attack": the Wizard's own lines (wizardCuss()); a lawful minion
  * that is no renegade one of the angel_cuss lines ("The wrath of Mitra is now upon you!", her
  * pantheon's lawful god); any other casts aspersions on her ancestry one time in five (one in a
- * hundred for a minion kind), else says one of the demon_cuss lines; nearby monsters wake.
- * ref: src/wizard.c cuss() (the hero is never Deaf; no hallucinatory angel lines in C either)
+ * hundred for a minion kind), else says one of the demon_cuss lines; nearby monsters wake. A
+ * deaf hero hears none of it (and no one wakes). ref: src/wizard.c cuss() (no hallucinatory angel
+ * lines in C either)
  */
 export function cuss(ctx: Ctx, mon: Entity): void {
+  if (deaf(ctx.state)) return;
   const def = ctx.defs.monster(mon.def);
   if (isWiz(ctx, mon.id)) wizardCuss(ctx, mon);
   else if (isLminion(ctx.state, mon.id, def) && emin(ctx.state, mon.id)?.renegade !== true) {

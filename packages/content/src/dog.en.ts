@@ -3,6 +3,9 @@ export const dogMessagesEn: Record<string, string> = {
   'dog.yowls': '{mon|The} yowls!',
   'dog.no_familiar': 'There seems to be nothing available for a familiar.',
   'dog.yelps': '{mon|The} yelps!',
+  // ref: src/sounds.c yelp() (Deaf)
+  'dog.arches': '{mon|The} arches!',
+  'dog.recoils': '{mon|The} recoils!',
   // ref: src/dog.c wary_dog()
   'dog.wary.unable_look': '{mon|The} seems unable to look you in the eye.',
   'dog.wary.refuses_look': '{mon|The} refuses to look you in the eye.',

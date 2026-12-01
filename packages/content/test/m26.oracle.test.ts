@@ -7,6 +7,7 @@ import { describe, expect, test } from 'vitest';
 import { achievements } from '../src/achieve';
 import { mksobj, moneyCnt } from '../src/index';
 import { ORACLE_TEXTS } from '../src/oracletxt';
+import { P, setItimeout } from '../src/props';
 import { addMon, setup } from './helpers';
 import { ctxFor, obj, render } from './itemHelpers';
 
@@ -230,5 +231,35 @@ describe('discoverable', () => {
       action: 'nh:chat',
       args: { dir: 'e' },
     });
+  });
+});
+
+// m30 step 7: Deafness. A deaf hero's #chat goes unheard ("Any response from the Oracle falls on
+// deaf ears.", no time, no consultation); deafened while she is asked, the Oracle "signs" her
+// rumor (C's says()). ref: src/sounds.c dochat(); src/shk.c says(); src/rumors.c outrumor()
+describe('a deaf hero', () => {
+  test('#chat: any response falls on deaf ears', () => {
+    const { s } = delphi(120);
+    setItimeout(s.state, getPlayer(s.state), P.DEAF, 50);
+    const t = s.state.turn;
+    const r = chat(s);
+    expect(r.prompt ?? null).toBeNull();
+    expect(r.events.flatMap((e) => (e.type === 'msg' ? [render(e as never)] : []))).toEqual([
+      'Any response from the Oracle falls on deaf ears.',
+    ]);
+    expect(s.state.turn).toBe(t);
+    expect(gold(s)).toBe(120);
+  });
+
+  test('the Oracle signs her rumor', () => {
+    const { s } = delphi(120);
+    expect(chat(s).prompt?.id).toBe('oracle-minor');
+    setItimeout(s.state, getPlayer(s.state), P.DEAF, 50);
+    const r = answer(s, 'oracle-minor', true);
+    const ks = keys(r);
+    expect(ks[0]).toMatch(/^oracle\.says\./);
+    expect(render(r.events.find((e) => e.type === 'msg' && e.key === ks[0]) as never)).toMatch(
+      /^True to her word, the Oracle (offhandedly |casually |nonchalantly )?signs: $/,
+    );
   });
 });

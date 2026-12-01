@@ -14,6 +14,7 @@
 // `gd.disintegested` (a digested or disintegrated vampshifter "transforms" unless its form is
 // amorphous). A shapeshifting steed changes on her square (mstate.ts lends it) and newcham()
 // calls poly_steed().
+import { unaware } from './aware';
 import { youHear } from './hear';
 import {
   getLevel,
@@ -92,12 +93,6 @@ function unobserved(ctx: Ctx, mon: Entity): boolean {
   const far =
     !p || !hp || p.level !== hp.level || (p.x - hp.x) ** 2 + (p.y - hp.y) ** 2 > BOLT_LIM ** 2;
   return !canseemon(ctx, mon) || far;
-}
-
-/** Asleep, fainted or knocked out. ref: src/hack.c unconscious() (Unaware) */
-function unaware(ctx: Ctx): boolean {
-  const r = getPlayer(ctx.state).c.helpless?.reasonKey;
-  return r === 'helpless.asleep' || r === 'helpless.fainted' || r === 'helpless.rotten_food';
 }
 
 /** set_mon_min_mhpmax(mtmp, 10): hit points to max(maximum, m_lev + 1, 10), then full. */

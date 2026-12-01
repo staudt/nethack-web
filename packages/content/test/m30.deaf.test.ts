@@ -20,7 +20,9 @@ import {
 import { describe, expect, test } from 'vitest';
 import { setU, vanillaMod } from '../src/index';
 import { deaf, deafTimeout, makeDeaf } from '../src/deaf';
-import { youHear } from '../src/hear';
+import { youFeel, youHear, youSee } from '../src/hear';
+import { mcastSpell } from '../src/mcastu';
+import { monYells } from '../src/watch';
 import { inTrouble } from '../src/pray';
 import { magicTrapFate } from '../src/magictrap';
 import { dosounds } from '../src/sounds';
@@ -31,7 +33,7 @@ import { P, setItimeout } from '../src/props';
 import { T } from '../src/terrain';
 import { setUinwater } from '../src/uwater';
 import { messagesEn } from '../src/messages.en';
-import { setup } from './helpers';
+import { addMon, setup } from './helpers';
 import { render } from './itemHelpers';
 
 const probe: { fn: (ctx: Ctx) => void } = { fn: () => undefined };
@@ -227,5 +229,57 @@ describe('the catalogs', () => {
     expect(left).toEqual([]);
     // the allow-list has no stale entries
     for (const k of Object.keys(PLINE_YOU_HEAR)) expect(messagesEn[k]).toContain('You hear');
+  });
+});
+
+// m30 step 7: Deafness at its sites; You_feel()/You_see() while Unaware (plan Q4: the sites a
+// helpless hero can meet, here a monster's spell). ref: src/pline.c You_feel(), You_see();
+// src/mcastu.c mcast_confuse_you(); src/monmove.c mon_yells()
+describe('Unaware: You_feel() and You_see()', () => {
+  test('awake she feels and sees; asleep she dreams that she does', () => {
+    const t = setup(ROOM, 1);
+    expect(run(t.state, (ctx) => youFeel(ctx, 'were.hemmed_in'))).toEqual(['You feel hemmed in.']);
+    expect(run(t.state, (ctx) => youSee(ctx, 'roll.see_start'))).toEqual([
+      'You see a boulder start to roll.',
+    ]);
+    getPlayer(t.state).c.helpless = { until: t.state.turn + 50, reasonKey: 'helpless.asleep' };
+    expect(run(t.state, (ctx) => youFeel(ctx, 'were.hemmed_in'))).toEqual([
+      'You dream that you feel hemmed in.',
+    ]);
+    expect(run(t.state, (ctx) => youSee(ctx, 'roll.see_start'))).toEqual([
+      'You dream that you see a boulder start to roll.',
+    ]);
+  });
+
+  test('a sleeping hero hit by a confusion spell dreams that she feels confused', () => {
+    const t = setup(ROOM, 1);
+    const shaman = addMon(t.state, 'nh:kobold_shaman', 4, 2);
+    const mon = t.state.entities[String(shaman)]!;
+    mon.c.monster!.level = 2; // confusion for m_lev turns
+    const ap = { x: 2, y: 2 };
+    getPlayer(t.state).c.helpless = { until: t.state.turn + 50, reasonKey: 'helpless.asleep' };
+    expect(run(t.state, (ctx) => mcastSpell(ctx, mon, 1, 'confuse_you', ap))).toEqual([
+      'You dream that you feel confused!',
+    ]);
+    delete getPlayer(t.state).c.helpless;
+    expect(run(t.state, (ctx) => mcastSpell(ctx, mon, 1, 'confuse_you', ap))).toEqual([
+      'You feel more confused!',
+    ]);
+  });
+});
+
+describe('Deafness at its sites', () => {
+  test('a watchman yelling: a deaf hero sees him wave his arms, and nothing is said', () => {
+    const t = setup(ROOM, 1);
+    const id = addMon(t.state, 'nh:watchman', 4, 2, { peaceful: true });
+    const w = t.state.entities[String(id)]!;
+    expect(run(t.state, (ctx) => monYells(ctx, w, 'watch.halt_thief'))).toEqual([
+      'A watchman yells:',
+      '"Halt, thief!  You\'re under arrest!"',
+    ]);
+    setItimeout(t.state, getPlayer(t.state), P.DEAF, 20);
+    expect(run(t.state, (ctx) => monYells(ctx, w, 'watch.halt_thief'))).toEqual([
+      expect.stringMatching(/^A watchman angrily waves (his|her) arms!$/),
+    ]);
   });
 });

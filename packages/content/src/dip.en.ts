@@ -28,7 +28,8 @@ export const dipMessagesEn: Record<string, string> = {
   'dip.mix_p_of': 'The {item} mix with one of {potion|the}...',
   'dip.mix_n': '{n} of the {item} mix with {potion|the}...',
   'dip.mix_n_of': '{n} of the {item} mix with one of {potion|the}...',
-  'dip.boom': 'BOOM!  They explode!',
+  'dip.boom': '{boom}They explode!',
+  'dip.boom_word': 'BOOM!  ', // not to a deaf hero
   'killer.alchemic_blast': 'an alchemic blast',
   'dip.evaporates': 'The mixture glows brightly and evaporates.',
   'dip.evaporates_blind': 'The mixture evaporates.',

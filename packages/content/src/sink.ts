@@ -9,8 +9,8 @@
 // levitation checks (levitation.ts) sit below this module and get dosinkring() and dosinkfall()
 // at registration (`setSinkRing()`, `setSinkFall()`).
 // Not ported: trycall() (naming an unidentified type, nowhere in the port), so a ring's line
-// names it only to the player; selftouch() and stop_donning() (no multi-turn donning); Deafness
-// (she always hears). The ring the sink keeps 1 time in 5 lies buried under it (m30).
+// names it only to the player; selftouch() and stop_donning() (no multi-turn donning). The ring
+// the sink keeps 1 time in 5 lies buried under it (m30).
 import { deaf } from './deaf';
 import { youHear } from './hear';
 import {
@@ -523,6 +523,7 @@ export function dipsink(ctx: Ctx, obj: Entity | 'hands'): void {
       // acts like a drain cleaner product
       if (!blind(ctx)) say(ctx, 'sink.less_clogged');
       else if (!deaf(ctx.state)) youHear(ctx, 'sink.sucking_sound');
+      else say(ctx, 'fountain.nothing_happens');
       break;
     case 'nh:potion_of_levitation':
       sinkBacksUp(ctx, at.x, at.y);

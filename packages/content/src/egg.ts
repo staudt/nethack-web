@@ -1,6 +1,8 @@
 // Eggs hatching: the hatch timer's handler. ref: src/timeout.c hatch_egg()
 //
-// Not ported: hallucination's names, the long worm's tail, deafness (no Deaf), mimics hiding.
+// Not ported: hallucination's names, the long worm's tail, mimics hiding.
+import { youFeel, youSee } from './hear';
+import { deaf } from './deafstate';
 import {
   cellIndex,
   inBounds,
@@ -166,24 +168,25 @@ export function hatchEgg(ctx: Ctx, data: Json): void {
   switch (loc.where) {
     case 'invent':
       knowsEgg = true; // true even if you are blind
-      if (!canseeHatchspot) say(ctx, 'egg.hatch.pack_feel', { verb });
-      else say(ctx, 'egg.hatch.pack_see', { who, verb });
+      if (!canseeHatchspot) youFeel(ctx, 'egg.hatch.pack_feel', { verb });
+      else youSee(ctx, 'egg.hatch.pack_see', { who, verb });
       if (yours) {
         const md = ctx.defs.monster(mon.def);
         say(ctx, siblings ? 'egg.cry.some' : 'egg.cry.one', {
           cry: `@egg.crying.${crySound(md)}`,
-          sounds: !md.sound || md.sound === 'silent' ? '@egg.seems' : '@egg.sounds',
+          sounds:
+            !md.sound || md.sound === 'silent' || deaf(ctx.state) ? '@egg.seems' : '@egg.sounds',
           parent: heroFemale(ctx.state) ? '@egg.mommy' : '@egg.daddy',
           p: it.spe ? '.' : '?',
         });
-      } else if (ctx.defs.monster(mon.def).glyph.ch === 'D') {
+      } else if (ctx.defs.monster(mon.def).glyph.ch === 'D' && !deaf(ctx.state)) {
         say(ctx, 'egg.gleep'); // Mything eggs :-)
       }
       break;
     case 'floor':
       if (canseeHatchspot) {
         knowsEgg = true;
-        say(ctx, 'egg.hatch.floor', { who });
+        youSee(ctx, 'egg.hatch.floor', { who });
       }
       break;
     case 'minvent':
@@ -192,8 +195,8 @@ export function hatchEgg(ctx: Ctx, data: Json): void {
         const by = loc.by;
         if (by && canseemon(ctx, by)) {
           knowsEgg = true;
-          say(ctx, 'egg.hatch.minvent', { who, verb, by: monNam(ctx, by) });
-        } else say(ctx, 'egg.hatch.thin_air', { who, verb });
+          youSee(ctx, 'egg.hatch.minvent', { who, verb, by: monNam(ctx, by) });
+        } else youSee(ctx, 'egg.hatch.thin_air', { who, verb });
       }
       break;
   }

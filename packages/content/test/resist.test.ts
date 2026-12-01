@@ -34,7 +34,7 @@ import {
 import { corpseIntrinsic, shouldGivit } from '../src/givit';
 import { escapeFromStickyMon } from '../src/hackmove';
 import { addMon, posOf, setup } from './helpers';
-import { ctxFor, defs, levelSetup } from './itemHelpers';
+import { ctxFor, defs, heardKey, levelSetup } from './itemHelpers';
 
 // ---- helpers ----
 
@@ -56,8 +56,9 @@ function fullCtx(state: GameState): Ctx & { events: GameEvent[] } {
   }) as unknown as Ctx & { events: GameEvent[] };
 }
 
+// You_feel() lines (m30 step 7) by their fragment's key
 const keys = (events: readonly GameEvent[]): string[] =>
-  events.flatMap((e) => (e.type === 'msg' ? [e.key] : []));
+  events.flatMap((e) => (e.type === 'msg' ? [heardKey(e)] : []));
 const heroOf = (s: GameState): Entity => getPlayer(s);
 const def = (id: string) => defs.monster(id as DefId);
 

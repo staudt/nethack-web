@@ -9,6 +9,7 @@
 // src/pager.c doidtrap(). Also the teleport moves, which the trap code and teleds() share:
 // src/teleport.c teleds(), safe_teleds(), tele(), scrolltele(), level_tele(), rloc(),
 // rloc_to_core(), u_teleport_mon() (the spots come from teleport.ts)
+import { deaf } from './deafstate';
 import { youHear } from './hear';
 import { dismountSteed, isSteed, riding, setUmoved, uSteed, withSteedAt } from './steedstate';
 import { msgParam } from './mname';
@@ -711,7 +712,8 @@ const noteOf = (ctx: Ctx, level: Level, trap: Trap): Msg => {
 
 function squeakyYou(ctx: Ctx, levelId: string, trap: Trap): void {
   seetrap(trap);
-  say(ctx, 'trap.squeak.you', { note: noteOf(ctx, getLevel(ctx.state, levelId), trap) });
+  if (deaf(ctx.state)) say(ctx, 'trap.squeak.vibrates');
+  else say(ctx, 'trap.squeak.you', { note: noteOf(ctx, getLevel(ctx.state, levelId), trap) });
   // ref: src/mon.c wake_nearby(): u.ulevel * 20
   const p = heroPos(ctx);
   wakeNearto(ctx, p.x, p.y, (heroEnt(ctx).c.experience?.level ?? 1) * 20);
@@ -1738,8 +1740,11 @@ function squeakyMon(ctx: Ctx, levelId: string, mon: Entity, trap: Trap): TrapRes
   const level = getLevel(ctx.state, levelId);
   const note = noteOf(ctx, level, trap);
   if (canseemon(ctx, mon)) {
-    say(ctx, 'trap.squeak.mon', { mon: monNam(ctx, mon), note });
-    seetrap(trap);
+    if (!deaf(ctx.state)) {
+      say(ctx, 'trap.squeak.mon', { mon: monNam(ctx, mon), note });
+      seetrap(trap);
+    } else if (!ctx.defs.monster(mon.def).flags.includes('mindless'))
+      say(ctx, 'trap.squeak.cringe', { mon: monNam(ctx, mon) });
   } else if (levelId === ctx.state.currentLevel) {
     // same near/far threshold as mzapmsg(): couldsee() ? BOLT_LIM + 1 : BOLT_LIM - 3
     const hp = heroPos(ctx);

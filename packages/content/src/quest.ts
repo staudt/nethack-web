@@ -5,6 +5,7 @@
 // The gate on Home 1's descent is questgate.ts (a leaf the stairs and teleports can import).
 // ref: src/quest.c; src/do.c goto_level(); src/sounds.c domonnoise(); src/monmove.c dochug();
 // src/mon.c mondead(), m_detach(); src/invent.c addinv_core1()
+import { deaf } from './deafstate';
 import {
   getLevel,
   getPlayer,
@@ -201,11 +202,13 @@ export function doExpel(ctx: Ctx, e: Expel | null): void {
  * `gotThanks`, and with an artifact `qcompleted` and the artifact fully identified (he imparts
  * what it is). An invocation item or an Amulet thrown at him (not her artifact) is only
  * identified and named: "hasamulet", "Sorry to say, this is a mere imitation of the true Amulet
- * of Yendor.", or "Ah, I see you've found the Bell of Opening.". ref: src/quest.c finish_quest()
- * (no Deaf)
+ * of Yendor.", or "Ah, I see you've found the Bell of Opening." (not to a deaf hero).
+ * ref: src/quest.c finish_quest()
  */
 export function finishQuest(ctx: Ctx, obj: Entity | null): void {
   if (obj && !isQuestArtifact(ctx.state, obj)) {
+    // optional (unlike quest completion) so skip if deaf
+    if (deaf(ctx.state)) return;
     // tossed an invocation item (or [fake] AoY) at the quest leader; do ID first so that the
     // message identifying the item will refer to it by name
     fullyIdentify(ctx, obj);

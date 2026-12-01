@@ -726,6 +726,42 @@ describe('entering a shop', () => {
     expect(said(move('w'))).toEqual([]);
     expect(getPlayer(s.state).c.pos).toMatchObject({ x: 6, y: 2 });
   });
+
+  // m30 step 7: a deaf hero is not greeted aloud (C's `!Deaf && !muteshk()` alternatives)
+  test('a deaf hero sees what he means instead of hearing it', () => {
+    const { s, e, move, at } = izchak();
+    setItimeout(s.state, getPlayer(s.state), P.DEAF, 100);
+    expect(said(move('w'))).toEqual(["You enter Izchak's lighting store!"]);
+    at(7, 2);
+    expect(said(move('e'))).toEqual([]);
+    expect(said(move('w'))).toEqual([]);
+    expect(said(move('w'))).toEqual(["You enter Izchak's lighting store again!"]);
+    expect(e.visitct).toBe(2);
+    // surcharged: the atmosphere; robbed: he combs through his list
+    at(7, 2);
+    move('e');
+    move('w');
+    e.surcharge = true;
+    expect(said(move('w'))).toEqual([
+      "The atmosphere at Izchak's lighting store seems unwelcoming.",
+    ]);
+    e.surcharge = false;
+    e.robbed = 10;
+    at(7, 2);
+    move('e');
+    move('w');
+    expect(said(move('w'))).toEqual(['Izchak is combing through his inventory list.']);
+  });
+
+  test('a deaf invisible customer: he stands firm', () => {
+    const { s, move } = izchak();
+    setIntrinsic(getPlayer(s.state), P.INVIS, true);
+    setItimeout(s.state, getPlayer(s.state), P.DEAF, 100);
+    expect(said(move('w'))).toEqual([
+      'Izchak senses your presence.',
+      'Izchak stands firm as if he knows you are there.',
+    ]);
+  });
 });
 
 describe('prices', () => {
