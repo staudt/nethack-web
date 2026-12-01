@@ -79,6 +79,7 @@ import { isGenocided } from './vanquished';
 import { isSilver, silverSearsMm } from './silver';
 import { shadeMiss } from './shade';
 import { resists } from './mresist';
+import { isSteed, uSteed, withSteedAt } from './steedstate';
 
 export { M_ATTK };
 
@@ -785,7 +786,11 @@ export function mattackm(ctx: Ctx, magrId: EntityId, mdefId: EntityId): number {
         } else strike = true; // automatic hit
         break;
       case 'engulf': {
-        // (no steeds)
+        // her steed cannot be engulfed out from under her (gulpmu() plucks her off instead)
+        if (isSteed(ctx.state, mdefId)) {
+          strike = false;
+          break;
+        }
         // D: Prevent engulf from a distance
         if (distmin(magr, mdef) > 1) continue;
         // Engulfing attacks are directed at the hero if possible. -dlc
@@ -820,6 +825,39 @@ export function mattackm(ctx: Ctx, magrId: EntityId, mdefId: EntityId): number {
     if (r & M_ATTK.HIT) struck = true; // at least one hit
   }
   return struck ? M_ATTK.HIT : M_ATTK.MISS;
+}
+
+/**
+ * mattacku()'s steed branch: while she rides, a monster next to her goes for her steed instead
+ * of her 1 time in 4 (orcs, who like to steal and eat horses, 1 in 2; the roll is made for any
+ * attack, ranged too), and the steed hits back when both live and the attacker is still next to
+ * her. Her own steed never attacks her. Returns null when the attack goes on at her, else true
+ * when the attacker died. The steed stands on her square for the fight (withSteedAt()).
+ * ref: src/mhitu.c mattacku() (`u.usteed` branch, m_next2u())
+ */
+export function mattackSteed(ctx: Ctx, monId: EntityId): boolean | null {
+  const steed = uSteed(ctx.state);
+  const mon = ent(ctx, monId);
+  if (!steed || !mon?.c.monster) return null;
+  // Your steed won't attack you
+  if (steed.id === monId) return false;
+  const next2u = (): boolean => {
+    const p = ent(ctx, monId)?.c.pos;
+    const h = getPlayer(ctx.state).c.pos;
+    return !!p && !!h && p.level === h.level && (p.x - h.x) ** 2 + (p.y - h.y) ** 2 < 3;
+  };
+  // Orcs like to steal and eat horses and the like
+  const orc = ctx.defs.monster(mon.def).flags.includes('orc');
+  if (ctx.rng.rn2(orc ? 2 : 4) || !next2u()) return null;
+  return withSteedAt(ctx, () => {
+    // attack your steed instead
+    const i = mattackm(ctx, monId, steed.id);
+    if (i & M_ATTK.AGR_DIED) return true;
+    // make sure steed is still alive and within range
+    if (i & M_ATTK.DEF_DIED || !isSteed(ctx.state, steed.id) || !next2u()) return false;
+    // Let your steed retaliate
+    return (mattackm(ctx, steed.id, monId) & M_ATTK.DEF_DIED) !== 0;
+  });
 }
 
 /** ref: src/mon.c monnear(): next to it (not diagonally for a grid bug) */

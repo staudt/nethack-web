@@ -25,7 +25,15 @@ import {
   resistsBlnd,
   setAdMdamageu,
 } from './adtyping';
-import { digests, enfolds, flaming, isSwallowed, setUswallow, uswallow } from './engulfstate';
+import {
+  digests,
+  enfolds,
+  flaming,
+  isSwallowed,
+  isWhirly,
+  setUswallow,
+  uswallow,
+} from './engulfstate';
 import { engulfTarget, expels } from './engulf';
 import { setUstuck } from './hackmove';
 import { snuffLit } from './light';
@@ -42,7 +50,8 @@ import { igniteItems } from './light';
 import { mondead } from './mondeath';
 import { isCancelled, isMConfused, isMStunned, mcansee, mspecUsed, setMspecUsed } from './mstate';
 import { wakeNearto } from './noise';
-import { monNam } from './perception';
+import { monNam, someMonNam } from './perception';
+import { dismountSteed, uSteed } from './steedstate';
 import { canseemon, monVisible } from './invis';
 import { monReflects } from './musestate';
 import { rehumanize, uPolyStoneGolem, upolyd } from './upoly';
@@ -353,7 +362,10 @@ export function explmu(ctx: Ctx, mon: Entity, atk: AttackDef, ufound: boolean): 
  * its damage type: total digestion when it runs out ("The purple worm totally digests you!"),
  * being pummeled or laden with moisture, acid, blinding dust, and the elemental vortices' 1 in 2
  * shocks, frost and fire, energy drain; when the time is up she is expelled.
- * ref: src/mhitu.c gulpmu() (no steeds, leashes, ball and chain or polymorphed forms; touching a
+ * Riding, she is plucked off her steed first ("The purple worm lunges forward and plucks you off
+ * the saddled pony!": whirls, flows, oozes or surges by the engulfer's shape; dismount_steed()'s
+ * engulfed reason puts the steed next to her).
+ * ref: src/mhitu.c gulpmu() (no leashes, ball and chain or polymorphed forms; touching a
  * cockatrice hero is 7f; the boulder-in-pit refusal is not ported; Half_physical_damage and
  * Slow_digestion's ring are the only sources: the latter is checked)
  */
@@ -375,13 +387,36 @@ export function gulpmu(ctx: Ctx, mon: Entity, atk: AttackDef): number {
     reindex(ctx.state, mon);
     ctx.emit({ type: 'moved', id: mon.id, from, to: { x: hp.x, y: hp.y } });
     setUstuck(ctx, mon.id);
-    say(
-      ctx,
-      digests(pa) ? 'engulf.swallows_whole' : enfolds(pa) ? 'engulf.folds' : 'engulf.engulfs',
-      {
-        mon: monNam(ctx, mon),
-      },
-    );
+    // 5.0: dismount for all engulfers, not just for purple worms
+    const steed = uSteed(ctx.state);
+    if (steed) {
+      const has = (f: string): boolean => pa.flags.includes(f);
+      // 't', purple 'w'; 'v', air 'E'; none (some 'v', already whirling); ochre 'j', Juiblex;
+      // none (all AT_ENGL are already covered)
+      const verb = has('animal')
+        ? 'lunges'
+        : isWhirly(pa)
+          ? 'whirls'
+          : has('unsolid')
+            ? 'flows'
+            : has('amorphous')
+              ? 'oozes'
+              : 'surges';
+      say(ctx, 'engulf.plucks', {
+        mon: someMonNam(ctx, mon),
+        verb: { key: `engulf.plucks.${verb}` },
+        steed: monNam(ctx, steed),
+      });
+      dismountSteed(ctx, 'engulfed');
+      if (ctx.state.gameOver) return M_ATTK.MISS;
+    } else
+      say(
+        ctx,
+        digests(pa) ? 'engulf.swallows_whole' : enfolds(pa) ? 'engulf.folds' : 'engulf.engulfs',
+        {
+          mon: monNam(ctx, mon),
+        },
+      );
     stopOccupation(ctx);
     const t = utrap(ctx);
     if (t) {

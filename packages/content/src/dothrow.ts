@@ -684,6 +684,8 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
   }
 
   if (dz) {
+    // (throwit()'s potion thrown down at her steed, `rn2(6)` -> potionhit(u.usteed): unreachable,
+    // a throw goes down here only by a cursed missile's slip, never a potion)
     // ref: src/dothrow.c hitfloor(): into water (IS_SOFT(), or she is in it) it is dropped
     // there (dropy(): flooreffects())
     if (isPool(ctx, level, pos.x, pos.y) || uinwater(ctx)) {

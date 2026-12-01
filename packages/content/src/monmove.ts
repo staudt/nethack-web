@@ -69,7 +69,7 @@ import {
 import { uState } from './luck';
 import { P, conflictOn, heroHas, resistConflict } from './props';
 import { heroStealthy } from './stealth';
-import { fightm, mattackm } from './mhitm';
+import { fightm, mattackSteed, mattackm } from './mhitm';
 import { M_ATTK } from './adtyping';
 import { couldseeAt, invisTo, mCanSeeU, setApparxy } from './apparxy';
 import { isFleeing, monflee, regainCourage } from './monflee';
@@ -1576,13 +1576,16 @@ export function dochug(
 /**
  * The monster attacks the hero (where it thinks she is, `ap`): next to her its melee attacks
  * (monsterAttack()), from afar (`range2`) its ranged ones (mattackRanged(), `prevHero` is where it
- * last saw her). First, "unlike defensive stuff, don't let them use item _and_ attack": an attack
+ * last saw her). While she rides, it may attack her steed instead (mattackSteed(); C's branch comes
+ * first). Then, "unlike defensive stuff, don't let them use item _and_ attack": an attack
  * wand it chose (findOffensive()) that did something is its attack. Swallowed she is attacked
  * only by the engulfer, which uses no item (find_offensive() refuses), and while she prays nothing
  * is used. ref: src/mhitu.c mattacku() (the find_offensive() hook comes after the were creature's
  * summoning in C, which here comes inside monsterAttack())
  */
 function mattacku(ctx: Ctx, id: EntityId, ap: Pos, prevHero: Pos | null, range2 = false): void {
+  // ref: mattacku(): while she rides, it may go for her steed instead
+  if (mattackSteed(ctx, id) !== null) return;
   if (!uState(ctx.state).uinvulnerable) {
     const c = findOffensive(ctx, id, ap);
     if (c && useOffensive(ctx, id, c) !== 0) return;

@@ -3,6 +3,15 @@
 export const stealMessagesEn: Record<string, string> = {
   'steal.snatches_between': '{mon|The} quickly snatches some gold from between your feet!',
   'steal.snatches_beneath': '{mon|The} quickly snatches some gold from beneath your feet!',
+  'steal.snatches_between_steed':
+    '{mon|The} quickly snatches some gold from between {steed|s} {part}!',
+  'steal.snatches_beneath_steed':
+    '{mon|The} quickly snatches some gold from beneath {steed|s} {part}!',
+  'steal.part.hooves': 'hooves',
+  'steal.part.paws': 'paws',
+  'steal.part.claws': 'claws',
+  'steal.part.feet': 'feet',
+  'steal.part.coils': 'coils',
   'steal.purse_lighter': 'Your purse feels lighter.',
   'steal.nothing_blind': 'Somebody tries to rob you, but finds nothing to steal.',
   'steal.not_gold': "{mon|The} tries to rob you, but isn't interested in gold.",

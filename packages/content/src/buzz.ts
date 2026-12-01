@@ -66,6 +66,7 @@ import { canseemon } from './invis';
 import { M_SEEN, monReflects, monstseesu, monstunseesu } from './musestate';
 import { objResists } from './material';
 import { defends, defendsWhenCarried } from './artidef';
+import { uSteed, withSteedAt } from './steedstate';
 
 /**
  * Ray damage types, in flash_types[] order. ref: src/zap.c ZT_MAGIC_MISSILE .. ZT_ACID (poison
@@ -863,6 +864,7 @@ export type RaySource =
  * A ray of rn1(7, 7) squares starting next to `from` (on the hero's level) and heading `dir`,
  * hitting monsters (zap_hit against their AC) and the hero on the way, bouncing off walls. Zapped
  * up or down it stays on `from` for one square (it may hit the hero there and burns the floor).
+ * On her square her steed takes the ray 1 time in 3 (unless it would reflect it), as a monster.
  * ref: src/zap.c dobuzz() for the hero's wands (type 0..9) and spells (10..19) and monster
  * spells (-19..-10); `dx == 0 && dy == 0` for vertical bolts
  */
@@ -1018,9 +1020,11 @@ function buzzSteps(
       let gasHit = ray === 'poison_gas';
       if (!gasHit)
         range += zapOverFloor(ctx, ray, sx, sy, undefined, src.by === 'hero' ? shop : undefined);
-      const mon = monAt(ctx, sx, sy);
+      const occupant = monAt(ctx, sx, sy);
       const hp = heroPos(ctx);
-      if (mon) {
+      // the monster on the square (or her steed, sent here by the hero branch: C's `goto
+      // buzzmonst`) is hit or missed; true when the ray stops
+      const hitMon = (mon: Entity): boolean => {
         if (!forceMiss && zapHit(ctx, findMac(ctx.state, ctx.defs, mon.id), spell)) {
           if (monReflects(ctx, mon, null)) {
             if (cansee(ctx, sx, sy)) {
@@ -1056,7 +1060,7 @@ function buzzSteps(
               }
               const mhp = mon.c.hp;
               if (mhp) mhp.cur = mhp.max;
-              break travel;
+              return true;
             }
             if (mon.def === 'nh:death' && ray === 'death') {
               if (canseemon(ctx, mon)) {
@@ -1070,7 +1074,7 @@ function buzzSteps(
                 );
                 say(ctx, 'zap.rider.stronger');
               }
-              break travel;
+              return true;
             }
             if (tmp === MAGIC_COOKIE) {
               disintegrateMon(ctx, mon, src.by === 'hero', rayName(ray, src));
@@ -1108,9 +1112,21 @@ function buzzSteps(
         } else if (canseemon(ctx, mon)) {
           say(ctx, 'zap.ray.miss', { ray: rayName(ray, src), mon: monNam(ctx, mon) });
         }
+        return false;
+      };
+      if (occupant) {
+        if (hitMon(occupant)) break travel;
       } else if (hp.x === sx && hp.y === sy && range >= 0) {
         ctx.interrupt(); // nomul(0)
-        if (!forceMiss && zapHit(ctx, findAc(ctx.state, ctx.defs, ctx.state.playerId), null)) {
+        // her steed takes the ray 1 time in 3 unless it would reflect it
+        const steed = uSteed(ctx.state);
+        const hitSteed = !!steed && !ctx.rng.rn2(3) && !monReflects(ctx, steed, null);
+        if (steed && hitSteed) {
+          if (withSteedAt(ctx, () => hitMon(steed))) break travel;
+        } else if (
+          !forceMiss &&
+          zapHit(ctx, findAc(ctx.state, ctx.defs, ctx.state.playerId), null)
+        ) {
           range -= 2;
           say(ctx, 'zap.ray.hits_you', { ray: rayName(ray, src) });
           if (ureflects(ctx, null)) {
@@ -1137,7 +1153,7 @@ function buzzSteps(
           say(ctx, 'zap.ray.tingles');
         }
         if (ctx.state.gameOver) return;
-        if (ray === 'lightning') flashburn(ctx, ctx.rng.d(nd, 50));
+        if (ray === 'lightning' && !hitSteed) flashburn(ctx, ctx.rng.d(nd, 50));
       }
       if (ctx.state.gameOver) return;
       if (gasHit) zapOverFloor(ctx, ray, sx, sy, undefined, src.by === 'hero' ? shop : undefined);

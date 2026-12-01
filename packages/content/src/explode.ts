@@ -4,7 +4,8 @@
 // (burning oil: oil.ts's explode_oil())
 //
 // Below zap.ts and dig.ts (both call it); it must not import them.
-// Not ported (see DEVIATIONS.md): engulfing (the hero inside an engulfer), steeds, polymorphed
+// Her steed, which stands on no square, is caught on hers (m28).
+// Not ported (see DEVIATIONS.md): engulfing (the hero inside an engulfer), polymorphed
 // heroes (grabbing, ugolemeffects()), golems (golemeffects(), completelyburns()), shields shown
 // on resisting targets, hallucinated names, Deafness, Invulnerable, Half_physical_damage,
 // hallucinated monster explosion names.
@@ -12,6 +13,7 @@
 // explosion here is hers (C's type >= 0).
 import { isVampshifter } from './chamstate';
 import { mAt } from './wormstate';
+import { uSteed, withSteedAt } from './steedstate';
 import {
   getPlayer,
   inBounds,
@@ -166,8 +168,15 @@ function destroyAny(ctx: Ctx, id: number, adtyp: Adtyp, dam: number): number {
   return 0;
 }
 
+/**
+ * The monster the blast finds at (x, y): the one standing there (a worm's tail square holds the
+ * worm), else on her square her steed ("can be both you and mtmp if you're ... riding").
+ */
 function monAt(ctx: Ctx, level: Level, x: number, y: number): Entity | null {
-  return mAt(ctx.state, level.id, x, y); // a worm's tail square holds the worm
+  const m = mAt(ctx.state, level.id, x, y);
+  if (m) return m;
+  const hp = getPlayer(ctx.state).c.pos;
+  return hp && hp.level === level.id && hp.x === x && hp.y === y ? uSteed(ctx.state) : null;
 }
 
 /**
@@ -236,8 +245,10 @@ export function explode(
   // held but not engulfed: the holder reaching into the blast takes double damage
   const holder = ustuck(ctx);
 
-  // explmask: 'skip' out of bounds, 'shield' resisted, 'none' affected
+  // explmask: 'skip' out of bounds, 'shield' the monster there resisted, 'none' affected; her own
+  // resistance is heroShield
   const mask: ('none' | 'shield' | 'skip')[][] = [];
+  let heroShield = false;
   let visible = false;
   for (let i = 0; i < 3; i++) {
     const col: ('none' | 'shield' | 'skip')[] = [];
@@ -249,11 +260,10 @@ export function explode(
         col.push('skip');
         continue;
       }
-      let shield = false;
-      if (xx === ux && yy === uy) shield = heroResists(ctx, adtyp, wand);
+      // EXPL_HERO and EXPL_MON are separate bits: her steed shares her square
+      if (xx === ux && yy === uy) heroShield = heroResists(ctx, adtyp, wand);
       const mtmp = monAt(ctx, level, xx, yy);
-      if (mtmp && monResists(ctx, mtmp, adtyp, wand)) shield = true;
-      col.push(shield ? 'shield' : 'none');
+      col.push(mtmp && monResists(ctx, mtmp, adtyp, wand) ? 'shield' : 'none');
       if (heroSees(ctx, { level: level.id, x: xx, y: yy })) visible = true;
     }
   }
@@ -290,7 +300,7 @@ export function explode(
         if (m === undefined || m === 'skip') continue;
         const xx = x + i - 1;
         const yy = y + j - 1;
-        if (xx === ux && yy === uy) uhurt = m === 'shield' ? 1 : 2;
+        if (xx === ux && yy === uy) uhurt = heroShield ? 1 : 2;
         // zap_over_floor() returns at once for PHYS_EXPL_TYPE
         if (adtyp !== 'phys')
           zapOverFloor(
@@ -303,44 +313,49 @@ export function explode(
           );
         const mtmp = monAt(ctx, level, xx, yy);
         if (!mtmp) continue;
-        // zap_over_floor(): the monster there is woken, and angered when the zap type is >= 0
-        // (not a monster's explosion)
-        if (!monExpl) wakeup(ctx, mtmp.id);
-        else if (adtyp !== 'phys') wakeGently(ctx, mtmp);
-        const seen = heroSees(ctx, { level: level.id, x: xx, y: yy });
-        if (seen) say(ctx, 'explode.mon_caught', { mon: monNam(ctx, mtmp), what: strMsg });
-        const itemdmg = destroyAny(ctx, mtmp.id, adtyp, dam);
-        if (!ctx.state.entities[String(mtmp.id)]?.c.monster) continue;
-        if (adtyp === 'fire') {
-          erodeArmor(ctx, mtmp.id, 'burn'); // burnarmor()
-          igniteItems(ctx, mtmp.id);
-        }
-        const mhp = mtmp.c.hp;
-        if (m === 'shield') {
-          // burning items' damage is ignored for golemeffects()
-          if (adtyp === 'fire' || adtyp === 'cold' || adtyp === 'elec')
-            golemeffects(ctx, mtmp, adtyp, dam);
-          if (mhp) mhp.cur -= itemdmg; // item destruction dmg
-        } else {
-          // resist() with no damage, then the damage by hand (the message comes first)
-          let mdam = dam;
-          if (resist(ctx, mtmp, 0, wand ? 'wand' : scroll ? 'scroll' : 'spell')) {
-            if (seen) say(ctx, 'explode.mon_resists', { mon: monNam(ctx, mtmp), what: strMsg });
-            mdam = Math.trunc((dam + 1) / 2);
+        // the steed (off the map) stands on her square while the blast hits it
+        const hit = (): void => {
+          // zap_over_floor(): the monster there is woken, and angered when the zap type is >= 0
+          // (not a monster's explosion)
+          if (!monExpl) wakeup(ctx, mtmp.id);
+          else if (adtyp !== 'phys') wakeGently(ctx, mtmp);
+          const seen = heroSees(ctx, { level: level.id, x: xx, y: yy });
+          if (seen) say(ctx, 'explode.mon_caught', { mon: monNam(ctx, mtmp), what: strMsg });
+          const itemdmg = destroyAny(ctx, mtmp.id, adtyp, dam);
+          if (!ctx.state.entities[String(mtmp.id)]?.c.monster) return;
+          if (adtyp === 'fire') {
+            erodeArmor(ctx, mtmp.id, 'burn'); // burnarmor()
+            igniteItems(ctx, mtmp.id);
           }
-          if (holder === mtmp.id && Math.max(Math.abs(x - ux), Math.abs(y - uy)) <= 1) mdam *= 2;
-          // resisting the opposite of fire or cold makes it worse
-          const res = ctx.defs.monster(mtmp.def).resists;
-          if (res.includes('cold') && adtyp === 'fire') mdam *= 2;
-          else if (res.includes('fire') && adtyp === 'cold') mdam *= 2;
-          if (mhp) mhp.cur -= mdam + itemdmg;
-        }
-        if (mhp && mhp.cur < 1) {
-          if (!monMoving)
-            // xkilled(XKILL_GIVEMSG), XKILL_NOCORPSE for a burnt paper or straw golem
-            killedByHero(ctx, mtmp, adtyp === 'fire' && completelyburns(mtmp.def));
-          else monkilled(ctx, mtmp.id, true, undefined, adtyp === 'fire' ? 'fire' : undefined); // monkilled(mtmp, "", adtyp)
-        } else if (!monMoving) setmangry(ctx, mtmp.id, true);
+          const mhp = mtmp.c.hp;
+          if (m === 'shield') {
+            // burning items' damage is ignored for golemeffects()
+            if (adtyp === 'fire' || adtyp === 'cold' || adtyp === 'elec')
+              golemeffects(ctx, mtmp, adtyp, dam);
+            if (mhp) mhp.cur -= itemdmg; // item destruction dmg
+          } else {
+            // resist() with no damage, then the damage by hand (the message comes first)
+            let mdam = dam;
+            if (resist(ctx, mtmp, 0, wand ? 'wand' : scroll ? 'scroll' : 'spell')) {
+              if (seen) say(ctx, 'explode.mon_resists', { mon: monNam(ctx, mtmp), what: strMsg });
+              mdam = Math.trunc((dam + 1) / 2);
+            }
+            if (holder === mtmp.id && Math.max(Math.abs(x - ux), Math.abs(y - uy)) <= 1) mdam *= 2;
+            // resisting the opposite of fire or cold makes it worse
+            const res = ctx.defs.monster(mtmp.def).resists;
+            if (res.includes('cold') && adtyp === 'fire') mdam *= 2;
+            else if (res.includes('fire') && adtyp === 'cold') mdam *= 2;
+            if (mhp) mhp.cur -= mdam + itemdmg;
+          }
+          if (mhp && mhp.cur < 1) {
+            if (!monMoving)
+              // xkilled(XKILL_GIVEMSG), XKILL_NOCORPSE for a burnt paper or straw golem
+              killedByHero(ctx, mtmp, adtyp === 'fire' && completelyburns(mtmp.def));
+            else monkilled(ctx, mtmp.id, true, undefined, adtyp === 'fire' ? 'fire' : undefined); // monkilled(mtmp, "", adtyp)
+          } else if (!monMoving) setmangry(ctx, mtmp.id, true);
+        };
+        if (mtmp.c.pos) hit();
+        else withSteedAt(ctx, hit);
         if (ctx.state.gameOver) return;
       }
     }

@@ -44,7 +44,7 @@ import {
   type Edog,
 } from './dog';
 import { addToInventory, isWornSaddle, splitStack } from './items';
-import { M_ATTK, mattackm, mondied } from './mhitm';
+import { M_ATTK, mattackSteed, mattackm, mondied } from './mhitm';
 import { fleeTime, halveFleeTime, isFleeing } from './monflee';
 import { canCarry, minvent, relobj } from './mongear';
 import { monsterAttack } from './combat';
@@ -718,7 +718,8 @@ export function dogMove(ctx: Ctx, id: EntityId): DogMoveStatus {
         say(ctx, 'leash.breaks_loose', { mon: monNam(ctx, mon), his: hisOf(ctx, mon) });
         oUnleash(ctx, l);
       }
-      monsterAttack(ctx, id); // mattacku()
+      // mattacku(): while she rides, it may go for her steed instead
+      if (mattackSteed(ctx, id) === null) monsterAttack(ctx, id);
       return 'done';
     }
     const wasseen = canSpotMon(ctx, mon);

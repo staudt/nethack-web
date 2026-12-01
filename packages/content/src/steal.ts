@@ -35,7 +35,9 @@ import { monflee } from './monflee';
 import { nomulNow } from './hunger';
 import { setAfternmv, setAfternmvKey, setStealIds, stealIds } from './nomul';
 import { armorSimpleName, doname, xnameOf } from './objnam';
-import { canSpotMon, monNam, someMonNam } from './perception';
+import { canSpotMon, monNam, someMonNam, yMonnam } from './perception';
+import { uSteed } from './steedstate';
+import { humanoid, slithy } from './mondata';
 import { armorOff, isArmorSlot } from './dowear';
 import { heroInvisible, monInvisible, perceives, seeInvisible } from './invis';
 import { heroForm } from './upoly';
@@ -109,9 +111,27 @@ export function mpickobj(ctx: Ctx, monId: EntityId, item: Entity): boolean {
 }
 
 /**
+ * Her steed's feet for stealgold(): `makeplural(mbodypart(steed, FOOT))` with "rear " dropped
+ * and "coils" for a slithy one: hooves for horses, unicorns, centaurs, the ki-rin and the rothe;
+ * paws for dogs, cats, rodents and the owlbear; feet for humanoids, yetis, cockatrices and the
+ * raven; claws for any other animal. ref: src/steal.c stealgold(), src/polyself.c mbodypart()
+ */
+function steedFeetKey(def: MonsterDef): string {
+  const ch = def.glyph.ch;
+  if (slithy(def)) return 'steal.part.coils'; // avoid "between your rear regions"
+  if ('dfr'.includes(ch) || def.id === 'nh:owlbear') return 'steal.part.paws';
+  if (ch === 'Y') return 'steal.part.feet';
+  if (ch === 'c' || def.id === 'nh:raven') return 'steal.part.feet';
+  if ('Cu'.includes(ch) || def.id === 'nh:ki_rin' || def.id === 'nh:rothe')
+    return 'steal.part.hooves';
+  return humanoid(def) ? 'steal.part.feet' : 'steal.part.claws';
+}
+
+/**
  * Leprechauns steal gold: from the floor under her ("snatches some gold from between your
- * feet!") or from her purse ("Your purse feels lighter."), then usually teleport away and flee.
- * ref: src/steal.c stealgold() (no steed, no slithy hero)
+ * feet!", or riding "... from between your pony's hooves!"; "beneath" while she or her steed is
+ * up in the air) or from her purse ("Your purse feels lighter."), then usually teleport away and
+ * flee. ref: src/steal.c stealgold() (no slithy hero: her feet are always feet)
  */
 export function stealgold(ctx: Ctx, mon: Entity): void {
   const h = hero(ctx);
@@ -123,9 +143,15 @@ export function stealgold(ctx: Ctx, mon: Entity): void {
   const yq = ygold?.c.item?.quantity ?? 0;
   if (fgold && (!ygold || (fgold.c.item?.quantity ?? 0) > yq || !ctx.rng.rn2(5))) {
     mpickobj(ctx, mon.id, fgold); // obj_extract_self(), add_to_minv()
-    say(ctx, uInAir(ctx) ? 'steal.snatches_beneath' : 'steal.snatches_between', {
-      mon: monNam(ctx, mon),
-    });
+    const steed = uSteed(ctx.state);
+    const where = uInAir(ctx) ? 'beneath' : 'between';
+    if (steed)
+      say(ctx, `steal.snatches_${where}_steed`, {
+        mon: monNam(ctx, mon),
+        steed: yMonnam(ctx, steed),
+        part: { key: steedFeetKey(ctx.defs.monster(steed.def)) },
+      });
+    else say(ctx, `steal.snatches_${where}`, { mon: monNam(ctx, mon) });
     if (!ygold || !ctx.rng.rn2(5)) {
       if (!teleRestrict(ctx, mon)) rlocMon(ctx, mon, true);
       monflee(ctx, mon.id, 0, false, false, true);

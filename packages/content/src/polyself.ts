@@ -8,9 +8,9 @@
 // (polymorphitis, lycanthropy); src/timeout.c nh_timeout() (u.mtimedone); src/trap.c
 // trapeffect_poly_trap()
 //
-// Not ported: steeds, sitting on the trap (VIASITTING), dragon armor (no dragons), vampires and
-// shapeshifters, genocide ("You feel rather gnome-ish."), golems (stone golem when stoned), light
-// sources of shining forms, mimicking and hiding, a hero who sticks to a monster (no such forms
+// Not ported: the steed on the polymorph trap, sitting on the trap (VIASITTING), dragon armor (no
+// dragons), vampires and shapeshifters, genocide ("You feel rather gnome-ish."), golems (stone
+// golem when stoned), light sources of shining forms, mimicking and hiding, a hero who sticks to a monster (no such forms
 // fight yet), pools and lava under the new form, Passes_walls and buried balls, the amulet of
 // strangulation's can_be_strangled(), the `#monster` hints and
 // conduct, selftouch(), livelog, gendered monster names.
@@ -20,7 +20,9 @@ import { retouchEquipment } from './artitouch';
 import { eggTypeFromParent, laysEggs, learnEggType } from './eggstate';
 import { inHell, isHomeElemental } from './levelflags';
 import {
+  getLevel,
   getPlayer,
+  rnl,
   type ActionDef,
   type AttributesComponent,
   type Ctx,
@@ -50,13 +52,13 @@ import { monsterNearby } from './eat';
 import { done } from './end';
 import { expels } from './engulf';
 import { flaming, isWhirly, uswallow } from './engulfstate';
-import { changeSex, heroFemale, setHeroFemale } from './gender';
+import { changeSex, genderedDef, heroFemale, setHeroFemale } from './gender';
 import { setUstuck, ustuck } from './hackmove';
 import { MAXULEV, levelIncrements, newhp, newpw, rndexp, setUlevelmax, ulevelmax } from './hero';
 import { losehp } from './hp';
 import { makeSick, newuhs } from './hunger';
 import { encumberMsg, prinv } from './itemactions';
-import { uState } from './luck';
+import { luckOf, uState } from './luck';
 import { messagesEn } from './messages.en';
 import { isFlyer, isQuestPm, nameToMon, nohands } from './mondata';
 import { makeGlib } from './glib';
@@ -72,7 +74,11 @@ import { polyObj } from './polyobj';
 import { P, adjabil, hasProp, makeBlinded, ownFormProps, setFormProps, wornIn } from './props';
 import { yourRace } from './race';
 import { raceIs, urace } from './urole';
-import { isStoned, makeStoned } from './stonestate';
+import { isStoned, makeStoned, touchPetrifies } from './stonestate';
+import { instapetrify } from './stonetouch';
+import { canRide } from './saddle';
+import { dismountSteed, uSteed } from './steedstate';
+import { surfaceKey } from './terrain';
 import { golemhp, isGolem, polyWhenStoned } from './golem';
 import { isSlimed, makeSlimed } from './slimestate';
 import {
@@ -84,7 +90,7 @@ import {
   setTrapEffect,
   type TrapResult,
 } from './trap';
-import { setUtrap, uLocomotion, utrap } from './trapstate';
+import { flying, setUtrap, uLocomotion, utrap } from './trapstate';
 import { pwOf, setPw } from './uenergy';
 import {
   heroForm,
@@ -507,7 +513,10 @@ function setUasmon(ctx: Ctx): void {
  * rnd(4) at level 0), its properties and its strength (its speed: stats.ts heroMovement()) (a strong form's maximum, else
  * her strength capped at it) while it lasts; a stoned hero in a stone-resistant form is cured;
  * an eyeless form blinds her and an eyed one cures that blindness; a form that can't be held or
- * swallowed frees her; a small, amorphous or whirly one slips out of a bear trap or web.
+ * swallowed frees her; a small, amorphous or whirly one slips out of a bear trap or web. Riding,
+ * a form that can no longer be petrified by touch may die of a cockatrice steed ("riding a
+ * cockatrice", rnl(3)), and one that cannot ride (can_ride(): humanoid, neither very small nor
+ * big) falls off ("You can no longer ride the saddled pony.").
  * A genocided form fails: "You feel rather gnome-ish." and false.
  * ref: src/polyself.c polymon()
  */
@@ -640,6 +649,24 @@ export function polymon(ctx: Ctx, mntmpIn: DefId, sexChangeOk: boolean): boolean
     say(ctx, 'polyself.loses_grip', { mon: monNam(ctx, stuckMon) });
   }
 
+  // a form that cannot ride falls off; no longer petrify-resistant, she touches a cockatrice
+  // steed
+  const steed = uSteed(ctx.state);
+  if (steed) {
+    if (
+      touchPetrifies(ctx.defs.monster(steed.def)) &&
+      !hasProp(h, P.STONE_RES) &&
+      rnl(ctx.rng, 3, luckOf(ctx.state))
+    ) {
+      say(ctx, 'polyself.touch_steed', { mon: monNam(ctx, steed) });
+      instapetrify(ctx, `@killer.ston.riding_poly.${genderedDef(ctx, steed)}`);
+      if (ctx.state.gameOver) return true;
+    }
+    const st = uSteed(ctx.state);
+    if (st && !canRide(ctx, st)) dismountSteed(ctx, 'poly');
+    if (ctx.state.gameOver) return true;
+  }
+
   const ut2 = utrap(ctx);
   if (
     ut2 &&
@@ -698,7 +725,9 @@ function polyman(ctx: Ctx, key: string, params?: Msg['params']): void {
  * The form's time is up or its hit points ran out: "You return to human form!". Unchanging keeps
  * the form ("Your amulet fails!" when it is the amulet's doing), and kills her when the form has
  * no hit points left ("killed while stuck in creature form"). Her own hit points below 1 kill her
- * too ("Your old form was not healthy enough to survive."). ref: src/polyself.c rehumanize()
+ * too ("Your old form was not healthy enough to survive."). A flying form ending over a steed that
+ * does not fly: "You and the saddled pony return gently to the floor.".
+ * ref: src/polyself.c rehumanize()
  */
 export function rehumanize(ctx: Ctx): void {
   const h = getPlayer(ctx.state);
@@ -716,6 +745,7 @@ export function rehumanize(ctx: Ctx): void {
       discover(ctx, AMULET_OF_UNCHANGING);
     }
   }
+  const wasFlying = flying(ctx);
   // "You return to human form!" ("... to elven form!")
   const race = urace(ctx.state);
   if (race === 'human') polyman(ctx, 'polyself.return_human');
@@ -729,6 +759,13 @@ export function rehumanize(ctx: Ctx): void {
   }
   ctx.interrupt(); // nomul(0)
   encumberMsg(ctx);
+  const steed = uSteed(ctx.state);
+  const hpos = h.c.pos;
+  if (wasFlying && !flying(ctx) && steed && hpos)
+    say(ctx, 'polyself.return_gently', {
+      mon: monNam(ctx, steed),
+      surface: surfaceKey(ctx, getLevel(ctx.state, hpos.level), hpos.x, hpos.y),
+    });
   retouchEquipment(ctx, 2);
 }
 

@@ -98,7 +98,7 @@ import { couldSeduce, findgold, isAnimal, isNymph, steal, stealamulet, stealgold
 import { doseduce } from './seduce';
 import { monflee } from './monflee';
 import { addToInventory, invCount, placeOnFloor, removeFromInventory, wornSaddle } from './items';
-import { dismountSteed, isSteed } from './steedstate';
+import { dismountSteed, isSteed, riding } from './steedstate';
 import { corpseChanceSwallowed } from './corpses';
 import { edogOf, swallowedNutrition } from './dog';
 import { wakeNearto } from './noise';
@@ -1520,7 +1520,7 @@ function adLegs(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: Mhm, 
   };
   // This case is too obvious to ignore, but NetHack is not in general very good at considering
   // height--most short monsters still _can_ attack you when you're flying or mounted.
-  if (uInAir(ctx) && !ctx.defs.monster(magr.def).flags.includes('fly')) {
+  if ((riding(ctx.state) || uInAir(ctx)) && !ctx.defs.monster(magr.def).flags.includes('fly')) {
     say(ctx, 'adtyp.tries_to_reach', params);
     mhm.damage = 0;
   } else if (isCancelled(ctx, magr.id)) {

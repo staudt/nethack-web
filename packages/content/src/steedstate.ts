@@ -150,7 +150,9 @@ export function monPos(state: Readonly<GameState>, mon: Entity): PosComponent | 
  * Runs `fn` with the steed standing on the hero's square (C's `mx,my == u.ux,u.uy`), for the few
  * calls that need its coordinates (a monster attacking it, a trap or a potion hitting it, its
  * meal at her square). The square is lent only if the steed has none; afterwards it is taken back
- * if the steed still exists, is still her steed and still stands there. Nested calls lend nothing.
+ * if the steed still exists and is still her steed, wherever it stands (a ridden steed has no
+ * square: a teleport of the steed inside `fn` takes her along, rloc()'s `tele()`, and leaves the
+ * lent square behind). Nested calls lend nothing.
  * The lent square is visible to monster-at-a-square lookups while `fn` runs. A steed killed inside
  * `fn` leaves its corpse and things on her square, as in C.
  */
@@ -164,16 +166,7 @@ export function withSteedAt<T>(ctx: Pick<Ctx, 'state'>, fn: () => T): T {
     return fn();
   } finally {
     const s = ctx.state.entities[String(steed.id)];
-    const p = s?.c.pos;
-    if (
-      s?.c.monster &&
-      p &&
-      isSteed(ctx.state, s.id) &&
-      p.level === hp.level &&
-      p.x === hp.x &&
-      p.y === hp.y
-    )
-      delete s.c.pos;
+    if (s?.c.monster && s.c.pos && isSteed(ctx.state, s.id)) delete s.c.pos;
   }
 }
 

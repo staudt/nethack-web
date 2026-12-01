@@ -9,7 +9,7 @@
 // src/pager.c doidtrap(). Also the teleport moves, which the trap code and teleds() share:
 // src/teleport.c teleds(), safe_teleds(), tele(), scrolltele(), level_tele(), rloc(),
 // rloc_to_core(), u_teleport_mon() (the spots come from teleport.ts)
-import { setUmoved } from './steedstate';
+import { isSteed, setUmoved } from './steedstate';
 import { monHasAmulet, uHave } from './uhave';
 import { isVampshifter, restoreCham } from './chamstate';
 import { maybeUnhideAt } from './hide';
@@ -2753,10 +2753,15 @@ export function rlocTo(ctx: Ctx, mon: Entity, x: number, y: number, domsg: boole
 const BOLT_LIM = 8;
 
 /**
- * The monster teleports to a random spot of its level; false when there is none.
+ * The monster teleports to a random spot of its level; false when there is none. Her steed
+ * (a quantum mechanic's hit on it) takes her along: she teleports (`tele()`) and it goes with her.
  * ref: src/teleport.c rloc()
  */
 export function rlocMon(ctx: Ctx, mon: Entity, domsg: boolean): boolean {
+  if (isSteed(ctx.state, mon.id)) {
+    tele(ctx);
+    return true;
+  }
   const p = mon.c.pos;
   const level = p ? ctx.state.levels[p.level] : undefined;
   if (!level) return false;

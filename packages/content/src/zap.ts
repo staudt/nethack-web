@@ -18,11 +18,12 @@
 // (cancel_monst(), cancel_item()). Undead turning hurts undead and revives corpses (revive.ts
 // revive(), unturnDead()); enlightenment shows the attribute list (enlightenment.ts).
 //
-// A down zap hits the engraving under her (zap_map()'s `u.dz > 0` block); engraving with a wand
-// is engrave.ts, which uses zappable() and zapnodir().
+// A down zap hits the engraving under her (zap_map()'s `u.dz > 0` block), or from the saddle
+// her steed (zap_steed()); engraving with a wand is engrave.ts, which uses zappable() and
+// zapnodir().
 // Not ported (see DEVIATIONS.md): breaking (applying) wands, the wands
 // outside the subset, monster reflection (no monster can reflect yet), lightning blinding
-// monsters, the Deaf/Half_spell_damage/steed/engulfing cases, mimics, shops,
+// monsters, the Deaf/Half_spell_damage/engulfing cases, mimics, shops,
 // the ray animation. Opening, locking, striking and their spells work drawbridges (zap_map(),
 // zap_updown(): dbridge.ts). Striking and force bolt break statues
 // (statue.ts breakStatue()) or set off a statue trap under them; probing lists what a statue
@@ -155,7 +156,7 @@ import { randomEngraving } from './rndengr';
 import { isMtrapped, levitating, setMtrapped, setUtrap, utrap } from './trapstate';
 import { fixPetrification, isStoned } from './stonestate';
 import { merged, placeOnFloor, removeFromInventory, wornSaddle } from './items';
-import { dismountSteed, isSteed } from './steedstate';
+import { dismountSteed, isSteed, riding, uSteed, withSteedAt } from './steedstate';
 import { checkUnpaid, costlyAlteration, plname } from './shk';
 import { payForDamage } from './shkpay';
 import { SHOP_DOOR_COST, addDamage, addShopDamage } from './shopdamage';
@@ -2001,6 +2002,74 @@ const SELF_KILLER: Readonly<Record<string, string>> = {
 };
 
 /**
+ * She teleports by her own zap (at herself, or down at her steed: they go together); true when
+ * that teaches her the wand: with control, or when she lands out of sight of where she was, or 4
+ * or more squares away. ref: src/zap.c zapyourself() and zap_steed() WAN_TELEPORTATION
+ */
+function teleSelf(ctx: Ctx): boolean {
+  const was = { ...heroPos(ctx) };
+  tele(ctx); // controlled: the cell is asked for after the zap
+  const now = heroPos(ctx);
+  const level = levelOf(ctx);
+  const sight = clearPath(
+    level,
+    cellRules(level, ctx.defs).opaque,
+    now.x,
+    now.y,
+    was.x,
+    was.y,
+    blockersOf(ctx, level.id),
+  );
+  return teleControlled(ctx) || !sight || (now.x - was.x) ** 2 + (now.y - was.y) ** 2 >= 16;
+}
+
+/** The wands and spells zap_steed() hands to bhitm() for her steed. */
+const STEED_BHITM: ReadonlySet<DefId> = new Set<DefId>([
+  WAN.makeInvisible,
+  WAN.cancellation,
+  SPE.cancellation,
+  WAN.polymorph,
+  SPE.polymorph,
+  WAN.striking,
+  SPE.forceBolt,
+  WAN.slow,
+  SPE.slowMonster,
+  WAN.speed,
+  SPE.healing,
+  SPE.extraHealing,
+  SPE.drainLife,
+  WAN.opening,
+  SPE.knock,
+]);
+
+/**
+ * A directional wand or spell zapped down from the saddle hits her steed: probing probes it,
+ * teleportation (or teleport away) takes her and it elsewhere together, and the beams of
+ * STEED_BHITM work on it as on any monster (striking, healing, polymorph, the wand of opening's
+ * saddle...). False for anything else (rays, digging, locking...), which goes on as a zap down.
+ * ref: src/zap.c zap_steed() (no SPE_CURE_SICKNESS: not a directional spell)
+ */
+function zapSteed(ctx: Ctx, src: ZapSource): boolean {
+  const steed = uSteed(ctx.state);
+  if (!steed) return false;
+  const otyp = otypOf(src);
+  if (otyp === WAN.probing) {
+    withSteedAt(ctx, () => probeMonster(ctx, steed));
+    learn(ctx, src);
+    return true;
+  }
+  if (otyp === WAN.teleportation || otyp === SPE.teleportAway) {
+    // you go together; same criteria as when unmounted (zapyourself)
+    if (teleSelf(ctx)) learn(ctx, src);
+    return true;
+  }
+  if (!STEED_BHITM.has(otyp)) return false;
+  const { x, y } = heroPos(ctx);
+  withSteedAt(ctx, () => bhitm(ctx, steed, src, { x, y }));
+  return true;
+}
+
+/**
  * ref: src/zap.c zapyourself(); `ordinary` false for a broken wand (striking hits for
  * `d(1 + spe, 6)` without "You bash yourself!", sleep says "You fall asleep!", light flashes).
  * Returns the damage to take.
@@ -2199,26 +2268,9 @@ export function zapyourself(ctx: Ctx, src: ZapSource, ordinary = true): number {
       done(ctx, uhimKey(ctx.state, '!@killer.zap.self.death'));
       return 0;
     }
-    case WAN.teleportation: {
-      const was = { ...heroPos(ctx) };
-      tele(ctx); // controlled: the cell is asked for after the zap
-      // learned with control, or when she lands out of sight of where she was, or 4 or more
-      // squares away
-      const now = heroPos(ctx);
-      const level = levelOf(ctx);
-      const sight = clearPath(
-        level,
-        cellRules(level, ctx.defs).opaque,
-        now.x,
-        now.y,
-        was.x,
-        was.y,
-        blockersOf(ctx, level.id),
-      );
-      if (teleControlled(ctx) || !sight || (now.x - was.x) ** 2 + (now.y - was.y) ** 2 >= 16)
-        learnIt = true;
+    case WAN.teleportation:
+      learnIt = teleSelf(ctx);
       break;
-    }
     case WAN.light: {
       // (broken wand) lightdamage() hurts only a gremlin: no polymorph
       const dmg = ctx.rng.d(speOf(src), 25) + ctx.rng.rnd(25);
@@ -2303,6 +2355,11 @@ export function weffectsFrom(ctx: Ctx, src: ZapSource, dir: ZapDir | null): void
             : (SELF_KILLER[otyp] ?? '!@killer.zap.self.striking'),
         ),
       );
+    return;
+  }
+  // ref: weffects(): zapped straight down from the saddle, it may hit her steed
+  if (dir === 'down' && riding(ctx.state) && zapSteed(ctx, src)) {
+    learnScored(ctx, src); // disclose
     return;
   }
   if (kind === 'immediate') {

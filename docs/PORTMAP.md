@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 6978 citations.
+278 NetHack files, 6985 citations.
 
 ## dat/Arc-fila.lua
 
@@ -2232,7 +2232,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `hitmsg()`: `packages/content/src/combat.ts`
 - `hitmu()`: `packages/content/src/combat.ts`, `packages/content/src/mhitu.ts`
 - `magic_negation()`: `packages/content/src/adtyping.ts`, `packages/content/src/mhitu.ts`
-- `mattacku()`: `packages/content/src/combat.ts`, `packages/content/src/monmove.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/travel.ts`
+- `mattacku()`: `packages/content/src/combat.ts`, `packages/content/src/mhitm.ts`, `packages/content/src/monmove.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/travel.ts`
 - `mayberem()`: `packages/content/src/seduce.en.ts`, `packages/content/src/seduce.ts`
 - `mdamageu()`: `packages/content/src/combat.ts`, `packages/content/src/mhitu.ts`
 - `missmu()`: `packages/content/src/combat.ts`
@@ -2886,7 +2886,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dosummon()`: `packages/content/src/monability.ts`
 - `drop_weapon()`: `packages/content/src/polyarmor.ts`
 - `dropp()`: `packages/content/src/polyarmor.ts`
-- `mbodypart()`: `packages/content/src/trap.ts`
+- `mbodypart()`: `packages/content/src/steal.ts`, `packages/content/src/trap.ts`
 - `newman()`: `packages/content/src/polyself.ts`
 - `poly_gender()`: `packages/content/src/gender.ts`
 - `polyman()`: `packages/content/src/polyself.ts`
@@ -4098,6 +4098,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `zap_hit()`: `packages/content/src/buzz.ts`
 - `zap_map()`: `packages/content/src/zap.ts`
 - `zap_over_floor()`: `packages/content/src/buzz.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/ice.ts`
+- `zap_steed()`: `packages/content/src/zap.ts`
 - `zap_updown()`: `packages/content/src/zap.ts`
 - `zapnodir()`: `packages/content/src/teleport.ts`, `packages/content/src/zap.ts`
 - `zappable()`: `packages/content/src/zap.ts`
