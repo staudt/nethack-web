@@ -172,10 +172,13 @@ describe('level objects', () => {
       const level = state.levels['dlvl1']!;
       // the vault's gold is fill_special_room()'s, not fill_ordinary_room()'s
       const vault = level.rooms.find((r) => r.type === VAULT);
-      rooms += level.rooms.length - (vault ? 1 : 0);
+      // m27: a themed room's things are its fill's (and only some get normal contents)
+      const themed = level.rooms.filter((r) => r.themed);
+      rooms += level.rooms.length - (vault ? 1 : 0) - themed.length;
       for (const e of Object.values(state.entities)) {
         if (!e.c.item || !e.c.pos) continue;
         const p = e.c.pos;
+        if (themed.some((r) => p.x >= r.lx && p.x <= r.hx && p.y >= r.ly && p.y <= r.hy)) continue;
         if (vault && p.x >= vault.lx && p.x <= vault.hx && p.y >= vault.ly && p.y <= vault.hy) {
           expect(e.def).toBe('nh:gold_piece');
           continue;

@@ -390,6 +390,8 @@ describe('buying in a real Minetown shop', () => {
         if (p.x === e.shk.x && p.y === e.shk.y) return false;
         // not a container: its contents would be billed with it
         if (defs.object(o?.def ?? 'nh:none').container) return false;
+        // nor a scroll of scare monster: a cursed one turns to dust when picked up
+        if (o?.def === 'nh:scroll_of_scare_monster') return false;
         const mons = sortedIds(state).some((i) => {
           const q = state.entities[String(i)]?.c.pos;
           return (

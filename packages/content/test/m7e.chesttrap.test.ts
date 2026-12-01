@@ -181,7 +181,7 @@ describe('chest_trap() outcomes', () => {
   test('noxious gas and the poisoned needle poison her', () => {
     const m = make(ROOM);
     const box = boxAt(m, 3, 2, { trapped: true });
-    const gas = fire(m, box, [0, 0, 18]);
+    const gas = fire(m, box, [0, 0, 18, 1]); // rn2(3) != 0: poisoned() (else a gas cloud)
     expect(gas.slice(0, 3)).toEqual([
       'You trigger a trap!',
       'A cloud of noxious gas billows from the large box.',

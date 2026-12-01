@@ -183,9 +183,16 @@ describe('fill_empty_maze() and rndtrap()', () => {
           .map((t) => (t.data as { launch?: { x: number; y: number } } | undefined)?.launch)
           .map((p) => (p ? `${p.x},${p.y}` : '')),
       );
+      const freshMonsters = new Set(
+        on(state, l)
+          .filter((e) => !before.has(e.id) && e.c.monster)
+          .map((e) => `${e.c.pos!.x},${e.c.pos!.y}`),
+      );
       for (const e of fresh) {
         const p = e.c.pos as { x: number; y: number };
         if (e.def === 'nh:boulder' && launches.has(`${p.x},${p.y}`)) continue;
+        // a snake of a group made next to a node hides under an object made there (makemon())
+        if (freshMonsters.has(`${p.x},${p.y}`)) continue;
         expect(p.x % 2).toBe(0);
         expect(p.y % 2).toBe(1);
       }

@@ -7,7 +7,7 @@
 // A selection never goes into the game state. NetHack's selections also cover column 0, which
 // is off the map (this port's Level x is NetHack's x - 1); here they cover only the level's cells.
 import type { Ctx, DefId, Level, Pos, Rng } from '@nh/core';
-import { cellIndex, MAP_LEGEND, VANILLA_TERRAIN } from '@nh/core';
+import { cellIndex, MAP_LEGEND, roomHas, VANILLA_TERRAIN } from '@nh/core';
 import { isStwallId, setTerrain, T, terrainIdAt } from './terrain';
 
 /** One flag per cell of a level, in `cellIndex()` order. */
@@ -49,6 +49,36 @@ export function eachSel(
   eachCell(level, (x, y, i) => {
     if (sel[i] === true) fn(x, y, i);
   });
+}
+
+/**
+ * sel:iterate(fn) from a script: every selected cell, rows then columns (unlike C's own
+ * selection_iterate()). ref: src/nhlsel.c l_selection_iterate()
+ */
+export function eachSelRows(
+  level: Readonly<Level>,
+  sel: Sel,
+  fn: (x: number, y: number, i: number) => void,
+): void {
+  for (let y = 0; y < level.height; y++)
+    for (let x = 0; x < level.width; x++) {
+      const i = cellIndex(level, x, y);
+      if (sel[i] === true) fn(x, y, i);
+    }
+}
+
+/**
+ * selection.room(): the floor cells of room `index` (not its walls, not its subrooms).
+ * ref: src/selvar.c selection_from_mkroom()
+ */
+export function selRoom(level: Level, index: number): Sel {
+  const sel = selNew(level);
+  const r = level.rooms[index];
+  if (!r) return sel;
+  for (let y = r.ly; y <= r.hy; y++)
+    for (let x = r.lx; x <= r.hx; x++)
+      if (onLevel(level, x, y) && roomHas(level, index, x, y)) sel[cellIndex(level, x, y)] = true;
+  return sel;
 }
 
 /** sel:numpoints() */

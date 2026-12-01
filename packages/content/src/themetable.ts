@@ -2,15 +2,18 @@
 // frequencies and level-difficulty limits. A leaf: themerms.ts draws from it, the wizard's
 // themed-room menu lists it.
 // ref: dat/themerms.lua themerooms[], themeroom_fills[]
+import type { DefId } from '@nh/core';
 
 /** The ThemeRoomsDef id of vanilla's themed rooms (themerms.ts; `nh:main`'s `themeRooms`). */
 export const THEMERMS_ID = 'nh:themerms';
 
 /**
  * A theme's table entry: `frequency` omitted is 1; `mindiff`/`maxdiff` bound the level
- * difficulty; `eligible` (fills only) asks for a lit or an unlit room.
+ * difficulty; `eligible` (fills only) asks for a lit or an unlit room. A fill's `id` is what
+ * `ThemeGen.fill()` records (themefill.ts makes it).
  */
 export interface ThemeEntry {
+  id?: DefId;
   name: string;
   frequency?: number;
   mindiff?: number;
@@ -20,22 +23,22 @@ export interface ThemeEntry {
 
 /** ref: dat/themerms.lua themeroom_fills[] */
 export const THEMEROOM_FILLS: readonly ThemeEntry[] = [
-  { name: 'Ice room' },
-  { name: 'Cloud room' },
-  { name: 'Boulder room', mindiff: 4 },
-  { name: 'Spider nest' },
-  { name: 'Trap room' },
-  { name: 'Garden', eligible: 'lit' },
-  { name: 'Buried treasure' },
-  { name: 'Buried zombies' },
-  { name: 'Massacre' },
-  { name: 'Statuary' },
-  { name: 'Light source', eligible: 'unlit' },
-  { name: 'Temple of the gods' },
-  { name: 'Ghost of an Adventurer' },
-  { name: 'Storeroom' },
-  { name: 'Teleportation hub' },
-  { name: 'Meat' },
+  { id: 'nh:ice_room', name: 'Ice room' },
+  { id: 'nh:cloud_room', name: 'Cloud room' },
+  { id: 'nh:boulder_room', name: 'Boulder room', mindiff: 4 },
+  { id: 'nh:spider_nest', name: 'Spider nest' },
+  { id: 'nh:trap_room', name: 'Trap room' },
+  { id: 'nh:garden', name: 'Garden', eligible: 'lit' },
+  { id: 'nh:buried_treasure', name: 'Buried treasure' },
+  { id: 'nh:buried_zombies', name: 'Buried zombies' },
+  { id: 'nh:massacre', name: 'Massacre' },
+  { id: 'nh:statuary', name: 'Statuary' },
+  { id: 'nh:light_source', name: 'Light source', eligible: 'unlit' },
+  { id: 'nh:temple_of_the_gods', name: 'Temple of the gods' },
+  { id: 'nh:ghost_of_an_adventurer', name: 'Ghost of an Adventurer' },
+  { id: 'nh:storeroom', name: 'Storeroom' },
+  { id: 'nh:teleportation_hub', name: 'Teleportation hub' },
+  { id: 'nh:meat', name: 'Meat' },
 ];
 
 /** ref: dat/themerms.lua themerooms[] */
@@ -77,7 +80,23 @@ export const THEMEROOMS: readonly ThemeEntry[] = [
  * The entries this port makes so far (m27 step by step); the others are never eligible, so the
  * draws match NetHack's only once every entry is in (DEVIATIONS.md "Themed rooms (m27)").
  */
-export const PORTED: ReadonlySet<string> = new Set(['default']);
+export const PORTED: ReadonlySet<string> = new Set([
+  'default',
+  // m27 step 2: the fill rooms and the first ten fills
+  'Default room with themed fill',
+  'Unlit room with themed fill',
+  'Room with both normal contents and themed fill',
+  'Boulder room',
+  'Spider nest',
+  'Trap room',
+  'Massacre',
+  'Statuary',
+  'Light source',
+  'Temple of the gods',
+  'Ghost of an Adventurer',
+  'Storeroom',
+  'Meat',
+]);
 
 /** The `modData.nh.themerm` key: the wizard's choice of room and fill by name. */
 export interface ThemermChoice {

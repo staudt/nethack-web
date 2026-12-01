@@ -150,10 +150,15 @@ describe('onscary(): when an Elbereth scares', () => {
 describe('a scared monster', () => {
   test('flees and does not bite while she stands on it', () => {
     const { s, mon } = onElbereth();
-    for (let i = 0; i < 20; i++) s.step({ type: 'search' });
+    // it flees at some point (a flee timer may run out and be set again by the next scare)
+    let fled = false;
+    for (let i = 0; i < 20; i++) {
+      s.step({ type: 'search' });
+      fled ||= isFleeing(s.ctx, mon) || !ent(s, mon).c.pos;
+    }
     expect(getPlayer(s.state).c.hp?.cur).toBe(500);
     expect(engrAt(s.ctx, lvl(s), 3, 1)?.text).toBe('Elbereth');
-    expect(isFleeing(s.ctx, mon) || !ent(s, mon).c.pos).toBe(true);
+    expect(fled).toBe(true);
   });
 
   test('mfndpos(): it never steps onto her square, nor onto guarded objects', () => {

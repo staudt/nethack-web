@@ -84,6 +84,10 @@ describe('determinism', () => {
 describe('determinism of a soak with kicks, fires and text answers', () => {
   const MODS = [vanillaMod, soakKitMod];
   // a seed whose run kicks, fires and answers counts (re-picked when the game stream changes)
+  // (20261111 replaced 20261110 in m27 step 2, whose fill rooms and fills reshape some Dungeons
+  // of Doom levels: 20261110 stopped firing with them; of 20261100..20261125, 20261101..20261103,
+  // 20261107, 20261109, 20261111, 20261114, 20261119, 20261120, 20261122 and 20261125 do all three
+  // with them, and 20261111 also with the step's PORTED entries off)
   // (20261110 replaced 20261091 in m27 step 1, whose themed-room draw reshapes every Dungeons of
   // Doom level: 20261091 stopped answering counts and firing with it; of 20261085..20261112,
   // 20261088, 20261090, 20261097, 20261107 and 20261109..20261112 do all three with it, and
@@ -106,7 +110,7 @@ describe('determinism of a soak with kicks, fires and text answers', () => {
   // stopped firing), 20261047 before m12 step 6 (it stopped firing), 20261044 before m12 step 5 (it stopped
   // firing), 20261043 before m11 step 8 (it stopped kicking or firing), 20261042 before m11 step 7 (it stopped answering counts), 20261041 before m11 step 5 and
   // 20261039 before m11 step 3 (their runs stopped firing)
-  const SOAK_SEED = 20261110;
+  const SOAK_SEED = 20261111;
   const run = soak(MODS, { seed: SOAK_SEED, turns: 400, botSeed: 7, width: W, height: H });
 
   test('the run exercised kicks, fires and count answers', () => {

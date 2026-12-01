@@ -271,7 +271,8 @@ describe('the Lady of the Lake', () => {
     it0.erosion = { e1: 2, e2: 0 };
     it0.buc = 'cursed';
     let got = 0;
-    for (let k = 0; k < 120; k++) {
+    // until the Lady's 1 in 30 came up a few times (each burnt draw is another stream position)
+    for (let k = 0; k < 600 && got < 3; k++) {
       const d = dipAt(s.state, k, sword, 30);
       const it = itemOf(d.st, sword)!;
       if (d.n !== 0) {

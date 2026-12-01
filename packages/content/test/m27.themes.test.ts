@@ -105,7 +105,7 @@ describe('the theme table', () => {
     expect(lookupByName('Meat', true)).toBe(15);
     expect(lookupByName('Meat', false)).toBeNull();
     expect(lookupByName(undefined, true)).toBeNull();
-    expect([...PORTED]).toEqual(['default']);
+    expect(PORTED.has('default')).toBe(true); // m27.fills.test.ts lists the rest
   });
 
   test('reservoir sampling picks each entry by its share of the eligible frequencies', () => {
@@ -149,11 +149,18 @@ describe('the theme table', () => {
 describe('themerooms_generate()', () => {
   const state = engine.newGame({ seed: 1 }).state;
 
-  test('with only the default room ported, every pass makes an ordinary filled room', () => {
+  test('every pass makes one room: the plain one, or a ported fill room', () => {
+    const made = [
+      { type: 'ordinary', filled: true }, // default
+      { type: 'themed' }, // the fill rooms (step 2)
+      { type: 'themed', lit: false },
+      { type: 'themed', filled: true },
+    ];
     for (let seed = 1; seed <= 20; seed++) {
       const { g, rooms } = stubGen(seed, state);
       themeroomsGenerate(g);
-      expect(rooms).toEqual([{ type: 'ordinary', filled: true }]);
+      expect(rooms).toHaveLength(1);
+      expect(made).toContainEqual(rooms[0]);
     }
   });
 
@@ -169,18 +176,24 @@ describe('themerooms_generate()', () => {
       for (let seed = 1; seed <= 5; seed++) {
         const a = stubGen(seed, s);
         themeroomsGenerate(a.g);
-        expect(a.rooms).toEqual([{ type: 'ordinary', filled: true }]);
-        // the choice's percent(50) is one rn2(100), where the table's draw is one rn2(1000)
+        // the choice's percent(50) is one rn2(100), where the table's draw is one rn2(1000); a
+        // fill alone makes "Default room with themed fill" (a themed room) when it passes
         const b = stubGen(seed, s);
-        b.g.rng.rn2(100);
+        const half = b.g.rng.rn2(100) < 50;
+        expect(a.rooms).toEqual([
+          choice.fill !== undefined && half
+            ? { type: 'themed' }
+            : { type: 'ordinary', filled: true },
+        ]);
         expect(a.g.rng.rn2(1 << 30)).toBe(b.g.rng.rn2(1 << 30));
       }
     }
     for (let seed = 1; seed <= 5; seed++) {
       const c = stubGen(seed, state);
       themeroomsGenerate(c.g);
+      // without a choice: one draw per eligible entry (default, then the three fill rooms)
       const d = stubGen(seed, state);
-      d.g.rng.rn2(1000);
+      for (const total of [1000, 1006, 1008, 1010]) d.g.rng.rn2(total);
       expect(c.g.rng.rn2(1 << 30)).toBe(d.g.rng.rn2(1 << 30));
     }
     expect(themermChoice(withChoice({ room: 3, fill: 'Meat' }))).toEqual({ fill: 'Meat' });
@@ -220,14 +233,15 @@ describe('themed levels', () => {
     expect(engine.registry.dungeon('nh:main').themeRooms).toBe(THEMERMS_ID);
     for (const d of engine.registry.dungeons)
       if (d.id !== 'nh:main') expect(d.themeRooms).toBeUndefined();
-    // the default room only: plain rooms, every one joined, no fills
+    // the default room and the fill rooms: every room joined, the themed ones never special
+    // rooms; the fills list is gone once the level is made
     for (let seed = 1; seed <= 6; seed++) {
       const { state } = engine.newGame({ seed });
       const level = getLevel(state);
       expect(level.rooms.length).toBeGreaterThan(0);
       for (const r of level.rooms) {
-        expect(r.themed).toBeUndefined();
         expect(r.joined).toBeUndefined();
+        if (r.themed) expect(r.type).toBeUndefined();
       }
       expect(level.themeFills).toBeUndefined();
     }

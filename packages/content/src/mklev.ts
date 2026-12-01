@@ -384,7 +384,7 @@ export function keepTrappedDoors(ctx: Ctx, level: Level): void {
 /** Registers level population: ordinary levels and `rooms` LevelDefs (see sp_lev.ts for the rest). */
 export function registerMklev(api: ModApi): void {
   api.on('newLevel', (ctx, level) => {
-    delete level.themeFills; // m27: fills no mod made (themefill.ts reads them first, step 2)
+    delete level.themeFills; // m27: themefill.ts has made them (its hook runs first)
     mkCorridorBoulders(ctx, level);
     keepTrappedDoors(ctx, level);
     // make_niches() after makecorridors(), before the vault (not on the Rogue level)

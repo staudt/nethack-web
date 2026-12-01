@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 6784 citations.
+278 NetHack files, 6808 citations.
 
 ## dat/Arc-fila.lua
 
@@ -441,7 +441,8 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## dat/nhlib.lua
 
-- (file): `packages/content/src/astral.ts`, `packages/content/src/knox.ts`
+- (file): `packages/content/src/astral.ts`, `packages/content/src/knox.ts`, `packages/content/src/themefill.ts`
+- `d()`: `packages/content/src/themefill.ts`
 - `hell_tweaks()`: `packages/content/src/hellfill.ts`, `packages/content/src/helltweaks.ts`
 - `percent()`: `packages/content/src/dungeon.ts`, `packages/content/src/medusa.ts`, `packages/content/src/orctown.ts`, `packages/content/src/selection.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`
 - `shuffle()`: `packages/content/src/sp_lev.ts`
@@ -498,11 +499,12 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## dat/themerms.lua
 
-- (file): `packages/content/src/dungeon.ts`, `packages/content/src/themerms.ts`, `packages/core/src/types/mod.ts`
+- (file): `packages/content/src/dungeon.ts`, `packages/content/src/themefill.ts`, `packages/content/src/themerms.ts`, `packages/core/src/types/mod.ts`
 - `is_eligible()`: `packages/content/src/themerms.ts`
 - `lookup_by_name()`: `packages/content/src/themerms.ts`
 - `pre_themerooms_generate()`: `packages/content/src/themerms.ts`
-- `themeroom_fills()`: `packages/content/src/themetable.ts`
+- `themeroom_fill()`: `packages/content/src/themerms.ts`
+- `themeroom_fills()`: `packages/content/src/themefill.ts`, `packages/content/src/themetable.ts`
 - `themerooms()`: `packages/content/src/themetable.ts`
 - `themerooms_generate()`: `packages/content/src/themerms.ts`, `packages/content/src/wizard/themerm.ts`, `packages/core/src/types/mod.ts`
 
@@ -2726,6 +2728,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `l_selection_area()`: `packages/core/src/levelgen/special.ts`
 - `l_selection_fillrect()`: `packages/content/src/selection.ts`
 - `l_selection_filter_mapchar()`: `packages/content/src/quest/tou.ts`
+- `l_selection_iterate()`: `packages/content/src/selection.ts`
 - `l_selection_line()`: `packages/core/src/levelgen/special.ts`
 - `l_selection_match()`: `packages/content/src/selection.ts`
 - `l_selection_randline()`: `packages/content/src/selection.ts`
@@ -3213,6 +3216,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `selection_do_randline()`: `packages/content/src/selection.ts`
 - `selection_filter_percent()`: `packages/content/src/selection.ts`
 - `selection_floodfill()`: `packages/content/src/orctown.ts`, `packages/content/src/selection.ts`
+- `selection_from_mkroom()`: `packages/content/src/selection.ts`
 - `selection_getbounds()`: `packages/content/src/selection.ts`
 - `selection_iterate()`: `packages/content/src/selection.ts`
 - `selection_not()`: `packages/content/src/selection.ts`
@@ -3378,17 +3382,17 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/sp_lev.c
 
-- (file): `packages/content/src/hellfill.ts`, `packages/content/src/mazewalk.ts`, `packages/content/src/orcus.ts`, `packages/content/src/quest/common.ts`, `packages/content/src/sp_lev.ts`, `packages/content/src/temperature.ts`, `packages/core/src/levelgen/builder.ts`, `packages/core/src/types/level.ts`, `packages/core/src/types/mod.ts`
+- (file): `packages/content/src/hellfill.ts`, `packages/content/src/mazewalk.ts`, `packages/content/src/orcus.ts`, `packages/content/src/quest/common.ts`, `packages/content/src/sp_lev.ts`, `packages/content/src/temperature.ts`, `packages/content/src/themefill.ts`, `packages/core/src/levelgen/builder.ts`, `packages/core/src/types/level.ts`, `packages/core/src/types/mod.ts`
 - `Amask2align()`: `packages/content/src/sp_lev.ts`
 - `build_room()`: `packages/core/src/levelgen/sprooms.ts`, `packages/core/src/levelgen/theme.ts`, `packages/core/src/types/mod.ts`
 - `check_room()`: `packages/core/src/levelgen/rooms.ts`
 - `create_altar()`: `packages/content/src/astral.ts`, `packages/content/src/highaltar.ts`, `packages/content/src/priest.ts`, `packages/content/src/quest/common.ts`, `packages/core/src/types/mod.ts`
 - `create_door()`: `packages/content/src/mklev.ts`, `packages/content/src/oracle.ts`, `packages/content/src/sanctum.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/levelgen/sprooms.ts`
 - `create_monster()`: `packages/content/src/orctown.ts`, `packages/content/src/quest/common.ts`, `packages/content/src/sp_lev.ts`
-- `create_object()`: `packages/content/src/achieve.ts`, `packages/content/src/castle.ts`, `packages/content/src/medusa.ts`, `packages/content/src/minesend.ts`, `packages/content/src/orctown.ts`, `packages/content/src/quest/common.ts`, `packages/content/src/sokoprize.ts`, `packages/content/src/sp_lev.ts`, `packages/content/src/tower.ts`
+- `create_object()`: `packages/content/src/achieve.ts`, `packages/content/src/castle.ts`, `packages/content/src/medusa.ts`, `packages/content/src/minesend.ts`, `packages/content/src/orctown.ts`, `packages/content/src/quest/common.ts`, `packages/content/src/sokoprize.ts`, `packages/content/src/sp_lev.ts`, `packages/content/src/themefill.ts`, `packages/content/src/tower.ts`
 - `create_room()`: `packages/core/src/levelgen/rooms.ts`, `packages/core/src/levelgen/sprooms.ts`, `packages/core/src/levelgen/theme.ts`, `packages/core/src/types/mod.ts`
 - `create_subroom()`: `packages/core/src/levelgen/sprooms.ts`, `packages/core/src/types/mod.ts`
-- `create_trap()`: `packages/content/src/sp_lev.ts`
+- `create_trap()`: `packages/content/src/sp_lev.ts`, `packages/content/src/themefill.ts`
 - `dig_corridor()`: `packages/content/src/mklev.ts`, `packages/core/src/levelgen/corridors.ts`, `packages/core/src/levelgen/mkmap.ts`
 - `ensure_way_out()`: `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`
 - `fill_empty_maze()`: `packages/content/src/mazefill.ts`
@@ -3417,7 +3421,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `lspo_map()`: `packages/content/src/mazefill.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/levelgen/spdef.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`
 - `lspo_mazewalk()`: `packages/content/src/mazewalk.ts`
 - `lspo_monster()`: `packages/content/src/quest/common.ts`, `packages/core/src/types/mod.ts`
-- `lspo_object()`: `packages/content/src/quest/common.ts`, `packages/core/src/types/mod.ts`
+- `lspo_object()`: `packages/content/src/quest/common.ts`, `packages/content/src/themefill.ts`, `packages/core/src/types/mod.ts`
 - `lspo_random_corridors()`: `packages/core/src/levelgen/special.ts`, `packages/core/src/levelgen/sprooms.ts`, `packages/core/src/types/mod.ts`
 - `lspo_region()`: `packages/content/src/graveyard.ts`, `packages/content/src/quest/common.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`
 - `lspo_replace_terrain()`: `packages/content/src/quest/ran.ts`, `packages/content/src/selection.ts`, `packages/core/src/levelgen/special.ts`, `packages/core/src/types/mod.ts`

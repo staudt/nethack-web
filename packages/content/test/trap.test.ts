@@ -256,7 +256,7 @@ describe('dotrap: the hero', () => {
     const u = utrap({ state });
     expect(u?.n).toBeGreaterThanOrEqual(4);
     expect(u?.n).toBeLessThanOrEqual(7);
-    expect(500 - heroHp(state)).toBeGreaterThanOrEqual(2);
+    expect(500 - heroHp(state)).toBeGreaterThanOrEqual(1); // d(2,4), less a point regained this turn
     const n = u?.n ?? 0;
     for (let i = 1; i <= n; i++) {
       const turn = state.turn;

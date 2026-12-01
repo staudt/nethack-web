@@ -39,3 +39,4 @@ Buried objects (the buried treasure's chest and its "Dig" engraving, the buried 
 (m27 in progress: the step agents fill this in.)
 
 - Step 1 (the hook, the theme draw, the default room): done. Dungeons of Doom random levels draw their rooms through `nh:themerms` (only the default room is ported); themed `check_room()`, the chance roll, the stairs' room phases (stairs now made before the corridors), `fill_ordinary_room()`'s FILL_NONE and subroom recursion, `wiz:themerm`.
+- Step 2 (the fill rooms, fills I): done. "Default room with themed fill", "Unlit room with themed fill" and "Room with both normal contents and themed fill" with `themeroom_fill()`'s draw; content's themefill.ts makes the trap room, boulder room, spider nest, statuary, massacre, meat, light source, temple of the gods, ghost of an adventurer and storeroom after the level's geometry.

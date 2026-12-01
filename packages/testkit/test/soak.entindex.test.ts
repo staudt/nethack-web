@@ -25,8 +25,11 @@ describe('the entity index matches a scan of the entities', () => {
     expect(r.violations).toBeNull();
   });
 
-  test('Fort Ludios, seed 9', { timeout: 120000 }, () => {
-    const r = soak([vanillaMod, ludiosStartMod], { seed: 9, turns: 200, checkEvery: 20 });
+  // (60 turns: with every lookup checked a turn in the fort costs about 0.3 s; seed 9 died at
+  // turn 42 until m27 step 2 and now plays all 200, 55 s alone and over 120 s under the check;
+  // 60 turns take 17 s alone and still passed 120 s under a loaded full check with coverage)
+  test('Fort Ludios, seed 9, 60 turns', { timeout: 480000 }, () => {
+    const r = soak([vanillaMod, ludiosStartMod], { seed: 9, turns: 60, checkEvery: 20 });
     expect(r.violations).toBeNull();
   });
 });

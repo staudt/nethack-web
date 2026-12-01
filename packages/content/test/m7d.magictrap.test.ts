@@ -347,7 +347,7 @@ describe('the anti-magic field', () => {
     expect(pw.uenmax).toBeLessThan(30);
     expect(pw.uenmax).toBeGreaterThanOrEqual(24);
     expect(pw.uen).toBeLessThan(pw.uenmax + 1);
-    expect(30 - pw.uen).toBeGreaterThanOrEqual(2);
+    expect(30 - pw.uen).toBeGreaterThanOrEqual(1); // d(2,6) less the rnd(d/2) taken from the max
     expect(30 - pw.uen).toBeLessThanOrEqual(12);
     expect(getPlayer(s.state).c.hp).toEqual({ cur: 500, max: 500 });
   });

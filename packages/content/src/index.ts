@@ -40,6 +40,7 @@ import { TRAVEL_ACTIONS } from './travel';
 import { RUN_ACTIONS } from './run';
 import { registerGeneration } from './generation';
 import { registerMklev } from './mklev';
+import { registerThemeFills } from './themefill';
 import { registerSpLev } from './sp_lev';
 import { registerPriest } from './priest';
 import { registerLeaveShops, registerRooms } from './rooms';
@@ -251,6 +252,7 @@ export const vanillaMod: Mod = {
     registerTeleportitis(api); // after regen_pw(), as moveloop_core()
     registerPolymorphitis(api); // after teleportitis, as moveloop_core()
     registerGeneration(api);
+    registerThemeFills(api); // before mklev's hook, which deletes Level.themeFills
     registerMklev(api);
     registerPriest(api); // before the LevelDef contents, as create_altar()
     registerSpLev(api, SPLEV_FIXUPS);

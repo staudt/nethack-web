@@ -2,8 +2,8 @@
 // frequency among the eligible ones, and its rooms made through core's ThemeGen. It runs inside
 // core's level generation with a read-only state: nothing here writes state or emits.
 // ref: dat/themerms.lua themerooms_generate(), pre_themerooms_generate(), is_eligible(),
-// lookup_by_name(); src/nhlua.c nhl_get_debug_themerm_name()
-import type { Rng, ThemeGen, ThemeRoomsDef } from '@nh/core';
+// lookup_by_name(), themeroom_fill(); src/nhlua.c nhl_get_debug_themerm_name()
+import type { Rng, ThemeGen, ThemeRoom, ThemeRoomsDef } from '@nh/core';
 import { levelDifficulty } from './levdiff';
 import { percent } from './selection';
 import {
@@ -71,11 +71,43 @@ export function themermChoice(state: ThemeGen['state']): ThemermChoice {
   return { ...(room !== undefined && { room }), ...(fill !== undefined && { fill }) };
 }
 
+/**
+ * A themed fill for room `rm`: the wizard's fill when it is eligible there (else none), or one
+ * drawn from the fills eligible at this level difficulty and in a room lit as `rm`. Only the
+ * draw is made here; `g.fill()` records it and content's themefill.ts makes its things once the
+ * level exists (DEVIATIONS.md "Themed rooms (m27)"). ref: dat/themerms.lua themeroom_fill()
+ * (no warnings)
+ */
+export function themeroomFill(g: ThemeGen, rm: ThemeRoom): void {
+  const diff = levelDifficulty({ state: g.state }, g.level);
+  const debugFill = lookupByName(themermChoice(g.state).fill, true);
+  let pick: number | null;
+  if (debugFill !== null) {
+    pick = isEligible(THEMEROOM_FILLS[debugFill] as ThemeEntry, diff, rm.lit) ? debugFill : null;
+  } else {
+    pick = pickTheme(g.rng, THEMEROOM_FILLS, (e) => isEligible(e, diff, rm.lit));
+  }
+  const id = pick === null ? undefined : THEMEROOM_FILLS[pick]?.id;
+  if (id !== undefined) g.fill(id); // else nh.impossible('no eligible themed room fills?')
+}
+
 /** The rooms' `contents`, by name (the entries made so far: see PORTED). */
 const ROOMS: Readonly<Record<string, (g: ThemeGen) => void>> = {
   // ref: dat/themerms.lua "default"
   default: (g) => {
     g.room({ type: 'ordinary', filled: true });
+  },
+  // ref: dat/themerms.lua "Default room with themed fill"
+  'Default room with themed fill': (g) => {
+    g.room({ type: 'themed' }, (rm) => themeroomFill(g, rm));
+  },
+  // ref: dat/themerms.lua "Unlit room with themed fill" (`lit = 0`: no litstate_rnd() draw)
+  'Unlit room with themed fill': (g) => {
+    g.room({ type: 'themed', lit: false }, (rm) => themeroomFill(g, rm));
+  },
+  // ref: dat/themerms.lua "Room with both normal contents and themed fill"
+  'Room with both normal contents and themed fill': (g) => {
+    g.room({ type: 'themed', filled: true }, (rm) => themeroomFill(g, rm));
   },
 };
 

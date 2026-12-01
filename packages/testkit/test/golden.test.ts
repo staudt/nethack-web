@@ -42,7 +42,8 @@ const CHANGED_MESSAGE =
 // level; the old hash with both off; of bot seeds 1..20 all but 1, 8, 12, 15 and 16 play 400
 // turns); all of bot seeds 1..20 play 400 turns after m27 step 1 (the themed-room draw and the
 // stairs made before the corridors on every Dungeons of Doom level; the old hash with both off),
-// so 4 stays. Re-pick it the same way if a stream shift ends the run early again.
+// so 4 stays; it still plays all 400 after m27 step 2 (the fill rooms and ten fills; the old hash
+// with their PORTED entries off). Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 
 describe('golden replay', () => {
