@@ -125,6 +125,7 @@ import {
   nolimbs,
   PESTILENCE,
   slithy,
+  throwsRocks,
 } from './mondata';
 import { mondead, mongone, monkilled, monsterDied } from './mondeath';
 import { canCarry, minvent, monWep, monWouldTakeItem, whichArmor } from './mongear';
@@ -364,7 +365,7 @@ const isFloater = (ctx: Ctx, mon: Entity): boolean => {
 /** ref: include/mondata.h verysmall(), throws_rocks(), passes_walls() */
 const ignoresBoulders = (ctx: Ctx, mon: Entity): boolean => {
   const def = ctx.defs.monster(mon.def);
-  return def.size === 'tiny' || def.flags.includes('rockthrow') || def.flags.includes('wallwalk');
+  return def.size === 'tiny' || throwsRocks(def) || def.flags.includes('wallwalk');
 };
 
 /** ref: include/mondata.h NODIAG(): the grid bug */

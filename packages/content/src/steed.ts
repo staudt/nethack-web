@@ -68,6 +68,7 @@ import {
   isSwimmer,
   likesLava,
   slithy,
+  throwsRocks,
   verysmall,
 } from './mondata';
 import { P, hasProp, maybeHalfPhys, timeoutLeft, wornIn } from './props';
@@ -453,7 +454,7 @@ function landingSpot(
         ? 1
         : 2;
   const you = heroDef(ctx);
-  const throwsRocks = you.flags.includes('rockthrow');
+  const rockThrower = throwsRocks(you);
   let viable = 0;
   let found = false;
   let minDistance = -1;
@@ -480,7 +481,7 @@ function landingSpot(
           // traps avoided on pass 0; boulders avoided on 0 and 1
           const tr = trapAt(level, x, y);
           const knTrap = i === 0 && !!tr && tr.seen && tr.def !== 'nh:vibrating_square';
-          const boulder = i <= 1 && boulderAt(ctx, level.id, x, y) && !throwsRocks;
+          const boulder = i <= 1 && boulderAt(ctx, level.id, x, y) && !rockThrower;
           if (!knTrap && !boulder) {
             spot = { x, y };
             minDistance = distance;

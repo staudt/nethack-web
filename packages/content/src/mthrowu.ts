@@ -33,11 +33,18 @@ import { stopOccupation } from './eat';
 import { gazemu, mdamageu } from './mhitu';
 import { cursetxt } from './mcastu';
 import { M_SEEN, mSeenres } from './musestate';
-import { addToInventory, mksobj, placeOnFloor, removeFromInventory, splitStack } from './items';
+import {
+  addToInventory,
+  mksobj,
+  placeOnFloor,
+  removeFromInventory,
+  splitStack,
+  weight,
+} from './items';
 import { heroSees, minvent, monFlag, monWep, monWield, whichArmor } from './mongear';
 import { mondied } from './mhitm';
 import { doname, xnameOf } from './objnam';
-import { findAc, findMac } from './stats';
+import { calcCapacity, findAc, findMac } from './stats';
 import { monNam } from './perception';
 import { luckOf, uState } from './luck';
 import { HARD_GEMS } from './gem';
@@ -47,7 +54,8 @@ import { canBlnd } from './adtyping';
 import { isCancelled, mblinded, mcansee, mspecUsed, setMblinded, setMspecUsed } from './mstate';
 import { P, hasProp, makeBlinded, maybeHalfPhys, timeoutLeft } from './props';
 import { exercise } from './exercise';
-import { isMplayer, nonliving as nonlivingDef } from './mondata';
+import { isMplayer, nonliving as nonlivingDef, throwsRocks } from './mondata';
+import { BOULDER } from './boulder';
 import {
   formHatesBlessings,
   formHatesSilver,
@@ -68,6 +76,8 @@ const ACID_VENOM: DefId = 'nh:splash_of_acid_venom';
 
 /** ref: include/hack.h BOLT_LIM */
 const BOLT_LIM = 8;
+/** ref: include/hack.h SLT_ENCUMBER: Burdened */
+const SLT_ENCUMBER = 1;
 
 const say = (ctx: Ctx, key: string, params?: Record<string, Msg | string | number>): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -446,13 +456,16 @@ function mThrow(
     } else if (hpos && hpos.level === level && hpos.x === x && hpos.y === y) {
       stopOccupation(ctx);
       // ref: src/mthrowu.c u_catch_thrown_obj(): 1 in (100 - Dex, 20 less for a Monk or a
-      // Rogue) when able to move; not venom
+      // Rogue) when able to move; not venom, nor what would burden her more than Burdened (a
+      // boulder): `calc_capacity(otmp->owt) <= SLT_ENCUMBER`
       const dex = hero.c.attributes?.dex ?? 10;
       const deft = roleIs(ctx.state, 'monk') || roleIs(ctx.state, 'rogue');
       const venom = odef.class === 'venom';
       if (
         !venom &&
         hero.c.helpless === undefined &&
+        calcCapacity(ctx.state, ctx.defs, hero.id, weight(ctx.defs, obj, ctx.state)) <=
+          SLT_ENCUMBER &&
         ctx.rng.rn2(100 - dex - (deft ? 20 : 0)) === 0
       ) {
         flush();
@@ -612,9 +625,9 @@ export const MON_POLE_DIST = 5;
  * could see: the caller's test), which it must wield (it is its own propellor; strong monsters
  * without a shield only for the two-handed ones, not a welded other weapon); then the first of
  * rwep[] it carries whose launcher (if any) it also has; sling stones before darts. A
- * silver-hater picks no silver polearm. A Kop's cream pies come first. Not ported:
- * throw-and-return aklys (monsters never throw them), boulders, cockatrice eggs. It never throws
- * an artifact, and passes over one that would not let it touch it.
+ * silver-hater picks no silver polearm. A Kop's cream pies come first, then a giant's boulders
+ * (throws_rocks()). Not ported: throw-and-return aklys (monsters never throw them), cockatrice
+ * eggs. It never throws an artifact, and passes over one that would not let it touch it.
  */
 export function selectRwep(ctx: Ctx, monId: EntityId, poleRange = false): RangedChoice {
   const mon = ctx.state.entities[String(monId)];
@@ -633,6 +646,11 @@ export function selectRwep(ctx: Ctx, monId: EntityId, poleRange = false): Ranged
   if (mdef.glyph.ch === 'K') {
     const pie = find(CREAM_PIE);
     if (pie) return { obj: pie, propellor: null };
+  }
+  // ...boulders for giants
+  if (throwsRocks(mdef)) {
+    const boulder = find(BOULDER);
+    if (boulder) return { obj: boulder, propellor: null };
   }
 
   // "Select polearms first; they do more damage and aren't expendable. But don't pick one if

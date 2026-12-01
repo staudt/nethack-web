@@ -19,6 +19,7 @@ import {
   type Msg,
 } from '@nh/core';
 import { boulderAt } from './boulder';
+import { throwsRocks } from './mondata';
 import { makeFamiliar } from './dog';
 import { locomotion } from './egg';
 import { uswallow } from './engulfstate';
@@ -82,7 +83,7 @@ function figurineLocationChecks(
     if (!quietly) say(ctx, typ === T.tree ? 'figurine.in_tree' : 'figurine.in_rock');
     return false;
   }
-  if (boulderAt(ctx, p.level, p.x, p.y) && !passesWalls && !mon?.flags.includes('rockthrow')) {
+  if (boulderAt(ctx, p.level, p.x, p.y) && !passesWalls && !(mon && throwsRocks(mon))) {
     if (!quietly) say(ctx, 'figurine.on_boulder');
     return false;
   }

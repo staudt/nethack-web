@@ -50,7 +50,15 @@ import {
 } from './chamstate';
 import { isPoolOrLava } from './liquid';
 import { isGenocided, MAXMONNO, mbirthLimit } from './vanquished';
-import { humanoid, isMplayer, isRider, isSpecialPm, MPLAYERS, upperSym } from './mondata';
+import {
+  humanoid,
+  isMplayer,
+  isRider,
+  isSpecialPm,
+  MPLAYERS,
+  throwsRocks,
+  upperSym,
+} from './mondata';
 import { isRogueLevel } from './levelflags';
 import { pickNasty } from './nasty';
 import { protFromShapeChangers } from './props';
@@ -481,7 +489,7 @@ export function newcham(
   setMonFlag(ctx, 'gearchk', mon.id, true); // check_gear_next_turn()
 
   // former giants can't continue carrying boulders
-  if (!mdat.flags.includes('rockthrow')) {
+  if (!throwsRocks(mdat)) {
     for (const o of minvent(ctx, mon.id)) {
       if (o.def !== BOULDER || !ctx.state.entities[String(mon.id)]) continue;
       const at = mon.c.pos;

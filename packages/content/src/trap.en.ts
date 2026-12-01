@@ -405,6 +405,7 @@ export const trapMessagesEn: Record<string, string> = {
   'roll.hear_nearby': 'You hear rumbling nearby.',
   'roll.hear_distance': 'You hear rumbling in the distance.',
   'roll.disappears': 'Suddenly the rolling boulder disappears!',
+  'roll.snatches': '{mon|The} snatches the boulder.',
   'roll.stop_abruptly': 'You hear a rumbling stop abruptly.',
   'roll.loud_crash': 'You hear a loud crash!',
   'roll.loud_crash_hits': 'You hear a loud crash as one boulder hits another!',

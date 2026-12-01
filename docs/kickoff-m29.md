@@ -39,3 +39,5 @@ Milestone 29 is **shops, traps and boulders**: what is left of NetHack's giants 
 ## Status
 
 (m29 in progress: the step agents fill this in.)
+
+- Step 1 (giants and boulders: monsters): giants step onto boulders, pick them up (weightless, any number), throw them, snatch rolling ones 2 in 3, are let out of a pit a boulder fills; no giant on the first try in Sokoban. Golden unchanged.

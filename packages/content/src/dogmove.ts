@@ -4,7 +4,7 @@
 // max_passive_dmg()
 import { monSound } from './questmon';
 import { isLava, isPool } from './liquid';
-import { isSwimmer, likesLava } from './mondata';
+import { isSwimmer, likesLava, throwsRocks } from './mondata';
 import { resistsSton, touchPetrifies } from './stonestate';
 import {
   cellIndex,
@@ -221,7 +221,7 @@ function couldReachItem(ctx: Ctx, mon: Entity, level: Level, nx: number, ny: num
   return (
     (!isPool(ctx, level, nx, ny) || isSwimmer(def)) &&
     (!isLava(ctx, level, nx, ny) || likesLava(def)) &&
-    (boulderAt(ctx, level.id, nx, ny) === null || def.flags.includes('rockthrow'))
+    (boulderAt(ctx, level.id, nx, ny) === null || throwsRocks(def))
   );
 }
 

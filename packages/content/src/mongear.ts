@@ -7,7 +7,9 @@ import { floorEffectsLate } from './floorfx';
 import { egdOf } from './vaultstate';
 import { isEarthLevel, isRogueLevel } from './levelflags';
 import { resistsSton, touchPetrifies } from './stonestate';
-import { isRider, isUnicorn } from './mondata';
+import { isGiant, isRider, isUnicorn, throwsRocks } from './mondata';
+import { isSokoban } from './sokoban';
+import { BOULDER } from './boulder';
 import { monTouchArtifact } from './artifact';
 import {
   cellIndex,
@@ -337,7 +339,6 @@ export function mInitWeap(ctx: GearCtx, monId: EntityId, opts: { inMklev?: boole
     } else if (def.sound === 'guardian') guardianWeapons(ctx, monId, def.id);
   } else if (ch === 'H') {
     // ref: m_initweap() S_GIANT: "giants get a boulder to throw sometimes, ettins get clubs"
-    // (giants do not throw boulders yet: ROADMAP "Giants and boulders")
     const ettin = def.id === 'nh:ettin';
     if (rng.rn2(2)) mongets(ctx, monId, ettin ? 'nh:club' : 'nh:boulder');
     if (!ettin && !rng.rn2(5))
@@ -854,7 +855,7 @@ export function mInitInv(
     const e = ctx.state.entities[String(monId)];
     if (!rng.rn2(8) || (opts.inMklev === true && e && isEarthLevel(ctx.state, levelOf(ctx, e))))
       mongets(ctx, monId, 'nh:wand_of_digging');
-  } else if (def.glyph.ch === 'H' && def.flags.includes('giant')) {
+  } else if (def.glyph.ch === 'H' && isGiant(def)) {
     const e = ctx.state.entities[String(monId)];
     const lev = Math.trunc((e?.c.monster?.level ?? def.level) / 2);
     for (let cnt = lev > 0 ? rng.rn2(lev) : 0; cnt; cnt--) {
@@ -1245,10 +1246,13 @@ export function maxMonLoad(def: MonsterDef): number {
   return Math.max(maxload, 1);
 }
 
-/** ref: src/mon.c curr_mon_load() */
+/** ref: src/mon.c curr_mon_load(): boulders weigh nothing for a monster that throws rocks */
 export function currMonLoad(ctx: Pick<GearCtx, 'state' | 'defs'>, id: EntityId): number {
+  const e = ctx.state.entities[String(id)];
+  const thrower = e?.c.monster !== undefined && throwsRocks(ctx.defs.monster(e.def));
   let n = 0;
-  for (const o of inventoryOf(ctx.state, id)) n += weight(ctx.defs, o, ctx.state);
+  for (const o of inventoryOf(ctx.state, id))
+    if (o.def !== BOULDER || !thrower) n += weight(ctx.defs, o, ctx.state);
   return n;
 }
 
@@ -1260,9 +1264,10 @@ const MAGICAL: readonly string[] = ['amulet', 'potion', 'scroll', 'wand', 'ring'
  * mon_would_take_item(): a pet takes nothing cursed; unicorns take only gemstones; thinking
  * monsters take what they can use (searches_for_item()); gold for the greedy; gems for
  * jewel lovers (not stones); weapons, armor, gems and food (`practical[]`) for object lovers;
- * amulets, potions, scrolls, wands, rings and spellbooks (`magical[]`) for magic lovers; all
- * only while the monster's load is under a limit. Not ported: gelatinous cubes, boulder
- * throwers.
+ * amulets, potions, scrolls, wands, rings and spellbooks (`magical[]`) for magic lovers;
+ * boulders for rock throwers (`likerock`) while under half their load and not on a level with
+ * Sokoban's rules; all only while the monster's load is under a limit. Not ported: gelatinous
+ * cubes.
  */
 export function monWouldTakeItem(
   ctx: Pick<GearCtx, 'state' | 'defs'>,
@@ -1293,13 +1298,18 @@ export function monWouldTakeItem(
   )
     return true;
   if (hasFlag(def, 'magic') && MAGICAL.includes(od.class) && pctload < 85) return true;
+  if (throwsRocks(def) && item.def === BOULDER && pctload < 50) {
+    const level = e.c.pos ? ctx.state.levels[e.c.pos.level] : undefined;
+    if (!level || !isSokoban(level)) return true;
+  }
   return false;
 }
 
 /**
  * How many of the stack the monster could carry (0 = none). ref: src/mon.c can_carry(): nothing
  * it cannot touch (an artifact that would blast it), handless monsters take one, peacefuls (not
- * pets) take nothing, and the load must stay under the maximum.
+ * pets) take nothing, boulder throwers carry any number of boulders, and the load must stay under
+ * the maximum.
  */
 export function canCarry(
   ctx: Pick<GearCtx, 'state' | 'defs'>,
@@ -1312,6 +1322,8 @@ export function canCarry(
   const iquan = item.c.item?.quantity ?? 1;
   if (iquan > 1 && hasFlag(def, 'nohands')) return 1;
   if (e.c.monster?.peaceful && !e.c.monster.tame) return 0; // mpeaceful && !mtame
+  // special--boulder throwers carry unlimited amounts of boulders
+  if (throwsRocks(def) && item.def === BOULDER) return iquan;
   // nymphs deal in stolen merchandise, but not boulders or statues
   if (def.glyph.ch === 'n') return ctx.defs.object(item.def).class === 'rock' ? 0 : iquan;
   if (currMonLoad(ctx, monId) + weight(ctx.defs, item, ctx.state) > maxMonLoad(def)) return 0;

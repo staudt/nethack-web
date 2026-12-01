@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 7003 citations.
+278 NetHack files, 7006 citations.
 
 ## dat/Arc-fila.lua
 
@@ -708,7 +708,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `SHOP_HOLE_COST()`: `packages/content/src/shopdamage.ts`
 - `SHOP_PIT_COST()`: `packages/content/src/shopdamage.ts`
 - `SHOP_WALL_COST()`: `packages/content/src/shopdamage.ts`
-- `SLT_ENCUMBER()`: `packages/content/src/bubbles.ts`, `packages/content/src/dokick.ts`, `packages/content/src/drown.ts`, `packages/content/src/steed.ts`
+- `SLT_ENCUMBER()`: `packages/content/src/bubbles.ts`, `packages/content/src/dokick.ts`, `packages/content/src/drown.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/steed.ts`
 - `TAINT_AGE()`: `packages/content/src/corpses.ts`
 - `TROLL_REVIVE_CHANCE()`: `packages/content/src/corpses.ts`
 - `VAULT_GUARD_TIME()`: `packages/content/src/vaultstate.ts`
@@ -799,7 +799,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `is_dprince()`: `packages/content/src/mondata.ts`
 - `is_floater()`: `packages/content/src/mondata.ts`, `packages/content/src/muse.ts`, `packages/content/src/musestate.ts`, `packages/content/src/polyself.ts`
 - `is_flyer()`: `packages/content/src/mondata.ts`
-- `is_giant()`: `packages/content/src/givit.ts`
+- `is_giant()`: `packages/content/src/givit.ts`, `packages/content/src/mondata.ts`
 - `is_golem()`: `packages/content/src/golem.ts`
 - `is_hider()`: `packages/content/src/hidestate.ts`
 - `is_human()`: `packages/content/src/werestate.ts`
@@ -853,7 +853,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `strongmonst()`: `packages/content/src/mondata.ts`
 - `telepathic()`: `packages/content/src/givit.ts`, `packages/content/src/polyself.ts`, `packages/content/src/price.ts`
 - `thick_skinned()`: `packages/content/src/dokick.ts`
-- `throws_rocks()`: `packages/content/src/muse.ts`
+- `throws_rocks()`: `packages/content/src/mondata.ts`, `packages/content/src/muse.ts`
 - `touch_petrifies()`: `packages/content/src/stonestate.ts`
 - `tunnels()`: `packages/content/src/mdig.ts`
 - `unsolid()`: `packages/content/src/leash.ts`, `packages/content/src/mhitm.ts`, `packages/content/src/polyself.ts`

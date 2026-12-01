@@ -142,6 +142,10 @@ export const slithy = (def: MonsterDef): boolean => has(def, 'slithy');
 export const humanoid = (def: MonsterDef): boolean => has(def, 'humanoid');
 /** ref: include/mondata.h strongmonst() */
 export const strongmonst = (def: MonsterDef): boolean => has(def, 'strong');
+/** ref: include/mondata.h throws_rocks(): M2_ROCKTHROW (the giants) */
+export const throwsRocks = (def: Readonly<MonsterDef>): boolean => def.flags.includes('rockthrow');
+/** ref: include/mondata.h is_giant(): M2_GIANT */
+export const isGiant = (def: Readonly<MonsterDef>): boolean => def.flags.includes('giant');
 /** ref: include/mondata.h is_flyer() */
 export const isFlyer = (def: MonsterDef): boolean => has(def, 'fly');
 /** ref: include/mondata.h is_clinger() */

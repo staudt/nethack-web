@@ -139,7 +139,17 @@ import { blockersOf, boulderCells } from './boulder';
 import { isSokoban } from './sokoban';
 import { canseemon, heroInvisible, monInvisible } from './invis';
 import { minliquid } from './minliquid';
-import { amorphous, isCovetous, isEel, isRider, isSwimmer, isUnicorn, likesLava } from './mondata';
+import { heroForm } from './upoly';
+import {
+  amorphous,
+  isCovetous,
+  isEel,
+  isRider,
+  isSwimmer,
+  isUnicorn,
+  likesLava,
+  throwsRocks,
+} from './mondata';
 import { isLava, isPool, mInAir } from './liquid';
 import { isWormTail, mAt, wormRec } from './wormstate';
 import { wormCross, wormMove, wormNomove } from './worm';
@@ -278,7 +288,8 @@ export function monAllowU(ctx: Ctx, mon: Entity): boolean {
  * monsters are rejected. A monster avoids a harmful trap of a kind it knows unless `allowTraps`
  * (pets, which decide in dog_move()); a harmful trap is marked `trap`. A hostile monster outside
  * a temple may not step into it while it is the hero's sanctuary (no ALLOW_SANCT: peaceful and
- * tame monsters and priests have it). Boulder squares are never candidates (no ALLOW_ROCK).
+ * tame monsters and priests have it). Boulder squares are candidates only for a monster that
+ * throws rocks or passes walls (ALLOW_ROCK); a giant shares the square with the boulder.
  * With `allowDig` (ALLOW_DIG, a tunneller: canTunnel()) rock, walls and trees it can dig into
  * now are candidates, and so are closed and locked doors (thrudoor); intelligent peaceful ones
  * keep out of shop and temple walls from outside. A monster without ALLOW_SSM never steps onto a
@@ -332,9 +343,10 @@ export function mfndpos(
   // block (only creatures: monsters and the hero)
   const taken = (x: number, y: number): EntityId | undefined =>
     entitiesAt(ctx.state, level.id, x, y).findLast((ent) => ent.id !== id && !ent.c.item)?.id;
-  // ref: mfndpos() `checkobj && sobj_at(BOULDER, nx, ny)` without ALLOW_ROCK: no monster here
-  // throws rocks or passes walls, so none steps onto a boulder
+  // ref: mfndpos() `checkobj && sobj_at(BOULDER, nx, ny)` needs ALLOW_ROCK: mon_allowflags()
+  // gives it to a monster that passes walls or throws rocks (boulder breakers: not yet)
   const boulders = boulderCells(ctx, level);
+  const allowRock = wallwalk || throwsRocks(def);
   // ref: mon_allowflags() NOGARLIC: undead (not ghosts) and vampshifters avoid a clove of garlic
   // on the floor (mfndpos(): `sobj_at(CLOVE_OF_GARLIC, nx, ny)` with NOGARLIC)
   const garlic =
@@ -430,7 +442,7 @@ export function mfndpos(
         if (rules.lockedDoor[to] && !underDoor && !thrudoor && !isRider(def)) continue;
         if (avoidGas?.has(cellIndex(level, nx, ny))) continue; // avoid poison gas?
         if (garlic?.has(cellIndex(level, nx, ny))) continue; // NOGARLIC
-        if (!wallwalk && boulders.has(cellIndex(level, nx, ny))) continue; // ALLOW_ROCK
+        if (!allowRock && boulders.has(cellIndex(level, nx, ny))) continue; // ALLOW_ROCK
         const diagonal = nx !== pos.x && ny !== pos.y;
         // ref: mfndpos() "first diagonal checks": no diagonal moves for a grid bug, and none into
         // or out of an intact door
@@ -963,9 +975,12 @@ function mMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos): MoveStatus {
   if ((!m.peaceful || ctx.rng.rn2(10) === 0) && !isRogueLevel(level)) {
     const str = acurrstr(getPlayer(ctx.state).c.attributes?.str ?? 10);
     const blocked = blockersOf(ctx, level.id);
+    // `throws_rocks(youmonst.data) ? 20 : ACURRSTR / 2 + 1`: how far she could throw at it
+    const form = heroForm(ctx);
     const inLine =
       linedUp(level, rules.opaque, blocked, pos, ap) &&
-      distmin(pos.x, pos.y, ap.x, ap.y) <= Math.trunc(str / 2) + 1;
+      distmin(pos.x, pos.y, ap.x, ap.y) <=
+        (form && throwsRocks(form) ? 20 : Math.trunc(str / 2) + 1);
     if ((appr !== 1 || !inLine) && mSearchItems(ctx, id, level, rules.opaque, blocked, goal, ap)) {
       // standing on something wanted: postmov() -> eating, then mpickstuff()
       if (monEatsHere(ctx, id)) return 'died';

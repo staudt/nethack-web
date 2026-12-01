@@ -72,6 +72,7 @@ import {
   isWhirlyDef,
   noncorporeal,
   PESTILENCE,
+  throwsRocks,
   upperSym,
 } from './mondata';
 import { noOfWizards, setIsWiz, WIZARD_OF_YENDOR } from './wizstate';
@@ -346,12 +347,22 @@ const occupiedSet = (ctx: Ctx, level: Level): Set<number> => {
   return s;
 };
 
+/** The Sokoban branch (teleport.ts's SOKOBAN_DUNGEON; not imported: teleport.ts sits above). */
+const SOKOBAN_BRANCH = 'nh:sokoban';
+
 /**
  * `taken` plus the boulder squares: goodpos() skips boulder locations for creatures that do not
- * throw rocks (none here). An explicit makemon() spot ignores boulders, as in NetHack.
- * ref: src/teleport.c goodpos() `sobj_at(BOULDER, x, y) && !throws_rocks(mdat)`
+ * throw rocks (and for no creature at all); a giant (`gm`) may be put on one. An explicit
+ * makemon() spot ignores boulders, as in NetHack.
+ * ref: src/teleport.c goodpos() `sobj_at(BOULDER, x, y) && (!mdat || !throws_rocks(mdat))`
  */
-const withBoulders = (ctx: Ctx, level: Level, taken: Set<number>): Set<number> => {
+const withBoulders = (
+  ctx: Ctx,
+  level: Level,
+  taken: Set<number>,
+  gm: GpMon | null,
+): Set<number> => {
+  if (gm && throwsRocks(gm.def)) return taken;
   const s = new Set(taken);
   for (const i of boulderCells(ctx, level)) s.add(i);
   return s;
@@ -428,8 +439,9 @@ function goodpos(
  */
 export function goodposDef(ctx: Ctx, level: Level, x: number, y: number, def: MonsterDef): boolean {
   const rules = cellRules(level, ctx.defs);
-  const taken = withBoulders(ctx, level, occupiedSet(ctx, level));
-  return goodpos(ctx, level, rules, taken, x, y, gpMon(ctx, def));
+  const gm = gpMon(ctx, def);
+  const taken = withBoulders(ctx, level, occupiedSet(ctx, level), gm);
+  return goodpos(ctx, level, rules, taken, x, y, gm);
 }
 
 /**
@@ -444,8 +456,8 @@ export function rlocPos(
   ok?: (x: number, y: number) => boolean,
 ): Pos | null {
   const rules = cellRules(level, ctx.defs);
-  const taken = withBoulders(ctx, level, occupiedSet(ctx, level));
   const gm = mon ? gpMon(ctx, mon) : null;
+  const taken = withBoulders(ctx, level, occupiedSet(ctx, level), gm);
   const good = (x: number, y: number): boolean =>
     goodpos(ctx, level, rules, taken, x, y, gm) && (!ok || ok(x, y));
   for (let tries = 0; tries < 50; tries++) {
@@ -510,7 +522,8 @@ export function mnextoPos(
     taken.add(cellIndex(level, hp.x, hp.y));
   const e = id === null || id === ctx.state.playerId ? undefined : ctx.state.entities[String(id)];
   const gm = e?.c.monster ? gpMon(ctx, e) : def ? gpMon(ctx, def) : null;
-  return enexto(ctx, level, cellRules(level, ctx.defs), withBoulders(ctx, level, taken), from, gm);
+  const rules = cellRules(level, ctx.defs);
+  return enexto(ctx, level, rules, withBoulders(ctx, level, taken, gm), from, gm);
 }
 
 /**
@@ -627,14 +640,14 @@ export function makemon(
       ctx,
       level,
       rules,
-      withSokobanTraps(level, withBoulders(ctx, level, avoid)),
+      withSokobanTraps(level, withBoulders(ctx, level, avoid, gm)),
       gm,
     );
     if (!p) return null;
     at = p;
   } else if (taken.has(cellIndex(level, pos.x, pos.y))) {
     if (!opts.adjacentOk) return null;
-    const p = enexto(ctx, level, rules, withBoulders(ctx, level, avoid), pos, gm);
+    const p = enexto(ctx, level, rules, withBoulders(ctx, level, avoid, gm), pos, gm);
     if (!p) return null;
     at = p;
   } else at = pos;
@@ -648,12 +661,18 @@ export function makemon(
   if (!mdef) {
     // ref: makemon(): "make a random (common) monster that can survive here" (special levels
     // ask for random monsters on water): up to 50 rndmonst() until goodpos() takes it; the spot
-    // is free, and an explicit spot's boulder does not matter here (see withBoulders())
+    // is free, and an explicit spot's boulder does not matter here (see withBoulders()); "in
+    // Sokoban, don't accept a giant on first try; after that, boulder carriers are fair game"
+    const inSokoban = level.dungeon === SOKOBAN_BRANCH; // In_sokoban(&u.uz)
     let tryct = 0;
     do {
       mdef = rndmonst(ctx, difficulty, 0, 0, level);
       if (!mdef) return null;
-    } while (++tryct <= 50 && !goodpos(ctx, level, rules, avoid, at.x, at.y, gpMon(ctx, mdef)));
+    } while (
+      ++tryct <= 50 &&
+      ((tryct === 1 && throwsRocks(mdef) && inSokoban) ||
+        !goodpos(ctx, level, rules, avoid, at.x, at.y, gpMon(ctx, mdef)))
+    );
   }
   if (!mdef) return null;
   // ref: makemon(): `(void) propagate(mndx, countbirth, FALSE)`: the birth counts from here on
@@ -928,7 +947,7 @@ function initgrp(
       ctx,
       level,
       rules,
-      withBoulders(ctx, level, occupiedSet(ctx, level)),
+      withBoulders(ctx, level, occupiedSet(ctx, level), gpMon(ctx, def)),
       mm,
       gpMon(ctx, def),
     );

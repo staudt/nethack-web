@@ -16,6 +16,7 @@ import {
   setItimeout,
   timeoutLeft,
 } from './props';
+import { isGiant } from './mondata';
 import { heroInvisBlocked, heroInvisible, selfInvisMessage } from './invis';
 import { pluslvl } from './hero';
 import { counterWere, setUlycn } from './werestate';
@@ -59,7 +60,7 @@ function intrinsicPossible(prop: string, def: MonsterDef): boolean {
 /** The property to try to give, 'str' for a giant's strength, or null. ref: src/eat.c corpse_intrinsic() */
 export function corpseIntrinsic(ctx: Ctx, def: MonsterDef): string | null {
   // ref: include/mondata.h is_giant()
-  const conveysStr = def.flags.includes('giant');
+  const conveysStr = isGiant(def);
   let count = 0;
   let prop: string | null = null;
   if (conveysStr) {

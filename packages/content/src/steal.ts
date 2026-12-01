@@ -4,8 +4,7 @@
 // unstolenarm(), stealarm(), remove_worn_item(), worn_item_removal(), steal(), mpickobj();
 // src/mhitu.c could_seduce() (doseduce() is seduce.ts)
 //
-// Not here: the hero as a thief (steal_it(), uhitm: polymorph, 7f), ball and chain, leashes,
-// boulders in inventory.
+// Not here: the hero as a thief (steal_it(), uhitm: polymorph, 7f), ball and chain, leashes.
 import { anyQuestArtifact } from './artistate';
 import { AMULET_OF_YENDOR, BELL_OF_OPENING, BOOK_OF_THE_DEAD, CANDELABRUM, uHave } from './uhave';
 import { isWiz } from './wizstate';
@@ -37,7 +36,8 @@ import { setAfternmv, setAfternmvKey, setStealIds, stealIds } from './nomul';
 import { armorSimpleName, doname, xnameOf } from './objnam';
 import { canSpotMon, monNam, someMonNam, yMonnam } from './perception';
 import { uSteed } from './steedstate';
-import { humanoid, slithy } from './mondata';
+import { humanoid, slithy, throwsRocks } from './mondata';
+import { BOULDER } from './boulder';
 import { armorOff, isArmorSlot } from './dowear';
 import { heroInvisible, monInvisible, perceives, seeInvisible } from './invis';
 import { heroForm } from './upoly';
@@ -330,7 +330,7 @@ const welded = (o: Entity | null): boolean => o !== null && o.c.item?.buc === 'c
  * taken (or the thief should flee now), 0 when not (or the hero is helpless, taking off armor
  * for it: `stealarm()` finishes the theft through afternmv), -1 if the thief died; and the
  * stolen item's name (C's objnambuf) for the monkey's "tries to run away with" line.
- * ref: src/steal.c steal() (no ball and chain, leashes, boulders, food being eaten, donning or
+ * ref: src/steal.c steal() (no ball and chain, leashes, food being eaten, donning or
  * doffing in progress: wearing and taking off take effect at their start in this port)
  */
 export function steal(ctx: Ctx, mon: Entity): { stolen: Msg | null; result: number } {
@@ -375,34 +375,52 @@ export function steal(ctx: Ctx, mon: Entity): { stolen: Msg | null; result: numb
     if (adorn(uleft)) otmp = uleft;
     else if (adorn(uright)) otmp = uright;
   }
-  if (!otmp) {
+  // retry: a weighted pick, worn things 5 to 1
+  const pick = (): Entity | 'none' | null => {
     const eligible = (o: Entity): boolean => !uarm || o.id !== uarmc?.id;
     const weight = (o: Entity): number => (isArmorWorn(o) || isAccessoryWorn(o) ? 5 : 1);
     let tmp = 0;
     for (const o of heroItems(ctx)) if (eligible(o)) tmp += weight(o);
-    if (!tmp) return nothingToSteal();
+    if (!tmp) return 'none';
     tmp = ctx.rng.rn2(tmp);
-    for (const o of heroItems(ctx)) {
-      if (!eligible(o)) continue;
-      tmp -= weight(o);
+    let o: Entity | null = null;
+    for (const e of heroItems(ctx)) {
+      if (!eligible(e)) continue;
+      tmp -= weight(e);
       if (tmp < 0) {
-        otmp = o;
+        o = e;
         break;
       }
     }
-    if (!otmp) return { stolen: null, result: 0 }; // impossible("Steal fails!")
+    if (!o) return null; // impossible("Steal fails!")
     // can't steal ring(s) while wearing gloves
-    if ((otmp.id === uleft?.id || otmp.id === uright?.id) && uarmg) otmp = uarmg;
+    if ((o.id === uleft?.id || o.id === uright?.id) && uarmg) o = uarmg;
     // can't steal gloves while wielding - so steal the wielded item
-    if (otmp.id === uarmg?.id && uwep) otmp = uwep;
+    if (o.id === uarmg?.id && uwep) o = uwep;
     // can't steal armor while wearing cloak - so steal the cloak
-    else if (otmp.id === uarm?.id && uarmc) otmp = uarmc;
+    else if (o.id === uarm?.id && uarmc) o = uarmc;
     // can't steal shirt while wearing cloak or suit
-    else if (otmp.id === uarmu?.id && uarmc) otmp = uarmc;
-    else if (otmp.id === uarmu?.id && uarm) otmp = uarm;
+    else if (o.id === uarmu?.id && uarmc) o = uarmc;
+    else if (o.id === uarmu?.id && uarm) o = uarm;
+    return o;
+  };
+  let retrycnt = 0;
+  for (;;) {
+    if (!otmp) {
+      const got = pick();
+      if (got === 'none') return nothingToSteal();
+      if (!got) return { stolen: null, result: 0 };
+      otmp = got;
+    }
+    // gotobj:
+    if (otmp.id === stealIds(ctx).oid) return { stolen: null, result: 0 };
+    // a boulder (a giant hero's) is only for a thief that throws rocks: one more try
+    if (otmp.def === BOULDER && !throwsRocks(def) && !retrycnt++) {
+      otmp = null;
+      continue;
+    }
+    break;
   }
-  // gotobj:
-  if (otmp.id === stealIds(ctx).oid) return { stolen: null, result: 0 };
 
   const it = otmp.c.item;
   if (!it) return { stolen: null, result: 0 };
@@ -420,6 +438,7 @@ export function steal(ctx: Ctx, mon: Entity): { stolen: Msg | null; result: numb
       result: !ctx.rng.rn2(Math.trunc(heroItems(ctx).length / 5) + 2) ? 1 : 0,
     };
   };
+  if (otmp.def === BOULDER && !throwsRocks(def)) return cantTake();
   // animals can't overcome curse stickiness
   if (monkeyBusiness) {
     const slot = it.equipped;

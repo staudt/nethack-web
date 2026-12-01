@@ -8,9 +8,8 @@
 // hands its effects in at registration (`setTrapEffect`), as magictrap.ts does; moverock.ts gets
 // the push case the same way (`setRollingPush`).
 //
-// Not ported: giants snatching the boulder (no giants),
-// boulders migrating to another level through a level teleporter (no object migration: the
-// boulder is gone), the bones-file launch spot, deafness, water and lava. (A rider: the boulder
+// Not ported: boulders migrating to another level through a level teleporter (no object
+// migration: the boulder is gone), the bones-file launch spot, deafness, water and lava. (A rider: the boulder
 // hits her, as C, whose launch_obj() has no steed case; the steed is off the map.)
 import {
   getPlayer,
@@ -33,7 +32,8 @@ import { dmgvalSized } from './dmgval';
 import { stopOccupation } from './eat';
 import { boulderFlooreffects, flooreffects } from './flooreffects';
 import { experienceFor, gainExperience } from './hero';
-import { placeObject, placeOnFloor } from './items';
+import { addToInventory, placeObject, placeOnFloor } from './items';
+import { throwsRocks } from './mondata';
 import { monsterDied } from './mondeath';
 import { setRollingPush } from './moverock';
 import { ohitmon, thitu } from './mthrowu';
@@ -107,7 +107,8 @@ function heroKills(ctx: Ctx, mon: Entity): void {
  * hit, a pit or hole swallows it, a teleporter sends it away).
  * ref: src/trap.c launch_obj() with style ROLL: it hits monsters (ohitmon() with a negative
  * range: a miss rolls on) and the hero (`thitu(9 + spe, dmgval())`), falls into pits and holes
- * (flooreffects()), sets off land mines 7 times in 10 (it breaks apart and the blast scatters
+ * (flooreffects()), is snatched by a giant in its way 2 times in 3 ("The hill giant snatches the
+ * boulder."), sets off land mines 7 times in 10 (it breaks apart and the blast scatters
  * the rocks; the mine is gone), vanishes on teleporters ("Suddenly the rolling boulder disappears!"), sets
  * another boulder in motion, crashes through closed doors and stops before walls, rock and
  * trees ("Thump!") and iron bars ("Whang!").
@@ -184,7 +185,14 @@ export function launchObj(
 
     const mtmp = monsterAt(ctx, levelId, x, y);
     if (mtmp) {
-      // (no giants: throws_rocks() monsters snatching the boulder)
+      // a giant snatches the boulder 2 times in 3: into its pack, the roll ends
+      if (singleobj.def === BOULDER && throwsRocks(ctx.defs.monster(mtmp.def)) && ctx.rng.rn2(3)) {
+        flush();
+        if (cansee(ctx, levelId, x, y)) say(ctx, 'roll.snatches', { mon: monNam(ctx, mtmp) });
+        addToInventory(ctx, mtmp.id, singleobj.id); // mpickobj() (otrapped is the roll's own)
+        usedUp = true;
+        break;
+      }
       const credit = !monMoving && known; // "don't blame hero for unknown rolling boulder trap"
       // a hit stops it: ohitmon()'s drop_throw() leaves it here (or in the pit here)
       const hit = ohitmon(ctx, mtmp.id, singleobj.id, -1, { level: levelId, x, y }, flush, {

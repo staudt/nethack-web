@@ -32,6 +32,7 @@ import { isLava, isPool, isPoolOrLava, isWaterwall, mInAir, waterbodyName } from
 import { luckOf } from './luck';
 import { belowDragonHide, objResists } from './material';
 import { mondied } from './mondeath';
+import { throwsRocks } from './mondata';
 import { wakeNearto } from './noise';
 import { P, hasProp } from './props';
 import { burnAwaySlime } from './slimestate';
@@ -85,8 +86,8 @@ const say = (ctx: Ctx, key: string, params?: Record<string, string | { key: stri
  * With `monMoving` (a rolling boulder set off by a monster) the trapped monster takes the
  * boulder's dmgval() without the hero's hmon() and its kill is no one's.
  * `seen` is moverock()'s "vision kludge": the pushed-into pit counts as in sight unless the
- * hero is blind. Only the hero's boulders are ported (no `context.mon_moving` case: no monster
- * throws or drops one). The objects in the pit are not buried (bury_objs(): nothing is buried).
+ * hero is blind. A trapped monster that throws rocks or passes walls is not hit, only let out.
+ * The objects in the pit are not buried (bury_objs(): nothing is buried).
  * ref: src/do.c flooreffects()
  */
 export function boulderFlooreffects(
@@ -127,7 +128,15 @@ export function boulderFlooreffects(
             : 'boulder.into_pit_you',
         { verb: verbs },
       );
-    if (trappedMon && monMoving) {
+    const trappedDef = trappedMon ? ctx.defs.monster(trappedMon.def) : null;
+    if (
+      trappedMon &&
+      trappedDef &&
+      (trappedDef.flags.includes('wallwalk') || throwsRocks(trappedDef))
+    ) {
+      // `!passes_walls(mtmp->data) && !throws_rocks(mtmp->data)`: not hit, only let out
+      setMtrapped(ctx, trappedMon.id, false);
+    } else if (trappedMon && monMoving) {
       // context.mon_moving (a rolling boulder a monster set off): dmgval() off its hit points,
       // "The X is killed!" when spotted, mondied(); no credit to the hero
       const hp2 = trappedMon.c.hp;
@@ -135,7 +144,7 @@ export function boulderFlooreffects(
       if (!hp2 || hp2.cur < 1) monkilled(ctx, trappedMon.id, true);
       else setMtrapped(ctx, trappedMon.id, false);
     } else if (trappedMon) {
-      // no passes_walls or rock throwers exist: hmon(mtmp, obj, HMON_THROWN, dieroll 1)
+      // hmon(mtmp, obj, HMON_THROWN, dieroll 1)
       let dmg = boulderDmgval(ctx);
       // hmon_hitmon_dmg_recalc(): u.udaminc and the Str bonus (no launcher)
       if (dmg > 0) dmg += ringBonus(ctx.state, 'nh:ring_of_increase_damage');

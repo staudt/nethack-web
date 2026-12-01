@@ -77,7 +77,7 @@ import { checkCaitiff, findRollToHit, missum, monsterIdAt } from './combat';
 import { BARE_HANDED, martialBonus, useSkill } from './skills';
 import { damageum } from './hmonas';
 import { M_ATTK } from './adtyping';
-import { nolimbs, nonliving as nonlivingDef, slithy, verysmall } from './mondata';
+import { nolimbs, nonliving as nonlivingDef, slithy, throwsRocks, verysmall } from './mondata';
 import { getdirImpaired, ustuck } from './hackmove';
 import { experienceFor, gainExperience } from './hero';
 import { gethungry } from './hunger';
@@ -884,7 +884,7 @@ function maybeMnexto(ctx: Ctx, monId: EntityId): void {
   const level = getLevel(ctx.state);
   const rules = cellRules(level, ctx.defs);
   const diagok = mon.def !== 'nh:grid_bug';
-  const rockthrow = ctx.defs.monster(mon.def).flags.includes('rockthrow');
+  const rockthrow = throwsRocks(ctx.defs.monster(mon.def));
   // enexto(): the free squares of the first ring around the hero that has any
   const ring: Pos[] = [];
   for (let r = 1; r < 8 && ring.length === 0; r++) {
@@ -1029,9 +1029,7 @@ function reelGoodpos(ctx: Ctx, mon: Entity, p: { level: string; x: number; y: nu
   const hp = hero(ctx).c.pos;
   if (hp && hp.level === p.level && hp.x === p.x && hp.y === p.y) return false;
   if (monsterIdAt(ctx, { x: p.x, y: p.y }, p.level) !== null) return false;
-  return (
-    !boulderAt(ctx, p.level, p.x, p.y) || ctx.defs.monster(mon.def).flags.includes('rockthrow')
-  );
+  return !boulderAt(ctx, p.level, p.x, p.y) || throwsRocks(ctx.defs.monster(mon.def));
 }
 
 /**
