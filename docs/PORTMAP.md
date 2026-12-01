@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 6969 citations.
+278 NetHack files, 6978 citations.
 
 ## dat/Arc-fila.lua
 
@@ -3554,6 +3554,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dismount_steed()`: `packages/content/src/steed.en.ts`, `packages/content/src/steed.ts`
 - `doride()`: `packages/content/src/steed.en.ts`, `packages/content/src/steed.ts`, `packages/content/src/wizard/ride.ts`
 - `exercise_steed()`: `packages/content/src/steedmove.ts`
+- `kick_steed()`: `packages/content/src/steed.ts`
 - `landing_spot()`: `packages/content/src/steed.ts`
 - `maybewakesteed()`: `packages/content/src/steed.ts`
 - `mount_steed()`: `packages/content/src/steed.en.ts`, `packages/content/src/steed.ts`
@@ -3794,6 +3795,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `hmon_hitmon_()`: `packages/content/src/combat.ts`
 - `hmon_hitmon_barehands()`: `packages/content/src/combat.ts`
 - `hmon_hitmon_dmg_recalc()`: `packages/content/src/combat.ts`, `packages/content/src/dothrow.ts`
+- `hmon_hitmon_jousting()`: `packages/content/src/combat.ts`
 - `hmon_hitmon_misc_obj()`: `packages/content/src/dothrow.ts`, `packages/content/src/egg.en.ts`, `packages/content/src/egghit.ts`
 - `hmon_hitmon_msg_hit()`: `packages/content/src/combat.ts`, `packages/content/src/hmon.ts`
 - `hmon_hitmon_msg_silver()`: `packages/content/src/hmon.ts`, `packages/content/src/silver.ts`, `packages/content/src/uhitm.en.ts`
@@ -3804,6 +3806,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `hmon_hitmon_weapon_melee()`: `packages/content/src/combat.ts`, `packages/content/src/dothrow.ts`
 - `hmon_hitmon_weapon_ranged()`: `packages/content/src/combat.ts`, `packages/content/src/dothrow.ts`
 - `hmonas()`: `packages/content/src/hmonas.ts`, `packages/content/src/uhitm.en.ts`
+- `joust()`: `packages/content/src/combat.ts`
 - `known_hitum()`: `packages/content/src/combat.ts`
 - `m_slips_free()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_()`: `packages/content/src/adtyping.en.ts`, `packages/content/src/mhitm.en.ts`, `packages/content/src/resist.en.ts`

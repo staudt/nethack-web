@@ -42,7 +42,15 @@ import { canBlnd, haseyes } from './adtyping';
 import { killedByHero } from './buzz';
 import { clearWaitMask, isFrozen, mblinded, mcansee, setMblinded } from './mstate';
 import { dogEat } from './dogmove';
-import { backstabbable, checkCaitiff, cutwormAt, dbonU, dmgval, monsterIdAt } from './combat';
+import {
+  backstabbable,
+  checkCaitiff,
+  cutwormAt,
+  dbonU,
+  dmgval,
+  monsterIdAt,
+  ridingTerm,
+} from './combat';
 import { isAxe } from './mdig';
 import { encumberMsg } from './itemactions';
 import {
@@ -87,6 +95,8 @@ import {
 import {
   P_EXPERT,
   P_SKILLED,
+  ridingDamBonus,
+  ridingHitBonus,
   skillLevel,
   useSkill,
   weaponDamBonus,
@@ -420,6 +430,7 @@ export function thitmonst(
     else {
       tmp += uwep.c.item?.spe ?? 0;
       tmp += weaponHitBonus(skillLevel(ctx, uwdef.weapon?.skill ?? ''), uwdef);
+      tmp += ridingHitBonus(ridingTerm(ctx)); // weapon_hit_bonus()'s riding term
       if (uwep.c.item?.artifact !== undefined) tmp += specAbon(ctx, uwep, monId);
       // Elves and Samurai are highly trained with bows, especially their own special types of
       // bow; polymorphing won't make you a bow expert
@@ -441,6 +452,7 @@ export function thitmonst(
     if (throwingWeapon(odef)) tmp += 2;
     else if (!applied) tmp -= 2;
     tmp += weaponHitBonus(skillLevel(ctx, odef.weapon.skill), odef);
+    tmp += ridingHitBonus(ridingTerm(ctx)); // weapon_hit_bonus()'s riding term
   }
   if (!(tmp >= dieroll)) {
     tmiss(ctx, mon, missile, shot);
@@ -482,6 +494,7 @@ export function thitmonst(
     useSkill(ctx, uwdef.weapon?.skill ?? '', 1);
     if (dmg > 0) dmg += udaminc; // hmon_hitmon_dmg_recalc(): increase damage, no Str bonus
     dmg += weaponDamBonus(skillLevel(ctx, uwdef.weapon?.skill ?? ''), uwdef);
+    dmg += ridingDamBonus(ridingTerm(ctx)); // weapon_dam_bonus()'s riding term
   } else {
     // ref: src/uhitm.c hmon_hitmon_weapon_melee(): dmgval, then the Str bonus and the
     // weapon-skill bonus; at least 1.
@@ -524,6 +537,7 @@ export function thitmonst(
     if (dmg > 0) dmg += udaminc;
     dmg += dbonU(ctx);
     dmg += weaponDamBonus(skillLevel(ctx, odef.weapon.skill), odef);
+    dmg += ridingDamBonus(ridingTerm(ctx)); // weapon_dam_bonus()'s riding term
   }
   if (dmg < 1) dmg = 1;
   // (remember the weapon's kind: hmon() might destroy it)

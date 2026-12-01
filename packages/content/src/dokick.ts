@@ -128,6 +128,8 @@ import { addtobill, costlyAdjacent, findObjowner, stolenValue, subfrombill } fro
 import { payForDamage } from './shkpay';
 import { SHOP_DOOR_COST, addDamage } from './shopdamage';
 import { canSpotMon, monNam, revealUnseenAt } from './perception';
+import { riding, uSteed } from './steedstate';
+import { kickSteed } from './steed';
 import { mapInvisible, markedUnseen, unmapInvisible } from './invis';
 import { isUndetected, setUndetected } from './hidestate';
 import { engulfingU } from './engulfstate';
@@ -1172,11 +1174,10 @@ function kickMonster(ctx: Ctx, monId: EntityId, x: number, y: number): void {
 // the command
 
 /**
- * The checks at the top of dokick(); false means the hero cannot kick (no time passes).
- * ref: src/dokick.c dokick(): a form with no legs, a tiny one, wounded legs, `near_capacity() >
- * SLT_ENCUMBER`, a lizard form, a bear trap
+ * The first checks of dokick(), before the steed's: a form with no legs or a tiny one cannot
+ * kick (no time passes). ref: src/dokick.c dokick()
  */
-function canKick(ctx: Ctx): boolean {
+function formCanKick(ctx: Ctx): boolean {
   const form = heroForm(ctx);
   if (form && (nolimbs(form) || slithy(form))) {
     say(ctx, 'kick.no_legs');
@@ -1186,6 +1187,16 @@ function canKick(ctx: Ctx): boolean {
     say(ctx, 'kick.too_small');
     return false;
   }
+  return true;
+}
+
+/**
+ * The checks at the top of dokick() after the steed's; false means the hero cannot kick (no time
+ * passes). ref: src/dokick.c dokick(): wounded legs, `near_capacity() > SLT_ENCUMBER`, a lizard
+ * form, a bear trap
+ */
+function canKick(ctx: Ctx): boolean {
+  const form = heroForm(ctx);
   if (hasProp(hero(ctx), P.WOUNDED_LEGS)) {
     say(ctx, 'kick.legs_no_shape');
     return false;
@@ -1294,6 +1305,21 @@ function kickDir(ctx: Ctx, dir: Dir, confirmed: boolean): number {
 /** getdir(): an impaired hero kicks in a random direction. ref: src/cmd.c getdir() -> confdir() */
 const getdirKick = (ctx: Ctx, dir: Dir): number => kickDir(ctx, getdirImpaired(ctx, dir), false);
 
+/**
+ * Riding, #kick kicks the steed: "You kick the pony.", then kick_steed() (one turn).
+ * ref: src/dokick.c dokick() (`else if (u.usteed)`)
+ */
+function kickYourSteed(ctx: Ctx): number {
+  const steed = uSteed(ctx.state);
+  if (!steed) return 0;
+  say(ctx, 'kick.steed', { mon: monNam(ctx, steed) });
+  kickSteed(ctx);
+  return NORMAL_SPEED;
+}
+
+const steedArg = (action: PlayerAction): boolean =>
+  action.type === 'mod' && (action.args as { steed?: unknown } | undefined)?.steed === true;
+
 const dirArg = (action: PlayerAction): Dir | null => {
   if (action.type !== 'mod') return null;
   const a = action.args as { dir?: unknown } | undefined;
@@ -1316,6 +1342,16 @@ const kick: ActionDef = {
   labelKey: 'action.nh:kick',
   handles: 'mod',
   offer(ctx, target): Offer[] {
+    // riding, #kick only kicks the steed (m28 Q5): "Kick your steed" on herself, nothing else
+    if (riding(ctx.state))
+      return target.kind === 'self'
+        ? [
+            {
+              action: { type: 'mod', action: KICK_ID, args: { steed: true } },
+              labelKey: 'action.nh:kick_steed',
+            },
+          ]
+        : [];
     if (target.kind === 'self')
       return [{ action: { type: 'mod', action: KICK_ID }, labelKey: 'action.nh:kick' }];
     if (target.kind !== 'cell') return [];
@@ -1333,6 +1369,17 @@ const kick: ActionDef = {
     return [{ action: { type: 'mod', action: KICK_ID, args: { dir } }, labelKey }];
   },
   perform(ctx, action) {
+    if (!formCanKick(ctx)) return 0;
+    if (riding(ctx.state)) {
+      // the offer stands for the answer "y"; the command asks "Kick your steed?"
+      if (steedArg(action)) return kickYourSteed(ctx);
+      ctx.ask(
+        { id: 'kick-steed', kind: 'yn', key: 'kick.steed_confirm', cancellable: true },
+        KICK_ID,
+        { step: 'steed' },
+      );
+      return 0;
+    }
     if (!canKick(ctx)) return 0;
     const dir = dirArg(action);
     if (dir) return getdirKick(ctx, dir);
@@ -1350,6 +1397,8 @@ const kick: ActionDef = {
   },
   answer(ctx, value: Json, raw: Json) {
     const step = (raw as { step?: unknown } | null)?.step;
+    // "Kick your steed?": no means no time (ECMD_OK)
+    if (step === 'steed') return value === true && riding(ctx.state) ? kickYourSteed(ctx) : 0;
     if (step === 'confirm') {
       const dir = DIR_LIST.find((d) => d === (raw as { dir?: unknown }).dir);
       // declining the query costs nothing (context.move = 0)

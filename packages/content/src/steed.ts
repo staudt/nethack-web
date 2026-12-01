@@ -8,9 +8,10 @@
 // she gets from it is stats.ts heroMovement(), Flying and Swimming from it trapstate.ts flying() and
 // uwater.ts swimming(), her Stealth stealth.ts, the stuck steed and the riding skill steedmove.ts
 // (m28 step 2). Saddles: saddle.ts (can_saddle(), can_ride(), put_saddle_on_mon(), poly_steed())
-// and saddling.ts (use_saddle(), loot_mon()). Jousting and kicking it come with step 4; the
-// hazards that throw her off with steps 5 and 6 (DEVIATIONS "Pets").
-// Not ported: the polearm `unweapon` switch (step 4), DISMOUNT_BONES (bones, m31), C's
+// and saddling.ts (use_saddle(), loot_mon()); kicking it kick_steed() (from dokick.ts), jousting
+// combat.ts joust(); the hazards that throw her off come with steps 5 and 6 (DEVIATIONS "Pets").
+// Not ported: the polearm `unweapon` switch (C's "You begin bashing monsters with your ..." is
+// not ported for anyone), DISMOUNT_BONES (bones, m31), C's
 // `Punished` (no ball and chain), a greased saddle (no grease), the wizard's "Force the mount to
 // succeed?" question inside #ride (the wizard mod offers `wiz:ride` instead, m28 Q6).
 import {
@@ -99,7 +100,7 @@ import { roleIs } from './urole';
 import { mUnleash, mleashed } from './leashstate';
 import { isMetallic, greatestErosion } from './material';
 import { losehp } from './hp';
-import { frozenTime, setMfrozen, unfreezeMonst } from './mstate';
+import { frozenTime, isFrozen, setMfrozen, unfreezeMonst } from './mstate';
 import { helpless } from './shk';
 import { setMeating } from './dog';
 import { mdropSpecialObjs, monkilled } from './mondeath';
@@ -111,7 +112,7 @@ import { surfaceKey } from './terrain';
 import { killedByHero } from './buzz';
 import { adjalign } from './luck';
 import { mnextoPos } from './generation';
-import { mintrap, rlocTo, teleds } from './trap';
+import { canseemon, mintrap, rlocTo, teleds } from './trap';
 import { floatDown } from './levitation';
 import { encumberMsg } from './itemactions';
 
@@ -677,6 +678,50 @@ function dismountSteedImpl(ctx: Ctx, reason: DismountReason): void {
     floatDown(ctx, false, false, true);
     if (!ctx.state.gameOver) encumberMsg(ctx);
   }
+}
+
+/**
+ * She kicks her steed ("You kick the pony." comes first, from #kick). A sleeping or paralyzed one
+ * wakes half the time ("He rouses himself!"), or a long paralysis is cut by 2 ("He stirs."), or
+ * nothing ("He does not respond."; never for an indefinite paralysis). An awake one loses a point
+ * of tameness (one no longer tame pulls free of its leash) and throws her off when it is no
+ * longer tame or `u.ulevel + mtame < rnd(MAXULEV / 2 + 5)`; else it gallops for `rn1(20, 30)`
+ * more turns ("The pony gallops!"), faster while she runs or travels (mcalcmove()).
+ * ref: src/steed.c kick_steed()
+ */
+export function kickSteed(ctx: Ctx): void {
+  const steed = uSteed(ctx.state);
+  const m = steed?.c.monster;
+  const st = steedStateRw(ctx);
+  if (!steed || !m || !st) return;
+  // [ALI] Various effects of kicking sleeping/paralyzed steeds
+  if (helpless(ctx, steed.id)) {
+    const he = heOf(ctx, steed);
+    const canmove = !isFrozen(ctx, steed.id);
+    const mfrozen = frozenTime(ctx, steed.id);
+    if ((canmove || mfrozen) && !ctx.rng.rn2(2)) {
+      if (canmove) m.asleep = false;
+      else if (mfrozen > 2) setMfrozen(ctx, steed.id, mfrozen - 2);
+      else unfreezeMonst(ctx, steed.id); // mfrozen = 0, mcanmove = 1
+      if (helpless(ctx, steed.id)) say(ctx, 'steed.stirs', { he });
+      else say(ctx, `steed.rouses.${monGender(ctx, steed)}`);
+    } else say(ctx, 'steed.does_not_respond', { he });
+    return;
+  }
+  // Make the steed less tame and check if it resists
+  if (m.tame) {
+    m.tame -= 1;
+    if (m.tame === 0) delete m.tame;
+  }
+  if (!m.tame && mleashed(ctx, steed.id))
+    mUnleash(ctx, steed, { seen: canseemon(ctx, steed), name: monNam(ctx, steed) });
+  const ulevel = hero(ctx).c.experience?.level ?? 1;
+  if (!m.tame || ulevel + m.tame < ctx.rng.rnd(Math.trunc(MAXULEV / 2) + 5)) {
+    dismountSteed(ctx, 'thrown');
+    return;
+  }
+  say(ctx, 'steed.gallops', { mon: monNam(ctx, steed) });
+  st.gallop = (st.gallop ?? 0) + ctx.rng.rn2(20) + 30; // u.ugallop += rn1(20, 30)
 }
 
 /** The ride's direction prompt: the eight directions, herself, up and down (getdir()). */

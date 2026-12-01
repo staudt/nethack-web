@@ -28,6 +28,7 @@ import {
   type MonsterDef,
   type Pos,
   type Rng,
+  rnl,
 } from '@nh/core';
 import { explmu, gazemu, gulpmu, mdamageu } from './mhitu';
 import { isSwallowed, uswallow } from './engulfstate';
@@ -65,11 +66,18 @@ import {
   useSkill as useSkillPoints,
   isBlade,
   isPole,
+  P_RESTRICTED,
+  ridingDamBonus,
+  ridingHitBonus,
   twoWeaponDamBonus,
   twoWeaponHitBonus,
   weaponDamBonus,
   weaponHitBonus,
+  type RidingTerm,
 } from './skills';
+import { riding } from './steedstate';
+import { objResists } from './material';
+import { useup } from './magic';
 import { monNam } from './perception';
 import { hurtPet } from './dog';
 import { adjalign, luckOf, uState } from './luck';
@@ -135,7 +143,7 @@ import { invisTo } from './apparxy';
 import { couldSeduce } from './steal';
 import { digests, isWhirly } from './engulfstate';
 import { uWipeEngr } from './engr';
-import { isSwapWep, swapWep, untwoweapon, uTwoweap } from './wield';
+import { isSwapWep, setTwoweap, swapWep, untwoweapon, uTwoweap } from './wield';
 import { canTwoweapon, yname } from './twoweapon';
 import { deaths } from './vanquished';
 import { specAbon, specDbon } from './artifact';
@@ -286,6 +294,8 @@ export interface HeroCombatStats {
   weaponBonus?: boolean;
   /** martial_bonus(): a Samurai's or Monk's bare-handed skill bonus is doubled (default false) */
   martial?: boolean;
+  /** Her riding skill while she rides (ridingTerm()); absent or null on foot. */
+  riding?: RidingTerm | null;
 }
 
 /**
@@ -322,7 +332,19 @@ export function heroToHit(
       ? twoWeaponHitBonus(weapon.skill)
       : weaponHitBonus(weapon.skill, weapon.def);
   } else tmp += weaponHitBonus(hero.bareSkill ?? P_UNSKILLED, null, hero.martial ?? false);
+  // weapon_hit_bonus(): it's harder to hit while you are riding
+  tmp += ridingHitBonus(hero.riding ?? null);
   return tmp;
+}
+
+/**
+ * Her riding skill and u.twoweap while she is in the saddle, null on foot: the riding terms of
+ * weapon_hit_bonus() and weapon_dam_bonus() (ridingHitBonus(), ridingDamBonus()).
+ */
+export function ridingTerm(ctx: Ctx): RidingTerm | null {
+  return riding(ctx.state)
+    ? { skill: skillLevel(ctx, 'riding'), twoweap: uTwoweap(ctx.state) }
+    : null;
 }
 
 /** ref: src/zap.c exclam() */
@@ -532,6 +554,7 @@ export function findRollToHit(
     abon: abonU(ctx),
     weaponBonus: aatyp === 'weapon' || aatyp === 'claw',
     martial,
+    riding: ridingTerm(ctx),
   };
   // role/race adjustments
   let roleAdj = 0;
@@ -560,7 +583,10 @@ export function findRollToHit(
     (def.flags.includes('orc') && polydRace(ctx, 'elf') ? 1 : 0) -
     (utrap(ctx) ? 3 : 0) + // `if (u.utrap) tmp -= 3`
     // `else if (aatyp == AT_KICK && martial_bonus()) tmp += weapon_hit_bonus((struct obj *) 0)`
-    (aatyp === 'kick' && martial ? weaponHitBonus(stats.bareSkill ?? P_UNSKILLED, null, true) : 0)
+    (aatyp === 'kick' && martial
+      ? weaponHitBonus(stats.bareSkill ?? P_UNSKILLED, null, true) +
+        ridingHitBonus(stats.riding ?? null)
+      : 0)
   );
 }
 
@@ -671,13 +697,59 @@ function staggerBlow(
       key: 'uhitm.strike_stagger',
       params: { mon: monNam(ctx, mon), verb: { key: `uhitm.verb.${staggerVerb(def)}` } },
     });
-  // only hurtle if pending physical damage isn't going to kill mon
+  return mhurtleToDoom(ctx, mon, dmg, dir) ? 'killed' : 'staggered';
+}
+
+/**
+ * A joust or a martial arts punch knocks the monster back a square along `dir` (mhurtle()), only
+ * if the pending damage `dmg` is not going to kill it; that might kill it (a trap) before the
+ * blow does: true then. ref: src/uhitm.c mhurtle_to_doom()
+ */
+function mhurtleToDoom(ctx: Ctx, mon: Entity, dmg: number, dir: { x: number; y: number }): boolean {
+  // only hurtle if pending physical damage (tmp) isn't going to kill mon
   if (dmg < (mon.c.hp?.cur ?? 0)) {
     if (!mhurtleFn) throw new Error('mhurtle: mhurtle.ts is not loaded');
     mhurtleFn(ctx, mon, dir.x, dir.y, 1);
-    if (!ctx.state.entities[String(mon.id)]?.c.monster) return 'killed';
+    if (!ctx.state.entities[String(mon.id)]?.c.monster) return true;
   }
-  return 'staggered';
+  return false; // mon isn't dead yet
+}
+
+/**
+ * Hitting a monster with a lance from a steed: 1 a joust, 0 an ordinary hit, -1 a joust that
+ * breaks the lance. Never while fumbling or stunned, with a lance that is not wielded (or the
+ * second weapon of two-weapon combat) or while she is trapped ("not enough room to maneuver");
+ * else `rn2(5)` below her lance skill (the worse of it and two-weapon combat's when she fights
+ * with two; restricted counts as unskilled): expert 80%, skilled 60%, basic 40%, unskilled 20%;
+ * the lowest roll breaks the lance when `rnl(50) == 49`, unless the target is unsolid or the
+ * lance resists (an artifact). ref: src/uhitm.c joust()
+ */
+export function joust(ctx: Ctx, mon: Entity, obj: Entity): -1 | 0 | 1 {
+  const h = getPlayer(ctx.state);
+  if (hasProp(h, P.FUMBLING) || hasProp(h, P.STUNNED)) return 0;
+  // sanity check; lance must be wielded in order to joust
+  const it = obj.c.item;
+  const isUwep = it?.equipped === 'weapon' && it.carriedBy === h.id;
+  if (!isUwep && (!isSwapWep(ctx.state, obj) || !uTwoweap(ctx.state))) return 0;
+  // can't joust while trapped--not enough room to maneuver
+  if (utrap(ctx)) return 0;
+  // if using two weapons, use worse of lance and two-weapon skills
+  let skillRating = skillLevel(ctx, ctx.defs.object(obj.def).weapon?.skill ?? ''); // lance skill
+  if (uTwoweap(ctx.state)) skillRating = Math.min(skillRating, skillLevel(ctx, 'two_weapon'));
+  if (skillRating === P_RESTRICTED) skillRating = P_UNSKILLED; // 0=>1
+  // odds to joust are expert:80%, skilled:60%, basic:40%, unskilled:20%
+  const joustDieroll = ctx.rng.rn2(5);
+  if (joustDieroll < skillRating) {
+    if (
+      joustDieroll === 0 &&
+      rnl(ctx.rng, 50, luckOf(ctx.state)) === 50 - 1 &&
+      !ctx.defs.monster(mon.def).flags.includes('unsolid') &&
+      !objResists(ctx, obj, 0, 100)
+    )
+      return -1; // hit that breaks lance
+    return 1; // successful joust
+  }
+  return 0; // no joust bonus; revert to ordinary attack
 }
 
 /**
@@ -946,6 +1018,10 @@ export function knownHitum(
   // a wet towel: "You lash", and it dries a little after the hit message
   let lash = false;
   let dryit = false;
+  // hmd.jousting: a lance's blow from a steed (joust())
+  let jousting: -1 | 0 | 1 = 0;
+  // the lance shattered on impact: the blow goes on without it
+  let broken = false;
   // ref: src/uhitm.c hmon_hitmon_*(): attacking a shade is normally useless
   const shade = isShade(def);
   if (!weapon) {
@@ -967,8 +1043,13 @@ export function knownHitum(
     const role = weapon.def.weapon.role;
     const silverHit = weapon.def.material === 'silver' && monHatesSilver(ctx, target);
     // ref: src/uhitm.c hmon_hitmon_weapon(): striking with a launcher, a missile or ammo in
-    // hand, or a polearm or lance at short range (no steeds) is not a melee weapon blow
-    if (role === 'launcher' || role === 'missile' || role === 'ammo' || isPole(weapon.def)) {
+    // hand, or a polearm or lance at short range when not mounted is not a melee weapon blow
+    if (
+      role === 'launcher' ||
+      role === 'missile' ||
+      role === 'ammo' ||
+      (isPole(weapon.def) && !riding(ctx.state))
+    ) {
       // ref: hmon_hitmon_weapon_ranged(): 1-2 points, no skill used or trained; silver adds
       // `rnd(dmg ? 20 : 10)`; nothing to a shade unless silver (shade_glare())
       dmg = shade && !shadeGlare(weapon.def, weapon.item) ? 0 : ctx.rng.rnd(2);
@@ -1025,6 +1106,17 @@ export function knownHitum(
           }
           hittxt = true;
         } else dmg = d.n;
+      }
+      // ref: hmon_hitmon_weapon_melee(): a lance from a steed may joust
+      if (
+        dmg > 0 &&
+        riding(ctx.state) &&
+        weapon.def.weapon.skill === 'lance' &&
+        targetId !== ustuck(ctx)
+      ) {
+        jousting = joust(ctx, target, weapon.item);
+        // exercise skill even for minimal damage hits
+        if (jousting) train = true;
       }
     }
     silverMsg = silverHit;
@@ -1106,6 +1198,8 @@ export function knownHitum(
       dmg += weapon?.twoweap
         ? twoWeaponDamBonus(weapon.skill)
         : weaponDamBonus(weapon ? weapon.skill : bareSkill, weapon?.def ?? null, martial);
+      // weapon_dam_bonus(): riding gives some thrusting damage (not to a two-weapon blow)
+      dmg += ridingDamBonus(ridingTerm(ctx), weapon?.twoweap ?? false);
     }
     if (dmg < 1) dmg = 1;
   }
@@ -1116,8 +1210,33 @@ export function knownHitum(
     dmg = strBonus && !shade ? 1 : 0;
     if (shade && !hittxt) hittxt = shadeMiss(ctx, hero, target, weapon?.item ?? null, false, true);
   }
-  // ref: hmon_hitmon(): `hmd.unarmed && hmd.dmg > 1 && !thrown && !obj && !Upolyd`
-  if (
+  if (jousting && weapon) {
+    // ref: src/uhitm.c hmon_hitmon_jousting(): d(2, 10) more with the wielded lance (d(2, 2) as
+    // the second weapon), "You joust the jackal!", the lance maybe shattering, then the monster
+    // knocked back a square unless the blow will kill it
+    const uwep = weapon.item.c.item?.equipped === 'weapon';
+    dmg += ctx.rng.d(2, uwep ? 10 : 2);
+    const hard = canseemon(ctx, target) && exclam(dmg) === '!';
+    ctx.emit({ type: 'msg', key: `uhitm.joust${hard ? '_hard' : ''}`, params: { mon: name } });
+    if (jousting < 0) {
+      // (must be either primary or secondary weapon to get here)
+      setTwoweap(ctx, null); // untwoweapon() is too verbose here
+      ctx.emit({
+        type: 'msg',
+        key: 'uhitm.lance_shatters',
+        params: { item: yname(ctx, weapon.item) },
+      });
+      // minor side-effect: broken lance won't split puddings
+      useup(ctx, weapon.item.id);
+      broken = true;
+    }
+    const hp0 = hero.c.pos;
+    const tp = at ?? target.c.pos;
+    const dir = hp0 && tp ? { x: tp.x - hp0.x, y: tp.y - hp0.y } : { x: 0, y: 0 };
+    if (mhurtleToDoom(ctx, target, dmg, dir)) return false; // already_killed
+    hittxt = true;
+  } else if (
+    // ref: hmon_hitmon(): `hmd.unarmed && hmd.dmg > 1 && !thrown && !obj && !Upolyd`
     !weapon &&
     !form &&
     dmg > 1 &&
@@ -1146,7 +1265,7 @@ export function knownHitum(
   }
   if (!hp || hp.cur < 1) {
     // ref: src/uhitm.c hmon_hitmon(): the silver line comes before killed()'s
-    if (silverMsg) silverSearsMon(ctx, target, weapon?.item ?? null);
+    if (silverMsg) silverSearsMon(ctx, target, broken ? null : (weapon?.item ?? null));
     // ref: src/mon.c xkilled(): "You kill/destroy <mon>!" then experience()
     ctx.emit({
       type: 'msg',
@@ -1169,6 +1288,7 @@ export function knownHitum(
     hp.cur > 1 &&
     !isCancelled(ctx, targetId) &&
     weapon &&
+    !broken &&
     (weapon.def.material === 'iron' || weapon.def.material === 'metal') &&
     weapon.def.weapon?.role !== 'ammo' && // !is_ammo()
     weapon.def.weapon?.role !== 'missile' // !is_missile()
@@ -1198,7 +1318,7 @@ export function knownHitum(
     });
   // dryit implies wet towel, so the weapon is still intact
   if (dryit && weapon) dryATowel(ctx, weapon.item, -1, true);
-  if (silverMsg) silverSearsMon(ctx, target, weapon?.item ?? null);
+  if (silverMsg) silverSearsMon(ctx, target, broken ? null : (weapon?.item ?? null));
   // ref: src/uhitm.c hmon_hitmon(): `else if (u.umconf && hmd.hand_to_hand)` (every blow here
   // is hand-to-hand: thrown and fired objects hit through dothrow.ts)
   if (uspellOf(ctx.state).umconf) {

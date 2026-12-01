@@ -489,7 +489,7 @@ export const enhanceAction: ActionDef = {
  * To-hit modifier for fighting with `weapon` (null = bare hands). ref: src/weapon.c
  * weapon_hit_bonus(). Restricted counts as Unskilled. Not a weapon: 0. Bare-handed, a martial
  * artist (`martial`: martial_bonus()) gets twice the bonus: +3 at Basic up to +7 at Grand Master
- * (+1 to +3 for the others). Two-weapon combat: twoWeaponHitBonus(). Riding is not implemented.
+ * (+1 to +3 for the others). Two-weapon combat: twoWeaponHitBonus(). Riding: ridingHitBonus().
  */
 export function weaponHitBonus(level: number, weapon: ObjectDef | null, martial = false): number {
   if (weapon === null) {
@@ -542,6 +542,38 @@ export function twoWeaponDamBonus(level: number): number {
     default:
       return -3; // restricted or unskilled
   }
+}
+
+/**
+ * Her riding skill while she is in the saddle (null on foot), for weapon_hit_bonus()'s and
+ * weapon_dam_bonus()'s riding terms; `twoweap` is u.twoweap.
+ */
+export interface RidingTerm {
+  skill: number;
+  twoweap: boolean;
+}
+
+/**
+ * "It's harder to hit while you are riding": -2 restricted or unskilled, -1 at Basic, nothing
+ * from Skilled, and 2 more while she fights with two weapons; 0 on foot. Part of every
+ * weapon_hit_bonus() (weapons, non-weapons, bare hands, thrown and fired objects).
+ * ref: src/weapon.c weapon_hit_bonus() (KMH)
+ */
+export function ridingHitBonus(r: RidingTerm | null): number {
+  if (!r) return 0;
+  let bonus = r.skill <= P_UNSKILLED ? -2 : r.skill === P_BASIC ? -1 : 0;
+  if (r.twoweap) bonus -= 2;
+  return bonus;
+}
+
+/**
+ * "Riding gives some thrusting damage": +1 Skilled, +2 Expert; nothing on foot or for a blow of
+ * two-weapon combat (`twoweapBlow`: C's type P_TWO_WEAPON_COMBAT). ref: src/weapon.c
+ * weapon_dam_bonus() (KMH)
+ */
+export function ridingDamBonus(r: RidingTerm | null, twoweapBlow = false): number {
+  if (!r || twoweapBlow) return 0;
+  return r.skill === P_SKILLED ? 1 : r.skill === P_EXPERT ? 2 : 0;
 }
 
 /**

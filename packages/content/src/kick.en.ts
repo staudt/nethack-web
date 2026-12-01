@@ -3,6 +3,9 @@
 export const kickMessagesEn: Record<string, string> = {
   'action.nh:kick': 'Kick',
   'action.nh:kick_door': 'Kick the door',
+  'action.nh:kick_steed': 'Kick your steed',
+  'kick.steed_confirm': 'Kick your steed?',
+  'kick.steed': 'You kick {mon|the}.',
   'kick.direction': 'In what direction?',
   'kick.legs_no_shape': 'Your right leg is in no shape for kicking.',
   'kick.too_heavy': 'Your load is too heavy to balance yourself for a kick.',

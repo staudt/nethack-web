@@ -831,7 +831,8 @@ function checkSteed(state: GameState, errs: string[]): void {
   }
   if (e.c.pos) errs.push(`steed ${id} has a position (${e.c.pos.x},${e.c.pos.y})`);
   if (migrating.has(id)) errs.push(`steed ${id} is migrating`);
-  if (!e.c.monster.tame) errs.push(`steed ${id} is not tame`);
+  // (kick_steed() untames it before the fall that may kill her: she dies still riding it, as C)
+  if (!e.c.monster.tame && !state.gameOver) errs.push(`steed ${id} is not tame`);
   const saddled = nh['saddled'];
   const worn =
     saddled && typeof saddled === 'object' && !Array.isArray(saddled)
