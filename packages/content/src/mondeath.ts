@@ -39,6 +39,7 @@ import { setHistoric } from './statuestate';
 import { canseemon, unmapInvisible } from './invis';
 import { countKill, isGenocided, unmakeBirth } from './vanquished';
 import { discover } from './o_init';
+import { dismountSteed, isSteed, monPos } from './steedstate';
 
 const AMULET_OF_LIFE_SAVING = 'nh:amulet_of_life_saving';
 
@@ -133,7 +134,7 @@ export function setWaryDog(fn: WaryDog): void {
 export function lifesavedMonster(ctx: Ctx, mon: Entity): boolean {
   const lifesave = mlifesaver(ctx, mon);
   if (!lifesave) return false;
-  const p = mon.c.pos;
+  const p = monPos(ctx.state, mon);
   // not canseemon: amulets are on the head, and glowing amulets are always visible
   const seen = p !== undefined && heroSees(ctx, p);
   if (seen) {
@@ -206,12 +207,13 @@ export function monsterDied(
   if (byHero && !noconduct) bumpConduct(ctx, 'killer'); // ref: xkilled(): KMH, conduct
   // ref: xkilled() -> mondead()/monstone(): life saving; unseen, "Maybe not..."
   if (lifesavedMonster(ctx, e)) {
-    if (!e.c.pos || !heroSees(ctx, e.c.pos)) say(ctx, 'lifesave.mon.maybe_not');
+    const lp = monPos(ctx.state, e);
+    if (!lp || !heroSees(ctx, lp)) say(ctx, 'lifesave.mon.maybe_not');
     return null;
   }
   // a vampire in another form rises instead ("Maybe not..." unless its rising was seen)
   if (!stoned) {
-    const p = e.c.pos ? { ...e.c.pos } : undefined;
+    const p = monPos(ctx.state, e);
     const rose = vampRises(ctx, e);
     if (rose) {
       if ((!p || !heroSees(ctx, p)) && !rose.msg) say(ctx, 'lifesave.mon.maybe_not');
@@ -221,7 +223,9 @@ export function monsterDied(
   }
   restoreTrueForm(ctx, e); // ref: mondead(): shapeshifters and lycanthropes die in their true form
   const def = ctx.defs.monster(e.def);
-  const at = e.c.pos ? { ...e.c.pos } : undefined;
+  // (the steed, off the map, dies on her square: its mx,my are hers)
+  const ep = monPos(ctx.state, e);
+  const at = ep ? { ...ep } : undefined;
   const wasinside = engulfingU(ctx, monId);
   const dead = deadMon(ctx, e);
   if (byHero) {
@@ -244,7 +248,10 @@ export function monsterDied(
   kopReturnsFn?.(ctx, e); // ref: mondead(): S_KOP
   forgetMonster(ctx, monId);
   forgetMState(ctx, monId);
+  const steed = isSteed(ctx.state, monId);
   ctx.remove(monId);
+  // ref: m_detach(): "hero is thrown from his steed when it dies or gets genocided"
+  if (steed) dismountSteed(ctx, 'generic');
   // XKILL_NOCORPSE (system shock): no treasure and no corpse
   if (!byHero || !at || stoned || nocorpse) return statue;
   // LEVEL_SPECIFIC_NOCORPSE: no treasure and no corpse (corpse_chance() asks again)
@@ -385,7 +392,8 @@ export function mondied(ctx: Ctx, id: EntityId): void {
   if (!mon?.c.monster) return;
   restoreWereForm(ctx, mon); // the corpse is the human form's
   const def = trueFormDef(ctx, mon); // (a risen vampshifter leaves none: it lives on)
-  const at = mon.c.pos ? { ...mon.c.pos } : undefined;
+  const mp = monPos(ctx.state, mon);
+  const at = mp ? { ...mp } : undefined;
   const dead = deadMon(ctx, mon);
   mondead(ctx, id);
   if (ent(ctx, id)?.c.monster) return; // lifesaved
@@ -405,7 +413,8 @@ export function mondead(ctx: Ctx, id: EntityId): void {
   deathCloudFn?.(ctx, mon, false); // a steam vortex's vapor (called only while monsters move)
   // restore chameleon, lycanthropes to true form at death
   restoreTrueForm(ctx, mon);
-  const at = mon.c.pos ? { ...mon.c.pos } : undefined;
+  const mp = monPos(ctx.state, mon);
+  const at = mp ? { ...mp } : undefined;
   questDeathFn?.(ctx, mon); // ref: mondead(), m_detach() (due_to_death)
   relobj(ctx, id, at, true); // called only while monsters move
   forgetUnseenAt(ctx, at);
@@ -414,7 +423,9 @@ export function mondead(ctx: Ctx, id: EntityId): void {
   kopReturnsFn?.(ctx, mon); // ref: mondead(): S_KOP
   forgetMonster(ctx, id);
   forgetMState(ctx, id);
+  const steed = isSteed(ctx.state, id);
   ctx.remove(id);
+  if (steed) dismountSteed(ctx, 'generic'); // ref: m_detach()
 }
 
 /**
@@ -427,23 +438,40 @@ export function mondead(ctx: Ctx, id: EntityId): void {
 export function mongone(ctx: Ctx, id: EntityId): void {
   const mon = ent(ctx, id);
   if (!mon?.c.monster) return;
-  const at = mon.c.pos ? { ...mon.c.pos } : undefined;
-  for (const o of minvent(ctx, id)) {
-    // obj_resists(obj, 0, 0) || is_quest_artifact(obj)
-    const special =
-      isUniqueRelic(o.def) ||
-      (o.def === 'nh:corpse' && isRider(o.c.item?.corpseOf)) ||
-      isQuestArtifact(ctx.state, o);
-    if (special && at) {
-      removeFromInventory(ctx, o.id);
-      placeOnFloor(ctx, o.id, at.level, at.x, at.y);
-    } else ctx.remove(o.id);
-  }
+  const mp = monPos(ctx.state, mon);
+  const at = mp ? { ...mp } : undefined;
+  mdropSpecialObjs(ctx, id, at);
+  for (const o of minvent(ctx, id)) ctx.remove(o.id);
   forgetUnseenAt(ctx, at);
   shkgone(ctx, id);
   forgetMonster(ctx, id);
   forgetMState(ctx, id);
+  const steed = isSteed(ctx.state, id);
   ctx.remove(id);
+  if (steed) dismountSteed(ctx, 'generic'); // ref: m_detach()
+}
+
+/**
+ * The Amulet, the invocation tools, a Rider's corpse and her own quest artifact that the monster
+ * carries drop at `at` (none off the map: C's rloco() of a migrating monster's is not ported).
+ * ref: src/steal.c mdrop_special_objs() (obj_resists(obj, 0, 0) || is_quest_artifact(obj); no
+ * flooreffects())
+ */
+export function mdropSpecialObjs(
+  ctx: Ctx,
+  id: EntityId,
+  at: { level: string; x: number; y: number } | undefined,
+): void {
+  if (!at) return;
+  for (const o of minvent(ctx, id)) {
+    const special =
+      isUniqueRelic(o.def) ||
+      (o.def === 'nh:corpse' && isRider(o.c.item?.corpseOf)) ||
+      isQuestArtifact(ctx.state, o);
+    if (!special) continue;
+    removeFromInventory(ctx, o.id);
+    placeOnFloor(ctx, o.id, at.level, at.x, at.y);
+  }
 }
 
 /**

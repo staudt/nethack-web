@@ -410,6 +410,7 @@ export function checkInvariants(
   checkBoulders(state, registry, errs);
   checkMonsterMemory(state, registry, errs);
   checkFleeing(state, errs);
+  checkSteed(state, errs);
   checkSpellState(state, errs);
   checkCharacter(state, registry, errs);
   checkWorms(state, ids, errs);
@@ -547,7 +548,7 @@ function slotFits(def: ObjectDef, slot: EquipSlot): boolean {
 
 /**
  * Carriers and equipment: a carried item's carrier is the hero or a monster standing on a level
- * (or migrating, with no position),
+ * (or, with no position, a migrating monster or her steed),
  * every equipped item is carried, a carrier has at most one wielded weapon and one piece of armor
  * per slot (and the slot matches the item's def), and the hero's items have valid letters.
  * Weight conservation is not checked: weights are derived from the items, never stored, so there
@@ -566,9 +567,13 @@ function checkEquipment(
     if (!e || !item || item.carriedBy === null) continue;
     const carrier = state.entities[String(item.carriedBy)];
     if (carrier && item.carriedBy !== state.playerId) {
-      // a monster without a position is migrating (it fell to a level not visited yet)
+      // a monster without a position is migrating (it fell to a level not visited yet) or is
+      // her steed (m28)
       const p = carrier.c.pos;
-      if (p ? !state.levels[p.level] : !carrier.c.monster)
+      const offMap =
+        !!carrier.c.monster &&
+        (migratingIds(state).has(item.carriedBy) || steedOf(state) === item.carriedBy);
+      if (p ? !state.levels[p.level] : !offMap)
         errs.push(`item ${id}: carrier ${item.carriedBy} is not on a level`);
     }
     if (item.carriedBy === state.playerId) {
@@ -780,6 +785,60 @@ function checkFleeing(state: GameState, errs: string[]): void {
     if (typeof v !== 'number' || !Number.isInteger(v) || v < 0)
       errs.push(`mflee: monster ${k} has flee time ${String(v)}`);
   }
+}
+
+/** Content's `modData.nh` table, or an empty one. */
+function nhTable(state: GameState): Record<string, unknown> {
+  const nh = state.modData['nh'];
+  return nh && typeof nh === 'object' && !Array.isArray(nh) ? (nh as Record<string, unknown>) : {};
+}
+
+/** The ids of content's migrating monsters (`modData.nh.migrating`). */
+function migratingIds(state: GameState): Set<number> {
+  const t = nhTable(state)['migrating'];
+  return new Set(t && typeof t === 'object' && !Array.isArray(t) ? Object.keys(t).map(Number) : []);
+}
+
+/** Her steed's id (`modData.nh.steed.id`), or null. */
+function steedOf(state: GameState): number | null {
+  const s = nhTable(state)['steed'];
+  const id = s && typeof s === 'object' && !Array.isArray(s) ? (s as { id?: unknown }).id : null;
+  return typeof id === 'number' ? id : null;
+}
+
+/**
+ * Her steed (m28, content's `modData.nh.steed`, C's u.usteed): an existing monster with no
+ * position (it is off the map while ridden), not migrating, tame, and wearing a saddle it carries
+ * (`modData.nh.saddled`), as C's sanity_check_single_mon() asks of u.usteed. Every other monster
+ * without a position is migrating.
+ */
+function checkSteed(state: GameState, errs: string[]): void {
+  const nh = nhTable(state);
+  const raw = nh['steed'];
+  const id = steedOf(state);
+  if (raw !== undefined && id === null) errs.push('modData.nh.steed has no monster id');
+  const migrating = migratingIds(state);
+  for (const k of sortedIds(state)) {
+    const e = state.entities[String(k)];
+    if (!e?.c.monster || e.c.pos || k === id) continue;
+    if (!migrating.has(k)) errs.push(`monster ${k}: no position, neither migrating nor the steed`);
+  }
+  if (id === null) return;
+  const e = state.entities[String(id)];
+  if (!e?.c.monster) {
+    errs.push(`steed ${id} is not a monster`);
+    return;
+  }
+  if (e.c.pos) errs.push(`steed ${id} has a position (${e.c.pos.x},${e.c.pos.y})`);
+  if (migrating.has(id)) errs.push(`steed ${id} is migrating`);
+  if (!e.c.monster.tame) errs.push(`steed ${id} is not tame`);
+  const saddled = nh['saddled'];
+  const worn =
+    saddled && typeof saddled === 'object' && !Array.isArray(saddled)
+      ? Object.keys(saddled).filter((s) => (saddled as Record<string, unknown>)[s] === id)
+      : [];
+  if (!worn.some((s) => state.entities[s]?.c.item?.carriedBy === id))
+    errs.push(`steed ${id} wears no saddle it carries`);
 }
 
 const isTable = (v: unknown): v is Record<string, unknown> =>

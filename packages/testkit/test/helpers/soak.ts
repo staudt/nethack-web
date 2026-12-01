@@ -90,10 +90,19 @@ const describeCharacter = (c: Character): string =>
  * One soak per character of `roleRaceCharacters()` whose role is in `roles` (role keys): the new
  * game is that character with a kit and no broken invariant, then `turns` turns of the bot with
  * the invariants (the character's checks among them) every 5 actions. Death is an outcome.
+ * `seeds` re-fits a role's game seed (the character stays the one picked for it): m28's Knight
+ * rides her pony, and the picked seed (2211) died at turn 116 of a slip while mounting.
  */
-export function roleSoaks(roles: readonly string[], turns: number): void {
-  for (const { c, seed } of roleRaceCharacters()) {
-    if (!roles.includes(c.role.replace('nh:role_', ''))) continue;
+export function roleSoaks(
+  roles: readonly string[],
+  turns: number,
+  seeds: Readonly<Record<string, number>> = {},
+): void {
+  for (const pick of roleRaceCharacters()) {
+    const { c } = pick;
+    const role = c.role.replace('nh:role_', '');
+    if (!roles.includes(role)) continue;
+    const seed = seeds[role] ?? pick.seed;
     test(`seed ${seed}: ${describeCharacter(c)}, ${turns} turns`, { timeout: 120000 }, () => {
       const { state } = rolesEngine.newGame({ seed, character: c });
       expect(state.entities[String(state.playerId)]?.c.player).toEqual(c);

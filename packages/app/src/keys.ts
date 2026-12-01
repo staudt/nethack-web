@@ -74,6 +74,8 @@ export const vanillaKeys: ClientMod = {
   register(api) {
     api.bindKey('>', { type: 'action', action: { type: 'mod', action: 'nh:down' } });
     api.bindKey('<', { type: 'action', action: { type: 'mod', action: 'nh:up' } });
+    // #ride (M-R): mounting asks for a direction, riding dismounts
+    api.bindKey('Alt+R', { type: 'action', action: { type: 'mod', action: 'nh:ride' } });
     api.bindKey('i', { type: 'ui', id: 'inventory' });
     api.bindKey(';', { type: 'ui', id: 'look' });
     // An unavailable self offer does nothing.

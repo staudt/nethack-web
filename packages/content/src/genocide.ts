@@ -25,6 +25,7 @@ import { makemon, rndmonst } from './generation';
 import { adjalign, uState } from './luck';
 import { messagesEn } from './messages.en';
 import { mondead } from './mondeath';
+import { isSteed, withSteedAt } from './steedstate';
 import { chamOf } from './chamstate';
 import { newcham } from './newcham';
 import { nameToMon, nonliving, weirdnonliving } from './mondata';
@@ -112,11 +113,13 @@ export function killGenocidedMonsters(ctx: Ctx): void {
   const lvl = ctx.state.currentLevel;
   for (const id of sortedIds(ctx.state)) {
     const e = ctx.state.entities[String(id)];
-    if (!e?.c.monster || id === ctx.state.playerId || e.c.pos?.level !== lvl) continue;
+    // (her steed is on the level too, off the map: C's fmon holds it)
+    const steed = isSteed(ctx.state, id);
+    if (!e?.c.monster || id === ctx.state.playerId || (e.c.pos?.level !== lvl && !steed)) continue;
     const cham = chamOf(ctx, id);
     const killCham = cham !== null && isGenocided(ctx.state, cham);
     if (isGenocided(ctx.state, e.def) || killCham) {
-      if (cham !== null && !killCham) newcham(ctx, e, null, { msg: true });
+      if (cham !== null && !killCham) withSteedAt(ctx, () => newcham(ctx, e, null, { msg: true }));
       else mondead(ctx, id);
     }
   }

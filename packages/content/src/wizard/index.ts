@@ -9,6 +9,7 @@ import { wizLevelport } from './levelport';
 import { wizMap } from './map';
 import { wizMkroom } from './mkroom';
 import { wizPolyself } from './polyself';
+import { wizRide } from './ride';
 import { wizTeleport } from './teleport';
 import { wizThemerm } from './themerm';
 import { wizWhere } from './where';
@@ -38,6 +39,7 @@ export const wizardMod: Mod = {
     api.defineAction(wizMkroom);
     api.defineAction(wizBorn);
     api.defineAction(wizThemerm);
+    api.defineAction(wizRide);
     api.on('beforeGameOver', wizBeforeGameOver);
   },
 };
@@ -62,3 +64,4 @@ export { WIZ_POLYSELF, wizPolyself } from './polyself';
 export { WIZ_MKROOM, wizMkroom } from './mkroom';
 export { WIZ_BORN, bornLines, wizBorn } from './born';
 export { WIZ_THEMERM, wizThemerm } from './themerm';
+export { WIZ_RIDE, wizRide } from './ride';

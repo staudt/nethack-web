@@ -58,6 +58,7 @@ import { wakeNearto } from './noise';
 import { P, heroHas } from './props';
 import { ustuck, setUstuck } from './hackmove';
 import { mintrap } from './trap';
+import { dismountSteed, isSteed, monPos } from './steedstate';
 import { isMtrapped } from './trapstate';
 import { eshkOf } from './eshk';
 import { clearEmin, isMinion } from './emin';
@@ -860,8 +861,9 @@ export function swallowedNutrition(
  * "avoids your gaze." without eyes), else it stays tame 1 time in tameness + 1 (if not, peaceful
  * 1 time in 2): "The kitten is no longer tame." / "has become feral."; one still tame starts a
  * clean slate (no abuse, its goal forgotten, not hungry for 500 turns).
- * ref: src/dog.c wary_dog() (no minions, leashes or steeds; `killed_by_u` is not kept: only the
- * abuse counts)
+ * A steed that is no longer tame throws her ("You are thrown off of the pony!").
+ * ref: src/dog.c wary_dog() (no minions or leashes; `killed_by_u` is not kept: only the abuse
+ * counts)
  */
 function waryDog(ctx: Ctx, mon: Entity, wasDead: boolean): void {
   const say = (key: string, params: NonNullable<Msg['params']>): void =>
@@ -878,7 +880,7 @@ function waryDog(ctx: Ctx, mon: Entity, wasDead: boolean): void {
     hp.cur += edog.mhpmaxPenalty; // heal it
     edog.mhpmaxPenalty = 0;
   }
-  const p = mon.c.pos;
+  const p = monPos(ctx.state, mon);
   if (edog && edog.abuse > 2) {
     delete m.tame;
     m.peaceful = false;
@@ -907,6 +909,7 @@ function waryDog(ctx: Ctx, mon: Entity, wasDead: boolean): void {
       say(m.peaceful ? 'dog.wary.no_longer_tame' : 'dog.wary.feral', {
         mon: monNam(ctx, mon),
       });
+    if (isSteed(ctx.state, mon.id)) dismountSteed(ctx, 'thrown');
   } else if (edog) {
     // it's still a pet; start a clean pet-slate now
     edog.abuse = 0;

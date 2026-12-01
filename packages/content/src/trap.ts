@@ -2104,10 +2104,17 @@ function couldsee(ctx: Ctx, x: number, y: number): boolean {
  * exit (walking out of a shop with its goods is robbery), the things here and the trap here (a
  * pit before the things, as a step). The view catches up at the end of the step.
  * Leaving the vault while its guard is about makes him notice (uleftvault()), before any room
- * entry message.
- * ref: src/teleport.c teleds() (no ball and chain, engulfing, steeds or regions)
+ * entry message. `dismounting` is C's `gi.in_steed_dismounting`: the things and the trap here are
+ * left to the float_down() that follows (steed.ts).
+ * ref: src/teleport.c teleds() (no ball and chain, engulfing or regions; the steed has no square
+ * to move: steedstate.ts), src/hack.c spoteffects() (`!gi.in_steed_dismounting`)
  */
-export function teleds(ctx: Ctx, x: number, y: number, opts: { teleport?: boolean } = {}): void {
+export function teleds(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  opts: { teleport?: boolean; dismounting?: boolean } = {},
+): void {
   const h = heroEnt(ctx);
   const p = heroPos(ctx);
   const lvl = getLevel(ctx.state, p.level);
@@ -2130,6 +2137,11 @@ export function teleds(ctx: Ctx, x: number, y: number, opts: { teleport?: boolea
   checkSpecialRoom(ctx, false, from);
   sinkSpot(ctx); // dosinkfall()
   if (ctx.state.gameOver) return;
+  // if dismounting, check again later (float_down())
+  if (opts.dismounting) {
+    invocationMessage(ctx);
+    return;
+  }
   const level = getLevel(ctx.state, p.level);
   const t = trapAt(level, x, y);
   if (t && isPit(t.def)) {

@@ -3,6 +3,7 @@ import { getPlayer, type Ctx } from '@nh/core';
 import { encumberMsg } from './itemactions';
 import { nhData } from './items';
 import { P, hasProp, setItimeout, timeoutLeft } from './props';
+import { riding } from './steedstate';
 
 const hero = (ctx: Ctx) => getPlayer(ctx.state);
 
@@ -52,15 +53,19 @@ export function legsInNoShape(ctx: Ctx, what: string): void {
 }
 
 /**
- * Wounded legs heal at once: "Your leg feels better." ("legs feel" when both were hurt), then an
- * encumbrance check. ref: src/do.c heal_legs(0) (no steed; the Dex penalty is not ported)
+ * Wounded legs heal at once: "Your leg feels better." ("legs feel" when both were hurt; not while
+ * riding, when they are the steed's legs, nor for `how` 2), then an encumbrance check (only for
+ * `how` 0). `how`: 0 ordinary, 1 dismounting a steed, 2 limbs turning to stone.
+ * ref: src/do.c heal_legs() (the Dex penalty is not ported)
  */
-export function healLegs(ctx: Ctx): void {
+export function healLegs(ctx: Ctx, how: 0 | 1 | 2 = 0): void {
   const h = hero(ctx);
   if (!hasProp(h, P.WOUNDED_LEGS)) return;
   const both = (woundedLegSides(ctx) & BOTH_SIDES) === BOTH_SIDES;
-  ctx.emit({ type: 'msg', key: both ? 'legs.better_both' : 'timeout.legs_better' });
+  // when mounted, wounded legs applies to the steed
+  if (!riding(ctx.state) && how !== 2)
+    ctx.emit({ type: 'msg', key: both ? 'legs.better_both' : 'timeout.legs_better' });
   setItimeout(ctx.state, h, P.WOUNDED_LEGS, 0);
   delete (nhData(ctx) as unknown as { legSides?: number }).legSides;
-  encumberMsg(ctx);
+  if (how === 0) encumberMsg(ctx);
 }

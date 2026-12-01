@@ -45,6 +45,7 @@ import { monsterDied } from './mondeath';
 import { experienceFor, gainExperience } from './hero';
 import { rawDir } from './stethoscope';
 import { ZAP_DIRECTIONS } from './zap';
+import { monPos } from './steedstate';
 
 export { LEASH };
 
@@ -218,7 +219,7 @@ export function checkLeash(ctx: Ctx, x: number, y: number): void {
   for (const [l, mid] of leashesInUse(ctx)) {
     const otmp = ctx.state.entities[String(l)];
     const mtmp = ctx.state.entities[String(mid)];
-    const mp = mtmp?.c.pos;
+    const mp = mtmp ? monPos(ctx.state, mtmp) : undefined; // (a leashed steed is on her square)
     if (!otmp?.c.item || !mtmp?.c.monster || !mp || mp.level !== hp.level) {
       // "leash in use isn't attached to anything?"
       oUnleash(ctx, l);
@@ -282,7 +283,7 @@ export function leashUpkeep(ctx: Ctx): void {
       oUnleash(ctx, l);
       continue;
     }
-    if (!hp || mtmp.c.pos?.level !== hp.level) {
+    if (!hp || monPos(ctx.state, mtmp)?.level !== hp.level) {
       say(ctx, 'leash.goes_slack');
       oUnleash(ctx, l);
     } else if (!mtmp.c.monster.tame) mUnleashFeedback(ctx, mtmp);

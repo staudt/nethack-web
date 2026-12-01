@@ -26,6 +26,7 @@ import {
 } from '@nh/core';
 import { isUndetected } from './hidestate';
 import { wormRec } from './wormstate';
+import { monPos } from './steedstate';
 import { discover } from './o_init';
 import { P, hasProp, timeoutLeft, updateWornProps, wornIn } from './props';
 
@@ -202,7 +203,7 @@ function cansee(state: Readonly<GameState>, p: { level: string; x: number; y: nu
  * worms, no infravision)
  */
 export function canseemon(ctx: Pick<Ctx, 'state'>, mon: Entity): boolean {
-  const p = mon.c.pos;
+  const p = monPos(ctx.state, mon); // (her steed is on her square)
   return !!p && (cansee(ctx.state, p) || wormKnown(ctx, mon)) && monVisible(ctx, mon);
 }
 

@@ -158,10 +158,11 @@ export function floatUp(ctx: Ctx): void {
  * only where there is a level below), then she sees what is on the floor (not on Air or Water).
  * False when she was not floating after all. `timed` is C's hmask `I_SPECIAL | TIMEOUT`: the potion's
  * levitation and its at-will bit end first; `arti` is C's emask W_ARTI: an invoked artifact's
- * levitation ends too.
+ * levitation ends too; `saddle` is C's emask W_SADDLE: she is getting off her steed (or came
+ * down with it), so she does not float gently down nor fall over in Sokoban.
  * ref: src/trap.c float_down()
  */
-export function floatDown(ctx: Ctx, timed = false, arti = false): boolean {
+export function floatDown(ctx: Ctx, timed = false, arti = false, saddle = false): boolean {
   if (timed) {
     setItimeout(ctx.state, hero(ctx), P.LEVITATION, 0);
     setLevAtWill(ctx, false);
@@ -214,8 +215,8 @@ export function floatDown(ctx: Ctx, timed = false, arti = false): boolean {
     say(ctx, 'bubbles.begin_to_tumble');
   } else if (isWaterLevel(ctx.state, level) && !noMsg) {
     say(ctx, 'bubbles.feel_heavier');
-  } else if (uinwater(ctx) || noMsg) {
-    // u.uinwater messages already in drown()
+  } else if (uinwater(ctx) || noMsg || saddle) {
+    // u.uinwater messages already in drown(); none getting off a steed (`!(emask & W_SADDLE)`)
   } else if (isSokoban(level) && trap) {
     // the additional force of the air currents knocks her off her feet (no selftouch())
     say(ctx, hasProp(h, P.HALLUC) ? 'lev.crashed' : 'lev.fall_over');

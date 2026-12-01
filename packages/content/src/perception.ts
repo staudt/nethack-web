@@ -37,6 +37,7 @@ import { isWormTail, wormHeadEntity } from './wormstate';
 import { MIMIC_APPEARANCES, mappearance, mimicShownAs } from './mimicstate';
 import { eshkOf, shkName } from './eshk';
 import { AMOROUS_DEMON, SUCCUBUS, genderedDef, monFemale } from './gender';
+import { isSteed, monPos, uSteed } from './steedstate';
 
 /** A deterministic 32-bit mix of a few integers (for hallucinated glyphs, which use no RNG). */
 function mix(...ns: number[]): number {
@@ -201,6 +202,20 @@ export function warningShown(
 }
 
 /**
+ * How her steed shows in her place: its own kind (gendered) when it is visible to her
+ * (mon_visible(): not invisible unless she sees invisible, not hiding), a random monster while
+ * she hallucinates; null when she is not riding or cannot see it. ref: include/display.h
+ * maybe_display_usteed(), ridden_mon_to_glyph() (with rn2_on_display_rng: the cosmetic mix here)
+ */
+function steedGlyph(state: Readonly<GameState>, defs: Registry): DefId | null {
+  const steed = uSteed(state);
+  if (!steed || !monVisible({ state }, steed)) return null;
+  if (heroHas(state, P.HALLUC))
+    return defs.monsters[mix(state.seed, state.turn, steed.id) % defs.monsters.length]?.id ?? null;
+  return genderedDef({ state, defs }, steed);
+}
+
+/**
  * The vanilla perception: blindness (no sight), telepathy while blind, and hallucination
  * (every creature and floor object looks like a random one, changing each turn).
  */
@@ -226,16 +241,18 @@ export function registerPerception(api: ModApi): void {
   });
   // invisibility: an invisible monster is not seen on a visible square unless she sees invisible
   // (mon_visible()), and an invisible hero who can't see invisible can't see herself
-  // (canspotself()); a polymorphed hero is drawn as her form (display_self()), unseen or not, so
-  // both answers come from this one def; null otherwise so that later defs get a turn
+  // (canspotself()); a polymorphed hero is drawn as her form (display_self()), unseen or not, and
+  // a riding one as her steed when she sees it (maybe_display_usteed(): a random monster while
+  // hallucinating), so these answers come from this one def; null otherwise so that later defs
+  // get a turn
   api.defineAppearance(REMEMBERED_UNSEEN_APPEARANCE);
   api.definePerception({
     id: 'nh:invisibility',
     // (a worm's tail is seen as its worm is: mon_visible() of the worm)
     hides: (state, _defs, mon) =>
       monInvisible({ state }, wormHeadEntity(state, mon)) && !seeInvisible(state),
-    self: (state) => {
-      const form = heroFormId(state);
+    self: (state, defs) => {
+      const form = steedGlyph(state, defs) ?? heroFormId(state);
       const unseen = cantSeeSelf(state);
       if (form === null && !unseen) return null;
       return {
@@ -327,7 +344,7 @@ export function sensemon(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity): boolean
  * sensed. A warning digit is neither (sensemon() counts only warning of a monster's kind).
  */
 export function canSpotMon(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity): boolean {
-  const p = mon.c.pos;
+  const p = monPos(ctx.state, mon); // (her steed is on her square)
   const hero = getPlayer(ctx.state).c.pos;
   if (!p || p.level !== hero?.level) return false;
   const level = ctx.state.levels[p.level];
@@ -389,9 +406,9 @@ export function rndmonnam(ctx: Pick<Ctx, 'defs' | 'cosmetic'>): DefId {
  * monsters; no "called" form)
  */
 export function monNam(ctx: Pick<Ctx, 'state' | 'defs' | 'cosmetic'>, mon: Entity): string {
-  // x_monnam(): `do_it = !canspotmon(mtmp) && ... && !engulfing_u(mtmp)`
+  // x_monnam(): `do_it = !canspotmon(mtmp) && ... && mtmp != u.usteed && !engulfing_u(mtmp)`
   const engulfing = engulferOf(ctx.state) === mon.id;
-  if (!canSpotMon(ctx, mon) && !engulfing) return '@pronoun.it';
+  if (!canSpotMon(ctx, mon) && !engulfing && !isSteed(ctx.state, mon.id)) return '@pronoun.it';
   // the end of the game suppresses hallucination
   const halluc = hasProp(getPlayer(ctx.state), P.HALLUC) && ctx.state.gameOver === null;
   // priests and minions: priestname() (its own hallucination; engulfing her suppresses

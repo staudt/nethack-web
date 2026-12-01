@@ -14,5 +14,9 @@ describe('soak over roles and races (1)', () => {
     expect(new Set(all.map((a) => a.c.gender)).size).toBe(2);
     expect(new Set(all.map((a) => a.c.align)).size).toBe(3);
   });
-  roleSoaks(['archeologist', 'barbarian', 'caveman', 'healer', 'knight', 'monk', 'priest'], 300);
+  // the Knight rides her pony (m28): seed 3 mounts three times and plays 300 turns (as it does
+  // with the ride offers gated out)
+  roleSoaks(['archeologist', 'barbarian', 'caveman', 'healer', 'knight', 'monk', 'priest'], 300, {
+    knight: 3,
+  });
 });

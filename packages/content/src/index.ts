@@ -15,6 +15,7 @@ import { registerPerception } from './perception';
 import { registerMState } from './mstate';
 import { registerDog } from './dog';
 import { registerLeash } from './leash';
+import { registerSteed } from './steed';
 import { registerGenocide } from './genocide';
 import { registerLuck } from './luck';
 import { PRAY_ACTIONS, registerPray } from './pray';
@@ -183,6 +184,7 @@ export const vanillaMod: Mod = {
     registerLeaveShops(api); // before the pets follow, as goto_level()'s check_special_room(TRUE)
     registerDog(api);
     registerLeash(api);
+    registerSteed(api); // #ride: mounting and dismounting, the "Ride" status
     registerGenocide(api); // after the pets arrive, as goto_level()'s kill_genocided_monsters()
     registerLuck(api);
     registerPray(api);
@@ -905,3 +907,17 @@ export { glowStrength, seeMonstersWarn } from './artiglow';
 export { artiLightRadius } from './light';
 export { maybeHalfPhys, maybeHalfSpell, refreshWornProps, warnOfMonFlags } from './props';
 export { warnOfMonSenses } from './perception';
+export { RIDE_ID, canRide, doride, mountSteed, steedBlocksStealth } from './steed';
+export {
+  dismountSteed,
+  isSteed,
+  monPos,
+  riding,
+  steedId,
+  steedState,
+  uSteed,
+  withSteedAt,
+  type DismountReason,
+  type SteedState,
+} from './steedstate';
+export { STEED_CLASSES, canSaddle } from './saddle';

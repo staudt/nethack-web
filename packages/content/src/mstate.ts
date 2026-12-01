@@ -90,6 +90,12 @@ export function frozenTime(ctx: Pick<Ctx, 'state'>, id: EntityId): number {
   return typeof v === 'number' ? v : 0;
 }
 
+/** `mtmp->mfrozen = n` for a monster already unable to move (n > 0). */
+export function setMfrozen(ctx: Pick<Ctx, 'state'>, id: EntityId, n: number): void {
+  const t = table(ctx, 'mfrozen', true);
+  if (t && n > 0) t[String(id)] = n;
+}
+
 /** ref: src/mhitm.c paralyze_monst(): mcanmove = 0, mfrozen = min(amt, 127) */
 export function paralyzeMonst(ctx: Pick<Ctx, 'state'>, id: EntityId, amt: number): void {
   const t = table(ctx, 'mfrozen', true);
