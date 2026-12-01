@@ -118,6 +118,7 @@ import { dryATowel, isWetTowel } from './glib';
 import { snuffCandle } from './light';
 import { uWipeEngr } from './engr';
 import { shadeMiss } from './shade';
+import { impactDisturbsZombies } from './zombify';
 
 export const THROW_ID: DefId = 'nh:throw';
 
@@ -724,6 +725,7 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
     // sold without asking on a costly spot (stackobj() comes after)
     if (flooreffects(ctx, obj, pos.x, pos.y, 'drop')) return;
     containerImpactDmg(ctx, obj, pos.x, pos.y, false);
+    impactDisturbsZombies(ctx, obj, pos.x, pos.y, true);
     sellobj(ctx, obj, pos.x, pos.y, sellobjState('normal'));
     placeOnFloor(ctx, objId, pos.level, pos.x, pos.y);
     return;
@@ -822,10 +824,12 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
   if (uShops(ctx).length > 0 || isUnpaid(ctx.state, obj)) {
     placeObject(ctx, objId, pos.level, x, y);
     if (!soft) containerImpactDmg(ctx, obj, pos.x, pos.y, false);
+    if (!soft) impactDisturbsZombies(ctx, obj, x, y, true);
     checkShopObj(ctx, obj, x, y, false);
     stackobj(ctx, objId);
     return;
   }
+  if (!soft) impactDisturbsZombies(ctx, obj, x, y, true); // (before it merges into the pile)
   placeOnFloor(ctx, objId, pos.level, x, y); // (a container never merges)
   if (!soft) containerImpactDmg(ctx, obj, pos.x, pos.y, false);
 }

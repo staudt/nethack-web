@@ -10,6 +10,7 @@ import {
   type ModApi,
   type MonsterDef,
 } from '@nh/core';
+import { buryAnObj } from './bury';
 import { extractBuried } from './buriedstate';
 import { mswallowerOf } from './engulfstate';
 import { hungerData } from './hunger';
@@ -21,6 +22,7 @@ import { GLASS_GEMS } from './gem';
 import { isGolem } from './golem';
 import { luckOf } from './luck';
 import { xnameOf } from './objnam';
+import { ZOMBIFY_MON, zombieForm } from './zombify';
 
 /** ref: include/hack.h ROT_AGE: a corpse rots away at this age (turns) */
 export const ROT_AGE = 250;
@@ -149,6 +151,10 @@ export interface DeadMon {
   revived: boolean;
   /** Its name when the hero saw it die (canseemon()) and it was revived, else null. */
   seen: string | null;
+  /** C's `gz.zombify`: a zombie maker killed it bare-handed (its corpse rises as a zombie). */
+  zombify?: boolean;
+  /** CORPSTAT_BURIED: its corpse is buried where it is made (xkilled()'s `burycorpse`). */
+  bury?: boolean;
 }
 
 /** The grown-up dragons whose scales a dead one may leave (`<colour>_dragon_scales`). */
@@ -276,8 +282,10 @@ function golemDrop(
 /**
  * Leaves a corpse where the hero killed `def`, if the rules say so, and starts its rot timer.
  * ref: src/mon.c xkilled() ("corpse--none if hero was inside the monster"), make_corpse().
- * Not ported: the 1 in 6 random "treasure drop" (needs random object generation), burying in
- * pits, zombification, revival of trolls.
+ * Returns the corpse (null when none was left). A zombie maker's kill (`dead.zombify`) gets a
+ * zombify timer, a monster killed in a pit with a boulder about to fill it (`dead.bury`) has
+ * its corpse buried at once. Not ported: the 1 in 6 random "treasure drop" (needs random object
+ * generation).
  */
 export function xkilledCorpse(
   ctx: Ctx,
@@ -285,33 +293,37 @@ export function xkilledCorpse(
   at: { level: string; x: number; y: number },
   byHero = false,
   dead: DeadMon = { revived: false, seen: null },
-): void {
+): EntityId | null {
   // ref: src/mon.c corpse_chance(): "Gas spores always explode upon death" (inside the monster
   // that swallowed it, gm.mswallower, when one did)
   if (def.attacks.some((a) => a.at === 'boom')) {
     deathExplosion?.(ctx, def, at, byHero, swallowerOf(ctx));
-    return;
+    return null;
   }
-  if (graveyardNocorpse(ctx, def, at.level)) return;
+  if (graveyardNocorpse(ctx, def, at.level)) return null;
   const undead = UNDEAD_TO_CORPSE[def.id];
   // G_NOCORPSE stops only make_corpse()'s default case: golems leave their material
-  if (undead === undefined && !isGolem(def) && def.genFlags.includes('nocorpse')) return;
-  if (!corpseChance(ctx, def)) return;
-  if (golemDrop(ctx, def, at)) return;
+  if (undead === undefined && !isGolem(def) && def.genFlags.includes('nocorpse')) return null;
+  if (!corpseChance(ctx, def)) return null;
+  if (golemDrop(ctx, def, at)) return null;
   if (undead !== undefined) {
     // ref: make_corpse() zombies, mummies and vampires: their race's corpse, and an *OLD* one. The
     // ettin mummy leaves none (no ettin here).
-    if (!ctx.defs.isMonster(undead)) return;
+    if (!ctx.defs.isMonster(undead)) return null;
     const id = mkcorpse(ctx, ctx.defs.monster(undead), { at });
     const it = ctx.state.entities[String(id)]?.c.item;
     if (it) it.age = (it.age ?? 0) - (TAINT_AGE + 1);
-    startCorpseTimeout(ctx, id);
-    return;
+    startCorpseTimeout(ctx, id, false, dead.zombify === true);
+    return id;
   }
-  if (def.genFlags.includes('nocorpse')) return; // a straw golem
+  if (def.genFlags.includes('nocorpse')) return null; // a straw golem
   corpseExtras(ctx, def, at, dead);
   const id = mkcorpse(ctx, def, { at });
-  startCorpseTimeout(ctx, id);
+  startCorpseTimeout(ctx, id, false, dead.zombify === true);
+  // ref: make_corpse() default_1: CORPSTAT_BURIED buries it at once (bury_an_obj())
+  const corpse = ctx.state.entities[String(id)];
+  if (dead.bury && corpse) return buryAnObj(ctx, corpse) === 'gone' ? null : id;
+  return id;
 }
 
 /**
@@ -323,6 +335,7 @@ export function startCorpseTimeout(
   ctx: Pick<Ctx, 'state' | 'rng' | 'schedule' | 'defs'>,
   id: number,
   inMklev = false,
+  zombify = false,
 ): void {
   const it = ctx.state.entities[String(id)]?.c.item;
   if (!it) return;
@@ -333,8 +346,9 @@ export function startCorpseTimeout(
   let when = age > ROT_AGE ? rotAdjust : ROT_AGE - age;
   when += rnz(ctx, rotAdjust) - rotAdjust;
   // ref: start_corpse_timeout(): a Rider always revives (rider_revival_time()); a troll revives
-  // 1 time in TROLL_REVIVE_CHANCE for each age 2..TAINT_AGE (revive.ts 'nh:revive_mon'); no
-  // zombify
+  // 1 time in TROLL_REVIVE_CHANCE for each age 2..TAINT_AGE (revive.ts 'nh:revive_mon'); a zombie
+  // maker's kill (`gz.zombify`) of a kind with a zombie form rises as one in 5..19 turns
+  // (revive.ts 'nh:zombify_mon'; `norevive` is not kept)
   if (isRider(it.corpseOf)) {
     ctx.schedule(riderRevivalTime(ctx, it.corpseOf ?? '', false), 'nh:revive_mon', { id });
     return;
@@ -345,6 +359,14 @@ export function startCorpseTimeout(
         ctx.schedule(a, 'nh:revive_mon', { id });
         return;
       }
+  } else if (
+    zombify &&
+    it.corpseOf &&
+    ctx.defs.isMonster(it.corpseOf) &&
+    zombieForm(ctx, ctx.defs.monster(it.corpseOf)) !== null
+  ) {
+    ctx.schedule(5 + ctx.rng.rn2(15), ZOMBIFY_MON, { id }); // rn1(15, 5): 5..19
+    return;
   }
   ctx.schedule(Math.max(when, 1), 'nh:rot_corpse', { id });
 }
@@ -379,11 +401,19 @@ export function setCorpsenm(
 ): void {
   const it = ctx.state.entities[String(id)]?.c.item;
   if (!it) return;
+  // oeaten is the nutrition left: it keeps its share when a <foo> corpse becomes a <foo>
+  // zombie's with a different cnutrit
+  const old = it.corpseOf;
+  if (it.eaten && old && ctx.defs.isMonster(old) && ctx.defs.isMonster(mon)) {
+    const from = ctx.defs.monster(old).nutrition;
+    const to = ctx.defs.monster(mon).nutrition;
+    if (from && from !== to) it.eaten = Math.trunc((it.eaten * to) / from);
+  }
   it.corpseOf = mon;
   ctx.state.timers = ctx.state.timers.filter(
     (t) =>
       !(
-        (t.kind === 'nh:rot_corpse' || t.kind === 'nh:revive_mon') &&
+        (t.kind === 'nh:rot_corpse' || t.kind === 'nh:revive_mon' || t.kind === ZOMBIFY_MON) &&
         (t.data as { id?: unknown } | null)?.id === id
       ),
   );
@@ -391,7 +421,7 @@ export function setCorpsenm(
 }
 
 /** Called when a corpse rots away completely. ref: src/dig.c rot_corpse() */
-function rotCorpse(ctx: Ctx, data: Json): void {
+export function rotCorpse(ctx: Ctx, data: Json): void {
   const id = (data as { id?: unknown } | null)?.id;
   if (typeof id !== 'number') return;
   const e = ctx.state.entities[String(id)];

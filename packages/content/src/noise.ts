@@ -3,6 +3,7 @@ import { sortedIds, type Ctx, type Msg } from '@nh/core';
 import { heroSees } from './mongear';
 import { monNam } from './perception';
 import { clearWaitMask } from './mstate';
+import { disturbBuriedZombies } from './zombify';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -10,7 +11,8 @@ const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
 /**
  * Wakes the monsters near a place without angering them (a waiting one stops waiting unless it
  * is unique). ref: src/mon.c wake_nearto_core(): `dist2 < distance` sets msleeping = 0
- * (wake_msg() says so) and, for a non-G_UNIQ kind, clears STRAT_WAITMASK
+ * (wake_msg() says so) and, for a non-G_UNIQ kind, clears STRAT_WAITMASK; the buried zombies
+ * around the place stir (disturb_buried_zombies())
  */
 export function wakeNearto(ctx: Ctx, x: number, y: number, distance: number): void {
   for (const id of sortedIds(ctx.state)) {
@@ -23,4 +25,5 @@ export function wakeNearto(ctx: Ctx, x: number, y: number, distance: number): vo
     m.asleep = false;
     if (!ctx.defs.monster(e.def).genFlags.includes('uniq')) clearWaitMask(ctx, id);
   }
+  disturbBuriedZombies(ctx, x, y);
 }

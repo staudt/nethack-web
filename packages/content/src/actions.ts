@@ -108,6 +108,8 @@ import { SHOP_DOOR_COST } from './shopdamage';
 import { fightWeb } from './web';
 import { nohands, verysmall } from './mondata';
 import { heroForm, uPassesWalls, uThrowsRocks } from './upoly';
+import { heroStealthy } from './stealth';
+import { disturbBuriedZombies } from './zombify';
 import { currMonLoad } from './mongear';
 import { pooleffects, swimMoveDanger } from './drown';
 import { VIBRATING_SQUARE, invocationMessage } from './invocation';
@@ -367,6 +369,7 @@ function swapWithPet(ctx: Ctx, mon: Entity, from: Pos, to: Pos, dir: Dir): numbe
     key: tame ? 'dog.swap' : 'dog.swap_peaceful',
     params: { mon: `@${mon.def}` },
   });
+  heroTread(ctx, to);
   checkLeashFrom(ctx, from.x, from.y); // ref: domove_core(): check_leash(u.ux0, u.uy0)
   invocationMessage(ctx); // ref: domove_core(): invocation_message() before spoteffects()
   // ref: src/hack.c spoteffects(): pooleffects() first, then the room, the things, the trap
@@ -912,6 +915,20 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region', nopick = false)
   }
 }
 
+/** ref: include/weight.h WT_ELF */
+const WT_ELF = 800;
+
+/**
+ * "Your tread on the ground may disturb the slumber of nearby zombies": not levitating, flying
+ * or stealthy, in a form weighing at least half an elf (unpolymorphed she always does).
+ * ref: src/hack.c domove_core()
+ */
+function heroTread(ctx: Ctx, at: Pos): void {
+  if (levitating(ctx) || flying(ctx) || heroStealthy(ctx)) return;
+  if ((heroForm(ctx)?.weight ?? WT_ELF) < WT_ELF / 2) return;
+  disturbBuriedZombies(ctx, at.x, at.y);
+}
+
 /** The hero steps from `from` onto `to` (test_move() passed). ref: src/hack.c domove() */
 function stepTo(ctx: Ctx, level: Level, from: Pos, to: Pos): number {
   const player = getPlayer(ctx.state);
@@ -923,6 +940,7 @@ function stepTo(ctx: Ctx, level: Level, from: Pos, to: Pos): number {
   ctx.emit({ type: 'moved', id: player.id, from, to });
   // ref: domove_core(): m_postmove_effect(&gy.youmonst): her form's trail on u.ux0, u.uy0
   heroPostmoveEffect(ctx, from);
+  heroTread(ctx, to);
   checkLeashFrom(ctx, from.x, from.y); // ref: domove_core(): check_leash(u.ux0, u.uy0)
   invocationMessage(ctx); // ref: domove_core(): invocation_message() before spoteffects()
   // ref: src/hack.c spoteffects(): pooleffects() first; when she moved (crawled out, saved)

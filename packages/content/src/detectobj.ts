@@ -8,8 +8,9 @@
 // trap_detect(), do_mapping(), do_vicinity_map(), cvt_sdoor_to_door() (a cursed object
 // detector also shows mimics posing as objects)
 //
-// The steed (off the map) counts as a monster on her square, as C's fmon walk finds it there. Not
-// ported (DEVIATIONS "Detection"): buried objects (none exist), the trapped-door and trapped-chest
+// The steed (off the map) counts as a monster on her square, as C's fmon walk finds it there.
+// Buried objects are found (object detection, trap detection's buried chests: m30). Not
+// ported (DEVIATIONS "Detection"): the trapped-door and trapped-chest
 // glyphs (a found chest trap is only known, `tknown`; a door trap is not shown), body parts of
 // other forms ("feet", "nose" and "toes" always), observe_object() (every object is seen up close
 // here), level `nommap` (no such level).
@@ -33,6 +34,7 @@ import {
   type ObjectClass,
 } from '@nh/core';
 import { boxTknown, doorTrapped, isBoxTrapped, setBoxTknown } from './btrapstate';
+import { buriedOn } from './buriedstate';
 import { showMapSpot } from './detect';
 import { mapInvisible } from './invis';
 import { nhData } from './items';
@@ -76,6 +78,16 @@ function floorObjects(ctx: Ctx, level: Level): Entity[] {
   for (const id of sortedIds(ctx.state)) {
     const e = ctx.state.entities[String(id)];
     if (e && e.c.pos?.level === level.id && isItem(ctx.defs, e)) out.push(e);
+  }
+  return out;
+}
+
+/** The buried objects of the hero's level and their squares, newest first (buriedobjlist). */
+function buriedObjects(ctx: Ctx, level: Level): { o: Entity; x: number; y: number }[] {
+  const out: { o: Entity; x: number; y: number }[] = [];
+  for (const b of buriedOn(ctx.state, level.id)) {
+    const o = ctx.state.entities[String(b.id)];
+    if (o) out.push({ o, x: b.x, y: b.y });
   }
   return out;
 }
@@ -393,8 +405,8 @@ export function foodDetect(ctx: Ctx, sobj: Detector): { nothing: boolean; known:
  * sense objects nearby."; nothing: the strange feeling "You feel a lack of something." (true:
  * the detector was used up). With a class (a crystal ball's), only objects of that class, also
  * inside containers, are counted and the first one of each pile or inventory is shown ("You
- * detect the presence of weapons."). ref: src/detect.c object_detect() (no buried objects, no
- * boulder symbol overlap)
+ * detect the presence of weapons."). Buried objects count and are shown first (what lies on the
+ * floor there is shown over them). ref: src/detect.c object_detect() (no boulder symbol overlap)
  */
 export function objectDetect(
   ctx: Ctx,
@@ -418,6 +430,12 @@ export function objectDetect(
     if (heroAt(ctx, o.c.pos?.x ?? -1, o.c.pos?.y ?? -1)) ctu++;
     else ct++;
   }
+  const buried = buriedObjects(ctx, level);
+  for (const { o, x, y } of buried) {
+    if (!match(o)) continue;
+    if (heroAt(ctx, x, y)) ctu++;
+    else ct++;
+  }
   const cursed = detector?.buc === 'cursed';
   const mimicOk = (mon: Entity): boolean => {
     if (!cursed || mApType(ctx, mon.id) !== 'object') return false;
@@ -439,6 +457,11 @@ export function objectDetect(
     }
     say(ctx, 'detect.objects.nearby', { stuff });
     return false;
+  }
+  // map all buried objects first (the floor's override them)
+  for (const { o, x, y } of buried) {
+    const found = match(o);
+    if (found) mapObject(ctx, level, found, x, y);
   }
   if (!cls) {
     // the top object of each pile (floor objects, then monsters' override them)
@@ -553,6 +576,8 @@ export function trapDetect(ctx: Ctx, sobj: Detector): boolean {
   const hp = getPlayer(ctx.state).c.pos;
   const there = (x: number, y: number): boolean => !(hp && hp.x === x && hp.y === y);
   const boxes: { e: Entity; x: number; y: number }[] = [];
+  // the buried chests first (display_trap_map(): the floor's override them)
+  for (const { o, x, y } of buriedObjects(ctx, level)) trappedBoxes(ctx, [o], { x, y }, boxes);
   trappedBoxes(ctx, floorObjects(ctx, level), null, boxes);
   for (const mon of levelMonsters(ctx, level)) {
     const p = mpos(ctx, mon);

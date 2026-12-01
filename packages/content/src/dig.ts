@@ -18,8 +18,7 @@
 // zombie or a mummy, the grave robber's guilt) (m26 step 6).
 // Digging a pit or hole unearths what lies buried there (maketrap(); "something unearthed": what
 // is here), and magical digging buries a land mine or bear trap first (cnv_trap_obj()) (m30).
-// Not ported (DEVIATIONS "Digging"): statue traps, the buried objects of a grave (its
-// contents are never made), impact_drop() (floor objects stay when she falls), liquid flowing into
+// Not ported (DEVIATIONS "Digging"): statue traps, impact_drop() (floor objects stay when she falls), liquid flowing into
 // a pit dug sideways (zap_dig()'s pit_flow()),
 // the air/water and Earth levels, engulfing, leashed pets, Flying (no source yet), and pits
 // or holes in doorways (core keeps traps on plain floor: "The doorway here is too hard to dig

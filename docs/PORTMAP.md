@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 7085 citations.
+278 NetHack files, 7109 citations.
 
 ## dat/Arc-fila.lua
 
@@ -810,6 +810,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `is_ndemon()`: `packages/content/src/mondata.ts`
 - `is_placeholder()`: `packages/content/src/newcham.ts`
 - `is_prince()`: `packages/content/src/mondata.ts`
+- `is_reviver()`: `packages/content/src/revive.ts`
 - `is_rider()`: `packages/content/src/mondata.ts`
 - `is_shapeshifter()`: `packages/content/src/chamstate.ts`
 - `is_silent()`: `packages/content/src/potionhit.ts`
@@ -1083,7 +1084,7 @@ whole. A missing function may still be ported under a citation this parser canno
 ## include/weight.h
 
 - (file): `packages/content/src/stats.ts`
-- `WT_ELF()`: `packages/content/src/landmine.ts`
+- `WT_ELF()`: `packages/content/src/actions.ts`, `packages/content/src/landmine.ts`
 - `WT_HUMAN()`: `packages/content/src/mondata.ts`
 - `WT_NOISY_INV()`: `packages/content/src/fumble.ts`
 - `WT_SPLASH_THRESHOLD()`: `packages/content/src/flooreffects.ts`
@@ -1410,7 +1411,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/dig.ts`
 - `DIGTYP_()`: `packages/content/src/dig.ts`
 - `adj_pit_checks()`: `packages/content/src/dig.ts`
-- `bury_an_obj()`: `packages/content/src/bury.ts`, `packages/content/src/themefill.ts`
+- `bury_an_obj()`: `packages/content/src/bury.ts`
 - `bury_objs()`: `packages/content/src/bury.en.ts`, `packages/content/src/bury.ts`, `packages/content/src/shk.ts`
 - `ceiling()`: `packages/content/src/read.ts`
 - `dig()`: `packages/content/src/dig.ts`, `packages/content/src/mdig.ts`
@@ -1516,6 +1517,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `uescaped_shaft()`: `packages/content/src/trap.ts`
 - `uteetering_at_seen_pit()`: `packages/content/src/trap.ts`
 - `wipeoff()`: `packages/content/src/creampie.ts`
+- `zombify_mon()`: `packages/content/src/revive.ts`
 
 ## src/do_name.c
 
@@ -1956,6 +1958,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `could_move_onto_boulder()`: `packages/content/src/moverock.ts`
 - `crawl_destination()`: `packages/content/src/drown.ts`
 - `distmin()`: `packages/content/src/zoo.ts`
+- `disturb_buried_zombies()`: `packages/content/src/zombify.ts`
 - `domove()`: `packages/content/src/actions.ts`, `packages/content/src/combat.ts`, `packages/content/src/engr.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/travel.ts`
 - `domove_attackmon_at()`: `packages/content/src/actions.ts`
 - `domove_bump_mon()`: `packages/content/src/actions.ts`
@@ -1970,6 +1973,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `findtravelpath()`: `packages/content/src/travel.ts`
 - `hcolor()`: `packages/content/src/hcolor.ts`
 - `hcolors()`: `packages/content/src/hcolor.ts`
+- `impact_disturbs_zombies()`: `packages/content/src/zombify.ts`
 - `impaired_movement()`: `packages/content/src/hackmove.ts`
 - `in_rooms()`: `packages/content/src/shopdamage.ts`, `packages/content/src/urooms.ts`, `packages/core/src/rooms.ts`
 - `in_town()`: `packages/core/src/rooms.ts`
@@ -2079,6 +2083,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `count_contents()`: `packages/content/src/shk.ts`
 - `count_unpaid()`: `packages/content/src/price.ts`
 - `def_inv_order()`: `packages/content/src/itemactions.ts`
+- `display_binventory()`: `packages/content/src/zap.ts`
 - `display_inventory()`: `packages/content/src/disclose.ts`
 - `display_pickinv()`: `packages/content/src/wizard/identify.ts`
 - `dolook()`: `packages/content/src/engrave.ts`, `packages/content/src/itemactions.ts`
@@ -2561,7 +2566,9 @@ whole. A missing function may still be ported under a citation this parser canno
 - `wake_nearby()`: `packages/content/src/apply.ts`, `packages/content/src/btrapped.ts`, `packages/content/src/trap.ts`
 - `wake_nearto_core()`: `packages/content/src/apply.ts`, `packages/content/src/noise.ts`
 - `wakeup()`: `packages/content/src/actions.ts`, `packages/content/src/cast.ts`, `packages/content/src/mimic.ts`, `packages/content/src/peaceful.ts`
-- `xkilled()`: `packages/content/src/buzz.ts`, `packages/content/src/combat.ts`, `packages/content/src/corpses.ts`, `packages/content/src/dog.en.ts`, `packages/content/src/earthquake.ts`, `packages/content/src/hmon.ts`, `packages/content/src/luck.ts`, `packages/content/src/mondeath.ts`, `packages/content/src/muse.ts`, `packages/content/src/peaceful.ts`, `packages/content/src/rollboulder.ts`, `packages/content/src/stoning.ts`
+- `xkilled()`: `packages/content/src/buzz.ts`, `packages/content/src/combat.ts`, `packages/content/src/corpses.ts`, `packages/content/src/dog.en.ts`, `packages/content/src/earthquake.ts`, `packages/content/src/hmon.ts`, `packages/content/src/luck.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mondeath.ts`, `packages/content/src/muse.ts`, `packages/content/src/peaceful.ts`, `packages/content/src/rollboulder.ts`, `packages/content/src/stoning.ts`
+- `zombie_form()`: `packages/content/src/zombify.ts`
+- `zombie_maker()`: `packages/content/src/zombify.ts`
 
 ## src/mondata.c
 
@@ -2623,6 +2630,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dochugw()`: `packages/content/src/travel.ts`
 - `holds_up_web()`: `packages/content/src/web.ts`
 - `leppie_avoidance()`: `packages/content/src/monmove.ts`
+- `leppie_stash()`: `packages/content/src/monmove.ts`
 - `m_avoid_soko_push_loc()`: `packages/content/src/dogmove.ts`
 - `m_break_boulder()`: `packages/content/src/messages.en.ts`, `packages/content/src/monmove.ts`
 - `m_can_break_boulder()`: `packages/content/src/monmove.ts`
@@ -3652,7 +3660,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `stoned_dialogue()`: `packages/content/src/stoning.ts`
 - `stoned_texts()`: `packages/content/src/stoning.en.ts`
 - `stop_timer()`: `packages/content/src/eggstate.ts`, `packages/content/src/figurinestate.ts`
-- `timeout_funcs()`: `packages/content/src/bury.ts`
+- `timeout_funcs()`: `packages/content/src/bury.ts`, `packages/content/src/zombify.ts`
 - `vomiting_dialogue()`: `packages/content/src/hunger.ts`
 
 ## src/topten.c
@@ -4061,7 +4069,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/zap.c
 
-- (file): `packages/content/src/dig.ts`, `packages/content/src/uhave.ts`, `packages/content/src/zap.en.ts`
+- (file): `packages/content/src/dig.ts`, `packages/content/src/revive.ts`, `packages/content/src/uhave.ts`, `packages/content/src/zap.en.ts`
 - `DMG_DESTROY_SCALE()`: `packages/content/src/erode.ts`
 - `ZT_MAGIC_MISSILE()`: `packages/content/src/buzz.ts`
 - `backfire()`: `packages/content/src/zap.ts`
@@ -4090,7 +4098,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `flash_str()`: `packages/content/src/buzz.ts`
 - `flashburn()`: `packages/content/src/buzz.ts`
 - `fracture_rock()`: `packages/content/src/boulder.ts`, `packages/content/src/shk.en.ts`, `packages/content/src/shk.ts`
-- `get_obj_location()`: `packages/content/src/chesttrap.ts`, `packages/content/src/polyobj.ts`
+- `get_obj_location()`: `packages/content/src/chesttrap.ts`, `packages/content/src/polyobj.ts`, `packages/content/src/revive.ts`
 - `inventory_resistance_check()`: `packages/content/src/erode.ts`
 - `learnwand()`: `packages/content/src/zap.ts`
 - `makewish()`: `packages/content/src/wish.ts`, `packages/content/src/wizard/wish.ts`
@@ -4132,6 +4140,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `zapyourself()`: `packages/content/src/camera.ts`, `packages/content/src/zap.ts`
 - `zhitm()`: `packages/content/src/buzz.ts`
 - `zhitu()`: `packages/content/src/buzz.ts`
+- `zombie_can_dig()`: `packages/content/src/revive.ts`
 
 ## util/makedefs.c
 

@@ -27,6 +27,7 @@ import {
   entitiesAt,
   floorItemsOn,
   inventoryOf,
+  itemsAt,
 } from '@nh/core';
 import { openDoorAt } from './actions';
 import { beeEatJelly } from './beejelly';
@@ -59,6 +60,7 @@ import {
   mpickstuff,
   mpickstuffSkips,
   heroSees,
+  minvent,
   setMonFlag,
 } from './mongear';
 import { buzzmuAvailable, mattackRanged } from './mthrowu';
@@ -131,7 +133,9 @@ import {
   shkname,
 } from './shk';
 import { holetime, shkFixesDamage } from './shkdamage';
-import { T, isObstructedId, setTerrain } from './terrain';
+import { T, isObstructedId, setTerrain, terrainIdAt } from './terrain';
+import { buryAnObj } from './bury';
+import { placeOnFloor, removeFromInventory } from './items';
 import {
   digAbility,
   mDigweaponCheck,
@@ -158,7 +162,8 @@ import {
   nohands,
   throwsRocks,
 } from './mondata';
-import { isLava, isPool, mInAir } from './liquid';
+import { grounded, isLava, isPool, mInAir } from './liquid';
+import { disturbBuriedZombies } from './zombify';
 import { isWormTail, mAt, wormRec } from './wormstate';
 import { wormCross, wormMove, wormNomove } from './worm';
 import { wipeEngrAt } from './engr';
@@ -1267,6 +1272,29 @@ function canTunnelNow(ctx: Ctx, mon: Entity, heroPos: Pos): boolean {
   return !(needsPick(def) && hostile && dist2(p.x, p.y, heroPos.x, heroPos.y) <= 8);
 }
 
+const GOLD_PIECE = 'nh:gold_piece';
+
+/**
+ * A leprechaun that teleported away buries its gold 3 times in 4 when it is out of her sight on
+ * plain room floor (not in a shop, not on a trap): it drops it there and the gold on that spot is
+ * buried (digging finds it). ref: src/monmove.c leppie_stash()
+ */
+export function leppieStash(ctx: Ctx, mon: Entity): void {
+  const p = mon.c.pos;
+  if (mon.def !== 'nh:leprechaun' || !mon.c.monster || !p) return;
+  const level = ctx.state.levels[p.level];
+  if (!level || mCanSeeU(ctx, mon) || inAnyShop(level, p.x, p.y)) return;
+  if (terrainIdAt(level, p.x, p.y) !== T.floor || trapAt(level, p.x, p.y)) return;
+  if (!ctx.rng.rn2(4)) return;
+  const gold = minvent(ctx, mon.id).find((o) => o.def === GOLD_PIECE);
+  if (!gold) return;
+  // mdrop_obj(mtmp, gold, FALSE): onto the room floor (no water there), merging with gold there
+  removeFromInventory(ctx, gold.id);
+  placeOnFloor(ctx, gold.id, p.level, p.x, p.y);
+  const pile = itemsAt(ctx.defs, ctx.state, p.level, p.x, p.y).find((o) => o.def === GOLD_PIECE);
+  if (pile) buryAnObj(ctx, pile);
+}
+
 /**
  * What happens after a monster stepped (MMOVE_MOVED): traps, opening a door it stepped onto (a
  * tunneller breaks it instead), digging the square it stepped into, picking things up.
@@ -1495,8 +1523,8 @@ export function dochug(
 
   const def = ctx.defs.monster(ctx.state.entities[String(id)]?.def ?? 'nh:none');
   const self = ctx.state.entities[String(id)];
-  // ref: dochug(): "Some monsters teleport. Teleportation costs a turn." (not the Wizard;
-  // `leppie_stash()` is not ported: see DEVIATIONS "Theft")
+  // ref: dochug(): "Some monsters teleport. Teleportation costs a turn." (not the Wizard); a
+  // leprechaun that got away may bury its gold
   if (
     self &&
     isFleeing(ctx, id) &&
@@ -1505,7 +1533,7 @@ export function dochug(
     !isWiz(ctx, id) &&
     !noteleportLevel(ctx, getLevel(ctx.state, pos.level), id)
   ) {
-    rlocMon(ctx, self, true);
+    if (rlocMon(ctx, self, true)) leppieStash(ctx, self);
     return;
   }
   // ref: dochug(): "some monsters have special abilities" (m_respond(): the shrieker's shriek)
@@ -1681,6 +1709,10 @@ export function dochug(
         distfleeck(); // recalc
         if (status === 'nomoves' && scared) panicattk = true;
         if (status === 'moved') {
+          // ref: dochug() MMOVE_MOVED: a grounded mover disturbs the buried zombies around it
+          const mvd = ctx.state.entities[String(id)];
+          if (mvd?.c.pos && grounded(ctx, ctx.defs.monster(mvd.def)))
+            disturbBuriedZombies(ctx, mvd.c.pos.x, mvd.c.pos.y);
           // ref: dochug(): "Monsters can move and then shoot on same turn": a monster with a
           // weapon or a ranged attack (C's ranged_attk_available(): breath, spit or gaze, and an
           // AT_MAGC ray that buzzmu() casts and it has not seen her resist; mage and clerical

@@ -93,6 +93,7 @@ import { angryGuards, pacifyGuards } from './watch';
 import { roleIs, urole } from './urole';
 import { exercise } from './exercise';
 import { heroSeqNum } from './heroseq';
+import { buriedLoc } from './buriedstate';
 
 const MATTOCK = 'nh:dwarvish_mattock';
 const PICK_AXE = 'nh:pick_axe';
@@ -1746,9 +1747,9 @@ function allItems(ctx: Ctx): Entity[] {
 }
 
 /**
- * Clears no_charge on the floor objects of the hero's level (and what they hold): with `shk`,
- * only those in his shop, outside any shop or in a deserted one; with null, all of them.
- * ref: src/shk.c clear_no_charge(), clear_no_charge_obj() (no buried objects)
+ * Clears no_charge on the floor and buried objects of the hero's level (and what they hold):
+ * with `shk`, only those in his shop, outside any shop or in a deserted one; with null, all of
+ * them. ref: src/shk.c clear_no_charge(), clear_no_charge_obj()
  */
 function clearNoCharge(ctx: Ctx, shk: EntityId | null): void {
   const level = getLevel(ctx.state);
@@ -1756,8 +1757,10 @@ function clearNoCharge(ctx: Ctx, shk: EntityId | null): void {
     const it = o.c.item;
     if (!it?.noCharge) continue;
     const top = topContainer(ctx.state, o);
-    const p = top.c.item?.carriedBy === null ? top.c.pos : undefined;
-    if (!p || p.level !== level.id) continue; // OBJ_FLOOR or OBJ_CONTAINED on this level only
+    const p =
+      top.c.item?.carriedBy === null ? (top.c.pos ?? buriedLoc(ctx.state, top.id)) : undefined;
+    // OBJ_FLOOR, OBJ_CONTAINED or OBJ_BURIED on this level only
+    if (!p || p.level !== level.id) continue;
     const rno = shopRoomAt(level, p.x, p.y);
     const resident = rno === undefined ? null : residentOf(ctx, level, rno);
     if (shk === null || resident === null || resident === shk) delete it.noCharge;

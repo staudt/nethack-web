@@ -1,7 +1,7 @@
 // m27 step 3: the other six themed fills and the post-level pass. Each fill is forced with the
 // wizard's choice (modData.nh.themerm, C's THEMERMFILL) on new Dungeons of Doom levels, and its
-// things are checked in the themed rooms; the buried zombies are run on a level by hand to see
-// that they leave nothing behind (until m30 step 3; the buried treasure: m30.graves.test.ts).
+// things are checked in the themed rooms; the buried zombies are run on a level by hand (their
+// rising: m30.zombies.test.ts; the buried treasure: m30.graves.test.ts).
 // ref: dat/themerms.lua "Ice room", "Cloud room", "Garden", "Buried treasure", "Buried zombies",
 // "Teleportation hub", make_garden_walls(), make_dig_engraving(), make_a_trap(),
 // post_level_generate(); src/region.c create_gas_cloud_selection(); src/mkmaze.c set_levltyp()
@@ -17,7 +17,6 @@ import {
   type GameState,
   type Level,
   type Mod,
-  type Rng,
   type Room,
 } from '@nh/core';
 import { describe, expect, test } from 'vitest';
@@ -28,6 +27,8 @@ import { levelClouds } from '../src/region';
 import { selRoom } from '../src/selection';
 import { isSdoorId, T, terrainIdAt } from '../src/terrain';
 import { makeThemeFills } from '../src/themefill';
+import { buriedOn } from '../src/buriedstate';
+import { ZOMBIFY_MON } from '../src/zombify';
 import { dataOf, TRAP, teleTrap } from '../src/trap';
 
 const probe: { fn: (ctx: Ctx) => void } = { fn: () => undefined };
@@ -228,7 +229,7 @@ describe('the other six fills', () => {
     expect(total).toBeGreaterThan(1.5 * rooms.length);
   });
 
-  test('buried zombies: drawn for, nothing left behind (m30 step 3)', () => {
+  test('buried zombies: corpses buried in the room, each waiting 990..1010 turns to rise', () => {
     // the buried treasure keeps its chest since m30 step 2: m30.graves.test.ts
     const { state } = engine.newGame({ seed: 5 });
     run(state, (ctx) => ctx.goToLevel({ dungeon: 'nh:main', dlevel: 8 }, 'random'));
@@ -236,23 +237,28 @@ describe('the other six fills', () => {
     run(state, (ctx) => {
       const level = getLevel(ctx.state);
       const room = level.rooms.findIndex((r) => r.type === undefined);
-      const before = Object.keys(ctx.state.entities).length;
-      const timers = ctx.state.timers.length;
-      let draws = 0;
-      const counted: Rng = {
-        next: () => (draws++, ctx.rng.next()),
-        rn2: (x) => (draws++, ctx.rng.rn2(x)),
-        rnd: (x) => (draws++, ctx.rng.rnd(x)),
-        d: (n, s) => (draws++, ctx.rng.d(n, s)),
-      };
-      level.themeFills = [{ room, fill }];
-      makeThemeFills({ ...ctx, rng: counted }, level);
-      delete level.themeFills;
-      expect(Object.keys(ctx.state.entities).length).toBe(before);
-      expect(ctx.state.timers.length).toBe(timers);
       const r = level.rooms[room]!;
-      // per corpse its kind, spot, burial and zombify timer
-      expect(draws).toBeGreaterThan(2 * Math.floor(((1 + r.hx - r.lx) * (1 + r.hy - r.ly)) / 2));
+      const before = new Set(buriedOn(ctx.state, level.id).map((b) => b.id));
+      level.themeFills = [{ room, fill }];
+      makeThemeFills(ctx, level);
+      delete level.themeFills;
+      const added = buriedOn(ctx.state, level.id).filter((b) => !before.has(b.id));
+      expect(added).toHaveLength(Math.floor(((1 + r.hx - r.lx) * (1 + r.hy - r.ly)) / 2));
+      for (const b of added) {
+        const corpse = ctx.state.entities[String(b.id)]!;
+        expect(corpse.def).toBe('nh:corpse');
+        expect(corpse.c.pos).toBeUndefined();
+        // inside the room
+        expect(b.x >= r.lx && b.x <= r.hx && b.y >= r.ly && b.y <= r.hy).toBe(true);
+        expect(['nh:kobold', 'nh:gnome', 'nh:orc', 'nh:dwarf', 'nh:elf', 'nh:human']).toContain(
+          corpse.c.item?.corpseOf,
+        );
+        // its rot timer was replaced by the zombify timer
+        const mine = ctx.state.timers.filter((t) => (t.data as { id?: number }).id === b.id);
+        expect(mine.map((t) => t.kind)).toEqual([ZOMBIFY_MON]);
+        const left = mine[0]!.at - ctx.state.turn;
+        expect(left >= 990 && left <= 1010).toBe(true);
+      }
       expect((ctx.state.modData['nh'] as Record<string, unknown>)['themePost']).toBeUndefined();
     });
   });

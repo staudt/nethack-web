@@ -21,6 +21,7 @@ import { alignGname } from '../src/gods';
 import { QUEST, questEntry } from '../src/levelflags';
 import { ualignBase } from '../src/luck';
 import { comPager, findQuestArtifact, qtPager, questParams } from '../src/questpgr';
+import { addToBuried } from '../src/buriedstate';
 import { questStatus, setQuest } from '../src/queststate';
 import { QUEST_TEXT } from '../src/questtxt';
 import { roleDefId } from '../src/urole';
@@ -270,6 +271,11 @@ describe('the arrival lines', () => {
     delete orb!.c.pos;
     expect(findQuestArtifact(state, level, ['floor', 'minvent'])).toBeNull();
     expect(findQuestArtifact(state, level, ['invent'])?.id).toBe(orb!.id);
+    // buried on the goal level (m30): on_goal()'s chains include the buried objects
+    it.carriedBy = null;
+    addToBuried({ state }, orb!, level.id, 5, 5);
+    expect(findQuestArtifact(state, level, ['floor', 'minvent'])).toBeNull();
+    expect(findQuestArtifact(state, level, ['floor', 'minvent', 'buried'])?.id).toBe(orb!.id);
   });
 });
 

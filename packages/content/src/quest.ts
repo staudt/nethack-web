@@ -96,7 +96,7 @@ function onLocate(ctx: Ctx, change: LevelChange): void {
 
 /**
  * On the goal level: "goal_first", then "goal_next" while her quest artifact is still on the
- * level (on the floor or carried by a monster; hers does not count), else "goal_alt" (falling
+ * level (on the floor, carried by a monster or buried; hers does not count), else "goal_alt" (falling
  * back to "goal_next"); nothing after the nemesis's death. `madeGoal` counts the visits up to 7.
  * ref: src/quest.c on_goal()
  */
@@ -108,7 +108,7 @@ function onGoal(ctx: Ctx, change: LevelChange): void {
     qtPager(ctx, 'goal_first');
     setQuest(ctx, { madeGoal: 1 });
   } else {
-    const qarti = findQuestArtifact(ctx.state, level, ['floor', 'minvent']);
+    const qarti = findQuestArtifact(ctx.state, level, ['floor', 'minvent', 'buried']);
     qtPager(ctx, qarti ? 'goal_next' : 'goal_alt');
     if (q.madeGoal < 7) setQuest(ctx, { madeGoal: q.madeGoal + 1 });
   }

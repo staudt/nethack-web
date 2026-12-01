@@ -52,6 +52,9 @@ export const zapMessagesEn: Record<string, string> = {
   'revive.startled_gone': 'Startled, {mon|the} drops a {corpse} as it disappears!',
   'revive.appears': '{mon|The} suddenly appears!',
   'revive.appears_chewed': 'The bite-covered {mon} suddenly appears!',
+  'revive.claws_out': '{mon|An} claws itself out of the ground!',
+  'revive.claws_out_something': 'Something claws itself out of the ground!',
+  'revive.scratching': 'You hear scratching noises.',
   'revive.less_hassled': 'You feel less hassled.',
   'revive.much_less_hassled': 'You feel much less hassled.',
   'revive.mon_vanishes': '{mon|The} vanishes.',
@@ -141,6 +144,7 @@ export const zapMessagesEn: Record<string, string> = {
   'zap.probe.carrying': '{mon|The} is carrying:',
   'zap.probe.inventory': 'Inventory',
   'zap.probe.contents': 'Contents',
+  'zap.probe.buried': 'Things that are buried here:',
   'zap.probe.empty': 'The {item} is empty.',
   'zap.probe.sdoor': 'Probing reveals a secret door.',
   // zap_map(): probing reveals a trap ("the" for the invocation level's vibrating square)

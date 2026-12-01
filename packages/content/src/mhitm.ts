@@ -80,6 +80,7 @@ import { isSilver, silverSearsMm } from './silver';
 import { shadeMiss } from './shade';
 import { resists } from './mresist';
 import { isSteed, uSteed, withSteedAt } from './steedstate';
+import { zombieForm, zombieMaker } from './zombify';
 
 export { M_ATTK };
 
@@ -240,7 +241,13 @@ function mdamagem(
   hp.cur -= damage;
   if (hp.cur < 1) {
     const victimLevel = mdef.c.monster?.level ?? 0;
-    monkilled(ctx, mdef.id, true, undefined, atk.ad === 'dgst' ? 'dgst' : undefined);
+    // a zombie maker's bare-handed touch, claw or bite raises its victim as a zombie
+    const zombify =
+      !mwep &&
+      zombieMaker(ctx, magr) &&
+      (atk.at === 'touch' || atk.at === 'claw' || atk.at === 'bite') &&
+      zombieForm(ctx, ctx.defs.monster(mdef.def)) !== null;
+    monkilled(ctx, mdef.id, true, undefined, atk.ad === 'dgst' ? 'dgst' : undefined, zombify);
     if (alive(ctx, mdef.id)) return M_ATTK.HIT; // mdef lifesaved
     return M_ATTK.DEF_DIED | (growUp(ctx, magr.id, victimLevel) ? 0 : M_ATTK.AGR_DIED);
   }

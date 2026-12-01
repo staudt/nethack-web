@@ -33,7 +33,8 @@ import { registerFigurines } from './figurine';
 import { SIT_ACTIONS } from './dosit';
 import { ENGRAVE_ACTIONS } from './engrave';
 import { registerEngr } from './engr';
-import { registerRevive, reviveCorpse, setReviveRloc } from './revive';
+import { registerRevive, reviveCorpse, setReviveFillPit, setReviveRloc } from './revive';
+import { fillPit } from './flooreffects';
 import { setReviveCorpse } from './rider';
 import { registerHero } from './hero';
 import { registerKit } from './kit';
@@ -229,6 +230,7 @@ export const vanillaMod: Mod = {
     registerFigurines(api);
     registerRevive(api);
     setReviveRloc(rlocMon); // a Rider bumps a monster off its corpse (revive_mon())
+    setReviveFillPit((ctx, x, y) => fillPit(ctx, x, y)); // a zombie clawing out (revive_corpse())
     setReviveCorpse(reviveCorpse); // a Rider's corpse handled (rider_corpse_revival())
     registerSounds(api); // dosounds() before do_storms(), as moveloop_core()
     registerStorms(api); // do_storms() before gethungry(), as moveloop_core()

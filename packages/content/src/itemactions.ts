@@ -101,6 +101,7 @@ import {
   type SellOffer,
   type SellState,
 } from './shk';
+import { impactDisturbsZombies } from './zombify';
 
 // ---------------------------------------------------------------------------------------------
 // helpers
@@ -946,6 +947,7 @@ function dropItem(ctx: Ctx, e: Entity, sell: SellState | null): boolean | SellOf
   if (altar) doaltarobj(ctx, e);
   // ref: src/do.c dropx(): flooreffects() (into water or lava)
   if (floorEffectsLate(ctx, e, pos.x, pos.y, 'drop')) return true;
+  impactDisturbsZombies(ctx, e, pos.x, pos.y, false); // ref: dropz() (no impact)
   // ref: src/do.c dropz(): place_object(), sellobj(), stackobj()
   const offer = sell ? sellobj(ctx, e, pos.x, pos.y, sell) : null;
   if (offer) {
@@ -975,6 +977,7 @@ export function dropx(ctx: Ctx, e: Entity): void {
   }
   if (aAlign(ctx, pos.x, pos.y) !== null) doaltarobj(ctx, e);
   if (floorEffectsLate(ctx, e, pos.x, pos.y, 'drop')) return;
+  impactDisturbsZombies(ctx, e, pos.x, pos.y, false); // ref: dropz() (no impact)
   placeOnFloor(ctx, e.id, pos.level, pos.x, pos.y);
 }
 

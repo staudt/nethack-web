@@ -58,6 +58,7 @@ import { exercise } from './exercise';
 import { flying, isMtrapped, isPit, levitating, uLocomotion } from './trapstate';
 import { heroForm, uPassesWalls, uThrowsRocks } from './upoly';
 import { verysmall } from './mondata';
+import { disturbBuriedZombies } from './zombify';
 
 /**
  * A boulder pushed onto a rolling boulder trap rolls away (rollboulder.ts, which sits above
@@ -461,6 +462,8 @@ export function moverock(ctx: Ctx, dir: Dir, nopick = false): 'moved' | 'blocked
       cannotPushMsg(ctx, what);
       return cannotPush(ctx, sx, sy);
     }
+    // at this point the boulder should be able to move: rumbling disturbs buried zombies
+    disturbBuriedZombies(ctx, sx, sy);
     if (boulderHitsPool(ctx, otmp, rx, ry, true)) continue;
     if (ttmp && ttmp.def === TRAP.landmine && landminePush?.(ctx, ttmp, otmp, what)) {
       // the blast breaks the boulder apart or scatters it (into the new pit: fill_pit())

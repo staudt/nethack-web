@@ -68,6 +68,8 @@ export interface WishSpec {
   mon: DefId | null;
   /** "historic" (d.ishistoric): a historic statue */
   historic: boolean;
+  /** "zombifying" (d.zombify): a corpse that rises as a zombie (m30) */
+  zombify: boolean;
   /**
    * The name after " named " as typed (its case kept), or an artifact's canonical name when the
    * wish is a bare artifact name ("Excalibur", "the vorpal blade"): d.name.
@@ -493,7 +495,7 @@ const skipDigits = (s: string): string => s.replace(/^\d+/, '');
 const PROOF = ['rustproof', 'erodeproof', 'corrodeproof', 'fixed', 'fireproof', 'rotproof', 'tempered', 'crackproof']; // prettier-ignore
 /** Words recognized and skipped because the subset has nothing they apply to. */
 const IGNORED = [
-  'poisoned', 'open', 'closed', 'doorless', 'looted', 'disturbed', 'greased', 'zombifying',
+  'poisoned', 'open', 'closed', 'doorless', 'looted', 'disturbed', 'greased',
   'medium',
 ]; // prettier-ignore
 
@@ -540,6 +542,7 @@ export function readobjnam(
     tvariety: null,
     mon: null,
     historic: false,
+    zombify: false,
     name: null,
   };
   const typed = mungspaces(input);
@@ -586,6 +589,8 @@ export function readobjnam(
       spec.erodeproof = true;
     } else if (word('historic')) {
       spec.historic = true;
+    } else if (word('zombifying')) {
+      spec.zombify = true;
     } else if (word('lit') || word('burning')) {
       spec.islit = true;
     } else if (word('unlit') || word('extinguished')) {

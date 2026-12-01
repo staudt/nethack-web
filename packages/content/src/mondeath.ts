@@ -10,6 +10,8 @@ import { chamOf, isVampshifter, setCham } from './chamstate';
 import {
   getLevel,
   getPlayer,
+  inventoryOf,
+  itemsAt,
   type Ctx,
   type Entity,
   type EntityId,
@@ -36,7 +38,12 @@ import { epriOf, pCoaligned } from './epri';
 import { emin } from './emin';
 import { shkgone } from './shk';
 import { setHistoric } from './statuestate';
-import { canseemon, unmapInvisible } from './invis';
+import { canseemon, monInvisible, unmapInvisible } from './invis';
+import { BOULDER } from './boulder';
+import { buriedLoc } from './buriedstate';
+import { mtrappedInPit } from './trapstate';
+import { heroForm } from './upoly';
+import { zombieForm, zombieMakerDef } from './zombify';
 import { countKill, isGenocided, unmakeBirth } from './vanquished';
 import { discover } from './o_init';
 import { dismountSteed, isSteed, monPos } from './steedstate';
@@ -201,6 +208,7 @@ export function monsterDied(
   stoned = false,
   nocorpse = false,
   noconduct = false,
+  thrown = false,
 ): EntityId | null {
   const e = ctx.state.entities[String(monId)];
   if (!e?.c.monster) return null;
@@ -228,6 +236,18 @@ export function monsterDied(
   const at = ep ? { ...ep } : undefined;
   const wasinside = engulfingU(ctx, monId);
   const dead = deadMon(ctx, e);
+  // ref: xkilled(): a monster trapped in a pit: no corpse or treasure "on top" of a boulder that
+  // is about to fall in; one carrying a boulder (it falls out into the pit) leaves its corpse
+  // buried ("The gnome's corpse ends up buried." when she sees it)
+  let buryMsg: string | null = null;
+  if (at && mtrappedInPit(ctx, monId)) {
+    if (itemsAt(ctx.defs, ctx.state, at.level, at.x, at.y).some((o) => o.def === BOULDER))
+      nocorpse = true;
+    if (minvent(ctx, monId).some((o) => o.def === BOULDER)) {
+      dead.bury = true;
+      buryMsg = heroSees(ctx, at) && !monInvisible(ctx, e) ? monNam(ctx, e) : null;
+    }
+  }
   if (byHero) {
     // ref: xkilled(): punish bad behavior, alignment (with the mtmp->ispriest branch)
     const epri = epriOf(ctx, monId);
@@ -289,7 +309,20 @@ export function monsterDied(
     }
   }
   // corpse--none if hero was inside the monster
-  if (!wasinside) xkilledCorpse(ctx, def, at, true, dead);
+  if (!wasinside) {
+    // her zombie form's bare-handed kill (not a missile's or petrification's) rises as a zombie
+    const form = heroForm(ctx);
+    dead.zombify =
+      !thrown &&
+      !stoned &&
+      !inventoryOf(ctx.state, ctx.state.playerId).some((o) => o.c.item?.equipped === 'weapon') &&
+      form !== null &&
+      zombieMakerDef(form, false) &&
+      zombieForm(ctx, def) !== null;
+    const cadaver = xkilledCorpse(ctx, def, at, true, dead);
+    if (dead.bury && buryMsg !== null && cadaver !== null && buriedLoc(ctx.state, cadaver))
+      say(ctx, 'mon.corpse_buried', { mon: buryMsg });
+  }
   return null;
 }
 
@@ -358,6 +391,7 @@ export function monkilled(
   fltxt: boolean,
   by?: string,
   how?: 'dgst' | 'fire' | 'rust' | 'dcay' | 'rbre',
+  zombify = false,
 ): void {
   const mon = ent(ctx, id);
   if (!mon?.c.monster) return;
@@ -372,7 +406,7 @@ export function monkilled(
   // no corpse if digested or flammable golem burnt up (gd.disintegested)
   if (how === 'dgst' || how === 'rbre' || (how === 'fire' && completelyburns(mon.def)))
     mondead(ctx, id);
-  else mondied(ctx, id);
+  else mondied(ctx, id, zombify);
   if (ent(ctx, id)?.c.monster) return; // life-saved
   // extra message if pet golem is completely destroyed
   const rxt =
@@ -386,8 +420,11 @@ export function monkilled(
   if (tame && rxt) say(ctx, `golem.rest_in_peace.${rxt}`, { mon: name });
 }
 
-/** ref: src/mon.c mondied(): mondead() and maybe a corpse */
-export function mondied(ctx: Ctx, id: EntityId): void {
+/**
+ * ref: src/mon.c mondied(): mondead() and maybe a corpse (`zombify`: C's `gz.zombify`, a zombie
+ * maker's bare-handed kill, rising as a zombie)
+ */
+export function mondied(ctx: Ctx, id: EntityId, zombify = false): void {
   const mon = ent(ctx, id);
   if (!mon?.c.monster) return;
   restoreWereForm(ctx, mon); // the corpse is the human form's
@@ -395,6 +432,7 @@ export function mondied(ctx: Ctx, id: EntityId): void {
   const mp = monPos(ctx.state, mon);
   const at = mp ? { ...mp } : undefined;
   const dead = deadMon(ctx, mon);
+  if (zombify) dead.zombify = true;
   mondead(ctx, id);
   if (ent(ctx, id)?.c.monster) return; // lifesaved
   if (at) xkilledCorpse(ctx, def, at, false, dead);

@@ -86,7 +86,7 @@ export function hmonThrownHit(
     if (silverObj) silverSearsMon(ctx, mon, silverObj);
     // ref: src/mon.c xkilled(): "You kill/destroy <mon>!" then experience()
     msg(ctx, nonliving(mdef) ? 'combat.you_destroy' : 'combat.you_kill', { mon: name });
-    monsterDied(ctx, monId, true);
+    monsterDied(ctx, monId, true, false, false, false, true); // gt.thrownobj: no zombify
     // life-saved: no experience
     if (!ctx.state.entities[String(monId)]?.c.monster)
       gainExperience(ctx, heroEntity(ctx).id, experienceFor(mdef, m.level, ctx.state));

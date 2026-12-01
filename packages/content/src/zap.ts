@@ -187,6 +187,7 @@ import { roleIs } from './urole';
 import { exercise } from './exercise';
 import { uHave } from './uhave';
 import { gainExperience } from './hero';
+import { buriedAt } from './buriedstate';
 
 export const ZAP_ID: DefId = 'nh:zap';
 
@@ -1489,6 +1490,22 @@ function zapMapDrawbridge(ctx: Ctx, src: ZapSource, level: Level, x: number, y: 
   if (learnIt) learn(ctx, src);
 }
 
+/**
+ * What lies buried at (x, y): "Things that are buried here:" and their names; the count. (The
+ * objects under water or lava a levitating hero probes are not listed.)
+ * ref: src/invent.c display_binventory() (as_if_seen: every object is seen up close here)
+ */
+function displayBinventory(ctx: Ctx, level: Level, x: number, y: number): number {
+  const objs = buriedAt(ctx.state, level.id, x, y);
+  if (objs.length)
+    ctx.emit({
+      type: 'list',
+      titleKey: 'zap.probe.buried',
+      items: objs.map((o) => doname(ctx.state, ctx.defs, o)),
+    });
+  return objs.length;
+}
+
 /** ref: include/rm.h IS_FURNITURE() */
 const isFurniture = (ctx: Ctx, level: Level, x: number, y: number): boolean =>
   isFurnitureId(ctx.defs, terrainAt(ctx, level, x, y).id);
@@ -1520,10 +1537,11 @@ function zapUpdown(ctx: Ctx, src: ZapSource, dir: 'up' | 'down'): boolean {
       else {
         ptmp += bhitpile(ctx, src, x, y);
         // zap_map(): the trap under her is revealed (its learnwand() is weffects()' disclose
-        // here, which this case always sets); display_binventory(): nothing is buried
+        // here, which this case always sets)
         probeTrap(ctx, level, x, y);
         if (isFurniture(ctx, level, x, y)) say(ctx, 'zap.probe_beneath_it');
         else say(ctx, 'zap.probe_beneath', { surface: surfaceKey(ctx, level, x, y) });
+        ptmp += displayBinventory(ctx, level, x, y);
       }
       if (!ptmp) say(ctx, 'zap.probe_nothing');
       return true; // its own bhitpile

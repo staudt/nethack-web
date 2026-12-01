@@ -2,8 +2,13 @@
 // her (a down zap), in her pack (zapped at herself) or in a monster's pack.
 // ref: src/zap.c revive(), unturn_dead(); src/read.c cant_revive(); src/shk.c shk_your()
 //
+// A buried zombie's (or troll's, or Rider's) corpse rises where it lies if it can dig itself out,
+// clawing out of the ground into a pit; the `nh:zombify_mon` timer turns a corpse into its zombie
+// form's first. ref: src/do.c revive_corpse(), revive_mon(), zombify_mon(); src/zap.c
+// zombie_can_dig()
+//
 // Not ported (see DEVIATIONS.md "Wand effects"): eggs (nothing hatches yet), corpses inside
-// containers, buried corpses, ghosts drawn back into their bodies, saved monster traits
+// containers, ghosts drawn back into their bodies, saved monster traits
 // (`omonst`: a pet's corpse rises as a new, untame monster of its kind), named corpses, eels
 // out of water, `mrevived`'s experience and kill-count reductions (it only makes a unicorn's
 // horn crumble), and the corpses cant_revive() turns into a human
@@ -14,11 +19,13 @@ import {
   getLevel,
   getPlayer,
   inRooms,
+  trapAt,
   inventoryOf,
   type Ctx,
   type Entity,
   type Json,
   type ModApi,
+  type MonsterDef,
   type Msg,
   reindex,
 } from '@nh/core';
@@ -29,13 +36,18 @@ import { encumberMsg } from './itemactions';
 import { eatenStat, placeObject, removeFromInventory, splitStack } from './items';
 import { heroSees } from './mongear';
 import { isRider, nonliving } from './mondata';
-import { riderRevivalTime } from './corpses';
 import { canseemon } from './invis';
 import { inStasis } from './teleport';
 import { xnameOf } from './objnam';
 import { canSpotMon, monNam } from './perception';
 import { setMrevived } from './mstate';
 import { billUsedUp, stolenValue } from './shk';
+import { buriedLoc, extractBuried } from './buriedstate';
+import { riderRevivalTime, rotCorpse, setCorpsenm } from './corpses';
+import { maketrap, TRAP } from './trap';
+import { T, terrainIdAt } from './terrain';
+import { isGenocided } from './vanquished';
+import { ZOMBIFY_MON, zombieForm } from './zombify';
 
 const CORPSE = 'nh:corpse';
 
@@ -89,12 +101,40 @@ export function cxnameSingular(ctx: Ctx, obj: Entity): Msg {
   return name;
 }
 
-/** Where the object is: the floor, or its carrier's square. */
-function objLocation(ctx: Ctx, obj: Entity): { level: string; x: number; y: number } | null {
+/**
+ * Where the object is: the floor, or its carrier's square; with `buriedToo`, where it lies
+ * buried. ref: src/zap.c get_obj_location() (BURIED_TOO; no CONTAINED_TOO)
+ */
+function objLocation(
+  ctx: Ctx,
+  obj: Entity,
+  buriedToo = false,
+): { level: string; x: number; y: number } | null {
   if (obj.c.pos) return obj.c.pos;
   const carrier = obj.c.item?.carriedBy;
-  if (carrier === undefined || carrier === null) return null; // contained: not ported
+  if (carrier === undefined || carrier === null)
+    return buriedToo ? buriedLoc(ctx.state, obj.id) : null; // contained: not ported
   return ctx.state.entities[String(carrier)]?.c.pos ?? null;
+}
+
+/** ref: include/mondata.h is_reviver(): a Rider or a troll */
+const isReviver = (def: Readonly<MonsterDef>): boolean => isRider(def) || def.glyph.ch === 'T';
+
+/**
+ * Whether a buried zombie at (x, y) can dig itself out: no trap there, and room floor, a
+ * corridor or a grave. ref: src/zap.c zombie_can_dig()
+ */
+export function zombieCanDig(
+  ctx: Pick<Ctx, 'state'>,
+  levelId: string,
+  x: number,
+  y: number,
+): boolean {
+  const level = ctx.state.levels[levelId];
+  if (!level || x < 0 || y < 0 || x >= level.width || y >= level.height) return false;
+  if (trapAt(level, x, y)) return false;
+  const typ = terrainIdAt(level, x, y);
+  return typ === T.floor || typ === T.corr || typ === T.grave;
 }
 
 /**
@@ -107,9 +147,18 @@ export function revive(ctx: Ctx, corpse: Entity, byHero: boolean): Revived | nul
   const it = corpse.c.item;
   const montype = it?.corpseOf;
   if (!it || corpse.def !== CORPSE || !montype || !ctx.defs.isMonster(montype)) return null;
-  const at = objLocation(ctx, corpse);
-  if (!at || at.level !== ctx.state.currentLevel) return null;
   const mptr = ctx.defs.monster(montype);
+  // treat buried auto-reviver (troll, Rider?) like a zombie so that it can dig itself out of the
+  // ground if it revives
+  const buried = buriedLoc(ctx.state, corpse.id) !== null;
+  const isZomb = mptr.glyph.ch === 'Z' || (buried && isReviver(mptr));
+  // only for invent, minvent, or floor, or if zombie, buried
+  const at = objLocation(ctx, corpse, isZomb);
+  // a buried zombie rises on any level (its timers run while she is away: m30 Q9); the rest
+  // only on hers
+  if (!at || (at.level !== ctx.state.currentLevel && !(isZomb && buried))) return null;
+  // if buried zombie cannot dig itself out, do not revive
+  if (isZomb && buried && !zombieCanDig(ctx, at.level, at.x, at.y)) return null;
   // cant_revive(): aligned priests would rise as human zombies and unique monsters as
   // doppelgangers; neither exists here
   // doppelgangers; neither exists here. A Rider's corpse keeps its traits (omonst), so it rises
@@ -183,6 +232,7 @@ export function revive(ctx: Ctx, corpse: Entity, byHero: boolean): Revived | nul
     mon.c.hp.cur = eatenStat(mon.c.hp.cur, mptr.nutrition, eaten);
 
   // finally, get rid of the corpse--it's gone now
+  extractBuried(ctx, piece.id); // OBJ_BURIED (is_zomb)
   if (piece.c.item?.carriedBy !== null && piece.c.item?.carriedBy !== undefined) {
     const mine = piece.c.item.carriedBy === ctx.state.playerId;
     removeFromInventory(ctx, piece.id);
@@ -250,7 +300,7 @@ const RISE_EFFECT: Readonly<Record<string, string>> = {
  * corpse disappears!" when only the spot is seen; "The troll corpse writhes out of your grasp!" /
  * "You feel squirming in your backpack!" from her pack; "Startled, the gnome drops a troll corpse
  * as it revives!" / "<A troll> suddenly appears!" from a monster's. True when a monster rose (the
- * corpse is gone). ref: src/do.c revive_corpse() (no containers, no buried corpses)
+ * corpse is gone). ref: src/do.c revive_corpse() (no containers; buried: clawOut())
  */
 export function reviveCorpse(ctx: Ctx, body: Entity): boolean {
   const it = body.c.item;
@@ -261,6 +311,7 @@ export function reviveCorpse(ctx: Ctx, body: Entity): boolean {
   const chewed = (it.eaten ?? 0) !== 0;
   const cname = cxnameSingular(ctx, body);
   const at = objLocation(ctx, body);
+  const buried = buriedLoc(ctx.state, body.id) !== null;
   const id = body.id;
   const v = hungerData(ctx).victual;
   const r = revive(ctx, body, false);
@@ -289,6 +340,9 @@ export function reviveCorpse(ctx: Ctx, body: Entity): boolean {
       else if (canSpotMon(ctx, mon))
         say(ctx, chewed ? 'revive.appears_chewed' : 'revive.appears', { mon: mname });
     }
+  } else if (buried) {
+    // ref: revive_corpse() OBJ_BURIED (revive() raises a buried corpse only as is_zomb)
+    clawOut(ctx, mon);
   } else if (at && (heroSees(ctx, at) || seen)) {
     // ref: revive_corpse() OBJ_FLOOR
     const effect = { key: RISE_EFFECT[mon.def] ?? 'revive.effect.none' };
@@ -296,6 +350,34 @@ export function reviveCorpse(ctx: Ctx, body: Entity): boolean {
     else say(ctx, 'revive.disappears', { corpse: cname, effect });
   }
   return true;
+}
+
+/** fill_pit(), bound by index.ts (flooreffects.ts sits above this module). */
+type FillPitFn = (ctx: Ctx, x: number, y: number) => void;
+let fillPitFn: FillPitFn | null = null;
+export function setReviveFillPit(fn: FillPitFn): void {
+  fillPitFn = fn;
+}
+
+/**
+ * A buried zombie rose: it leaves a pit behind (what else lay buried there is unearthed), seen
+ * at once when she sees the spot: "A kobold zombie claws itself out of the ground!" ("Something
+ * ..." when she cannot spot it), else "You hear scratching noises." within 5 squares; a boulder
+ * on the spot then fills the pit. ref: src/do.c revive_corpse() OBJ_BURIED
+ */
+function clawOut(ctx: Ctx, mon: Entity): void {
+  const p = mon.c.pos;
+  if (!p) return;
+  const ttmp = maketrap(ctx, p.level, p.x, p.y, TRAP.pit);
+  const hp = getPlayer(ctx.state).c.pos;
+  if (heroSees(ctx, p)) {
+    ttmp.seen = true;
+    if (canSpotMon(ctx, mon)) say(ctx, 'revive.claws_out', { mon: monNam(ctx, mon) });
+    else say(ctx, 'revive.claws_out_something');
+  } else if (hp && hp.level === p.level && (hp.x - p.x) ** 2 + (hp.y - p.y) ** 2 < 5 * 5) {
+    say(ctx, 'revive.scratching'); // You_hear() (the hero is never Deaf yet)
+  }
+  if (p.level === ctx.state.currentLevel) fillPitFn?.(ctx, p.x, p.y);
 }
 
 /** The late-bound rloc() for a Rider bumping a monster off its corpse (trap.ts registers it). */
@@ -344,15 +426,43 @@ function reviveMon(ctx: Ctx, data: Json): void {
   if (reviveCorpse(ctx, body)) return;
   if (isRider(mptr) && ctx.rng.rn2(99)) {
     // Rider usually tries again
-    ctx.schedule(riderRevivalTime(ctx, mptr?.id ?? '', true), 'nh:revive_mon', { id });
+    const when = riderRevivalTime(ctx, mptr?.id ?? '', true);
+    if (!hasTimer(ctx, id, 'nh:revive_mon')) ctx.schedule(when, 'nh:revive_mon', { id });
     return;
   }
-  // rot this corpse away
-  say(ctx, isRider(mptr) ? 'revive.much_less_hassled' : 'revive.less_hassled');
+  // rot this corpse away (a zombified corpse already has its rot timer: set_corpsenm())
+  const rotting = hasTimer(ctx, id, 'nh:rot_corpse');
+  if (!rotting) say(ctx, isRider(mptr) ? 'revive.much_less_hassled' : 'revive.less_hassled');
   const when = ctx.rng.d(5, 50) - (ctx.state.turn - (it.age ?? 0));
-  ctx.schedule(Math.max(when, 1), 'nh:rot_corpse', { id });
+  if (!rotting) ctx.schedule(Math.max(when, 1), 'nh:rot_corpse', { id });
+}
+
+/** obj_has_timer(body, kind). */
+const hasTimer = (ctx: Pick<Ctx, 'state'>, id: number, kind: string): boolean =>
+  ctx.state.timers.some((t) => t.kind === kind && (t.data as { id?: unknown } | null)?.id === id);
+
+/**
+ * A corpse's zombify timer: it becomes its zombie form's corpse (the rot timer of that kind
+ * restarted, set_corpsenm()) and rises as revive_mon() would, a buried one only where it can
+ * dig itself out; it rots instead when there is no zombie form or that kind is genocided.
+ * ref: src/do.c zombify_mon()
+ */
+function zombifyMon(ctx: Ctx, data: Json): void {
+  const id = (data as { id?: unknown } | null)?.id;
+  if (typeof id !== 'number') return;
+  const body = ctx.state.entities[String(id)];
+  const it = body?.c.item;
+  if (!body || body.def !== CORPSE || !it) return; // eaten or gone
+  const mptr =
+    it.corpseOf && ctx.defs.isMonster(it.corpseOf) ? ctx.defs.monster(it.corpseOf) : null;
+  const zmon = mptr ? zombieForm(ctx, mptr) : null;
+  if (zmon !== null && !isGenocided(ctx.state, zmon)) {
+    setCorpsenm(ctx, id, zmon);
+    reviveMon(ctx, data);
+  } else rotCorpse(ctx, data);
 }
 
 export function registerRevive(api: ModApi): void {
   api.defineTimer({ id: 'nh:revive_mon', fire: reviveMon });
+  api.defineTimer({ id: ZOMBIFY_MON, fire: zombifyMon });
 }

@@ -160,6 +160,7 @@ import { heroForm, heroFormId } from './upoly';
 import { delEngrAt, uWipeEngr } from './engr';
 import { isShade, shadeMiss } from './shade';
 import { exercise } from './exercise';
+import { impactDisturbsZombies } from './zombify';
 
 export const KICK_ID: DefId = 'nh:kick';
 
@@ -777,8 +778,10 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
       if (!it.noCharge) addtobill(ctx, pile, false, false, false);
       else delete it.noCharge; // don't leave no_charge set when outside shop
     }
-    if (!flooreffects(ctx, pile, pos.x, pos.y, 'fall'))
+    if (!flooreffects(ctx, pile, pos.x, pos.y, 'fall')) {
+      impactDisturbsZombies(ctx, pile, pos.x, pos.y, true);
       placeOnFloor(ctx, pile.id, level.id, pos.x, pos.y);
+    }
     return true;
   }
 
@@ -885,6 +888,7 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
     const gtg = containedGold(ctx.state, ctx.defs, obj);
     if (gtg > 0) donateGold(ctx, gtg, shk, false);
   }
+  impactDisturbsZombies(ctx, obj, land.x, land.y, true);
   placeOnFloor(ctx, id, level.id, land.x, land.y);
   return true;
 }

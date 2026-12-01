@@ -52,6 +52,7 @@ import { TRAP, canFallThru, isHole, maketrap } from './trap';
 import { isFurnitureId, terrainIdAt } from './terrain';
 import { P, heroHas } from './props';
 import { singleLevelBranch } from './levelflags';
+import { ZOMBIFY_MON } from './zombify';
 
 /** ref: include/hack.h MAXWISHTRY */
 export const MAXWISHTRY = 5;
@@ -233,6 +234,9 @@ export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | n
       // a quest guardian's corpse is its role's player monster's (genus(mntmp, 1))
       if ((!mon.genFlags.includes('uniq') || wizard) && !mon.genFlags.includes('nocorpse'))
         it.corpseOf = (mon.sound === 'guardian' ? GUARDIAN_GENUS[mon.id] : undefined) ?? mon.id;
+      // "zombifying": `if (d.zombify && zombie_form(&mons[d.mntmp]))` starts the timer for any
+      // kind (zombie_form()'s NON_PM is -1, true), so another kind's corpse rots when it fires
+      if (spec.zombify) ctx.schedule(10 + ctx.rng.rn2(5), ZOMBIFY_MON, { id }); // rn1(5, 10)
     } else if (def.id === EGG) {
       // ref: readobjnam() EGG: can_be_hatched(); set_corpsenm() also sets the hatch timer
       setEggCorpsenm(ctx, id, canBeHatched(ctx, mon.id));

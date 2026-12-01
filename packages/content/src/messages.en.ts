@@ -235,6 +235,8 @@ export const messagesEn: Record<string, string> = {
   'mon.saddled': 'saddled {mon}',
   'mon.poor': 'poor {mon}',
   'mon.wakes_up_calm': '{mon|The} wakes up.',
+  // ref: src/mon.c xkilled(): a pit's victim carrying a boulder
+  'mon.corpse_buried': '{mon|The_s} corpse ends up buried.',
   'action.move': 'Move {dir}',
   'action.attack': 'Attack the {target}',
   'action.wait': 'Wait',

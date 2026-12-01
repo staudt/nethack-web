@@ -27,7 +27,6 @@ import { createGasCloudSelection } from './gascloud';
 import { startMeltTimerAt } from './icestate';
 import { beginBurn } from './light';
 import { buryAnObj } from './bury';
-import { isOrganic, objResists } from './material';
 import { mktrap } from './mklev';
 import {
   eachSelRows,
@@ -48,6 +47,7 @@ import { MAUSOLEUM_FILL, THEMERMS_ID, WATER_VAULT_FILL } from './themetable';
 import { messagesEn } from './messages.en';
 import { readobjnam, wishNames } from './objnam_read';
 import { mkWished } from './wish';
+import { ZOMBIFY_MON } from './zombify';
 
 /** The LevelDef the fills' des.* calls run under (only their room matters). */
 const THEME_LDEF: LevelDef = { id: THEMERMS_ID, init: { style: 'rooms' } };
@@ -335,17 +335,6 @@ const garden: Fill = (ctx, level, room) => {
 };
 
 /**
- * bury_an_obj()'s draws for an object nothing is buried with (Q5: the object is thrown away
- * after): obj_resists(otmp, 0, 0), then for organic material other than a corpse a rot timer of
- * 250 + rnd(250) unless obj_resists(otmp, 5, 95). ref: src/dig.c bury_an_obj() (not under ice)
- */
-function buryDraws(ctx: Ctx, obj: Entity): void {
-  if (objResists(ctx, obj, 0, 0)) return;
-  if (obj.def === 'nh:corpse') return;
-  if (isOrganic(ctx.defs.object(obj.def)) && !objResists(ctx, obj, 5, 95)) ctx.rng.rnd(250);
-}
-
-/**
  * ref: dat/themerms.lua "Buried treasure": a chest is buried in the room (`buried = true`:
  * bury_an_obj() once it is made, so it rots away after `250 + rnd(250)` turns unless
  * `obj_resists(otmp, 5, 95)`, its contents then buried in turn), `d(3,4)` random objects go
@@ -376,9 +365,8 @@ const buriedTreasure: Fill = (ctx, level, room) => {
 /**
  * ref: dat/themerms.lua "Buried zombies": `width * height / 2` buried corpses of kinds that rise
  * as zombies (more kinds with the level difficulty), each with its rot timer replaced by a
- * zombify timer of `math.random(990, 1010)` turns. Nothing is buried and no corpse is zombified
- * in this port (m30): the corpses are made for their draws and thrown away (DEVIATIONS.md
- * "Themed rooms (m27)").
+ * zombify timer of `math.random(990, 1010)` turns (revive.ts zombifyMon(); her tread and other
+ * disturbances shorten it: zombify.ts).
  */
 const buriedZombies: Fill = (ctx, level, room) => {
   const r = level.rooms[room];
@@ -395,13 +383,12 @@ const buriedZombies: Fill = (ctx, level, room) => {
     shuffle(ctx, zombifiable);
     const o = desObject(ctx, level, room, { id: 'nh:corpse', montype: zombifiable[0] as DefId });
     if (!o) continue;
-    buryDraws(ctx, o); // buried = true
+    buryAnObj(ctx, o); // buried = true (a corpse keeps its own timers)
     // o:stop_timer("rot-corpse"); o:start_timer("zombify-mon", math.random(990, 1010))
     ctx.state.timers = ctx.state.timers.filter(
       (t) => !(t.kind === 'nh:rot_corpse' && (t.data as { id?: unknown } | null)?.id === o.id),
     );
-    ctx.rng.rn2(21);
-    ctx.remove(o.id);
+    ctx.schedule(990 + ctx.rng.rn2(21), ZOMBIFY_MON, { id: o.id });
   }
 };
 

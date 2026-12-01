@@ -28,6 +28,7 @@ import { MIN_QUEST_LEVEL } from './questtab';
 import { QUEST_FALLBACKS, QUEST_TEXT, type QuestText } from './questtxt';
 import { roleNameKey } from './roletab';
 import { urole } from './urole';
+import { buriedLoc } from './buriedstate';
 
 /** ref: src/gender.c genders[] he/him/his (0 male, 1 female, 2 neuter) */
 type Pronouns = readonly [string, string, string];
@@ -157,13 +158,15 @@ export function qtPager(ctx: PagerCtx, msgid: string): void {
     comPagerCore(ctx, 'common', msgid);
 }
 
-/** Where find_quest_artifact() looks: the floor of the level, its monsters' inventories. */
-export type QuestArtiChain = 'invent' | 'floor' | 'minvent';
+/**
+ * Where find_quest_artifact() looks: her inventory, the floor of the level, its monsters'
+ * inventories, its buried objects.
+ */
+export type QuestArtiChain = 'invent' | 'floor' | 'minvent' | 'buried';
 
 /**
- * Her quest artifact on `level` in the chosen chains (inside containers too), or null. Buried
- * objects do not exist in the port and migrating ones are not looked at.
- * ref: src/questpgr.c find_quest_artifact(), find_qarti()
+ * Her quest artifact on `level` in the chosen chains (inside containers too), or null. Migrating
+ * ones are not looked at. ref: src/questpgr.c find_quest_artifact(), find_qarti()
  */
 export function findQuestArtifact(
   state: Readonly<GameState>,
@@ -188,12 +191,13 @@ export function findQuestArtifact(
     let chain: QuestArtiChain | null = null;
     if (holder === null || holder === undefined) {
       if (top.c.pos?.level === level.id) chain = 'floor';
+      else if (buriedLoc(state, top.id)?.level === level.id) chain = 'buried';
     } else if (holder === state.playerId) chain = 'invent';
     else if (state.entities[String(holder)]?.c.pos?.level === level.id) chain = 'minvent';
     if (chain && !found[chain]) found[chain] = e;
   }
-  // find_quest_artifact()'s order: inventory, floor, monsters
-  for (const c of ['invent', 'floor', 'minvent'] as const)
+  // find_quest_artifact()'s order: inventory, floor, monsters, (migrating,) buried
+  for (const c of ['invent', 'floor', 'minvent', 'buried'] as const)
     if (chains.includes(c) && found[c]) return found[c] ?? null;
   return null;
 }
