@@ -45,8 +45,9 @@ const CHANGED_MESSAGE =
 // so 4 stays; it still plays all 400 after m27 step 2 (the fill rooms and ten fills; the old hash
 // with their PORTED entries off) and after m27 step 4 (the eight subroom and terrain shapes; the
 // old hash with them gated out) and after m27 step 5 (the nineteen map-shaped rooms; the old
-// hash with them gated out of PORTED). Re-pick it the same way if a stream shift ends the run
-// early again.
+// hash with them gated out of PORTED). It still plays all 400 after m29 step 8 (nohands() counting
+// M1_NOLIMBS in can_open, so snakes and worms no longer open doors; the old hash with it off).
+// Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 
 describe('golden replay', () => {

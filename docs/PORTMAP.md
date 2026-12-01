@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 7067 citations.
+278 NetHack files, 7070 citations.
 
 ## dat/Arc-fila.lua
 
@@ -831,7 +831,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mindless()`: `packages/content/src/muse.ts`, `packages/content/src/musestate.ts`
 - `mon_hates_blessings()`: `packages/content/src/mondata.ts`, `packages/content/src/silver.ts`
 - `needspick()`: `packages/content/src/mdig.ts`
-- `nohands()`: `packages/content/src/apply.ts`, `packages/content/src/mondata.ts`
+- `nohands()`: `packages/content/src/apply.ts`, `packages/content/src/mondata.ts`, `packages/content/src/monmove.ts`
 - `nolimbs()`: `packages/content/src/mondata.ts`
 - `noncorporeal()`: `packages/content/src/mondata.ts`
 - `nonliving()`: `packages/content/src/mondata.ts`

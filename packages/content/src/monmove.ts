@@ -155,6 +155,7 @@ import {
   isSwimmer,
   isUnicorn,
   likesLava,
+  nohands,
   throwsRocks,
 } from './mondata';
 import { isLava, isPool, mInAir } from './liquid';
@@ -175,12 +176,11 @@ export { mcalcmove } from './mcalcmove';
 /** ref: include/mondata.h verysmall(): msize < MZ_SMALL */
 const verySmall = (def: MonsterDef): boolean => def.size === 'tiny';
 /**
- * mon_allowflags()'s and m_move()'s `can_open = !(nohands(ptr) || verysmall(ptr))`, with only
- * the M1_NOHANDS flag: C's nohands() also counts M1_NOLIMBS (snakes, worms, eels...), which open
- * doors here (left as it was: changing it moves the golden replay; see the m29 plan, step 3).
+ * mon_allowflags()'s and m_move()'s `can_open = !(nohands(ptr) || verysmall(ptr))`: nohands()
+ * counts M1_NOLIMBS too, so snakes, worms and eels cannot open doors.
+ * ref: src/mon.c mon_allowflags(); src/monmove.c m_move(); include/mondata.h nohands()
  */
-const canOpenDoors = (def: MonsterDef): boolean =>
-  !(def.flags.includes('nohands') || verySmall(def));
+const canOpenDoors = (def: MonsterDef): boolean => !(nohands(def) || verySmall(def));
 /** ref: include/mondata.h bigmonst(): msize >= MZ_LARGE */
 const bigMonst = (def: MonsterDef): boolean =>
   def.size === 'large' || def.size === 'huge' || def.size === 'gigantic';

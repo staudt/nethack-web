@@ -7,7 +7,7 @@ import { floorEffectsLate } from './floorfx';
 import { egdOf } from './vaultstate';
 import { isEarthLevel, isRogueLevel } from './levelflags';
 import { resistsSton, touchPetrifies } from './stonestate';
-import { isGiant, isRider, isUnicorn, throwsRocks } from './mondata';
+import { isGiant, isRider, isUnicorn, nohands, throwsRocks } from './mondata';
 import { isSokoban } from './sokoban';
 import { BOULDER } from './boulder';
 import { monTouchArtifact } from './artifact';
@@ -1034,7 +1034,7 @@ function mDoWearType(
  */
 export function mDoWear(ctx: GearCtx, monId: EntityId, creation: boolean): boolean {
   const { def } = monOf(ctx, monId);
-  if (def.size === 'tiny' || hasFlag(def, 'nohands') || hasFlag(def, 'animal')) return false;
+  if (def.size === 'tiny' || nohands(def) || hasFlag(def, 'animal')) return false;
   // give mummies a chance to wear their wrappings and let skeletons wear their initial armor
   if (hasFlag(def, 'mindless') && (!creation || (def.glyph.ch !== 'M' && def.id !== 'nh:skeleton')))
     return false;
@@ -1320,7 +1320,7 @@ export function canCarry(
   // can_touch_safely(): the artifact part (the corpse and silver checks are mpickstuffSkips())
   if (!monTouchArtifact(ctx, item, monId)) return 0;
   const iquan = item.c.item?.quantity ?? 1;
-  if (iquan > 1 && hasFlag(def, 'nohands')) return 1;
+  if (iquan > 1 && nohands(def)) return 1; // M1_NOHANDS: M1_NOLIMBS has its bit
   if (e.c.monster?.peaceful && !e.c.monster.tame) return 0; // mpeaceful && !mtame
   // special--boulder throwers carry unlimited amounts of boulders
   if (throwsRocks(def) && item.def === BOULDER) return iquan;

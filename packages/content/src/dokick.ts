@@ -78,7 +78,14 @@ import { checkCaitiff, findRollToHit, missum, monsterIdAt } from './combat';
 import { BARE_HANDED, martialBonus, useSkill } from './skills';
 import { damageum } from './hmonas';
 import { M_ATTK } from './adtyping';
-import { nolimbs, nonliving as nonlivingDef, slithy, throwsRocks, verysmall } from './mondata';
+import {
+  nohands,
+  nolimbs,
+  nonliving as nonlivingDef,
+  slithy,
+  throwsRocks,
+  verysmall,
+} from './mondata';
 import { getdirImpaired, ustuck } from './hackmove';
 import { experienceFor, gainExperience } from './hero';
 import { gethungry } from './hunger';
@@ -1163,7 +1170,7 @@ function kickMonster(ctx: Ctx, monId: EntityId, x: number, y: number): void {
     !mon.asleep &&
     def.speed >= 12
   ) {
-    if (!def.flags.includes('nohands') && ctx.rng.rn2(martial(ctx) ? 5 : 3) === 0) {
+    if (!nohands(def) && ctx.rng.rn2(martial(ctx) ? 5 : 3) === 0) {
       say(ctx, clumsy ? 'kick.blocks_clumsy' : 'kick.blocks', { mon: name });
       passiveMiss();
       return;

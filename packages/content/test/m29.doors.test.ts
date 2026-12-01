@@ -123,7 +123,30 @@ describe('mfndpos(): doors (OPENDOOR, UNLOCKDOOR, BUSTDOOR)', () => {
     delete s.state.entities[String(wiz)];
     // a closed door: anything with hands
     setTerrain(s.level, DOOR.x, DOOR.y, T.door_closed);
-    expect(door(mon(s.state, 'nh:hill_orc', 7, 2))).toBe(true);
+    const orc2 = mon(s.state, 'nh:hill_orc', 7, 2);
+    expect(door(orc2)).toBe(true);
+    delete s.state.entities[String(orc2)];
+  });
+
+  test('no hands, no limbs: a jackal and a snake cannot open a closed door (nohands())', () => {
+    // ref: include/mondata.h nohands(): M1_NOLIMBS has the M1_NOHANDS bit
+    const s = setup(ROOM, 1);
+    const hero = getPlayer(s.state).c.pos!;
+    setTerrain(s.level, DOOR.x, DOOR.y, T.door_closed);
+    for (const [def, opens] of [
+      ['nh:hill_orc', true],
+      ['nh:jackal', false],
+      ['nh:snake', false],
+    ] as const) {
+      const id = mon(s.state, def, 7, 2);
+      let ok = false;
+      const rules = cellRules(s.level, engine.registry);
+      run(s.state, (ctx) => {
+        ok = mfndpos(ctx, s.level, rules, id, hero).some((c) => c.x === DOOR.x && c.y === DOOR.y);
+      });
+      expect([def, ok]).toEqual([def, opens]);
+      delete s.state.entities[String(id)];
+    }
   });
 });
 

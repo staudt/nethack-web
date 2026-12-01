@@ -99,9 +99,12 @@ describe('shapeshifter soak', () => {
   // 585 and 587 replaced 528 and 561 in m27 step 5, whose map-shaped rooms join the themed-room
   // draw: 528 died at turn 1592 and 561 at 1195; of 562..609, 563, 564, 567, 571, 573, 577, 582,
   // 585, 587, 593, 600 and 601 reach 2000 with them, and only 585, 587 and 600 do with the
-  // nineteen maps gated out of PORTED
+  // nineteen maps gated out of PORTED; 590 replaced 587 in m29 step 8, whose nohands() fix (C
+  // counts M1_NOLIMBS, so snakes, worms and eels open no doors) reshapes the monsters' moves: 587
+  // died at turn 820 and reaches 2000 with the fix off; of 587..598 only 590, 592 and 593 reach
+  // 2000 with it, and 590 and 593 do without it (585 does both ways)
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 587 runs in soak.shapeshift2.test.ts, on another worker)
+  // (seed 590 runs in soak.shapeshift2.test.ts, on another worker)
   shapeshiftSoaks([585]);
 });
