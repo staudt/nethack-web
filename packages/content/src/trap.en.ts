@@ -47,8 +47,13 @@ export const trapMessagesEn: Record<string, string> = {
   'stairs.fall_ladder': 'You fall down the ladder.',
 
   'trap.escape': 'You escape {trap|an}.',
+  'trap.escape_yours': 'You escape your {trap}.',
   'trap.found': 'You find {trap|an}.',
   'trap.that_is': 'That is {trap|an}.',
+  'trap.that_is_yours': 'That is {trap|an} {how} by you.',
+  'trap.made.set': 'set',
+  'trap.made.dug': 'dug',
+  'trap.made.woven': 'woven',
   'trap.cant_see': "I can't see a trap there.",
   'trap.confirm_onto': 'Really step onto that {trap}?',
   'trap.confirm_into': 'Really step into that {trap}?',
@@ -58,6 +63,8 @@ export const trapMessagesEn: Record<string, string> = {
   'trap.confirm_into_fly': 'Really fly into that {trap}?',
   'trap.float_over': 'You float over {trap|an}.',
   'trap.fly_over': 'You fly over {trap|an}.',
+  'trap.float_over_yours': 'You float over your {trap}.',
+  'trap.fly_over_yours': 'You fly over your {trap}.',
   'action.nh:idtrap': 'Identify the {trap}',
 
   // arrows, darts, rocks
@@ -100,11 +107,14 @@ export const trapMessagesEn: Record<string, string> = {
 
   // bear trap
   'trap.bear.closes': 'A bear trap closes on your foot!',
+  'trap.bear.closes_yours': 'Your bear trap closes on your foot!',
   'trap.bear.protects': 'Your {obj} protects your leg.',
   'trap.bear.mon_caught': '{mon|The} is caught in a bear trap!',
+  'trap.bear.mon_caught_yours': '{mon|The} is caught in your bear trap!',
   'trap.bear.caught': 'You are caught in a bear trap.',
   'trap.bear.free': 'You finally wriggle free.',
   'trap.bear.steed_closes': 'A bear trap closes on {mon|the_s} {part}!',
+  'trap.bear.steed_closes_yours': 'Your bear trap closes on {mon|the_s} {part}!',
   'trap.bear.steed_caught': '{mon|C} is caught in a bear trap.',
   'trap.steed_lurches_free': '{mon|C} finally lurches free.',
   'trap.mon_pulls_free': '{mon|The} pulls free of the {trap}.',
@@ -220,6 +230,7 @@ export const trapMessagesEn: Record<string, string> = {
   'trap.hole.gaping': "There's a gaping hole under you!",
   'trap.hole.mon_yanked': '{mon|The} seems to be yanked down!',
   'trap.air_currents': 'Air currents pull you down into {trap|an}!',
+  'trap.air_currents_yours': 'Air currents pull you down into your {trap}!',
   'trap.dont_fall': "You don't fall in.",
   'trap.dont_fit': "You don't fit through.",
   'trap.floor_opens': 'The {surface} opens up under you!',
@@ -420,10 +431,13 @@ export const trapMessagesEn: Record<string, string> = {
 
   // land mines. ref: src/trap.c trapeffect_landmine(), src/hack.c moverock()
   'trap.landmine.you': 'KAABLAMM!!!  You triggered a land mine!',
+  'trap.landmine.you_yours': 'KAABLAMM!!!  You triggered your land mine!',
   'trap.landmine.mon_triggers': 'KAABLAMM!!!  {mon|The} triggers a land mine!',
+  'trap.landmine.mon_triggers_yours': 'KAABLAMM!!!  {mon|The} triggers your land mine!',
   'trap.landmine.mon_trigger_appears': 'A trigger appears in a pile of soil below {mon|the}.',
   'trap.landmine.air_currents': 'The air currents set it off!',
   'trap.landmine.air_currents_mine': 'The air currents set a land mine off!',
   'trap.landmine.hear': 'Kaablamm!  You hear an explosion in the distance!',
   'trap.landmine.boulder': 'KAABLAMM!!  {what|The} triggers a land mine.',
+  'trap.landmine.boulder_yours': 'KAABLAMM!!  {what|The} triggers your land mine.',
 };

@@ -55,6 +55,7 @@ import { djinniMessagesEn } from './djinni.en';
 import { tinMessagesEn } from './tin.en';
 import { dipMessagesEn } from './dip.en';
 import { towelMessagesEn } from './towel.en';
+import { settrapMessagesEn } from './settrap.en';
 import { twoweaponMessagesEn } from './twoweapon.en';
 import { conductMessagesEn } from './conduct.en';
 import { sinkMessagesEn } from './sink.en';
@@ -156,6 +157,7 @@ export const messagesEn: Record<string, string> = {
   ...tinMessagesEn,
   ...dipMessagesEn,
   ...towelMessagesEn,
+  ...settrapMessagesEn,
   ...twoweaponMessagesEn,
   ...conductMessagesEn,
   ...sinkMessagesEn,

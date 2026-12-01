@@ -5,7 +5,8 @@
 // (the pick-axe and the dwarvish mattock, a weapon, and the axes; dig.ts); polearms and lances (pole.ts);
 // applying a wand breaks it (breakwand.ts); the stethoscope (stethoscope.ts), the expensive
 // camera (camera.ts), the mirror (mirror.ts), the crystal ball (crystalball.ts), the leash
-// (leash.ts), the saddle (saddling.ts), the bell and the Bell of Opening (openit() in zap.ts), the gray stones (stone.ts).
+// (leash.ts), the saddle (saddling.ts), the bell and the Bell of Opening (openit() in zap.ts), the gray stones (stone.ts),
+// the beartrap and the land mine (settrap.ts).
 // ref: src/apply.c doapply() (EUCALYPTUS_LEAF, BANANA), use_whistle(), use_magic_whistle(),
 // magic_whistled(), use_bell();
 // src/mon.c wake_nearby(), wake_nearto_core() (petcall); src/teleport.c tele_to_rnd_pet();
@@ -107,6 +108,7 @@ import { TOWEL } from './glib';
 import { TOUCHSTONE, isGraystone } from './gem';
 import { answerStone, isStoneData, useStone } from './stone';
 import { useTowel } from './towel';
+import { isSettingTrap, isTrapObj, useTrap } from './settrap';
 
 export const APPLY_ID: DefId = 'nh:apply';
 
@@ -170,6 +172,7 @@ export function applicable(ctx: Pick<Ctx, 'defs' | 'state'>, e: Entity): boolean
     e.def === SADDLE ||
     e.def === BELL ||
     e.def === BELL_OF_OPENING ||
+    isTrapObj(e.def) ||
     isEyewear(e.def)
   );
 }
@@ -488,9 +491,11 @@ const apply: ActionDef = {
               ? 'action.nh:break'
               : e.def === TOWEL
                 ? 'action.nh:apply.towel'
-                : e.def === EUCALYPTUS_LEAF
-                  ? 'action.nh:apply.leaf'
-                  : 'action.nh:apply',
+                : isTrapObj(e.def)
+                  ? 'action.nh:apply.set'
+                  : e.def === EUCALYPTUS_LEAF
+                    ? 'action.nh:apply.leaf'
+                    : 'action.nh:apply',
           },
         ]
       : [];
@@ -531,6 +536,7 @@ const apply: ActionDef = {
     if (obj.def === CRYSTAL_BALL) return useCrystalBall(ctx, obj, APPLY_ID);
     if (obj.def === LEASH) return useLeash(ctx, obj, APPLY_ID);
     if (obj.def === SADDLE) return useSaddle(ctx, obj, APPLY_ID);
+    if (isTrapObj(obj.def)) return useTrap(ctx, obj); // LAND_MINE, BEARTRAP: use_trap()
     if (isLamp(obj.def)) useLamp(ctx, obj);
     else if (isCandle(obj.def)) {
       if (useCandle(ctx, obj, APPLY_ID)) return 0; // "Attach your candles to ...?"
@@ -582,12 +588,14 @@ const apply: ActionDef = {
                           ? answerWrite(ctx, value, data, APPLY_ID)
                           : answerBreakWand(ctx, value, data),
   // a lock tool may start the lock-picking occupation (lock.ts); a pick being wielded is swung
-  // on the next move (dig.ts), a polearm being wielded is applied on the next move (pole.ts)
+  // on the next move (dig.ts), a polearm being wielded is applied on the next move (pole.ts), a
+  // trap object starts being set (settrap.ts)
   continues: (ctx) =>
-    ctx.state.occupation?.action.type === 'mod' &&
-    (ctx.state.occupation.action.action === 'nh:picklock' ||
-      ctx.state.occupation.action.action === DIG_ID ||
-      ctx.state.occupation.action.action === POLE_ID),
+    isSettingTrap(ctx) ||
+    (ctx.state.occupation?.action.type === 'mod' &&
+      (ctx.state.occupation.action.action === 'nh:picklock' ||
+        ctx.state.occupation.action.action === DIG_ID ||
+        ctx.state.occupation.action.action === POLE_ID)),
 };
 
 export const APPLY_ACTIONS: readonly ActionDef[] = [apply, poleAction];

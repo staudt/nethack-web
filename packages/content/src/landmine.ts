@@ -6,8 +6,10 @@
 // trap.ts and hands its effects in at registration (`setTrapEffect`), as magictrap.ts does;
 // moverock.ts gets the pushed-boulder case the same way (`setLandminePush`).
 //
-// Not ported: setting land mines (`use_trap()`) so none is ever the hero's (madeby_u), the
-// levitating or flying hero's "There is a trigger in a pile of soil below you." (dotrap() never
+// Since m29 step 5 she sets land mines (settrap.ts): one of hers says so ("You triggered your
+// land mine!", `a_your[madeby_u]`); the pit it leaves is not hers.
+//
+// Not ported: the levitating or flying hero's "There is a trigger in a pile of soil below you." (dotrap() never
 // reaches it here: a floating hero passes over, and no forced trap reaches a floating hero),
 // keep_saddle_with_steedcorpse() (corpses keep no saddle), doors and drawbridges under the mine (traps lie only on plain floor), the water and
 // air levels, pools filling the pit (fillholetyp()), the sleeping hero's "The explosion awakens
@@ -102,7 +104,7 @@ function landmineYou(ctx: Ctx, trap: Trap): void {
   // landmine affecting you again because it hasn't been deleted yet
   if (recursiveMine) return;
   seetrap(trap); // feeltrap()
-  say(ctx, 'trap.landmine.you');
+  say(ctx, dataOf(trap).madeby_u ? 'trap.landmine.you_yours' : 'trap.landmine.you');
   // her steed takes its own rnd(16) (C keeps its saddle with its corpse: no saddled corpses here)
   recursiveMine = true;
   try {
@@ -154,7 +156,14 @@ function landmineMon(ctx: Ctx, mon: Entity, trap: Trap): TrapResult {
     if (ctx.rng.rn2(3)) return 'finished';
     if (inSight)
       say(ctx, alreadySeen ? 'trap.landmine.air_currents_mine' : 'trap.landmine.air_currents');
-  } else if (inSight) say(ctx, 'trap.landmine.mon_triggers', { mon: monNam(ctx, mon) });
+  } else if (inSight)
+    say(
+      ctx,
+      dataOf(trap).madeby_u ? 'trap.landmine.mon_triggers_yours' : 'trap.landmine.mon_triggers',
+      {
+        mon: monNam(ctx, mon),
+      },
+    );
   if (!inSight) say(ctx, 'trap.landmine.hear');
   blowUpLandmine(ctx, trap, true);
   const alive = (): boolean => !!ctx.state.entities[String(mon.id)]?.c.monster;
@@ -178,7 +187,9 @@ function landminePush(ctx: Ctx, trap: Trap, boulder: Entity, what: Msg): boolean
   boulder.c.pos = { level: ctx.state.currentLevel, x: trap.x, y: trap.y }; // place_object()
   reindex(ctx.state, boulder);
   if (boulder.c.item) boulder.c.item.placed = ctx.state.seq++;
-  say(ctx, 'trap.landmine.boulder', { what });
+  say(ctx, dataOf(trap).madeby_u ? 'trap.landmine.boulder_yours' : 'trap.landmine.boulder', {
+    what,
+  });
   blowUpLandmine(ctx, trap); // ... and fill_pit() there
   return true;
 }

@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 7032 citations.
+278 NetHack files, 7048 citations.
 
 ## dat/Arc-fila.lua
 
@@ -951,7 +951,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/objects.h
 
-- (file): `packages/content/src/boulder.ts`, `packages/content/src/force.ts`, `packages/content/src/gem.ts`, `packages/content/src/music.ts`, `packages/content/src/objects.ts`, `packages/content/src/spellcalc.ts`, `packages/content/src/statuestate.ts`, `packages/content/src/stoneflesh.ts`, `packages/content/src/uhave.ts`, `packages/content/src/untrap.ts`, `packages/core/src/types/mod.ts`, `packages/testkit/src/convert/emit.ts`
+- (file): `packages/content/src/boulder.ts`, `packages/content/src/force.ts`, `packages/content/src/gem.ts`, `packages/content/src/music.ts`, `packages/content/src/objects.ts`, `packages/content/src/settrap.ts`, `packages/content/src/spellcalc.ts`, `packages/content/src/statuestate.ts`, `packages/content/src/stoneflesh.ts`, `packages/content/src/uhave.ts`, `packages/content/src/untrap.ts`, `packages/core/src/types/mod.ts`, `packages/testkit/src/convert/emit.ts`
 - `AMULET()`: `packages/content/src/objects.ts`
 - `AMULET_OF_YENDOR()`: `packages/content/src/uhave.ts`
 - `ARMOR()`: `packages/content/src/objects.ts`
@@ -1118,7 +1118,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `interrupt_occupation()`: `packages/content/src/eat.ts`
 - `makedog()`: `packages/core/src/types/mod.ts`
 - `maybe_generate_rnd_mon()`: `packages/content/src/generation.ts`
-- `moveloop_core()`: `packages/content/src/actions.ts`, `packages/content/src/detect.ts`, `packages/content/src/dig.ts`, `packages/content/src/drown.ts`, `packages/content/src/eat.ts`, `packages/content/src/engr.ts`, `packages/content/src/engrave.ts`, `packages/content/src/exerchk.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/heroseq.ts`, `packages/content/src/hunger.ts`, `packages/content/src/lock.ts`, `packages/content/src/polyself.ts`, `packages/content/src/pray.ts`, `packages/content/src/spell.ts`, `packages/content/src/steed.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/storms.ts`, `packages/content/src/towel.ts`, `packages/content/src/trap.ts`, `packages/content/src/vault.ts`, `packages/content/src/wish.ts`, `packages/content/src/zap.en.ts`, `packages/core/src/turn.ts`
+- `moveloop_core()`: `packages/content/src/actions.ts`, `packages/content/src/detect.ts`, `packages/content/src/dig.ts`, `packages/content/src/drown.ts`, `packages/content/src/eat.ts`, `packages/content/src/engr.ts`, `packages/content/src/engrave.ts`, `packages/content/src/exerchk.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/heroseq.ts`, `packages/content/src/hunger.ts`, `packages/content/src/lock.ts`, `packages/content/src/polyself.ts`, `packages/content/src/pray.ts`, `packages/content/src/settrap.ts`, `packages/content/src/spell.ts`, `packages/content/src/steed.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/storms.ts`, `packages/content/src/towel.ts`, `packages/content/src/trap.ts`, `packages/content/src/vault.ts`, `packages/content/src/wish.ts`, `packages/content/src/zap.en.ts`, `packages/core/src/turn.ts`
 - `newgame()`: `packages/app/src/title.ts`, `packages/content/src/gehennom.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `regen_hp()`: `packages/content/src/hero.ts`
 - `regen_pw()`: `packages/content/src/hero.ts`
@@ -1142,7 +1142,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `display_polearm_positions()`: `packages/content/src/pole.ts`
 - `do_blinding_ray()`: `packages/content/src/camera.ts`, `packages/content/src/invoke.ts`
 - `do_break_wand()`: `packages/content/src/breakwand.ts`
-- `doapply()`: `packages/content/src/apply.ts`
+- `doapply()`: `packages/content/src/apply.ts`, `packages/content/src/settrap.ts`
 - `dojump()`: `packages/content/src/jump.ts`
 - `dorub()`: `packages/content/src/rub.ts`
 - `fig_transform()`: `packages/content/src/figurine.ts`
@@ -1163,7 +1163,9 @@ whole. A missing function may still be ported under a citation this parser canno
 - `magic_whistled()`: `packages/content/src/apply.ts`
 - `number_leashed()`: `packages/content/src/leashstate.ts`
 - `o_unleash()`: `packages/content/src/leashstate.ts`
+- `reset_trapset()`: `packages/content/src/settrap.ts`
 - `rub_ok()`: `packages/content/src/rub.ts`
+- `set_trap()`: `packages/content/src/settrap.en.ts`, `packages/content/src/settrap.ts`
 - `snuff_candle()`: `packages/content/src/apply.en.ts`, `packages/content/src/light.ts`
 - `snuff_lit()`: `packages/content/src/light.ts`
 - `splash_lit()`: `packages/content/src/erode.en.ts`, `packages/content/src/water.ts`
@@ -1189,6 +1191,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `use_stone()`: `packages/content/src/stone.en.ts`, `packages/content/src/stone.ts`
 - `use_tinning_kit()`: `packages/content/src/tin.en.ts`, `packages/content/src/tin.ts`
 - `use_towel()`: `packages/content/src/towel.en.ts`, `packages/content/src/towel.ts`
+- `use_trap()`: `packages/content/src/settrap.en.ts`, `packages/content/src/settrap.ts`
 - `use_unicorn_horn()`: `packages/content/src/unicorn.en.ts`, `packages/content/src/unicorn.ts`
 - `use_whistle()`: `packages/content/src/apply.ts`
 
@@ -3247,7 +3250,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/shk.c
 
-- (file): `packages/content/src/gem.ts`, `packages/content/src/rooms.ts`
+- (file): `packages/content/src/gem.ts`, `packages/content/src/rooms.ts`, `packages/content/src/settrap.en.ts`
 - `Shk_Your()`: `packages/content/src/light.ts`
 - `add_damage()`: `packages/content/src/shopdamage.ts`
 - `add_one_tobill()`: `packages/content/src/shk.ts`
@@ -3339,7 +3342,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `shk_impaired()`: `packages/content/src/shkdamage.ts`
 - `shk_move()`: `packages/content/src/monmove.ts`
 - `shk_names_obj()`: `packages/content/src/shk.ts`
-- `shk_your()`: `packages/content/src/light.ts`, `packages/content/src/revive.ts`
+- `shk_your()`: `packages/content/src/light.ts`, `packages/content/src/revive.ts`, `packages/content/src/settrap.ts`
 - `shkgone()`: `packages/content/src/shk.ts`
 - `shkname()`: `packages/content/src/shk.ts`
 - `shop_keeper()`: `packages/content/src/eshk.ts`, `packages/content/src/revive.ts`, `packages/content/src/steal.ts`
@@ -3355,6 +3358,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `u_entered_shop()`: `packages/content/src/shk.ts`, `packages/content/src/urooms.ts`
 - `u_left_shop()`: `packages/content/src/shk.ts`
 - `unpaid_cost()`: `packages/content/src/price.ts`
+- `use_unpaid_trapobj()`: `packages/content/src/settrap.ts`
 
 ## src/shknam.c
 
@@ -3744,6 +3748,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `trapeffect_statue_trap()`: `packages/content/src/statue.ts`
 - `trapeffect_vibrating_square()`: `packages/content/src/trap.en.ts`, `packages/content/src/trap.ts`
 - `trapeffect_web()`: `packages/content/src/trap.ts`
+- `trapname()`: `packages/content/src/settrap.ts`
 - `trapnote()`: `packages/content/src/trap.en.ts`
 - `try_disarm()`: `packages/content/src/untrap.en.ts`
 - `try_lift()`: `packages/content/src/untrap.ts`

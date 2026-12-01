@@ -719,7 +719,7 @@ function bearTrapYou(ctx: Ctx, trap: Trap): void {
   const steed = uSteed(ctx.state);
   if (steed) {
     // "A bear trap closes on the saddled pony's rear hoof!"
-    say(ctx, 'trap.bear.steed_closes', {
+    say(ctx, dataOf(trap).madeby_u ? 'trap.bear.steed_closes_yours' : 'trap.bear.steed_closes', {
       mon: monNam(ctx, steed),
       part: { key: steedFootKey(ctx.defs.monster(steed.def)) },
     });
@@ -730,7 +730,7 @@ function bearTrapYou(ctx: Ctx, trap: Trap): void {
       resumeLevitation(ctx, wasLev);
     }
   } else {
-    say(ctx, 'trap.bear.closes');
+    say(ctx, dataOf(trap).madeby_u ? 'trap.bear.closes_yours' : 'trap.bear.closes');
     const boots = ironShoes(ctx, ctx.state.playerId);
     if (boots) say(ctx, 'trap.bear.protects', { obj: xnameOf(ctx.state, ctx.defs, boots) });
     else {
@@ -1192,6 +1192,8 @@ export function dotrap(
     viaSitting?: boolean;
     /** RECURSIVETRAP: the trap changed into another this turn (a land mine's pit) */
     recursive?: boolean;
+    /** FORCEBUNGLE: her own clumsy setting sets it off (no seen-trap escape; settrap.ts) */
+    forceBungle?: boolean;
   } = {},
 ): void {
   const levelId = heroPos(ctx).level;
@@ -1200,7 +1202,10 @@ export function dotrap(
   const fromPit = isPit(t.def) && pitApproach(ctx, levelId, t, opts.from).adj;
   ctx.interrupt(); // nomul(0)
   // "KMH -- You can't escape the Sokoban level traps"
-  if (sokobanTrap(ctx, levelId, t)) say(ctx, 'trap.air_currents', { trap: trapName(t) });
+  // a_your[madeby_u]: "your pit", "your bear trap" for the traps she made
+  const yours = dataOf(t).madeby_u === true;
+  if (sokobanTrap(ctx, levelId, t))
+    say(ctx, yours ? 'trap.air_currents_yours' : 'trap.air_currents', { trap: trapName(t) });
   else if (!opts.force) {
     // floor_trigger() && check_in_air(): u_locomotion("step") is "float" or "fly"; a flyer who
     // plunged in does not fly over
@@ -1209,7 +1214,11 @@ export function dotrap(
       (levitating(ctx) || (flying(ctx) && !opts.plunged && !opts.viaSitting))
     ) {
       if (t.seen)
-        say(ctx, levitating(ctx) ? 'trap.float_over' : 'trap.fly_over', { trap: trapName(t) });
+        say(
+          ctx,
+          `${levitating(ctx) ? 'trap.float_over' : 'trap.fly_over'}${yours ? '_yours' : ''}`,
+          { trap: trapName(t) },
+        );
       return;
     }
     if (
@@ -1217,11 +1226,12 @@ export function dotrap(
       !heroHas(ctx.state, P.FUMBLING) &&
       !undestroyableTrap(t.def) &&
       t.def !== TRAP.antiMagic &&
+      !opts.forceBungle &&
       !opts.plunged &&
       !fromPit &&
       ctx.rng.rn2(5) === 0
     ) {
-      say(ctx, 'trap.escape', { trap: trapName(t) });
+      say(ctx, yours ? 'trap.escape_yours' : 'trap.escape', { trap: trapName(t) });
       return;
     }
   }
@@ -1586,6 +1596,16 @@ export function thitm(
 export const caughtOr = (ctx: Ctx, mon: Entity, killed: boolean): TrapResult =>
   killed ? 'killed' : isMtrapped(ctx, mon.id) ? 'caught' : 'finished';
 
+/**
+ * peaceful.ts setmangry(), for a monster caught in her own trap (peaceful.ts sits above this
+ * module: index.ts hands it in).
+ */
+type SetMangry = (ctx: Ctx, id: EntityId, viaAttack: boolean) => void;
+let setmangryFn: SetMangry | null = null;
+export function setTrapAnger(fn: SetMangry): void {
+  setmangryFn = fn;
+}
+
 /** The polymorph trap's change of her steed (polyself.ts, above this module). */
 let steedPoly: ((ctx: Ctx, steed: Entity) => void) | null = null;
 
@@ -1731,7 +1751,9 @@ function bearTrapMon(ctx: Ctx, mon: Entity, trap: Trap): TrapResult {
   ) {
     setMtrapped(ctx, mon.id, true);
     if (inSight) {
-      say(ctx, 'trap.bear.mon_caught', { mon: monNam(ctx, mon) });
+      say(ctx, dataOf(trap).madeby_u ? 'trap.bear.mon_caught_yours' : 'trap.bear.mon_caught', {
+        mon: monNam(ctx, mon),
+      });
       seetrap(trap);
     }
   }
@@ -2053,14 +2075,18 @@ export function mintrap(ctx: Ctx, monId: EntityId, opts: { force?: boolean } = {
     monKnowsTraps(ctx, monId, trap.def) ||
     (trap.def === TRAP.hole && !def.flags.includes('mindless'));
   if (!TRAPS.some((t) => t.id === trap.def)) return 'finished'; // another mod's trap
-  // "Sokoban && (is_pit(tt) || is_hole(tt))": the trap effects handle it; her steed, called
-  // from dotrap(), cannot escape it
-  if (!opts.force && !isSteed(ctx.state, monId) && !sokobanTrap(ctx, p.level, trap)) {
+  // "Sokoban && (is_pit(tt) || is_hole(tt)) && !trap->madeby_u": the trap effects handle it;
+  // her steed, called from dotrap(), cannot escape it
+  const yours = dataOf(trap).madeby_u === true;
+  if (!opts.force && !isSteed(ctx.state, monId) && !(sokobanTrap(ctx, p.level, trap) && !yours)) {
     if (floorTrigger(trap.def) && inAir(ctx, mon)) return 'finished'; // check_in_air()
     if (alreadySeen && ctx.rng.rn2(4) !== 0) return 'finished';
   }
   monLearnsTraps(ctx, monId, trap.def);
   monsSeeTrap(ctx, p.level, trap);
+  // Monster is aggravated by being trapped by you. Recognizing who made the trap isn't
+  // completely unreasonable; everybody has their own style.
+  if (yours && rnl(ctx.rng, 5, luckOf(ctx.state))) setmangryFn?.(ctx, monId, false);
   switch (trap.def) {
     case TRAP.arrow:
     case TRAP.dart:
@@ -3075,7 +3101,23 @@ const idtrap: ActionDef = {
     const dir = DIR_LIST.find((d) => d === raw);
     const at = idTarget(ctx, dir ? { dir } : {});
     const t = ctx.query.trapAt(heroPos(ctx).level, at);
-    if (t) say(ctx, 'trap.that_is', { trap: `@${t.def}` });
+    const level = ctx.state.levels[heroPos(ctx).level];
+    const real = level ? trapAt(level, at.x, at.y) : undefined;
+    // "That is a bear trap set by you." / "a pit dug by you" / "a web woven by you"
+    const yours = t && real?.def === t.def && dataOf(real).madeby_u === true;
+    if (t && yours)
+      say(ctx, 'trap.that_is_yours', {
+        trap: `@${t.def}`,
+        how: {
+          key:
+            t.def === TRAP.web
+              ? 'trap.made.woven'
+              : t.def === TRAP.hole || t.def === TRAP.pit
+                ? 'trap.made.dug'
+                : 'trap.made.set',
+        },
+      });
+    else if (t) say(ctx, 'trap.that_is', { trap: `@${t.def}` });
     else say(ctx, 'trap.cant_see');
     return 0;
   },

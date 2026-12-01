@@ -7,10 +7,10 @@
 // disarm_squeaky_board(), disarm_shooting_trap(), try_lift(), help_monster_out(), disarm_box(),
 // untrap_box(), untrap()
 //
-// Not ported (see DEVIATIONS.md): Sting and fire artifacts on webs (left out of m20), oil and
-// grease for squeaky boards (no can of grease; the potion of oil, m19, is not offered), mimics
+// Not ported (see DEVIATIONS.md): Sting and fire artifacts on webs (left out of m20), grease for
+// squeaky boards (no can of grease; the potion of oil works since m29 step 5), mimics
 // (they exist since m13, the untrap checks for them are not ported), cockatrices,
-// polymorphed forms, Fumbling, selling or burying the object of a trap she set (she sets none).
+// polymorphed forms, Fumbling, burying the object of a trap she set.
 // Riding (m28): " while mounted" and the unskilled rider's reach (try_disarm()), a web sticking
 // to her throws her off.
 // A shop door she blows up is scheduled for repair, free (C: "probably ought to charge
@@ -63,18 +63,20 @@ import { abuseDog } from './dog';
 import { fillPit } from './flooreffects';
 import { ustuck } from './hackmove';
 import { gainExperience } from './hero';
-import { lookHere } from './itemactions';
+import { invOption, lookHere } from './itemactions';
+import { POT_OIL } from './dilute';
+import { discover } from './o_init';
 import { floorBoxes } from './lock';
 import { A_LAWFUL } from './aligntyp';
 import { adjalign, luckOf, uState } from './luck';
-import { checkCapacity } from './magic';
+import { checkCapacity, useup } from './magic';
 import { isWeaponOrWeptool } from './material';
 import { frozenTime, isFrozen, unfreezeMonst } from './mstate';
 import { doname, xnameOf } from './objnam';
 import { monNam } from './perception';
 import { P, hasProp } from './props';
 import { checkSpecialRoom } from './rooms';
-import { helpless } from './shk';
+import { helpless, sellobj, sellobjState } from './shk';
 import { calcCapacity, invWeight, weightCap } from './stats';
 import { T } from './terrain';
 import { TRAP, dataOf, deltrap, dotrap, maketrap } from './trap';
@@ -189,10 +191,17 @@ export function untrapProb(ctx: Ctx, t: Trap): number {
 
 /**
  * The trap becomes `cnt` objects on its square (merged into a pile there); whoever it held is
- * free. ref: src/trap.c cnv_trap_obj() (never buried; she sets no traps, so none is sold)
+ * free. One she set, in a shop she is in, is sold to the keeper ("Sell your own traps only...").
+ * ref: src/trap.c cnv_trap_obj() (never buried)
  */
 export function cnvTrapObj(ctx: Ctx, levelId: string, t: Trap, otyp: DefId, cnt: number): void {
-  mksobj(ctx, ctx.defs.object(otyp), { quantity: cnt, at: { level: levelId, x: t.x, y: t.y } });
+  const id = mksobj(ctx, ctx.defs.object(otyp), {
+    quantity: cnt,
+    at: { level: levelId, x: t.x, y: t.y },
+  });
+  const o = ctx.state.entities[String(id)];
+  if (o && dataOf(t).madeby_u && levelId === ctx.state.currentLevel)
+    sellobj(ctx, o, t.x, t.y, sellobjState('normal'));
   const p = heroPos(ctx);
   const u = utrap(ctx);
   if (u && p.level === levelId && p.x === t.x && p.y === t.y) setUtrap(ctx, 0, u.type);
@@ -422,12 +431,53 @@ function disarmLandmine(ctx: Ctx, level: Level, t: Trap, here: boolean): number 
 }
 
 /**
- * A squeaky board needs a can of grease or a potion of oil: there is no can of grease, and the
- * potion of oil (since m19 step 1) is not offered yet, so the object prompt has nothing to offer. ref: src/trap.c disarm_squeaky_board(), unsqueak_ok()
+ * A squeaky board needs a potion of oil (there is no can of grease): "What do you want to untrap
+ * with?" lists her potions ("You don't have anything to untrap with." without any); the answer
+ * takes the time. ref: src/trap.c disarm_squeaky_board(), unsqueak_ok() (C suggests a known
+ * potion of oil and downplays the other potions: all of them are listed here)
  */
-function disarmSqueakyBoard(ctx: Ctx): number {
-  say(ctx, 'untrap.nothing_to_untrap_with');
+function disarmSqueakyBoard(ctx: Ctx, t: Trap, here: boolean): number {
+  const potions = inventoryOf(ctx.state, ctx.state.playerId).filter(
+    (e) => ctx.defs.object(e.def).class === 'potion',
+  );
+  if (potions.length === 0) {
+    say(ctx, 'untrap.nothing_to_untrap_with');
+    return 0;
+  }
+  ask(
+    ctx,
+    {
+      id: 'untrap-with',
+      kind: 'menu',
+      key: 'untrap.with_what',
+      cancellable: true,
+      options: potions.map((e) => invOption(ctx, e)),
+    },
+    { stage: 'oil', x: t.x, y: t.y, here },
+  );
   return 0;
+}
+
+/**
+ * The potion chosen for a squeaky board: anything but an unlit, uncursed potion of oil fails
+ * (try_disarm()'s forced failure); oil repairs it ("You repair the squeaky board."), is used up
+ * and identified, and she gains 1 experience point. ref: src/trap.c disarm_squeaky_board()
+ */
+function oilSqueakyBoard(ctx: Ctx, potion: Entity, x: number, y: number, here: boolean): number {
+  const level = getLevel(ctx.state, heroPos(ctx).level);
+  const t = trapAt(level, x, y);
+  if (!t || t.def !== TRAP.squeaky) return 0;
+  const it = potion.c.item;
+  const badTool = it?.buc === 'cursed' || potion.def !== POT_OIL || it?.lit === true;
+  const fails = tryDisarm(ctx, level, t, badTool, here);
+  if (fails < 2) return fails ? NORMAL_SPEED : 0;
+  // successfully used oil to fix squeaky board
+  useup(ctx, potion.id);
+  discover(ctx, POT_OIL); // makeknown(POT_OIL)
+  say(ctx, 'untrap.repair_squeaky'); // no madeby_u
+  deltrap(ctx, level.id, t);
+  gainExperience(ctx, ctx.state.playerId, 1, 5); // more_experienced(1, 5), newexplevel()
+  return NORMAL_SPEED;
 }
 
 /** Arrow and dart traps: `50 - rnl(50)` arrows or darts. ref: src/trap.c disarm_shooting_trap() */
@@ -694,13 +744,15 @@ const forceOf = (ctx: Ctx, o: UntrapOpts): boolean =>
   o.force === true || hasMagicKey(ctx, ctx.state.playerId) !== null;
 
 interface AskData extends UntrapOpts {
-  stage: 'dir' | 'floor' | 'box' | 'boxdisarm' | 'door';
+  stage: 'dir' | 'floor' | 'box' | 'boxdisarm' | 'door' | 'oil';
   /** 'box': the boxes still to ask about, the current one first; 'boxdisarm': the box. */
   boxes?: EntityId[];
   box?: EntityId;
   trapSkipped?: boolean;
   x?: number;
   y?: number;
+  /** 'oil': the squeaky board is under her. */
+  here?: boolean;
 }
 
 function ask(ctx: Ctx, prompt: Parameters<Ctx['ask']>[0], data: AskData): void {
@@ -736,7 +788,7 @@ function floorTrap(ctx: Ctx, level: Level, t: Trap, here: boolean): number {
       r = disarmLandmine(ctx, level, t, here);
       break;
     case TRAP.squeaky:
-      r = disarmSqueakyBoard(ctx);
+      r = disarmSqueakyBoard(ctx, t, here);
       break;
     case TRAP.dart:
       r = disarmShootingTrap(ctx, level, t, here, 'nh:dart');
@@ -913,6 +965,12 @@ function answerUntrap(ctx: Ctx, value: Json, raw: Json): number {
     case 'door':
       if (value !== true || data.x === undefined || data.y === undefined) return NORMAL_SPEED;
       return disarmDoor(ctx, data.x, data.y, forceOf(ctx, o));
+    case 'oil': {
+      const potion = typeof value === 'number' ? ctx.state.entities[String(value)] : undefined;
+      if (!potion || potion.c.item?.carriedBy !== ctx.state.playerId) return 0;
+      if (data.x === undefined || data.y === undefined) return 0;
+      return oilSqueakyBoard(ctx, potion, data.x, data.y, data.here === true);
+    }
   }
   return 0;
 }

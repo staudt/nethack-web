@@ -3990,7 +3990,7 @@ export const OBJECTS: readonly ObjectDef[] = [
   tool('figurine', 25, 50, 80, 'mineral', GRAY, true, null),
   // ref: objects.h TOOL("magic marker", NoDes, 1, 0, 1, 1, 15, 2, 50, PLASTIC, CLR_RED, MAGIC_MARKER)
   tool('magic_marker', 15, 2, 50, 'plastic', RED, true, null),
-  // made only by #untrap (and wishes); setting them (use_trap()) is not ported
+  // made only by #untrap (and wishes); applying one sets it (use_trap(): settrap.ts)
   // ref: objects.h TOOL("land mine", NoDes, 1, 0, 0, 0, 0, 200, 180, IRON, CLR_RED, LAND_MINE)
   tool('land_mine', 0, 200, 180, 'iron', RED, false, null),
   // ref: objects.h TOOL("beartrap", NoDes, 1, 0, 0, 0, 0, 200, 60, IRON, HI_METAL, BEARTRAP)

@@ -54,6 +54,8 @@ export const untrapMessagesEn: Record<string, string> = {
   'untrap.disarm_landmine': 'You disarm {which} land mine.',
   'untrap.disarm_trap': 'You disarm {which} trap.',
   'untrap.nothing_to_untrap_with': "You don't have anything to untrap with.",
+  'untrap.with_what': 'What do you want to untrap with?',
+  'untrap.repair_squeaky': 'You repair the squeaky board.',
   'untrap.edge_of_pit': 'You are already on the edge of the pit.',
   'untrap.try_filling': 'Try filling the pit instead.',
   'untrap.cannot_disable_this': 'You cannot disable this trap.',

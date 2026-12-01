@@ -73,7 +73,7 @@ import { registerMonflee } from './monflee';
 import { FIRE_ACTIONS } from './fire';
 import { CALL_ACTIONS } from './call';
 import { enhanceAction } from './skills';
-import { registerTeleportitis, registerTraps, rlocMon, teleAction } from './trap';
+import { registerTeleportitis, registerTraps, rlocMon, setTrapAnger, teleAction } from './trap';
 import { registerMagicTraps } from './magictrap';
 import { registerPolyTimeout, registerPolyTrap, registerPolymorphitis } from './polyself';
 import { registerHmonas } from './hmonas';
@@ -113,6 +113,8 @@ import { registerInvoke } from './invoke';
 import { OFFER_ACTIONS } from './offer';
 import { TIN_ACTIONS } from './tin';
 import { registerLock } from './lock';
+import { registerSetTrap } from './settrap';
+import { setmangry } from './peaceful';
 import { registerLight } from './light';
 import { registerSpells } from './spell';
 import { registerCast } from './cast';
@@ -174,6 +176,8 @@ export const vanillaMod: Mod = {
     registerInvoke(api); // #invoke and the check on toggled powers leaving her pack
     for (const a of TIN_ACTIONS) api.defineAction(a);
     registerLock(api);
+    registerSetTrap(api); // applying a beartrap or land mine: the occupation and its resets
+    setTrapAnger(setmangry); // mintrap(): a monster caught in her trap may get angry
     registerLight(api);
     registerSpells(api);
     registerCast(api);
