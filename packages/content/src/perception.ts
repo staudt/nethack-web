@@ -1,6 +1,7 @@
-// How the hero perceives monsters and objects: blindness, telepathy, warning and hallucination.
-// ref: src/display.c (canspotmon, sensemon, tp_sensemon, display_warning(), warning_of()),
-// src/do_name.c rndmonnam(), src/display.c random_monster() / random_object()
+// How the hero perceives monsters and objects: blindness, telepathy, warning and hallucination,
+// and the Underwater view (m30). ref: src/display.c (canspotmon, sensemon, tp_sensemon,
+// display_warning(), warning_of(), under_water()), src/do_name.c rndmonnam(), src/display.c
+// random_monster() / random_object()
 import { engulferOf } from './engulfstate';
 import {
   cellRules,
@@ -13,9 +14,13 @@ import {
   type EntityId,
   type GameState,
   type ModApi,
+  type Pos,
   type Registry,
 } from '@nh/core';
 import { blockersOf } from './boulder';
+import { isWaterLevel } from './levelflags';
+import { isPool } from './liquid';
+import { uinwater } from './uinwater';
 import { clearPath } from './clearpath';
 import { P, hasExtrinsic, hasProp, heroHas, heroXrayRange, warnOfMonFlags } from './props';
 import { STATUE } from './statuestate';
@@ -217,8 +222,9 @@ function steedGlyph(state: Readonly<GameState>, defs: Registry): DefId | null {
 }
 
 /**
- * The vanilla perception: blindness (no sight), telepathy while blind, and hallucination
- * (every creature and floor object looks like a random one, changing each turn).
+ * The vanilla perception: blindness (no sight), telepathy while blind, hallucination (every
+ * creature and floor object looks like a random one, changing each turn) and the Underwater
+ * view (sight confined to the water next to her).
  */
 export function registerPerception(api: ModApi): void {
   // the engulfer's def while the hero is swallowed: the ui draws C's swallow box around her
@@ -309,6 +315,10 @@ export function registerPerception(api: ModApi): void {
   // X-ray vision: the Eyes of the Overworld, worn, see everything within 3 squares
   // ref: src/artifact.c set_artifact_intrinsic() SPFX_XRAY, src/vision.c vision_recalc()
   api.definePerception({ id: 'nh:xray', xray: (state) => heroXrayRange(state) });
+  // Underwater: in the water (u.uinwater) she sees only the water next to her (and her X-ray
+  // circle), the rest of the map blank until she surfaces; not on the Plane of Water (its own
+  // display), not while swallowed (swallowing has the higher precedence: blind above)
+  api.definePerception({ id: 'nh:underwater', confine: underwaterCells });
   // a female amorous demon is drawn and described as a succubus (C's pmnames[FEMALE] and her
   // own glyph); last, so that hallucination, warning and telepathy answer first
   // ref: src/display.c display_monster() (mon_to_glyph()'s gender), src/do_name.c pmname()
@@ -320,6 +330,23 @@ export function registerPerception(api: ModApi): void {
         ? SUCCUBUS
         : null,
   });
+}
+
+/**
+ * The squares an Underwater hero sees: the water (is_pool()) among her own and the eight around
+ * her; null when she is not Underwater (dry, on the Plane of Water, or swallowed).
+ * ref: src/vision.c vision_recalc() (the Underwater branch); src/display.c under_water()
+ */
+export function underwaterCells(state: Readonly<GameState>, defs: Registry): Pos[] | null {
+  if (!uinwater({ state }) || isWaterLevel(state) || engulferOf(state) !== null) return null;
+  const hp = getPlayer(state).c.pos;
+  const level = state.levels[state.currentLevel];
+  if (!hp || !level) return null;
+  const out: Pos[] = [];
+  for (let y = hp.y - 1; y <= hp.y + 1; y++)
+    for (let x = hp.x - 1; x <= hp.x + 1; x++)
+      if (isPool({ defs }, level, x, y)) out.push({ x, y });
+  return out;
 }
 
 /** The succubus: the amorous demon's row drawn and named for a female. */

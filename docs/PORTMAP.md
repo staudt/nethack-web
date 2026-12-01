@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 7173 citations.
+278 NetHack files, 7182 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1453,6 +1453,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `covers_traps()`: `packages/core/src/query.ts`, `packages/core/src/view.ts`
 - `display_monster()`: `packages/content/src/detect.ts`, `packages/content/src/mimicstate.ts`, `packages/content/src/perception.ts`
 - `display_self()`: `packages/core/src/types/mod.ts`, `packages/core/src/view.ts`
+- `docrt()`: `packages/core/src/view.ts`
 - `magic_map_background()`: `packages/content/src/wizard/map.ts`
 - `map_glyphinfo()`: `packages/content/src/statuestate.ts`
 - `map_invisible()`: `packages/content/src/invis.ts`, `packages/core/src/memory.ts`, `packages/core/src/types/mod.ts`, `packages/render-ascii/src/renderer.ts`
@@ -1467,6 +1468,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `show_region()`: `packages/content/src/region.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/types/view.ts`, `packages/render-ascii/src/renderer.ts`
 - `swallowed()`: `packages/content/src/perception.ts`, `packages/ui/src/host.ts`
 - `tmp_at()`: `packages/core/src/types/event.ts`
+- `under_water()`: `packages/content/src/perception.ts`, `packages/core/src/perception.ts`, `packages/core/src/query.ts`, `packages/core/src/view.ts`
 - `unmap_invisible()`: `packages/core/src/memory.ts`
 - `zapdir_to_glyph()`: `packages/ui/src/host.ts`
 

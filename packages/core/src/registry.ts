@@ -457,6 +457,7 @@ export function loadMods(mods: readonly Mod[]): Registry {
           'lights',
           'overlays',
           'xray',
+          'confine',
         ] as const;
         if (!parts.some((k) => d[k] !== undefined))
           issue('definePerception', `needs at least one of ${parts.join(', ')}`, d.id);

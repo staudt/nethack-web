@@ -5,9 +5,10 @@
 //
 // The hero who cannot swim falls in, gets her pack wet, may teleport out, crawls out (dropping
 // gear until she is no worse than burdened) or drowns; life saving puts her somewhere safe.
-// Swimming, amphibious and breathless forms go into the water (u.uinwater, `uwater.ts`) but see
-// and act as on land (DEVIATIONS "Water"). Lava burns her up, or (fire resistant) she sinks into
-// it and must pull herself out. ref: src/trap.c lava_effects(), sink_into_lava()
+// Swimming, amphibious and breathless forms go into the water (u.uinwater, `uwater.ts`) and are
+// Underwater there: she sees only the water next to her (perception.ts `underwaterCells()`, m30
+// Q8). Lava burns her up, or (fire resistant) she sinks into it and must pull herself out.
+// ref: src/trap.c lava_effects(), sink_into_lava()
 //
 // On the Plane of Water there is no surface: she stays in the water whatever holds her up, pops
 // into an air bubble when she leaves it, never touches bottom and crawls out without dropping

@@ -259,6 +259,19 @@ export interface PerceptionDef {
    * 0..15. ref: src/vision.c vision_recalc()
    */
   xray?(state: Readonly<GameState>, defs: Registry): number;
+  /**
+   * m30: the hero's sight confined to these cells of her current level (C's Underwater: a
+   * submerged hero sees only the water next to her), or null for no change; the first non-null
+   * answer wins and positions off the level are dropped. While confined, the visible cells are
+   * exactly these (light and night vision do not apply; blindness still sees none; X-ray still
+   * adds its circle), and the view shows only these cells and her own: every other cell is drawn
+   * blank and left out of `describe()`, its terrain, object and monster memory untouched and
+   * shown again when the answer is null (she surfaces). Memory is written only on the confined
+   * cells in sight. Why core: only core builds visibility, memory and the view, and content
+   * could not blank the remembered map without erasing it. ref: src/vision.c vision_recalc()
+   * (the Underwater branch), src/display.c under_water(), newsym(), docrt()
+   */
+  confine?(state: Readonly<GameState>, defs: Registry): readonly Pos[] | null;
 }
 
 /**

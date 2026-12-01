@@ -104,8 +104,10 @@ export {
 } from './objects';
 export {
   heroBlind,
+  heroConfine,
   heroLights,
   heroOverlays,
+  heroWindow,
   heroXray,
   hides,
   monOverridesOverlay,

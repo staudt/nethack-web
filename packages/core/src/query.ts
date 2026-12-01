@@ -3,6 +3,7 @@ import { cellRules } from './movement';
 import { isItem, itemShownId, itemsAt } from './objects';
 import {
   heroOverlays,
+  heroWindow,
   heroXray,
   perceivesMonster,
   selfView,
@@ -41,6 +42,8 @@ export function createQuery(registry: Registry, state: GameState): CoreQuery {
     if (!e || isItem(registry, e)) return true; // items and unknown ids: the offers decide
     if (!p || p.level !== state.currentLevel) return false;
     const level = getLevel(state);
+    // her sight confined (Underwater): nothing outside the confined cells is shown
+    if (heroWindow(registry, state)?.has(cellIndex(level, p.x, p.y)) === false) return false;
     return perceivesMonster(registry, state, e, isVisible(state, cellIndex(level, p.x, p.y)));
   };
 
@@ -57,6 +60,9 @@ export function createQuery(registry: Registry, state: GameState): CoreQuery {
       };
       if (!inBounds(level, pos.x, pos.y)) return none;
       const i = cellIndex(level, pos.x, pos.y);
+      // ref: src/display.c under_water(): while her sight is confined (Underwater) every other
+      // cell is blank on the map, so there is nothing to describe there
+      if (heroWindow(registry, state)?.has(i) === false) return none;
       const mem = state.memory[level.id]?.[i] ?? -1;
       const visible = isVisible(state, i);
       // ref: src/display.c newsym(), src/pager.c lookat(): a visible region is what she sees

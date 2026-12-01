@@ -1,7 +1,7 @@
 import { inventoryOf, isItem, itemShownId, topObjectEntities } from './objects';
 import { registeredLevelDef } from './leveldefs';
 import { isMarker } from './memory';
-import { heroOverlays, heroXray, selfView, shownAs, showsMonster } from './perception';
+import { heroOverlays, heroWindow, heroXray, selfView, shownAs, showsMonster } from './perception';
 import { getLevel, getPlayer } from './state';
 import type { DefId, Glyph } from './types/common';
 import type { Registry, SymsetDef } from './types/mod';
@@ -104,6 +104,9 @@ export function buildSnapshot(registry: Registry, state: GameState): ViewSnapsho
   const overlays = heroOverlays(registry, state, level.id);
   const xray = heroXray(registry, state);
   const isVis = new Set(visible);
+  // ref: src/display.c under_water(), docrt(): while her sight is confined (Underwater) the map
+  // is cleared (cls()) but for the confined cells and her own; memory is kept for her return
+  const viewable = heroWindow(registry, state);
   const self = selfView(registry, state);
   const entities: ViewEntity[] = [];
   const shownMon = new Set<number>();
@@ -119,6 +122,7 @@ export function buildSnapshot(registry: Registry, state: GameState): ViewSnapsho
       continue;
     }
     const i = p.y * level.width + p.x;
+    if (viewable && !viewable.has(i)) continue;
     if (!showsMonster(registry, state, e, isVis.has(i), overlays.has(i), xray)) continue;
     const ve: ViewEntity = { id: e.id, g: shownAs(registry, state, e, e.def), x: p.x, y: p.y };
     if ((e.c.monster?.tame ?? 0) > 0) ve.tame = true;
@@ -131,6 +135,10 @@ export function buildSnapshot(registry: Registry, state: GameState): ViewSnapsho
   for (let i = 0; i < n; i++) {
     while (vp < visible.length && (visible[vp] as number) < i) vp++;
     const v = vp < visible.length && visible[vp] === i;
+    if (viewable && !viewable.has(i)) {
+      cells[i] = { g: null, v: false };
+      continue;
+    }
     const m = memory?.[i] ?? -1;
     const cell: ViewCell = { g: m >= 0 ? (shown[m] ?? null) : null, v };
     const ov = v ? overlays.get(i) : undefined;

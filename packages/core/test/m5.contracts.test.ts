@@ -212,6 +212,11 @@ describe('definePerception validation', () => {
     expect(() => load({ id: 'bad:x', xray: () => 0 })).not.toThrow();
   });
 
+  test('m30: confine alone makes a def, and must be a function', () => {
+    expect(() => load({ id: 'bad:c', confine: () => null })).not.toThrow();
+    expect(() => load({ id: 'bad:p', confine: [] })).toThrow(/confine: must be a function/);
+  });
+
   test('a valid def is listed in registration order', () => {
     const r = loadMods([
       {

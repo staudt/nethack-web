@@ -12,6 +12,7 @@ import {
   dungeonLayout,
   getLevel,
   getPlayer,
+  heroConfine,
   trapAt,
   type Ctx,
   type DefId,
@@ -501,6 +502,9 @@ describe('the hero on Air and Water', () => {
     expect(t).toContain("But you aren't drowning.");
     expect(t.join(' ')).not.toMatch(/touch bottom/);
     expect(uinwater({ state })).toBe(true);
+    // m30: no Underwater view on the Plane of Water (C's `Underwater && !Is_waterlevel()`)
+    expect(heroConfine(engine.registry, state)).toBeNull();
+    expect(state.visible.length).toBeGreaterThan(9);
     // no bubble to come her way while she swims
     setBubbles(state, []);
     // swim east and west in the open water: now and then the turbulence turns her

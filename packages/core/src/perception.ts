@@ -4,6 +4,7 @@ import type { DefId, LevelId } from './types/common';
 import type { Entity } from './types/entity';
 import type { CellOverlay, LightSource, Registry, SelfView } from './types/mod';
 import type { GameState } from './types/state';
+import { inBounds } from './util';
 import { MAX_LIGHT_RADIUS } from './vision';
 
 /** True when some perception def blinds the hero. */
@@ -157,4 +158,42 @@ export function showsMonster(
   if (!hp || !mp) return false;
   const dist2 = (hp.x - mp.x) ** 2 + (hp.y - mp.y) ** 2;
   return monOverridesOverlay(registry, state, mon, dist2, xray);
+}
+
+/**
+ * The cells the hero's sight is confined to (`PerceptionDef.confine`: C's Underwater): the first
+ * non-null answer as sorted, distinct cell indices of her current level (positions off the level
+ * dropped), or null when no def confines her. ref: src/vision.c vision_recalc() (Underwater)
+ */
+export function heroConfine(registry: Registry, state: Readonly<GameState>): number[] | null {
+  for (const p of registry.perceptions) {
+    const cells = p.confine?.(state, registry);
+    if (cells === null || cells === undefined) continue;
+    const lv = state.levels[state.currentLevel];
+    if (!lv) return [];
+    const out = new Set<number>();
+    for (const c of cells)
+      if (Number.isInteger(c.x) && Number.isInteger(c.y) && inBounds(lv, c.x, c.y))
+        out.add(c.y * lv.width + c.x);
+    return [...out].sort((a, b) => a - b);
+  }
+  return null;
+}
+
+/**
+ * The cells the view may show while the hero's sight is confined: the confined cells and her
+ * own; null when she is not confined (every cell). Everything else is drawn blank, with its
+ * memory kept. `cells` is `heroConfine()`'s answer when the caller has it. ref: src/display.c under_water(), newsym() (the Underwater test)
+ */
+export function heroWindow(
+  registry: Registry,
+  state: Readonly<GameState>,
+  cells: readonly number[] | null = heroConfine(registry, state),
+): Set<number> | null {
+  if (cells === null) return null;
+  const out = new Set(cells);
+  const lv = state.levels[state.currentLevel];
+  const hp = state.entities[String(state.playerId)]?.c.pos;
+  if (lv && hp && hp.level === lv.id && inBounds(lv, hp.x, hp.y)) out.add(hp.y * lv.width + hp.x);
+  return out;
 }

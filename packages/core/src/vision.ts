@@ -183,6 +183,26 @@ export function computeVisible(
   return out;
 }
 
+/**
+ * The cells the hero at `from` sees while her sight is confined (`PerceptionDef.confine`): the
+ * given cell indices (sorted), plus every cell within her X-ray circle. Light, line of sight and
+ * night vision play no part. ref: src/vision.c vision_recalc() -- the Underwater branch sets
+ * IN_SIGHT on the adjacent water only, "This overrides night vision but does not override x-ray
+ * vision."
+ */
+export function confinedVisible(
+  level: Level,
+  from: Pos,
+  cells: readonly number[],
+  xray = 0,
+): number[] {
+  const xr = xrayCells(level.width, level.height, from.x, from.y, xray);
+  if (!xr) return cells.slice();
+  const out = new Set(cells);
+  for (let i = 0; i < xr.length; i++) if (xr[i] === 1) out.add(i);
+  return [...out].sort((a, b) => a - b);
+}
+
 /** The cells within the X-ray circle of radius `r` around (ox, oy), or null for none. */
 function xrayCells(
   width: number,
