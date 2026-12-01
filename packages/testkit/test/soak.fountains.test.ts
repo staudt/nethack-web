@@ -54,7 +54,10 @@ describe('soak at fountains', () => {
   // m26 step 3 (the "Kick the fountain" offers among the bot's random picks): seed 4 died at turn
   // 9 before a fountain; of 1..6, 9, 12, 13 all but 4 and 9 use one with the offers, and all do
   // without them: 2 and 1
-  for (const seed of [2, 1]) {
+  // m27 step 4 (the subroom and terrain shapes in the themed-room draw): seed 1 used none in 300
+  // turns and uses one with the eight shapes gated out; of 1, 4, 6, 8 and 9, 4, 6, 8 and 9 use
+  // one both ways: 2 and 4
+  for (const seed of [2, 4]) {
     test(`seed ${seed}: 300 turns among fountains`, { timeout: 60000 }, () => {
       const r = soak([vanillaMod, fountainStartMod], { seed, turns: 300, checkEvery: 1 });
       console.log(

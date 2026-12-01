@@ -92,9 +92,12 @@ describe('shapeshifter soak', () => {
   // 491 and 475 in m27 step 2, whose fill rooms and fills reshape some Dungeons of Doom levels:
   // 491 died at turn 1221 and 475 at 1697; of 493, 507, 516 and 523, 507 and 523 pass with them
   // (493 with only 21 shifts, 516 died at turn 707), and both pass with the step's PORTED entries
-  // off
+  // off; 528 and 561 replaced 507 and 523 in m27 step 4, whose eight subroom and terrain shapes
+  // join the themed-room draw: 507 died at turn 643 and 523 at 254, both reaching 2000 with the
+  // shapes gated out of PORTED; of 524..574, 525, 528, 531, 540, 545, 549 and 561
+  // reach 2000 with 20 shifts or more with them, and only 528 and 561 do without them too
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 523 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([507]);
+  // (seed 561 runs in soak.shapeshift2.test.ts, on another worker)
+  shapeshiftSoaks([528]);
 });

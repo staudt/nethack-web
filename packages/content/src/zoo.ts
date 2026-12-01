@@ -15,6 +15,7 @@ import {
   inBounds,
   insideRoom,
   putIn,
+  roomHas,
   sortedIds,
   type Ctx,
   type DefId,
@@ -38,7 +39,7 @@ import { heroSees, mongets } from './mongear';
 import { monNam } from './perception';
 import { P, heroHas } from './props';
 import { antholemon, courtmon, morguemon, squadmon } from './roommon';
-import { somexyspaceTry } from './somexy';
+import { hasSubrooms, somexyspaceTry } from './somexy';
 import { T, setTerrain, terrainIdAt } from './terrain';
 
 /** ref: include/mkroom.h ZOO */
@@ -174,9 +175,12 @@ export function fillZoo(ctx: Ctx, level: Level, roomIndex: number, inMklev = tru
   const type = room?.type;
   if (!room || type === undefined) return;
   const difficulty = levelDifficulty(ctx, level);
-  // a LevelDef region (Sokoban's zoo) is irregular; rooms made by level generation or a RoomDef are not
-  const irregular = level.def !== undefined && room.defPath === undefined;
-  const doors = roomDoors(ctx, level, roomIndex, !irregular);
+  // a LevelDef region (Sokoban's zoo) is irregular, and so is a room with subrooms (m27's themed
+  // rooms: lspo_room() makes the parent irregular); other rooms made by level generation or a
+  // RoomDef are not
+  const sub = hasSubrooms(level, roomIndex);
+  const irregular = (level.def !== undefined && room.defPath === undefined) || sub;
+  const doors = roomDoors(ctx, level, roomIndex, !irregular || sub);
   const door = doors[doors.length - 1]; // svd.doors[sroom->fdoor]
   let goldlim = 0;
   let throne: Pos = { x: 0, y: 0 };
@@ -197,7 +201,13 @@ export function fillZoo(ctx: Ctx, level: Level, roomIndex: number, inMklev = tru
       x: room.lx + Math.trunc((room.hx - room.lx + 1) / 2),
       y: room.ly + Math.trunc((room.hy - room.ly + 1) / 2),
     };
-    if (irregular && !spacePos(ctx, level, throne.x, throne.y)) {
+    // (a room with subrooms: C's `roomno != rmno || edge`)
+    if (
+      irregular &&
+      (sub
+        ? !roomHas(level, roomIndex, throne.x, throne.y)
+        : !spacePos(ctx, level, throne.x, throne.y))
+    ) {
       // center might not be valid, so put queen elsewhere
       throne = somexyspaceTry(ctx, level, room).pos;
     }
@@ -208,6 +218,7 @@ export function fillZoo(ctx: Ctx, level: Level, roomIndex: number, inMklev = tru
       const id = terrainIdAt(level, sx, sy);
       const t = id === undefined ? undefined : ctx.defs.terrain(id);
       if (!t?.passable || t.door !== undefined) continue; // !SPACE_POS(), not a room square
+      if (sub && !roomHas(level, roomIndex, sx, sy)) continue; // roomno != rmno || edge
       if (door) {
         if (irregular) {
           if (distmin(sx, sy, door.x, door.y) <= 1) continue;

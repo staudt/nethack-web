@@ -8,7 +8,17 @@
 // lspo_monster(), lspo_trap(), create_trap(), get_free_room_loc(), lspo_altar(), create_altar(),
 // lspo_feature(), lspo_gas_cloud(), lspo_terrain(); src/dig.c bury_an_obj();
 // src/nhlsel.c l_selection_iterate(), l_selection_rndcoord(); dat/nhlib.lua d(), shuffle(), align
-import type { Ctx, DefId, Entity, Level, LevelContent, LevelDef, ModApi, Pos } from '@nh/core';
+import type {
+  Ctx,
+  DefId,
+  Entity,
+  Json,
+  Level,
+  LevelContent,
+  LevelDef,
+  ModApi,
+  Pos,
+} from '@nh/core';
 import { reindex, roomSomexy, VANILLA_TERRAIN } from '@nh/core';
 import { A_CHAOTIC, A_LAWFUL, A_NEUTRAL, altarOf, type Aligntyp } from './aligntyp';
 import { stackobj } from './items';
@@ -33,7 +43,7 @@ import { createMonster, createObject, deleteContents, dry, getLocation, shuffle 
 import { isFurnitureId, T, terrainIdAt } from './terrain';
 import { TRAP } from './trap';
 import { addThemePost } from './themepost';
-import { THEMERMS_ID } from './themetable';
+import { MAUSOLEUM_FILL, THEMERMS_ID } from './themetable';
 
 /** The LevelDef the fills' des.* calls run under (only their room matters). */
 const THEME_LDEF: LevelDef = { id: THEMERMS_ID, init: { style: 'rooms' } };
@@ -48,8 +58,8 @@ function d(ctx: Ctx, dice: number, faces: number): number {
   return sum;
 }
 
-/** A fill's work in room `room` of the new level. */
-type Fill = (ctx: Ctx, level: Level, room: number) => void;
+/** A fill's work in room `room` of the new level, with the data its theme recorded. */
+type Fill = (ctx: Ctx, level: Level, room: number, data?: Json) => void;
 
 /** des.monster(c) in the room. */
 const desMonster = (ctx: Ctx, level: Level, room: number, c: Omit<LevelContent, 'kind'>) =>
@@ -406,8 +416,23 @@ const teleportationHub: Fill = (ctx, level, room) => {
   }
 };
 
-/** The fills this module makes, by fill id (themetable.ts). */
+/**
+ * ref: dat/themerms.lua "Mausoleum": the 1x1 centre room's waiting monster of the class the
+ * theme drew (`{ class }`), or a corpse of a random `@` (`{ montype: '@' }`), on its square.
+ * Recorded by themerms.ts (the draws before it stay in the room pass), not in the fill draw.
+ */
+const mausoleum: Fill = (ctx, level, room, data) => {
+  const r = level.rooms[room];
+  if (!r || data === null || typeof data !== 'object' || Array.isArray(data)) return;
+  const cls = data['class'];
+  if (typeof cls === 'string')
+    desMonster(ctx, level, room, { class: cls, x: 0, y: 0, waiting: true });
+  else desObject(ctx, level, room, { id: 'nh:corpse', montype: '@' }, { x: r.lx, y: r.ly });
+};
+
+/** The fills this module makes, by fill id (themetable.ts; the mausoleum's: themerms.ts). */
 const FILLS: Readonly<Record<string, Fill>> = {
+  [MAUSOLEUM_FILL]: mausoleum,
   'nh:ice_room': iceRoom,
   'nh:cloud_room': cloudRoom,
   'nh:garden': garden,
@@ -434,7 +459,7 @@ const FILLS: Readonly<Record<string, Fill>> = {
 export function makeThemeFills(ctx: Ctx, level: Level): void {
   for (const f of level.themeFills ?? []) {
     const fn = Object.hasOwn(FILLS, f.fill) ? FILLS[f.fill] : undefined;
-    if (fn && level.rooms[f.room]) fn(ctx, level, f.room);
+    if (fn && level.rooms[f.room]) fn(ctx, level, f.room, f.data);
   }
 }
 

@@ -197,8 +197,11 @@ describe('the Riders on the Astral Plane', () => {
         );
         expect(typeof mplayerName({ state }, m.id)).toBe('string');
       }
-      // dev_name(): no two share a developer's name (Adam and Eve aside)
-      const names = mps.map((m) => mplayerName({ state }, m.id)).filter((n) => n.length > 2);
+      // dev_name(): no two share a developer's name (aside from get_mplname()'s Adam, and Maud
+      // and Eve, which every female kind but Janet is called)
+      const names = mps
+        .map((m) => mplayerName({ state }, m.id))
+        .filter((n) => !['Adam', 'Eve', 'Maud'].includes(n));
       for (const n of names)
         expect(names.filter((o) => o.startsWith(n) || n.startsWith(o)).length).toBe(1);
     }

@@ -2,7 +2,17 @@ import type { Level, LevelRef, Room } from '../types/level';
 import type { Pos } from '../types/common';
 import type { Rng } from '../types/rng';
 import { ensureConnected, makeCorridors } from './corridors';
-import { D_CLOSED, D_LOCKED, D_HORIZ, D_ISOPEN, Grid, T, inRoomBox, type IRoom } from './grid';
+import {
+  D_CLOSED,
+  D_LOCKED,
+  D_HORIZ,
+  D_ISOPEN,
+  Grid,
+  T,
+  inRoomBox,
+  inSubroom,
+  type IRoom,
+} from './grid';
 import { maxRooms, makeRooms, sortRooms } from './rooms';
 import { PAL, PALETTE_KEYS, type LevelTerrain } from './terrain';
 import { themeCoder, themeFillsOut, type ThemeSource } from './theme';
@@ -42,9 +52,24 @@ export interface GenOptions {
   themes?: ThemeSource;
 }
 
-/** ref: src/mklev.c somexy() for plain (non-irregular, subroom-free) rooms */
-function somexy(rng: Rng, r: IRoom): Pos {
-  return { x: rng.rn2(r.hx - r.lx + 1) + r.lx, y: rng.rn2(r.hy - r.ly + 1) + r.ly };
+/**
+ * A random square of the room: any in a plain room; in a room with subrooms (C's irregular
+ * room) 100 random squares until one is outside them, then the first in column order, or null.
+ * ref: src/mkroom.c somexy()
+ */
+function somexy(rng: Rng, r: IRoom): Pos | null {
+  const pick = (): Pos => ({
+    x: rng.rn2(r.hx - r.lx + 1) + r.lx,
+    y: rng.rn2(r.hy - r.ly + 1) + r.ly,
+  });
+  if (!r.sub) return pick();
+  for (let tries = 0; tries < 100; tries++) {
+    const p = pick();
+    if (!inSubroom(r, p.x, p.y)) return p;
+  }
+  for (let x = r.lx; x <= r.hx; x++)
+    for (let y = r.ly; y <= r.hy; y++) if (!inSubroom(r, x, y)) return { x, y };
+  return null;
 }
 
 /**
@@ -75,8 +100,9 @@ function findStairsRoom(g: Grid, rng: Rng, stairs: readonly Pos[]): IRoom {
 
 /**
  * somexyspace() before anything is on the level: up to 101 squares of the room until one is
- * floor and holds no stairs; the last one tried and whether it was free. ref: src/mkroom.c
- * somexyspace(), occupied() (the stairs are furniture)
+ * floor (or a theme's ice) and holds no stairs; the last one tried (a square of the room when
+ * somexy() found none) and whether it was free. ref: src/mkroom.c somexyspace(), occupied()
+ * (the stairs are furniture)
  */
 function somexyspace(
   g: Grid,
@@ -84,17 +110,29 @@ function somexyspace(
   r: IRoom,
   taken: readonly Pos[],
 ): { pos: Pos; ok: boolean } {
+  let last: Pos = { x: r.lx, y: r.ly };
   for (let trycnt = 0; ; trycnt++) {
     const pos = somexy(rng, r);
-    if (g.get(pos.x, pos.y) === T.ROOM && !taken.some((p) => p.x === pos.x && p.y === pos.y))
-      return { pos, ok: true };
-    if (trycnt >= 100) return { pos, ok: false };
+    if (pos) {
+      last = pos;
+      const t = g.get(pos.x, pos.y);
+      if (
+        (t === T.ROOM || (t === T.FURN && g.keys.get(g.idx(pos.x, pos.y)) === 'ice')) &&
+        !taken.some((p) => p.x === pos.x && p.y === pos.y)
+      )
+        return { pos, ok: true };
+    }
+    if (trycnt >= 100) return { pos: last, ok: false };
   }
 }
 
-/** `p`, or (where C would stack them) the room's first square without stairs: no draws. */
+/**
+ * `p`, or (where C would stack them) the room's first square without stairs outside its
+ * subrooms: no draws.
+ */
 function offStairs(r: IRoom, p: Pos, taken: readonly Pos[]): Pos {
-  const free = (x: number, y: number): boolean => !taken.some((s) => s.x === x && s.y === y);
+  const free = (x: number, y: number): boolean =>
+    !taken.some((s) => s.x === x && s.y === y) && !inSubroom(r, x, y);
   if (free(p.x, p.y)) return p;
   for (let y = r.ly; y <= r.hy; y++)
     for (let x = r.lx; x <= r.hx; x++) if (free(x, y)) return { x, y };
@@ -115,7 +153,7 @@ function placeStairs(
   const one = (): Pos => {
     const room = findStairsRoom(g, rng, made);
     const s = somexyspace(g, rng, room, made);
-    const p = offStairs(room, s.ok ? s.pos : somexy(rng, room), made);
+    const p = offStairs(room, s.ok ? s.pos : (somexy(rng, room) ?? s.pos), made);
     made.push(p);
     return p;
   };
@@ -134,9 +172,20 @@ function placeBranch(g: Grid, rng: Rng, stairs: readonly (Pos | null)[]): Pos {
   return offStairs(room, somexyspace(g, rng, room, taken).pos, taken);
 }
 
-/** Palette index for an internal cell. */
-function paletteIndex(typ: number, mask: number): number {
+/**
+ * Palette index for an internal cell; `keyed` gives the palette index of a theme's terrain key
+ * (a furniture cell's, or a T-wall's kept as `T.TLCORNER`), appending it to the palette.
+ */
+function paletteIndex(typ: number, mask: number, keyed: () => number | null): number {
   switch (typ) {
+    case T.TREE:
+    case T.FURN:
+    case T.TLCORNER: {
+      const k = keyed();
+      if (k !== null) return k;
+      if (typ === T.TLCORNER) return PAL.tlcorn;
+      throw new Error('generateLevel: a tree or furniture cell without its terrain');
+    }
     case T.DOOR:
       if (mask & D_LOCKED) return PAL.door_locked;
       if (mask & D_CLOSED) return PAL.door_closed;
@@ -198,7 +247,19 @@ export function generateLevel(rng: Rng, opts: GenOptions): Level {
     g = new Grid(width, height);
   }
   sortRooms(g);
-  const themeFills = themes && themeFillsOut(g, themes.fills);
+  // Level.rooms order: each room, then its subrooms depth-first (as LevelDef rooms)
+  const flat: { room: IRoom; parent: number | undefined }[] = [];
+  const addFlat = (r: IRoom, parent: number | undefined): void => {
+    const at = flat.push({ room: r, parent }) - 1;
+    for (const s of r.sub ?? []) addFlat(s, at);
+  };
+  for (const r of g.rooms) addFlat(r, undefined);
+  const themeFills =
+    themes &&
+    themeFillsOut(
+      flat.map((f) => f.room),
+      themes.fills,
+    );
   // ref: makelevel(): generate_stairs() right after sort_rooms(), then makecorridors()
   const { up, down } = placeStairs(g, rng, { up: opts.up ?? true, down: opts.down ?? true });
   makeCorridors(g, rng, depth);
@@ -217,12 +278,22 @@ export function generateLevel(rng: Rng, opts: GenOptions): Level {
   // ref: makelevel(): place_branch() after the corridors and special rooms
   const branchPos = opts.branch ? placeBranch(g, rng, [up, down]) : null;
 
+  const palette = PALETTE_KEYS.map((k) => opts.terrain[k]);
+  const pal = (id: DefId): number => {
+    const i = palette.indexOf(id);
+    return i === -1 ? palette.push(id) - 1 : i;
+  };
   const cells: number[] = new Array<number>(width * height);
   const lit: (0 | 1)[] = new Array<0 | 1>(width * height);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = g.idx(x + 1, y);
-      cells[y * width + x] = paletteIndex(g.typ[i] as number, g.dmask[i] as number);
+      const typ = g.typ[i] as number;
+      const keyed = (): number | null => {
+        const k = typ === T.TREE ? 'tree' : g.keys.get(i);
+        return k === undefined ? null : pal(opts.terrain[k]);
+      };
+      cells[y * width + x] = paletteIndex(typ, g.dmask[i] as number, keyed);
       lit[y * width + x] = g.lit[i] ? 1 : 0;
     }
   }
@@ -232,12 +303,14 @@ export function generateLevel(rng: Rng, opts: GenOptions): Level {
     cells[branchPos.y * width + branchPos.x - 1] =
       opts.branch.dir === 'up' ? PAL.stairs_up : PAL.stairs_down;
 
-  const rooms: Room[] = g.rooms.map((r) => ({
+  const rooms: Room[] = flat.map(({ room: r, parent }) => ({
     lx: r.lx - 1,
     ly: r.ly,
     hx: r.hx - 1,
     hy: r.hy,
     lit: r.lit,
+    ...(r.type !== undefined && { type: r.type }),
+    ...(parent !== undefined && { parent }),
     ...(r.filled === false && { filled: false }),
     ...(r.themed === true && { themed: true }),
     ...(r.joined === false && { joined: false }),
@@ -245,7 +318,7 @@ export function generateLevel(rng: Rng, opts: GenOptions): Level {
 
   return {
     ...level,
-    palette: PALETTE_KEYS.map((k) => opts.terrain[k]),
+    palette,
     cells,
     lit,
     rooms,

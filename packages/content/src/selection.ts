@@ -16,6 +16,16 @@ export type Sel = boolean[];
 /** ref: dat/nhlib.lua percent(): `math.random(0, 99) < n` */
 export const percent = (ctx: Pick<Ctx, 'rng'>, n: number): boolean => ctx.rng.rn2(100) < n;
 
+/** Shuffles `list` in place. ref: dat/nhlib.lua shuffle() (j = math.random(i) = 1 + rn2(i)) */
+export function shuffle<T>(ctx: Pick<Ctx, 'rng'>, list: T[]): void {
+  for (let i = list.length - 1; i >= 1; i--) {
+    const j = ctx.rng.rn2(i + 1);
+    const t = list[i] as T;
+    list[i] = list[j] as T;
+    list[j] = t;
+  }
+}
+
 /** One of `list`: nhlua `list[math.random(1, #list)]` (1 + rn2(n)). */
 export const pick = <V>(ctx: Pick<Ctx, 'rng'>, list: readonly V[]): V =>
   list[ctx.rng.rn2(list.length)] as V;

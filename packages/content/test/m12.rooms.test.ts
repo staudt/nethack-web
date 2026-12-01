@@ -118,7 +118,8 @@ for (let seed = 1; seed <= 24; seed++) {
     made.push({
       state,
       level,
-      types: level.rooms.map((r) => r.type),
+      // NetHack's svr.rooms[]: a themed room's subrooms (m27's twin shops) are not the chain's
+      types: level.rooms.map((r) => (r.parent === undefined ? r.type : undefined)),
       entities: structuredClone(snap(state, level)),
     });
   }

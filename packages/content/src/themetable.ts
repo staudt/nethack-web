@@ -21,6 +21,12 @@ export interface ThemeEntry {
   eligible?: 'lit' | 'unlit';
 }
 
+/**
+ * The mausoleum's centre (themerms.ts records it, themefill.ts makes it): not a drawn fill, the
+ * room's own `des.monster` or `des.object`. ref: dat/themerms.lua "Mausoleum"
+ */
+export const MAUSOLEUM_FILL: DefId = 'nh:mausoleum';
+
 /** ref: dat/themerms.lua themeroom_fills[] */
 export const THEMEROOM_FILLS: readonly ThemeEntry[] = [
   { id: 'nh:ice_room', name: 'Ice room' },
@@ -103,6 +109,15 @@ export const PORTED: ReadonlySet<string> = new Set([
   'Buried treasure',
   'Buried zombies',
   'Teleportation hub',
+  // m27 step 4: subroom and terrain shapes
+  'Fake Delphi',
+  'Room in a room',
+  'Huge room with another room inside',
+  'Nesting rooms',
+  'Pillars',
+  'Mausoleum',
+  'Random dungeon feature in the middle of an odd-sized room',
+  'Twin businesses',
 ]);
 
 /** The `modData.nh.themerm` key: the wizard's choice of room and fill by name. */

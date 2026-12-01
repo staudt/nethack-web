@@ -393,11 +393,18 @@ describe('cannibalism and the domestic-animal penalty', () => {
   });
 
   test('eating a little dog was a bad idea', () => {
-    const s = room();
-    const corpse = mkcorpse(s.ctx, defs.monster('nh:little_dog' as DefId), {
-      carriedBy: s.state.playerId,
-    });
-    const t = s.text(s.mod('nh:eat', { item: corpse }));
+    // a fresh corpse is rotten food 1 time in 7 (eatcorpse()'s rottenfood() roll), which can end
+    // the meal before cprefx(): seeds are searched for a meal that gets that far
+    let s = room();
+    let t: string[] = [];
+    for (let seed = 1; seed <= 10; seed++) {
+      s = room(seed);
+      const corpse = mkcorpse(s.ctx, defs.monster('nh:little_dog' as DefId), {
+        carriedBy: s.state.playerId,
+      });
+      t = s.text(s.mod('nh:eat', { item: corpse }));
+      if (!t.includes('Blecch!  Rotten food!')) break;
+    }
     expect(t).toContain('You feel that eating the little dog was a bad idea.');
     expect(hasIntrinsic(getPlayer(s.state), P.AGGRAVATE_MONSTER)).toBe(true);
     expect(luckOf(s.state)).toBe(0);

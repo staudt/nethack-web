@@ -90,6 +90,8 @@ function stubGen(seed: number, state: Readonly<GameState>, depth = 5) {
       rooms.push(o);
       return null;
     },
+    door() {},
+    terrain() {},
     fill() {},
   };
   return { g, rooms };
@@ -133,7 +135,8 @@ describe('the theme table', () => {
   test('eligibility: ported entries only, then the difficulty and the lit rule', () => {
     const def = THEMEROOMS[0]!;
     expect(isEligible(def, 1)).toBe(true);
-    expect(isEligible(THEMEROOMS[1]!, 1)).toBe(false); // Fake Delphi: not ported yet
+    expect(isEligible(THEMEROOMS[1]!, 1)).toBe(true); // Fake Delphi: ported in step 4
+    expect(isEligible(THEMEROOMS[11]!, 1)).toBe(false); // L-shaped: not ported yet
     // the rules themselves, on an entry taken as ported
     const twin = { ...THEMEROOMS[30]!, name: 'default' };
     expect(isEligible(twin, 3)).toBe(false);
@@ -170,7 +173,7 @@ describe('themerooms_generate()', () => {
       (s.modData['nh'] as Record<string, unknown>)['themerm'] = choice;
       return s;
     };
-    for (const choice of [{ room: 'Pillars' }, { fill: 'Trap room' }, { room: 'default' }]) {
+    for (const choice of [{ room: 'L-shaped' }, { fill: 'Trap room' }, { room: 'default' }]) {
       const s = withChoice(choice);
       expect(themermChoice(s)).toEqual(choice);
       for (let seed = 1; seed <= 5; seed++) {
@@ -191,9 +194,11 @@ describe('themerooms_generate()', () => {
     for (let seed = 1; seed <= 5; seed++) {
       const c = stubGen(seed, state);
       themeroomsGenerate(c.g);
-      // without a choice: one draw per eligible entry (default, then the three fill rooms)
+      // without a choice: one draw per eligible entry (default, the subroom shapes, the three
+      // fill rooms, the terrain shapes; twin businesses at difficulty 5)
       const d = stubGen(seed, state);
-      for (const total of [1000, 1006, 1008, 1010]) d.g.rng.rn2(total);
+      for (const total of [1000, 1001, 1002, 1003, 1004, 1010, 1012, 1014, 1015, 1016, 1017, 1018])
+        d.g.rng.rn2(total);
       expect(c.g.rng.rn2(1 << 30)).toBe(d.g.rng.rn2(1 << 30));
     }
     expect(themermChoice(withChoice({ room: 3, fill: 'Meat' }))).toEqual({ fill: 'Meat' });

@@ -1,7 +1,7 @@
 import type { Pos } from '../types/common';
 import type { Rng } from '../types/rng';
 import { dosdoor, finddpos } from './corridors';
-import { Grid, T, type IRoom } from './grid';
+import { Grid, T, inSubroom, type IRoom } from './grid';
 import type { RectList } from './rect';
 import { addRoom, checkRoom, createVault } from './rooms';
 
@@ -55,11 +55,24 @@ function doorct(g: Grid, r: IRoom): number {
   return n;
 }
 
-/** A floor square of the room next to x,y (N, S, E or W). ref: src/mklev.c cardinal_nextto_room() */
+/**
+ * A square of the room's own next to x,y (N, S, E or W; not a subroom's, m27). ref:
+ * src/mklev.c cardinal_nextto_room() (`roomno`)
+ */
 function cardinalNexttoRoom(r: IRoom, x: number, y: number): boolean {
   const inside = (px: number, py: number): boolean =>
-    px >= r.lx && px <= r.hx && py >= r.ly && py <= r.hy;
+    px >= r.lx && px <= r.hx && py >= r.ly && py <= r.hy && !inSubroom(r, px, py);
   return inside(x - 1, y) || inside(x + 1, y) || inside(x, y - 1) || inside(x, y + 1);
+}
+
+/**
+ * IS_POOL() or IS_FURNITURE() (the stairs too, made before): a theme's ice, cloud or lava is
+ * neither. ref: include/rm.h IS_POOL(), IS_FURNITURE()
+ */
+function poolOrFurniture(g: Grid, x: number, y: number): boolean {
+  if (g.get(x, y) !== T.FURN) return false;
+  const k = g.keys.get(g.idx(x, y));
+  return k !== 'ice' && k !== 'cloud' && k !== 'lava';
 }
 
 /**
@@ -90,7 +103,7 @@ function makeniche(
       g.isok(xx, yy + dy) &&
       g.get(xx, yy + dy) === T.STONE &&
       g.isok(xx, yy - dy) &&
-      g.get(xx, yy - dy) !== T.FURN && // !IS_POOL && !IS_FURNITURE (the stairs too)
+      !poolOrFurniture(g, xx, yy - dy) &&
       !stairs.some((p) => p.x === xx && p.y === yy - dy) &&
       cardinalNexttoRoom(aroom, xx, yy)
     ))

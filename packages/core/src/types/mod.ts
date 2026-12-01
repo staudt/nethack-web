@@ -364,8 +364,8 @@ export interface ThemeRoomsDef {
 
 /**
  * A room as a theme sees it, in Level coordinates (ref: src/sp_lev.c l_push_mkroom_table()).
- * `index` is a handle in creation order: the room's `Level.rooms` index is known only once the
- * rooms are sorted.
+ * `index` is a handle in creation order (subrooms counted): the room's `Level.rooms` index is
+ * known only once the rooms are sorted.
  */
 export interface ThemeRoom {
   index: number;
@@ -383,14 +383,18 @@ export interface ThemeRoom {
 
 /**
  * A `des.room()` while themed rooms are made (ref: src/sp_lev.c lspo_room()). `type`: an
- * ordinary room (it can become a special room) or a themed one (never). `x`,`y` (1..5) and
- * `w`,`h` put it on the 5x5 grid (both of each pair or neither; omitted: random). `lit`
- * omitted is random (litstate_rnd()). `filled` (ordinary contents) defaults to false, as C's
- * themed default; `joined` (corridors) to true. `chance` (0..100, default 100) is drawn
- * (`rn2(100)`) unless 0: a failed roll makes an ordinary room.
+ * ordinary room (it can become a special room), a themed one (never), or (m27 step 4) a special
+ * room kind's def id, such as `nh:weapon_shop`, whose owner fills it (C's `rtype`). At the top
+ * level `x`,`y` (1..5) and `w`,`h` put it on the 5x5 grid (both of each pair or neither; omitted:
+ * random); in a room's `contents` it is a subroom (ref: create_subroom()): `x`,`y` are the
+ * offset of its floor in the current room's floor (0 or 1 puts it against the wall, sharing it),
+ * any of `x`,`y`,`w`,`h` omitted random. `lit` omitted is random (litstate_rnd()). `filled`
+ * (ordinary contents, or a special room's stock) defaults to false, as C's themed default;
+ * `joined` (corridors) to true. `chance` (0..100, default 100) is drawn (`rn2(100)`) unless 0: a
+ * failed roll makes an ordinary room.
  */
 export interface ThemeRoomOpts {
-  type?: 'ordinary' | 'themed';
+  type?: 'ordinary' | 'themed' | DefId;
   x?: number;
   y?: number;
   w?: number;
@@ -399,6 +403,16 @@ export interface ThemeRoomOpts {
   filled?: boolean;
   joined?: boolean;
   chance?: number;
+}
+
+/**
+ * A `des.door()` on the current room's walls (ref: src/sp_lev.c lspo_door() without x,y,
+ * create_door()): `state` as a LevelDef door's, or `secret`; `wall` the walls allowed (default
+ * `all`).
+ */
+export interface ThemeDoorOpts {
+  state: DoorState | 'secret';
+  wall?: 'north' | 'south' | 'east' | 'west' | 'all' | 'random';
 }
 
 /**
@@ -415,10 +429,23 @@ export interface ThemeGen {
   readonly failed: boolean;
   /**
    * Makes a room (ref: lspo_room(), build_room(), create_room()) and runs `contents` with it
-   * as the current room; null (and `failed`) when it does not fit. A room inside `contents` (a
-   * subroom) is not supported yet.
+   * as the current room; null (and `failed`) when it does not fit. Inside `contents` it makes a
+   * subroom of the current room (ref: create_subroom(); m27 step 4).
    */
   room(o: ThemeRoomOpts, contents?: (rm: ThemeRoom) => void): ThemeRoom | null;
+  /**
+   * A door on the current room's walls (ref: lspo_door() without x,y, create_door()); only
+   * inside a room's `contents`. Made even after `failed` (C's lspo_door() does not ask).
+   */
+  door(o: ThemeDoorOpts): void;
+  /**
+   * Terrain at x,y of the current room's floor (0,0 its top-left floor cell), `key` a map
+   * character (spdef.ts `MAP_LEGEND`: `-` a wall, `T` a tree, `P` a pool, `L` lava, `I` ice, `C`
+   * a cloud...). `lit` omitted leaves the lighting (C's `lit = -2`); lava is always lit. Only
+   * inside a room's `contents`. ref: src/sp_lev.c lspo_terrain(), sel_set_ter(); src/mkmaze.c
+   * set_levltyp_lit()
+   */
+  terrain(x: number, y: number, key: string, lit?: boolean): void;
   /**
    * Records fill `id` (with `data`) for the current room: the mod that owns `id` makes it once
    * the level exists (`Level.themeFills`). Only inside a room's `contents`.

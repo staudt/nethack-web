@@ -3,10 +3,11 @@
 // core's level generation with a read-only state: nothing here writes state or emits.
 // ref: dat/themerms.lua themerooms_generate(), pre_themerooms_generate(), is_eligible(),
 // lookup_by_name(), themeroom_fill(); src/nhlua.c nhl_get_debug_themerm_name()
-import type { Rng, ThemeGen, ThemeRoom, ThemeRoomsDef } from '@nh/core';
+import type { DefId, Rng, ThemeGen, ThemeRoom, ThemeRoomsDef } from '@nh/core';
 import { levelDifficulty } from './levdiff';
-import { percent } from './selection';
+import { percent, shuffle } from './selection';
 import {
+  MAUSOLEUM_FILL,
   PORTED,
   THEMEROOMS,
   THEMEROOM_FILLS,
@@ -109,7 +110,157 @@ const ROOMS: Readonly<Record<string, (g: ThemeGen) => void>> = {
   'Room with both normal contents and themed fill': (g) => {
     g.room({ type: 'themed', filled: true }, (rm) => themeroomFill(g, rm));
   },
+  // m27 step 4: subroom and terrain shapes
+  // ref: dat/themerms.lua "Fake Delphi"
+  'Fake Delphi': (g) => {
+    g.room({ type: 'ordinary', w: 11, h: 9, filled: true }, () => {
+      g.room({ type: 'ordinary', x: 4, y: 3, w: 3, h: 3, filled: true }, () => randomDoor(g));
+    });
+  },
+  // ref: dat/themerms.lua "Room in a room" (the inner room unfilled)
+  'Room in a room': (g) => {
+    g.room({ type: 'ordinary', filled: true }, () => {
+      g.room({ type: 'ordinary' }, () => randomDoor(g));
+    });
+  },
+  // ref: dat/themerms.lua "Huge room with another room inside"
+  'Huge room with another room inside': (g) => {
+    const w = g.rng.rn2(10) + 11;
+    const h = g.rng.rn2(5) + 8;
+    g.room({ type: 'ordinary', w, h, filled: true }, () => {
+      if (percent(g, 90))
+        g.room({ type: 'ordinary', filled: true }, () => {
+          randomDoor(g);
+          if (percent(g, 50)) randomDoor(g);
+        });
+    });
+  },
+  // ref: dat/themerms.lua "Nesting rooms" (`math.floor(rm.width / 2)`: Lua's float division)
+  'Nesting rooms': (g) => {
+    const w = 9 + g.rng.rn2(4);
+    const h = 9 + g.rng.rn2(4);
+    g.room({ type: 'ordinary', w, h, filled: true }, (rm) => {
+      const wid = mathRandom(g.rng, Math.floor(rm.width / 2), rm.width - 2);
+      const hei = mathRandom(g.rng, Math.floor(rm.height / 2), rm.height - 2);
+      g.room({ type: 'ordinary', w: wid, h: hei, filled: true }, () => {
+        if (percent(g, 90))
+          g.room({ type: 'ordinary', filled: true }, () => {
+            randomDoor(g);
+            if (percent(g, 15)) randomDoor(g);
+          });
+        randomDoor(g);
+        if (percent(g, 15)) randomDoor(g);
+      });
+    });
+  },
+  // ref: dat/themerms.lua "Pillars" (`for x = 0, (rm.width / 4) - 1`: a float bound)
+  Pillars: (g) => {
+    g.room({ type: 'themed', w: 10, h: 10 }, (rm) => {
+      const terr = ['-', '-', '-', '-', 'L', 'P', 'T'];
+      shuffle(g, terr);
+      const t = terr[0] as string;
+      for (let x = 0; x <= rm.width / 4 - 1; x++)
+        for (let y = 0; y <= rm.height / 4 - 1; y++) {
+          g.terrain(x * 4 + 2, y * 4 + 2, t);
+          g.terrain(x * 4 + 3, y * 4 + 2, t);
+          g.terrain(x * 4 + 2, y * 4 + 3, t);
+          g.terrain(x * 4 + 3, y * 4 + 3, t);
+        }
+    });
+  },
+  // ref: dat/themerms.lua "Mausoleum": the closed 1x1 centre holds a waiting M, V, L or Z, or a
+  // corpse of a human or elf (`montype = "@"`), made by themefill.ts once the level exists
+  Mausoleum: (g) => {
+    const w = 5 + g.rng.rn2(3) * 2;
+    const h = 5 + g.rng.rn2(3) * 2;
+    g.room({ type: 'themed', w, h }, (rm) => {
+      const x = (rm.width - 1) / 2;
+      const y = (rm.height - 1) / 2;
+      g.room({ type: 'themed', x, y, w: 1, h: 1, joined: false }, () => {
+        if (percent(g, 50)) {
+          const mons = ['M', 'V', 'L', 'Z'];
+          shuffle(g, mons);
+          g.fill(MAUSOLEUM_FILL, { class: mons[0] as string });
+        } else g.fill(MAUSOLEUM_FILL, { montype: '@' });
+        if (percent(g, 20)) g.door({ state: 'secret', wall: 'all' });
+      });
+    });
+  },
+  // ref: dat/themerms.lua "Random dungeon feature in the middle of an odd-sized room"
+  'Random dungeon feature in the middle of an odd-sized room': (g) => {
+    const wid = 3 + g.rng.rn2(3) * 2;
+    const hei = 3 + g.rng.rn2(3) * 2;
+    g.room({ type: 'ordinary', filled: true, w: wid, h: hei }, (rm) => {
+      const feature = ['C', 'L', 'I', 'P', 'T'];
+      shuffle(g, feature);
+      g.terrain((rm.width - 1) / 2, (rm.height - 1) / 2, feature[0] as string);
+    });
+  },
+  'Twin businesses': twinBusinesses,
 };
+
+/** ref: dat/nhlib.lua math.random(a, b) = nh.random(a, b + 1 - a) = a + rn2(b + 1 - a) */
+const mathRandom = (rng: Pick<Rng, 'rn2'>, a: number, b: number): number => a + rng.rn2(b + 1 - a);
+
+/** des.door({ state = "random", wall = "all" }) */
+const randomDoor = (g: ThemeGen): void => g.door({ state: 'random', wall: 'all' });
+
+type Wall = 'north' | 'south' | 'east' | 'west';
+
+/**
+ * ref: dat/themerms.lua "Twin businesses": a 9x5 themed room holding a weapon shop and an armor
+ * shop (3x3, unjoined, stocked), placed by one of eight placements with their walls drawn as
+ * the Lua's table constructor draws them, each with one door (`shopdoorstate()`).
+ */
+function twinBusinesses(g: ThemeGen): void {
+  g.room({ type: 'themed', w: 9, h: 5 }, () => {
+    const p50 = (): boolean => percent(g, 50);
+    const southeast = (): Wall => (p50() ? 'south' : 'east');
+    const northeast = (): Wall => (p50() ? 'north' : 'east');
+    const northwest = (): Wall => (p50() ? 'north' : 'west');
+    const southwest = (): Wall => (p50() ? 'south' : 'west');
+    // the table constructor draws its walls in order (arguments evaluate left to right)
+    const placements: {
+      lx: number;
+      ly: number;
+      rx: number;
+      ry: number;
+      lwall: Wall;
+      rwall: Wall;
+    }[] = [];
+    const add = (
+      lx: number,
+      ly: number,
+      rx: number,
+      ry: number,
+      lwall: Wall,
+      rwall: Wall,
+    ): void => {
+      placements.push({ lx, ly, rx, ry, lwall, rwall });
+    };
+    add(1, 1, 4, 1, 'south', southeast());
+    add(1, 2, 4, 2, 'north', northeast());
+    add(1, 1, 5, 1, southeast(), southwest());
+    add(1, 1, 5, 2, southeast(), northwest());
+    add(1, 2, 5, 1, northeast(), southwest());
+    add(1, 2, 5, 2, northeast(), northwest());
+    add(2, 1, 5, 1, southwest(), 'south');
+    add(2, 2, 5, 2, northwest(), 'north');
+    let ltype: DefId = 'nh:weapon_shop';
+    let rtype: DefId = 'nh:armor_shop';
+    if (p50()) [ltype, rtype] = [rtype, ltype];
+    const shopdoorstate = (): 'locked' | 'closed' | 'open' =>
+      percent(g, 1) ? 'locked' : percent(g, 50) ? 'closed' : 'open';
+    const p = placements[mathRandom(g.rng, 1, placements.length) - 1] as (typeof placements)[0]; // d(#placements)
+    const shop = (type: DefId, x: number, y: number, wall: Wall): void => {
+      g.room({ type, x, y, w: 3, h: 3, filled: true, joined: false }, () => {
+        g.door({ state: shopdoorstate(), wall });
+      });
+    };
+    shop(ltype, p.lx, p.ly, p.lwall);
+    shop(rtype, p.rx, p.ry, p.rwall);
+  });
+}
 
 /** Makes themed room `name` (the plain room while it is not ported). */
 function makeRoom(g: ThemeGen, name: string): void {

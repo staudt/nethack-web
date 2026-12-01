@@ -6,13 +6,14 @@
 //   lspo_random_corridors(); src/mklev.c add_subroom(), makecorridors()
 import type { DefId, Pos } from '../types/common';
 import type { Room } from '../types/level';
-import type { FeatureDef, RoomDef, RoomDoorDef } from '../types/mod';
+import type { FeatureDef, RoomDef } from '../types/mod';
 import { insideRoom, roomHas, roomSomexy } from '../rooms';
 import { setFeature, type Builder, type Key } from './builder';
-import { ensureConnected, makeCorridors, okdoor } from './corridors';
-import { D_CLOSED, D_HORIZ, D_ISOPEN, D_LOCKED, Grid, isObstructed, T, type IRoom } from './grid';
+import { ensureConnected, makeCorridors } from './corridors';
+import { D_CLOSED, D_HORIZ, D_ISOPEN, D_LOCKED, Grid, T, type IRoom } from './grid';
 import { RectList } from './rect';
-import { createRoom, litstateRnd, type RoomParams } from './rooms';
+import { createDoor, createSubroom } from './roomparts';
+import { createRoom, type RoomParams } from './rooms';
 import { roomDefPos } from './spdef';
 
 /** Grid type and door mask of each terrain key; any other terrain is open furniture (T.FURN). */
@@ -122,143 +123,6 @@ function fromGrid(b: Builder, g: Grid, typ0: Uint8Array, mask0: Uint8Array): voi
 const XALIGN = { left: 1, center: 3, right: 5 } as const;
 const YALIGN = { top: 1, center: 3, bottom: 5 } as const;
 
-/**
- * Walls, floor and lighting of a subroom. Corners are left to the level's final wallification.
- * ref: src/mklev.c add_subroom(), do_room_or_subroom() with is_room FALSE
- */
-function addSubroom(
-  g: Grid,
-  proom: IRoom,
-  lowx: number,
-  lowy: number,
-  hix: number,
-  hiy: number,
-  lit: boolean,
-): IRoom {
-  if (lit)
-    for (let x = lowx - 1; x <= hix + 1; x++)
-      for (let y = Math.max(lowy - 1, 0); y <= hiy + 1; y++) g.lit[g.idx(x, y)] = 1;
-  for (let x = lowx - 1; x <= hix + 1; x++)
-    for (let y = lowy - 1; y <= hiy + 1; y += hiy - lowy + 2) g.set(x, y, T.HWALL);
-  for (let x = lowx - 1; x <= hix + 1; x += hix - lowx + 2)
-    for (let y = lowy; y <= hiy; y++) g.set(x, y, T.VWALL);
-  for (let x = lowx; x <= hix; x++) for (let y = lowy; y <= hiy; y++) g.set(x, y, T.ROOM);
-  const room: IRoom = { lx: lowx, ly: lowy, hx: hix, hy: hiy, lit };
-  (proom.sub ??= []).push(room);
-  return room;
-}
-
-/**
- * A subroom at x,y (offset of its floor in the parent's floor) of size w,h, any of them random.
- * A position next to the parent's wall moves onto it (shared wall). A subroom whose walls would
- * leave the level is not made (C would write outside the map).
- * ref: src/sp_lev.c create_subroom()
- */
-function createSubroom(
-  g: Grid,
-  b: Builder,
-  proom: IRoom,
-  rd: RoomDef,
-  lit: boolean | undefined,
-): IRoom | null {
-  const { rng, level } = b;
-  const width = proom.hx - proom.lx + 1;
-  const height = proom.hy - proom.ly + 1;
-  // there is a minimum size for the parent room
-  if (width < 4 || height < 4) return null;
-  let w = rd.w ?? -1;
-  let h = rd.h ?? -1;
-  let x = rd.x ?? -1;
-  let y = rd.y ?? -1;
-  if (w === -1) w = rng.rnd(width - 3);
-  if (h === -1) h = rng.rnd(height - 3);
-  if ((x === -1 && width - w < 1) || (y === -1 && height - h < 1)) return null;
-  if (x === -1) x = rng.rnd(width - w);
-  if (y === -1) y = rng.rnd(height - h);
-  if (x === 1) x = 0;
-  if (y === 1) y = 0;
-  if (x + w + 1 === width) x++;
-  if (y + h + 1 === height) y++;
-  const rlit = lit ?? litstateRnd(rng, level.depth);
-  const lowx = proom.lx + x;
-  const lowy = proom.ly + y;
-  const hix = lowx + w - 1;
-  const hiy = lowy + h - 1;
-  if (lowx - 1 < 1 || lowy - 1 < 0 || hix + 1 > g.colno - 1 || hiy + 1 > g.rowno - 1) return null;
-  return addSubroom(g, proom, lowx, lowy, hix, hiy, rlit);
-}
-
-const WALL_BITS = { north: 1, south: 2, east: 4, west: 8 } as const;
-const W_ANY = 15;
-const STATE_MASK: Record<string, number> = {
-  open: D_ISOPEN,
-  closed: D_CLOSED,
-  locked: D_LOCKED,
-  nodoor: 0,
-  broken: 0, // D_BROKEN: a doorway here, as dokick makes
-};
-
-/**
- * A door on a wall of `room`: a random wall among those allowed whose outside is open, at `pos`
- * or a random cell of it, where okdoor() allows (100 tries, else no door). A `random` state is
- * create_door()'s table (lspo_door() draws rnddoor() first, unused). A trapped door goes into
- * `g.trappedDoors`. ref: src/sp_lev.c lspo_door(), create_door()
- */
-function createDoor(g: Grid, b: Builder, room: IRoom, dd: RoomDoorDef): void {
-  const { rng } = b;
-  const dwall = dd.wall === undefined || dd.wall === 'random' ? W_ANY : WALL_BITS[dd.wall];
-  const dpos = dd.pos ?? -1;
-  let mask: number;
-  let trapped = false;
-  if (dd.state === 'random') {
-    rng.rn2(5); // rnddoor()
-    if (rng.rn2(3) === 0) {
-      if (rng.rn2(5) === 0) mask = D_ISOPEN;
-      else if (rng.rn2(6) === 0) mask = D_LOCKED;
-      else mask = D_CLOSED;
-      if (mask !== D_ISOPEN && rng.rn2(25) === 0) trapped = true; // D_TRAPPED
-    } else mask = 0; // D_NODOOR
-  } else mask = STATE_MASK[dd.state] ?? 0;
-  const open = (x: number, y: number): boolean => g.isok(x, y) && !isObstructed(g.get(x, y));
-  for (let trycnt = 0; trycnt < 100; trycnt++) {
-    let x: number;
-    let y: number;
-    switch (rng.rn2(4)) {
-      case 0:
-        if (!(dwall & WALL_BITS.north)) continue;
-        y = room.ly - 1;
-        x = room.lx + (dpos === -1 ? rng.rn2(1 + room.hx - room.lx) : dpos);
-        if (!open(x, y - 1)) continue;
-        break;
-      case 1:
-        if (!(dwall & WALL_BITS.south)) continue;
-        y = room.hy + 1;
-        x = room.lx + (dpos === -1 ? rng.rn2(1 + room.hx - room.lx) : dpos);
-        if (!open(x, y + 1)) continue;
-        break;
-      case 2:
-        if (!(dwall & WALL_BITS.west)) continue;
-        x = room.lx - 1;
-        y = room.ly + (dpos === -1 ? rng.rn2(1 + room.hy - room.ly) : dpos);
-        if (!open(x - 1, y)) continue;
-        break;
-      default:
-        if (!(dwall & WALL_BITS.east)) continue;
-        x = room.hx + 1;
-        y = room.ly + (dpos === -1 ? rng.rn2(1 + room.hy - room.ly) : dpos);
-        if (!open(x + 1, y)) continue;
-        break;
-    }
-    if (!g.isok(x, y) || !okdoor(g, x, y)) continue;
-    const horiz = g.get(x, y) === T.HWALL ? D_HORIZ : 0;
-    g.set(x, y, T.DOOR);
-    g.setMask(x, y, mask | horiz);
-    if (trapped) g.trappedDoors.push({ x, y });
-    return;
-  }
-  // C: impossible("create_door: Can't find a proper place!")
-}
-
 /** A room made from a RoomDef, before it is added to the level. */
 interface Built {
   room: IRoom;
@@ -294,7 +158,9 @@ export function placeRooms(b: Builder): { up?: number; down?: number } {
       const type = rd.chance !== undefined && rng.rn2(100) >= rd.chance ? undefined : rd.type;
       const proom = parent === undefined ? undefined : (built[parent] as Built).room;
       let room: IRoom | null;
-      if (proom) room = createSubroom(g, b, proom, rd, rd.lit);
+      // LevelDef subrooms leave their walls to the level's final wall pass (C joins them at
+      // once: a lead, as it moves the special levels' doors)
+      if (proom) room = createSubroom(g, rng, level.depth, proom, rd, rd.lit, false);
       else {
         const p: RoomParams = {
           x: rd.x ?? -1,
@@ -310,7 +176,7 @@ export function placeRooms(b: Builder): { up?: number; down?: number } {
       if (!room) continue;
       const at = built.push({ room, rd, path: [...prefix, n], parent, type }) - 1;
       if (rd.rooms) build(rd.rooms, at, [...prefix, n]);
-      for (const dd of rd.doors ?? []) createDoor(g, b, room, dd);
+      for (const dd of rd.doors ?? []) createDoor(g, rng, room, dd);
     }
   };
   build(def.rooms ?? [], undefined, []);

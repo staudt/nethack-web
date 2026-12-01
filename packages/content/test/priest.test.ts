@@ -184,15 +184,18 @@ describe('pri_move', () => {
     ] as const) {
       const s = temple(seed, T.altar_neutral, hero);
       const seen = new Set<string>();
+      let onRow = 0;
       for (let t = 0; t < 400; t++) {
         s.wait();
         const p = mon(s, s.priest)?.c.pos;
         expect(p && inside(p)).toBe(true);
         expect(mon(s, s.priest)?.c.monster?.peaceful).toBe(true);
-        // he keeps out of the hero's lines (move_special() `avoid`): never on her row here
-        if (seed === 5 && t > 0) expect(p?.y).not.toBe(3);
+        if (seed === 5 && t > 0 && p?.y === 3) onRow++;
         if (p) seen.add(`${p.x},${p.y}`);
       }
+      // he keeps out of the hero's lines (move_special() `avoid`): on her row only now and then
+      // (when he finds himself lined up with no square off her lines, he gives up avoiding)
+      expect(onRow).toBeLessThanOrEqual(4);
       // he moves about (toward rn1(3,-1) of the altar)
       expect(seen.size).toBeGreaterThanOrEqual(3);
     }

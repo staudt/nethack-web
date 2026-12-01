@@ -108,7 +108,7 @@ describe('random dungeon shops', () => {
         if (lv.depth <= 3 && enough)
           for (let j = 0; j < lv.rooms.length; j++) {
             const o = lv.rooms[j];
-            if (!o || o.parent !== undefined || hasStairs(lv, o)) continue;
+            if (!o || o.parent !== undefined || o.themed || hasStairs(lv, o)) continue;
             if (shopDoors(defs, lv, j).length !== 1) continue;
             expect(o.hx - o.lx <= 1 || o.hy - o.ly <= 1, 'only a narrow room').toBe(true);
           }
@@ -125,7 +125,7 @@ describe('random dungeon shops', () => {
       // pass over one more)
       for (let j = 0; j < i; j++) {
         const o = lv.rooms[j];
-        if (!o || o.parent !== undefined) continue;
+        if (!o || o.parent !== undefined || o.themed) continue; // m27: themed rooms are not OROOM
         const eligible = !hasStairs(lv, o) && shopDoors(defs, lv, j).length === 1;
         if (eligible) expect(o.hx - o.lx <= 1 || o.hy - o.ly <= 1, 'a narrow room').toBe(true);
       }

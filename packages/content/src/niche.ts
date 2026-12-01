@@ -6,7 +6,7 @@
 // before the vault's draws (core has made the vault's geometry and its teleporter's niche by
 // then: DEVIATIONS.md "Level generation").
 import type { Ctx, DefId, Level, LevelId, ModApi, Pos, Room } from '@nh/core';
-import { cellIndex, inBounds, isPlainFloor, trapAt } from '@nh/core';
+import { cellIndex, inBounds, isPlainFloor, roomHas, trapAt } from '@nh/core';
 import { setDoorTrapped } from './btrapstate';
 import { makeEngrAt, wipeEngrAt } from './engr';
 import { makemon, mkclass } from './generation';
@@ -100,9 +100,9 @@ function dosdoor(ctx: Ctx, level: Level, x: number, y: number, sdoor: boolean): 
   if (diff >= 4 && !ctx.rng.rn2(20)) setDoorTrapped(ctx, level.id, x, y, true);
 }
 
-/** Inside the room's floor rectangle (C's `roomno` of an ordinary room, which has no subrooms). */
-const inRoom = (r: Readonly<Room>, x: number, y: number): boolean =>
-  x >= r.lx && x <= r.hx && y >= r.ly && y <= r.hy;
+/** The room's own floor square (C's `roomno`): in its rectangle, not in a subroom (m27). */
+const inRoom = (level: Level, r: Readonly<Room>, x: number, y: number): boolean =>
+  roomHas(level, level.rooms.indexOf(r as Room), x, y);
 
 /**
  * A good door spot on the room's wall: none on an unjoined room (`needjoining`), else a wall,
@@ -124,7 +124,7 @@ function goodRmWallDoorpos(
   if (bydoor(ctx, level, x, y)) return false;
   const ty = y + inward;
   if (!inBounds(level, x, ty) || isObstructedId(terrainIdAt(level, x, ty))) return false;
-  return inRoom(room, x, ty);
+  return inRoom(level, room, x, ty);
 }
 
 /**
@@ -183,10 +183,10 @@ function placeNiche(
   if (ctx.defs.terrain(front).liquid !== undefined || isFurnitureId(ctx.defs, front)) return null;
   // cardinal_nextto_room(): a square of the room orthogonally next to the door spot
   if (!(
-    inRoom(room, x - 1, y) ||
-    inRoom(room, x + 1, y) ||
-    inRoom(room, x, y - 1) ||
-    inRoom(room, x, y + 1)
+    inRoom(level, room, x - 1, y) ||
+    inRoom(level, room, x + 1, y) ||
+    inRoom(level, room, x, y - 1) ||
+    inRoom(level, room, x, y + 1)
   ))
     return null;
   return { x, y, dy };

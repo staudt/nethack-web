@@ -5,14 +5,16 @@
 // mkshobj_at(), get_shop_item(), shkveg(), mkveggy_at(); src/sp_lev.c fill_special_room() (the
 // shop branch); src/mkroom.c mkshop() (random dungeon shops)
 //
-// Not ported: the tribute novel, irregular shops (no Minetown shop is one), Orcus's ghost town,
-// the scroll of charging shopkeepers carry (not in the object table: the roll is made).
+// Not ported: the tribute novel, irregular shops of `Room.cells` (m27 step 6; a room with subrooms,
+// irregular in NetHack, is handled), Orcus's ghost town, the scroll of charging shopkeepers carry
+// (not in the object table: the roll is made).
 import { levelDifficulty } from './levdiff';
 import { mAt } from './wormstate';
 import { doorTrapped, setDoorTrapped } from './btrapstate';
 import {
   cellIndex,
   inRooms,
+  roomHas,
   sortedIds,
   type Ctx,
   type EntityId,
@@ -31,6 +33,7 @@ import { TIN, setTinVariety } from './tins';
 import { mkmonmoney, mongets } from './mongear';
 import { T, isLockedSdoorId, isSdoorId, setTerrain, terrainIdAt } from './terrain';
 import { monLearnsTraps } from './trapstate';
+import { hasSubrooms } from './somexy';
 import {
   SHTYPES,
   SHK_GENERAL,
@@ -124,10 +127,23 @@ function isRoomCell(ctx: Pick<Ctx, 'defs'>, level: Level, x: number, y: number):
 // the shopkeeper
 
 /**
- * Where the shopkeeper stands for the door `d` of room `r`: one step inside.
- * ref: src/shknam.c good_shopdoor() (a regular room)
+ * Where the shopkeeper stands for the door `d` of room `room`: one step inside; in a room with
+ * subrooms (C's irregular room) the first of west, east, north and south of the door that is
+ * the room's own square, else none. ref: src/shknam.c good_shopdoor()
  */
-function shkSpot(r: Level['rooms'][number], d: Pos): Pos | null {
+function shkSpot(level: Level, room: number, d: Pos): Pos | null {
+  const r = level.rooms[room];
+  if (!r) return null;
+  if (hasSubrooms(level, room)) {
+    for (const [dx, dy] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ] as const)
+      if (roomHas(level, room, d.x + dx, d.y + dy)) return { x: d.x + dx, y: d.y + dy };
+    return null;
+  }
   if (d.x === r.lx - 1) return { x: d.x + 1, y: d.y };
   if (d.x === r.hx + 1) return { x: d.x - 1, y: d.y };
   if (d.y === r.ly - 1) return { x: d.x, y: d.y + 1 };
@@ -206,9 +222,16 @@ export function nameshk(
  * ref: src/shknam.c shkinit(), good_shopdoor()
  */
 export function shkinit(ctx: Ctx, level: Level, room: number, shp: ShopType): EntityId | null {
-  const r = level.rooms[room];
-  const shd = shopDoors(ctx.defs, level, room)[0];
-  const spot = r && shd ? shkSpot(r, shd) : null;
+  // good_shopdoor(): the first door with a sane place for him
+  let shd: Pos | undefined;
+  let spot: Pos | null = null;
+  for (const d of shopDoors(ctx.defs, level, room)) {
+    spot = shkSpot(level, room, d);
+    if (spot) {
+      shd = d;
+      break;
+    }
+  }
   if (!shd || !spot) return null;
   // insurance: move a monster out of the way (rloc(RLOC_NOMSG))
   for (const id of sortedIds(ctx.state)) {
@@ -259,18 +282,24 @@ export function shkinit(ctx: Ctx, level: Level, room: number, shp: ShopType): En
 }
 
 /**
- * Not a square for stock: the row (or column) along the wall of the shop door, and anything
- * but room floor. ref: src/shknam.c stock_room_goodpos() (a regular room)
+ * Not a square for stock: the row (or column) along the wall of the shop door (in a room with
+ * subrooms, C's irregular room: a square not the room's own or within one of the door), and
+ * anything but room floor. ref: src/shknam.c stock_room_goodpos()
  */
 function stockGoodpos(
   ctx: Pick<Ctx, 'defs'>,
   level: Level,
-  r: Level['rooms'][number],
+  room: number,
   d: Pos,
   x: number,
   y: number,
 ): boolean {
-  if (
+  const r = level.rooms[room];
+  if (!r) return false;
+  if (hasSubrooms(level, room)) {
+    if (!roomHas(level, room, x, y) || Math.max(Math.abs(x - d.x), Math.abs(y - d.y)) <= 1)
+      return false;
+  } else if (
     (x === r.lx && d.x === x - 1) ||
     (x === r.hx && d.x === x + 1) ||
     (y === r.ly && d.y === y - 1) ||
@@ -306,7 +335,7 @@ export function stockRoom(ctx: Ctx, level: Level, room: number, shp: ShopType): 
   if (terrainIdAt(level, x, y) === T.door_locked) closedForInventory(ctx, level, x, y);
   for (let sx = r.lx; sx <= r.hx; sx++)
     for (let sy = r.ly; sy <= r.hy; sy++)
-      if (stockGoodpos(ctx, level, r, e.shd, sx, sy)) mkshobjAt(ctx, level, shp, sx, sy);
+      if (stockGoodpos(ctx, level, room, e.shd, sx, sy)) mkshobjAt(ctx, level, shp, sx, sy);
 }
 
 /**

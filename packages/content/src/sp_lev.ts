@@ -524,15 +524,8 @@ export interface SpLevFixup {
   after?(ctx: Ctx, level: Level, def: LevelDef): void;
 }
 
-/** Shuffles `list` in place. ref: dat/nhlib.lua shuffle() (j = math.random(i) = 1 + rn2(i)) */
-export function shuffle<T>(ctx: Pick<Ctx, 'rng'>, list: T[]): void {
-  for (let i = list.length - 1; i >= 1; i--) {
-    const j = ctx.rng.rn2(i + 1);
-    const t = list[i] as T;
-    list[i] = list[j] as T;
-    list[j] = t;
-  }
-}
+// nhlib's shuffle() lives in selection.ts (themerms.ts needs it without sp_lev's imports)
+export { shuffle } from './selection';
 
 /**
  * place:rndcoord(1): one of the spots, removed from the list (the selection walks its spots

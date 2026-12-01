@@ -198,6 +198,8 @@ describe('her thrown potions break', () => {
       const p = s.carry('nh:potion_of_sleeping');
       ent(s.state, p)!.c.item!.buc = 'uncursed';
       const { text } = throwDir(s, p, 'e');
+      // a miss stays whole 1% of the time (breaktest()'s obj_resists(obj, 1, 99))
+      if (!text.some((m) => /crashes on the jackal's head|shatters!$/.test(m))) continue;
       expect(ent(s.state, p)).toBeUndefined(); // gone either way
       expect(anyPotionOnFloor(s.state)).toBe(false);
       if (text.some((m) => /crashes on the jackal's head/.test(m))) {

@@ -445,13 +445,15 @@ describe("the Tourist's levels", () => {
       }
       for (const id of ['nh:werewolf', 'nh:rock_troll'])
         expect(mons.find((e) => e.def === id)?.c.monster?.peaceful).toBe(true);
+      // the two watchmen of (35,8) and (36,8), awake: they may have stepped off their posts
+      // while she arrived
       const watch = mons.filter((e) => e.def === 'nh:watchman');
-      expect(watch.map((m) => m.c.pos)).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining(at(TOU_STRT, home, 35, 8)),
-          expect.objectContaining(at(TOU_STRT, home, 36, 8)),
-        ]),
-      );
+      expect(watch).toHaveLength(2);
+      const posts = [at(TOU_STRT, home, 35, 8), at(TOU_STRT, home, 36, 8)];
+      for (const m of watch)
+        expect(
+          posts.some((p) => Math.max(Math.abs(p.x - m.c.pos!.x), Math.abs(p.y - m.c.pos!.y)) <= 2),
+        ).toBe(true);
       expect(home.rooms.filter((r) => r.type === 'nh:morgue')).toHaveLength(1);
     }
   });

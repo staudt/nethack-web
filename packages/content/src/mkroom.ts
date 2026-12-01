@@ -11,7 +11,7 @@
 import { levelDifficulty } from './levdiff';
 import { medusaDepth } from './levelflags';
 import type { Ctx, DefId, Level, Pos, Room } from '@nh/core';
-import { cellIndex, isPlainFloor, itemsAt, trapAt } from '@nh/core';
+import { cellIndex, isPlainFloor, itemsAt, roomHas, trapAt } from '@nh/core';
 import { monsterIdAt } from './combat';
 import { makemon, mkclass } from './generation';
 import { altarOf, type Aligntyp } from './aligntyp';
@@ -109,9 +109,8 @@ export function inducedAlign(ctx: Pick<Ctx, 'rng'>): Aligntyp {
 
 /**
  * The room's centre (with even sizes one of the squares round the middle, by `rn2(2)` on each
- * axis), or, when that is not plain floor, the last square somexyspace() tried. ref:
- * src/mkroom.c shrine_pos() (random rooms are regular and have no subrooms, so the roomno test
- * is the floor test)
+ * axis), or, when that is not the room's own square (in a subroom: m27's themed rooms) or not
+ * floor, ice or a cloud, the last square somexyspace() tried. ref: src/mkroom.c shrine_pos()
  */
 export function shrinePos(ctx: Pick<Ctx, 'rng'>, level: Level, room: Room): Pos {
   let delta = room.hx - room.lx;
@@ -120,7 +119,12 @@ export function shrinePos(ctx: Pick<Ctx, 'rng'>, level: Level, room: Room): Pos 
   delta = room.hy - room.ly;
   let y = room.ly + Math.trunc(delta / 2);
   if (delta % 2 && ctx.rng.rn2(2)) y++;
-  if (level.palette[level.cells[cellIndex(level, x, y)] ?? -1] !== 'nh:floor')
+  const t = level.palette[level.cells[cellIndex(level, x, y)] ?? -1];
+  const idx = level.rooms.indexOf(room);
+  if (
+    (idx >= 0 && !roomHas(level, idx, x, y)) ||
+    (t !== 'nh:floor' && t !== 'nh:ice' && t !== 'nh:cloud')
+  )
     return somexyspaceTry(ctx, level, room).pos;
   return { x, y };
 }
@@ -176,7 +180,8 @@ export function mkswamp(ctx: Ctx, level: Level): void {
     sroom.type = SWAMP;
     for (let sx = sroom.lx; sx <= sroom.hx; sx++)
       for (let sy = sroom.ly; sy <= sroom.hy; sy++) {
-        if (!isPlainFloor(ctx.defs, level, sx, sy)) continue; // IS_ROOM(), this room
+        // IS_ROOM(), and this room's own square (not a subroom's)
+        if (!isPlainFloor(ctx.defs, level, sx, sy) || !roomHas(level, idx, sx, sy)) continue;
         if (
           itemsAt(ctx.defs, ctx.state, level.id, sx, sy).length > 0 ||
           monsterIdAt(ctx, { x: sx, y: sy }, level.id) !== null ||

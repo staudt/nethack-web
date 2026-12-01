@@ -95,12 +95,13 @@ const qty = (es: Entity[]): number => es.reduce((n, e) => n + (e.c.item?.quantit
 const cellsOf = (r: Room): number => (r.hx - r.lx + 1) * (r.hy - r.ly + 1);
 
 describe('the fill rooms and the fill draw', () => {
-  test('PORTED: the default room, the three fill rooms and all sixteen fills', () => {
-    expect(PORTED.size).toBe(20);
+  test('PORTED: the default room, the three fill rooms, all sixteen fills, the eight shapes', () => {
+    expect(PORTED.size).toBe(28);
     for (const n of ['Default room with themed fill', 'Unlit room with themed fill'])
       expect(PORTED.has(n)).toBe(true);
     for (const e of THEMEROOM_FILLS) expect(PORTED.has(e.name)).toBe(true);
-    expect(PORTED.has('Fake Delphi')).toBe(false);
+    expect(PORTED.has('Fake Delphi')).toBe(true); // step 4
+    expect(PORTED.has('L-shaped')).toBe(false); // step 5
     for (const e of THEMEROOM_FILLS) expect(e.id).toMatch(/^nh:[a-z_]+$/);
   });
 
@@ -114,6 +115,8 @@ describe('the fill rooms and the fill draw', () => {
         level: { id: 'x', depth, dungeon: 'nh:main', dlevel: depth, width: 80, height: 21 },
         failed: false,
         room: () => null,
+        door: () => undefined,
+        terrain: () => undefined,
         fill: (id) => void seen.add(id),
       };
       const rm: ThemeRoom = {

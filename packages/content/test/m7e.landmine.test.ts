@@ -183,7 +183,12 @@ describe('boulders and land mines', () => {
       expect(result).toBe('moved');
       if (msgs.includes('KAABLAMM!!  The boulder triggers a land mine.')) {
         blown++;
-        expect(floorItems(m.state, BOULDER)).toEqual([]);
+        // blow_up_landmine()'s scatter() may also throw the boulder whole further on
+        const left = floorItems(m.state, BOULDER);
+        if (left.length > 0) {
+          expect(left.every((b) => b.c.pos!.x !== 3)).toBe(true);
+          continue;
+        }
         const t = trapAt(m.level, 3, 1);
         // broken apart: rocks and a pit; or the boulder filled the pit it made
         if (t) {

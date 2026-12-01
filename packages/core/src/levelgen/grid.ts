@@ -1,4 +1,6 @@
+import type { DefId } from '../types/common';
 import type { NhRect } from './rect';
+import type { LevelTerrain } from './terrain';
 
 /**
  * Internal working grid. Uses NetHack coordinates: x in 1..colno-1 (x = 0 unused), y in 0..rowno-1,
@@ -20,9 +22,12 @@ export const T = {
   SDOOR: 10,
   /** Secret corridor (ref: rm.h SCORR). */
   SCORR: 11,
-  /** Special levels only: a tree (obstructed, ref: rm.h TREE). */
+  /** A tree (obstructed, ref: rm.h TREE): special levels and themed rooms' terrain. */
   TREE: 12,
-  /** Special levels only: other open terrain (fountains, altars, stairs ...). */
+  /**
+   * Other open terrain (fountains, altars, stairs, liquids, ice, clouds ...): special levels,
+   * and themed rooms' terrain, whose key the grid's `keys` holds.
+   */
   FURN: 13,
 } as const;
 
@@ -50,6 +55,8 @@ export interface IRoom extends NhRect {
   joined?: boolean;
   /** false: no ordinary contents (C's `needfill` FILL_NONE; see `Room.filled`). */
   filled?: boolean;
+  /** m27: a special room kind a theme gave it (twin businesses' shops; see `Room.type`). */
+  type?: DefId;
 }
 
 /** In `r` or on its walls. ref: src/mkroom.c inside_room() */
@@ -80,6 +87,12 @@ export class Grid {
   boulders: { x: number; y: number }[] = [];
   /** Doors whose D_TRAPPED roll hit (dosdoor(), create_door()), in making order. */
   trappedDoors: { x: number; y: number }[] = [];
+  /**
+   * m27: the terrain key of a `T.FURN` cell a theme made (lava, ice, a cloud...), and of a
+   * `T.TLCORNER` cell that is really a T-wall or cross wall (wallifyBox()), by cell index.
+   * Internal to generation (never in the state), looked up by index only.
+   */
+  keys = new Map<number, keyof LevelTerrain>();
 
   constructor(width: number, height: number) {
     this.colno = width + 1;
