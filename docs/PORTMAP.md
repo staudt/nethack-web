@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 6808 citations.
+278 NetHack files, 6832 citations.
 
 ## dat/Arc-fila.lua
 
@@ -499,9 +499,13 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## dat/themerms.lua
 
-- (file): `packages/content/src/dungeon.ts`, `packages/content/src/themefill.ts`, `packages/content/src/themerms.ts`, `packages/core/src/types/mod.ts`
+- (file): `packages/content/src/dungeon.ts`, `packages/content/src/themefill.ts`, `packages/content/src/themepost.ts`, `packages/content/src/themerms.ts`, `packages/core/src/types/mod.ts`
 - `is_eligible()`: `packages/content/src/themerms.ts`
 - `lookup_by_name()`: `packages/content/src/themerms.ts`
+- `make_a_trap()`: `packages/content/src/themepost.ts`
+- `make_dig_engraving()`: `packages/content/src/themepost.ts`
+- `make_garden_walls()`: `packages/content/src/themepost.ts`
+- `post_level_generate()`: `packages/content/src/themepost.ts`
 - `pre_themerooms_generate()`: `packages/content/src/themerms.ts`
 - `themeroom_fill()`: `packages/content/src/themerms.ts`
 - `themeroom_fills()`: `packages/content/src/themefill.ts`, `packages/content/src/themetable.ts`
@@ -1397,6 +1401,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/dig.ts`
 - `DIGTYP_()`: `packages/content/src/dig.ts`
 - `adj_pit_checks()`: `packages/content/src/dig.ts`
+- `bury_an_obj()`: `packages/content/src/themefill.ts`
 - `ceiling()`: `packages/content/src/read.ts`
 - `dig()`: `packages/content/src/dig.ts`, `packages/content/src/mdig.ts`
 - `dig_check()`: `packages/content/src/dig.ts`
@@ -2308,6 +2313,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `place_niche()`: `packages/content/src/niche.ts`, `packages/core/src/levelgen/vault.ts`
 - `somexy()`: `packages/core/src/levelgen/generate.ts`
 - `sort_rooms()`: `packages/content/src/rogue.ts`, `packages/core/src/levelgen/rooms.ts`
+- `themerooms_post_level_generate()`: `packages/content/src/themepost.ts`
 - `topologize()`: `packages/core/src/rooms.ts`
 - `trap_engravings()`: `packages/content/src/niche.ts`
 - `traptype_rnd()`: `packages/content/src/mklev.ts`
@@ -2363,7 +2369,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `place_lregion()`: `packages/content/src/castle.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/engine.ts`, `packages/core/src/levelgen/spdef.ts`, `packages/core/src/levelgen/special.ts`
 - `populate_maze()`: `packages/content/src/mazefill.ts`
 - `put_lregion_here()`: `packages/content/src/castle.ts`, `packages/content/src/sp_lev.ts`, `packages/core/src/engine.ts`, `packages/core/src/levelgen/special.ts`
-- `set_levltyp()`: `packages/content/src/levelfeat.ts`, `packages/content/src/selection.ts`
+- `set_levltyp()`: `packages/content/src/levelfeat.ts`, `packages/content/src/selection.ts`, `packages/content/src/terrain.ts`
 - `set_levltyp_lit()`: `packages/content/src/selection.ts`
 - `setup_waterlevel()`: `packages/content/src/bubbles.ts`
 - `shiny_orc_stuff()`: `packages/content/src/orctown.ts`
@@ -2741,6 +2747,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/items.ts`
 - `char2typ()`: `packages/core/src/levelgen/spdef.ts`
 - `nhl_get_debug_themerm_name()`: `packages/content/src/themerms.ts`, `packages/content/src/wizard/themerm.ts`
+- `nhl_timer_start_at()`: `packages/content/src/icestate.ts`
 - `splev_chr2typ()`: `packages/core/src/levelgen/spdef.ts`, `packages/core/src/types/mod.ts`
 
 ## src/o_init.c
@@ -3135,6 +3142,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `MAX_CLOUD_SIZE()`: `packages/content/src/gascloud.ts`
 - `add_region()`: `packages/content/src/region.ts`
 - `create_gas_cloud()`: `packages/content/src/gascloud.ts`
+- `create_gas_cloud_selection()`: `packages/content/src/gascloud.ts`
+- `create_region()`: `packages/content/src/gascloud.ts`
 - `expire_gas_cloud()`: `packages/content/src/gascloud.ts`
 - `inside_gas_cloud()`: `packages/content/src/gascloud.en.ts`
 - `inside_region()`: `packages/content/src/region.ts`
@@ -3220,7 +3229,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `selection_getbounds()`: `packages/content/src/selection.ts`
 - `selection_iterate()`: `packages/content/src/selection.ts`
 - `selection_not()`: `packages/content/src/selection.ts`
-- `selection_rndcoord()`: `packages/content/src/orctown.ts`, `packages/content/src/selection.ts`, `packages/content/src/sp_lev.ts`
+- `selection_rndcoord()`: `packages/content/src/orctown.ts`, `packages/content/src/selection.ts`, `packages/content/src/sp_lev.ts`, `packages/content/src/themepost.ts`
 
 ## src/shk.c
 
@@ -3414,6 +3423,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `lspo_exclusion()`: `packages/content/src/levelflags.ts`
 - `lspo_feature()`: `packages/core/src/levelgen/sprooms.ts`, `packages/core/src/types/mod.ts`
 - `lspo_finalize_level()`: `packages/content/src/asmodeus.ts`, `packages/core/src/levelgen/mkmap.ts`, `packages/core/src/levelgen/special.ts`
+- `lspo_gas_cloud()`: `packages/content/src/gascloud.ts`
 - `lspo_gold()`: `packages/content/src/sp_lev.ts`
 - `lspo_level_flags()`: `packages/content/src/levelflags.ts`
 - `lspo_level_init()`: `packages/core/src/types/mod.ts`

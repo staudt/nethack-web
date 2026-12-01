@@ -140,7 +140,7 @@ import { ceilingKey, clearArea, litroom } from './read';
 import { rockOnHead, surfaceKey, zapDig } from './dig';
 import { SPELL_INFO, spellDamageBonus } from './spellcalc';
 import { findAc, findMac } from './stats';
-import { T, isFurnitureId, isWallId } from './terrain';
+import { T, isFurnitureId, isSdoorId, isWallId } from './terrain';
 import { cvtSdoorToDoor, isQstart, isRogueLevel } from './levelflags';
 import { isLadder } from './ladder';
 import { okToQuest } from './questgate';
@@ -330,8 +330,7 @@ function terrainAt(ctx: Ctx, level: Level, x: number, y: number): TerrainDef {
 const zapPos = (t: TerrainDef): boolean => t.passable || t.door !== undefined;
 /** ref: closed_door() */
 const closedDoor = (t: TerrainDef): boolean => t.door === 'closed' || t.door === 'locked';
-const isSdoor = (id: DefId | undefined): boolean =>
-  id === T.sdoor_v || id === T.sdoor_h || id === T.sdoor_locked_v || id === T.sdoor_locked_h;
+const isSdoor = (id: DefId | undefined): boolean => isSdoorId(id);
 const cellId = (level: Level, x: number, y: number): DefId | undefined =>
   level.palette[level.cells[cellIndex(level, x, y)] ?? 0];
 

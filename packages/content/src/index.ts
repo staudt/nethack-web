@@ -41,6 +41,7 @@ import { RUN_ACTIONS } from './run';
 import { registerGeneration } from './generation';
 import { registerMklev } from './mklev';
 import { registerThemeFills } from './themefill';
+import { registerThemePost } from './themepost';
 import { registerSpLev } from './sp_lev';
 import { registerPriest } from './priest';
 import { registerLeaveShops, registerRooms } from './rooms';
@@ -259,6 +260,7 @@ export const vanillaMod: Mod = {
     registerShops(api); // after the LevelDef contents, as fill_special_room()
     registerZoo(api); // likewise
     registerVault(api); // likewise; the vault is the last room
+    registerThemePost(api); // m27: themerms.lua's post_level_generate(), then the walls joined
     registerMineralize(api); // level_finalize_topology() after makelevel()'s fills
     registerNiches(api); // the niche traps found in their secret corridors
     registerHarass(api); // amulet(), after invault() by priority

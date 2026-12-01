@@ -54,7 +54,7 @@ import { mAt } from './wormstate';
 import { epriOf } from './epri';
 import { eshkOf } from './eshk';
 import { P, hasProp, wornIn } from './props';
-import { T, setTerrain, surfaceKey, terrainIdAt } from './terrain';
+import { T, isSdoorId, setTerrain, surfaceKey, terrainIdAt } from './terrain';
 import { cvtSdoorToDoor } from './levelflags';
 import { questDescentBlocked } from './questgate';
 import { isLadder, ladderArrival } from './ladder';
@@ -1100,8 +1100,7 @@ function dosearch0(ctx: Ctx, aflag: boolean): void {
     for (let y = here.y - 1; y <= here.y + 1; y++) {
       if (!inBounds(level, x, y) || (x === here.x && y === here.y)) continue;
       const id = level.palette[level.cells[cellIndex(level, x, y)] ?? 0];
-      const locked = id === T.sdoor_locked_v || id === T.sdoor_locked_h;
-      if (id === T.sdoor_v || id === T.sdoor_h || locked) {
+      if (isSdoorId(id)) {
         if (rnl(ctx.rng, 7 - fund, luckOf(ctx.state)) !== 0) continue;
         // ref: cvt_sdoor_to_door(): the door keeps its doormask (closed or locked); on the Rogue
         // level a doorway

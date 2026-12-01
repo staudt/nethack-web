@@ -117,7 +117,7 @@ import { lookHere } from './itemactions';
 import { setFloatDownTrap, sinkSpot } from './levitation';
 import { arrivalStairs, migrateToLevel, takeMigrVia, takeMigrWTower } from './migrate';
 import { placeWormTailRandomly, removeWorm, wormArrive } from './worm';
-import { takeWormMigr, wormRec } from './wormstate';
+import { mAt, takeWormMigr, wormRec } from './wormstate';
 import { isCrackable, isMetallic, isRustprone } from './material';
 import { monkilled } from './mondeath';
 import { minvent, monWep, whichArmor } from './mongear';
@@ -299,7 +299,8 @@ const trapName = (t: Trap): string => `@${t.def}`;
  * the hero made it (madeby_u: pits and holes she dug, dig.ts), a pit's links to the pits next
  * to it (conjoined: C's 8-bit direction mask; helpers in trapstate.ts) and a rolling boulder
  * trap's two ends (launch, where its boulder waits, and launch2 across the trap; both the trap's
- * own square when no boulder was placed).
+ * own square when no boulder was placed) and a teleportation trap's fixed destination on its
+ * level (teledest, m27's teleportation hub).
  */
 export interface TrapData {
   tnote?: number;
@@ -308,6 +309,7 @@ export interface TrapData {
   conjoined?: number;
   launch?: XY;
   launch2?: XY;
+  teledest?: XY;
 }
 
 /** A square as plain JSON (a type alias: `Pos` is an interface, which `Json` does not accept). */
@@ -333,6 +335,8 @@ export function dataOf(t: Trap): TrapData {
   if (l1) out.launch = l1;
   const l2 = posOf(d['launch2']);
   if (l2) out.launch2 = l2;
+  const td = posOf(d['teledest']);
+  if (td) out.teledest = td;
   return out;
 }
 
@@ -1943,9 +1947,10 @@ function vibratingSquareMon(ctx: Ctx, levelId: string, mon: Entity, trap: Trap):
 
 /**
  * A monster on a teleportation trap lands on a random spot of the level (a once-only trap: in
- * the vault), unless the level forbids teleporting: "The jackal seems disoriented." or "The
- * jackal suddenly disappears!" when seen.
- * ref: src/teleport.c mtele_trap() (no leashes or fixed destinations)
+ * the vault; one with a fixed destination there, unless the hero or a monster stands on it),
+ * unless the level forbids teleporting: "The jackal seems disoriented." or "The jackal suddenly
+ * disappears!" when seen.
+ * ref: src/teleport.c mtele_trap() (no leashes)
  */
 function mteleTrap(ctx: Ctx, mon: Entity, trap: Trap, inSight: boolean): void {
   const p = mon.c.pos;
@@ -1954,8 +1959,14 @@ function mteleTrap(ctx: Ctx, mon: Entity, trap: Trap, inSight: boolean): void {
   if (!level || noteleportLevel(ctx, level, mon.id)) return;
   const monname = monNam(ctx, mon); // with pre-movement visibility
   // don't remove the trap if a vault: the monster would be stuck there
+  const dest = dataOf(trap).teledest;
   if (trap.once === true) mvaultTele(ctx, mon, level);
-  else rlocMon(ctx, mon, false);
+  else if (dest && inBounds(level, dest.x, dest.y)) {
+    // a monster teleporting onto the hero's or another monster's spot just doesn't go
+    const hp = getPlayer(ctx.state).c.pos;
+    const hero = hp?.level === level.id && hp.x === dest.x && hp.y === dest.y;
+    if (!hero && !mAt(ctx.state, level.id, dest.x, dest.y)) rlocTo(ctx, mon, dest.x, dest.y, true); // rloc_to_core(RLOC_MSG)
+  } else rlocMon(ctx, mon, false);
   if (inSight) {
     say(ctx, canseemon(ctx, mon) ? 'tele.mon_disoriented' : 'tele.mon_disappears', {
       mon: monname,
@@ -2500,8 +2511,10 @@ let inTeleTrap = false;
 /**
  * The hero on a teleportation trap: "You feel a wrenching sensation." with magic resistance or on
  * a level that forbids teleporting; a once-only trap (the vault teleporter) is used up and takes
- * her into the vault; else a random teleport within the level.
- * ref: src/teleport.c tele_trap() (no leashes or fixed destinations)
+ * her into the vault; one with a fixed destination (m27's teleportation hub) takes her there, a
+ * monster standing there moved next to it first ("You shudder for a moment." when there is no
+ * room for it); else a random teleport within the level.
+ * ref: src/teleport.c tele_trap() (no leashes)
  */
 export function teleTrap(ctx: Ctx, levelId: string, trap: Trap): void {
   // a teleport could place the hero onto a second teleport trap; the recursive call from
@@ -2510,6 +2523,7 @@ export function teleTrap(ctx: Ctx, levelId: string, trap: Trap): void {
   inTeleTrap = true;
   try {
     const level = getLevel(ctx.state, heroPos(ctx).level);
+    const dest = dataOf(trap).teledest;
     // shieldeff() with Antimagic is display only
     if (
       inEndgame(ctx.state, level) ||
@@ -2520,6 +2534,17 @@ export function teleTrap(ctx: Ctx, levelId: string, trap: Trap): void {
     else if (trap.once === true) {
       deltrap(ctx, levelId, trap);
       vaultTele(ctx);
+    } else if (dest && inBounds(level, dest.x, dest.y)) {
+      let mon = mAt(ctx.state, level.id, dest.x, dest.y);
+      if (mon) {
+        const cc = mnextoPos(ctx, level, mon.id, dest);
+        if (!cc) say(ctx, 'tele.shudder');
+        else {
+          rlocTo(ctx, mon, cc.x, cc.y, false);
+          mon = null; // no longer a monster at dest
+        }
+      }
+      if (!mon) teleds(ctx, dest.x, dest.y, { teleport: true });
     } else tele(ctx, { trap: true });
   } finally {
     inTeleTrap = false;

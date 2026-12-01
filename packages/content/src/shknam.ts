@@ -29,7 +29,7 @@ import { mkobj, mksobjFull } from './mkobj';
 import { placeOnFloor } from './items';
 import { TIN, setTinVariety } from './tins';
 import { mkmonmoney, mongets } from './mongear';
-import { T, setTerrain, terrainIdAt } from './terrain';
+import { T, isLockedSdoorId, isSdoorId, setTerrain, terrainIdAt } from './terrain';
 import { monLearnsTraps } from './trapstate';
 import {
   SHTYPES,
@@ -296,9 +296,8 @@ export function stockRoom(ctx: Ctx, level: Level, room: number, shp: ShopType): 
   const id = level.palette[level.cells[cellIndex(level, x, y)] ?? -1];
   const vertical = x === r.lx - 1 || x === r.hx + 1; // a door in a left or right wall
   if (id === T.doorway) setTerrain(level, x, y, vertical ? T.door_open_v : T.door_open_h);
-  else if (id === T.sdoor_v || id === T.sdoor_h) setTerrain(level, x, y, T.door_closed);
-  else if (id === T.sdoor_locked_v || id === T.sdoor_locked_h)
-    setTerrain(level, x, y, T.door_locked);
+  else if (isSdoorId(id))
+    setTerrain(level, x, y, isLockedSdoorId(id) ? T.door_locked : T.door_closed);
   // a trapped shop door becomes a locked one (the trap is gone)
   if (doorTrapped(ctx, level.id, x, y)) {
     setDoorTrapped(ctx, level.id, x, y, false);

@@ -202,6 +202,42 @@ export const TERRAIN: readonly TerrainDef[] = [
     glyph: { ch: '-', fg: GRAY },
     looksLike: 'nh:hwall',
   },
+  // m27: arboreal secret doors, the secret doors of a garden's walls of trees: still secret doors
+  // (found by searching, kicked open, ...) but drawn and named as trees. ref: include/rm.h
+  // `arboreal_sdoor`; src/display.c back_to_glyph() (SDOOR: S_tree when arboreal_sdoor);
+  // src/mkmaze.c set_levltyp() (SDOOR to AIR)
+  {
+    id: 'nh:sdoor_tree_v',
+    nameKey: 'terrain.tree',
+    passable: false,
+    opaque: true,
+    glyph: { ch: '#', fg: GREEN },
+    looksLike: 'nh:tree',
+  },
+  {
+    id: 'nh:sdoor_tree_h',
+    nameKey: 'terrain.tree',
+    passable: false,
+    opaque: true,
+    glyph: { ch: '#', fg: GREEN },
+    looksLike: 'nh:tree',
+  },
+  {
+    id: 'nh:sdoor_tree_locked_v',
+    nameKey: 'terrain.tree',
+    passable: false,
+    opaque: true,
+    glyph: { ch: '#', fg: GREEN },
+    looksLike: 'nh:tree',
+  },
+  {
+    id: 'nh:sdoor_tree_locked_h',
+    nameKey: 'terrain.tree',
+    passable: false,
+    opaque: true,
+    glyph: { ch: '#', fg: GREEN },
+    looksLike: 'nh:tree',
+  },
   {
     id: 'nh:scorr',
     nameKey: 'terrain.stone',
@@ -423,6 +459,10 @@ export const T = {
   door_locked: 'nh:door_locked',
   sdoor_locked_v: 'nh:sdoor_locked_v',
   sdoor_locked_h: 'nh:sdoor_locked_h',
+  sdoor_tree_v: 'nh:sdoor_tree_v',
+  sdoor_tree_h: 'nh:sdoor_tree_h',
+  sdoor_tree_locked_v: 'nh:sdoor_tree_locked_v',
+  sdoor_tree_locked_h: 'nh:sdoor_tree_locked_h',
   tuwall: 'nh:tuwall',
   tdwall: 'nh:tdwall',
   tlwall: 'nh:tlwall',
@@ -478,12 +518,47 @@ const SDOOR_IDS: ReadonlySet<DefId> = new Set<DefId>([
   T.sdoor_h,
   T.sdoor_locked_v,
   T.sdoor_locked_h,
+  T.sdoor_tree_v,
+  T.sdoor_tree_h,
+  T.sdoor_tree_locked_v,
+  T.sdoor_tree_locked_h,
 ]);
+const LOCKED_SDOOR_IDS: ReadonlySet<DefId> = new Set<DefId>([
+  T.sdoor_locked_v,
+  T.sdoor_locked_h,
+  T.sdoor_tree_locked_v,
+  T.sdoor_tree_locked_h,
+]);
+const VERTICAL_SDOOR_IDS: ReadonlySet<DefId> = new Set<DefId>([
+  T.sdoor_v,
+  T.sdoor_locked_v,
+  T.sdoor_tree_v,
+  T.sdoor_tree_locked_v,
+]);
+/** A secret door's arboreal twin (m27 gardens). ref: src/mkmaze.c set_levltyp() (SDOOR to AIR) */
+const ARBOREAL_SDOOR: Readonly<Record<string, DefId>> = {
+  [T.sdoor_v]: T.sdoor_tree_v,
+  [T.sdoor_h]: T.sdoor_tree_h,
+  [T.sdoor_locked_v]: T.sdoor_tree_locked_v,
+  [T.sdoor_locked_h]: T.sdoor_tree_locked_h,
+};
 
 /** ref: include/rm.h IS_WALL(): a wall of any shape (not stone, a secret door or a tree) */
 export const isWallId = (id: DefId | undefined): boolean => id !== undefined && WALL_IDS.has(id);
-/** ref: include/rm.h `typ == SDOOR` */
+/** ref: include/rm.h `typ == SDOOR` (arboreal ones too) */
 export const isSdoorId = (id: DefId | undefined): boolean => id !== undefined && SDOOR_IDS.has(id);
+/** ref: include/rm.h `typ == SDOOR && (doormask & D_LOCKED)` */
+export const isLockedSdoorId = (id: DefId | undefined): boolean =>
+  id !== undefined && LOCKED_SDOOR_IDS.has(id);
+/** A secret door in a vertical wall (C's `!lev->horizontal`). */
+export const isVerticalSdoorId = (id: DefId | undefined): boolean =>
+  id !== undefined && VERTICAL_SDOOR_IDS.has(id);
+/**
+ * The secret door `id` made arboreal (drawn as a tree), or `id` itself when it is not a plain
+ * secret door. ref: src/mkmaze.c set_levltyp() (`oldtyp == SDOOR && newtyp == AIR`)
+ */
+export const arborealSdoor = (id: DefId): DefId =>
+  Object.hasOwn(ARBOREAL_SDOOR, id) ? (ARBOREAL_SDOOR[id] as DefId) : id;
 /** ref: include/rm.h IS_STWALL(): stone or a wall */
 export const isStwallId = (id: DefId | undefined): boolean => id === T.stone || isWallId(id);
 /** ref: include/rm.h IS_OBSTRUCTED(): stone, walls, trees, secret doors and secret corridors */

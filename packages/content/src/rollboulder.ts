@@ -42,7 +42,7 @@ import { P, hasProp } from './props';
 import { rloco } from './rloco';
 import { scatter } from './scatter';
 import { randomTeleportLevel } from './teleport';
-import { isStwallId, terrainIdAt, T } from './terrain';
+import { isSdoorId, isStwallId, terrainIdAt, T } from './terrain';
 import {
   TRAP,
   cansee,
@@ -272,10 +272,7 @@ export function launchObj(
         !dist ||
         isStwallId(next) ||
         next === T.tree ||
-        next === T.sdoor_h ||
-        next === T.sdoor_v ||
-        next === T.sdoor_locked_h ||
-        next === T.sdoor_locked_v ||
+        isSdoorId(next) ||
         next === T.scorr; // IS_OBSTRUCTED()
       flush();
       say(

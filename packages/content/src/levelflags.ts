@@ -18,7 +18,7 @@ import {
   type LevelRef,
 } from '@nh/core';
 import { CASTLE, isDbWall } from './dbstate';
-import { T } from './terrain';
+import { T, isLockedSdoorId } from './terrain';
 
 /** A rectangle of map-relative cells, corners included (des.non_diggable(selection.area())). */
 export interface FlagRect {
@@ -935,7 +935,7 @@ export const isRogueLevel = (level: Readonly<Level> | undefined): boolean => lev
  */
 export function cvtSdoorToDoor(level: Readonly<Level>, id: DefId | undefined): DefId {
   if (isRogueLevel(level)) return T.doorway;
-  return id === T.sdoor_locked_v || id === T.sdoor_locked_h ? T.door_locked : T.door_closed;
+  return isLockedSdoorId(id) ? T.door_locked : T.door_closed;
 }
 
 /**

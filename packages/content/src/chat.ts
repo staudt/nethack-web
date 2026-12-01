@@ -85,6 +85,10 @@ const WALLS: ReadonlySet<string> = new Set([
   T.sdoor_h,
   T.sdoor_locked_v,
   T.sdoor_locked_h,
+  T.sdoor_tree_v, // m27: an arboreal secret door is still SDOOR
+  T.sdoor_tree_h,
+  T.sdoor_tree_locked_v,
+  T.sdoor_tree_locked_h,
 ]);
 
 /** ref: dochat() walltalk[] */

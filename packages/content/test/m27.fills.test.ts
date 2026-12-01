@@ -95,11 +95,12 @@ const qty = (es: Entity[]): number => es.reduce((n, e) => n + (e.c.item?.quantit
 const cellsOf = (r: Room): number => (r.hx - r.lx + 1) * (r.hy - r.ly + 1);
 
 describe('the fill rooms and the fill draw', () => {
-  test('PORTED: the default room, the three fill rooms and ten fills', () => {
-    expect(PORTED.size).toBe(14);
+  test('PORTED: the default room, the three fill rooms and all sixteen fills', () => {
+    expect(PORTED.size).toBe(20);
     for (const n of ['Default room with themed fill', 'Unlit room with themed fill'])
       expect(PORTED.has(n)).toBe(true);
-    expect(PORTED.has('Ice room')).toBe(false);
+    for (const e of THEMEROOM_FILLS) expect(PORTED.has(e.name)).toBe(true);
+    expect(PORTED.has('Fake Delphi')).toBe(false);
     for (const e of THEMEROOM_FILLS) expect(e.id).toMatch(/^nh:[a-z_]+$/);
   });
 
@@ -134,11 +135,13 @@ describe('the fill rooms and the fill draw', () => {
     const litDeep = drawn(true, 5);
     expect(litDeep.has('nh:light_source')).toBe(false); // unlit rooms only
     expect(litDeep.has('nh:boulder_room')).toBe(true);
-    expect(litDeep.size).toBe(9);
+    expect(litDeep.has('nh:garden')).toBe(true);
+    expect(litDeep.size).toBe(15);
     const unlitShallow = drawn(false, 3);
     expect(unlitShallow.has('nh:light_source')).toBe(true);
     expect(unlitShallow.has('nh:boulder_room')).toBe(false); // mindiff 4
-    expect(unlitShallow.size).toBe(9);
+    expect(unlitShallow.has('nh:garden')).toBe(false); // lit rooms only
+    expect(unlitShallow.size).toBe(14);
     for (const id of [...litDeep, ...unlitShallow]) expect(ported).toContain(id);
   });
 

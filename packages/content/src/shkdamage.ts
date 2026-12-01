@@ -33,7 +33,7 @@ import {
   isRoomTyp,
   type ShopDamage,
 } from './shopdamage';
-import { T, isWallId, setTerrain, terrainIdAt } from './terrain';
+import { T, isSdoorId, isWallId, setTerrain, terrainIdAt } from './terrain';
 import { TRAP, deltrap, isPit } from './trap';
 import { isMtrapped } from './trapstate';
 import { delEngrAt } from './engr';
@@ -120,10 +120,7 @@ const zapPosId = (id: DefId | undefined): boolean =>
   !isWallId(id) &&
   id !== T.tree &&
   id !== T.scorr &&
-  id !== T.sdoor_v &&
-  id !== T.sdoor_h &&
-  id !== T.sdoor_locked_v &&
-  id !== T.sdoor_locked_h;
+  !isSdoorId(id);
 
 /**
  * The open spots around a gap in the wall being repaired that hold objects, and which of them

@@ -151,6 +151,10 @@ const SECRET_DOORS: ReadonlySet<string> = new Set([
   'nh:sdoor_h',
   'nh:sdoor_locked_v',
   'nh:sdoor_locked_h',
+  'nh:sdoor_tree_v',
+  'nh:sdoor_tree_h',
+  'nh:sdoor_tree_locked_v',
+  'nh:sdoor_tree_locked_h',
 ]);
 
 /**

@@ -109,7 +109,15 @@ import { isCancelled, isFrozen } from './mstate';
 import { P, hasProp, heroHas, ringBonus } from './props';
 import { breakmsg, breaktest } from './material';
 import { acurrstr, invWeight, nearCapacity, weightCap } from './stats';
-import { T, isObstructedId, surfaceKey, terrainIdAt } from './terrain';
+import {
+  T,
+  isLockedSdoorId,
+  isObstructedId,
+  isSdoorId,
+  isVerticalSdoorId,
+  surfaceKey,
+  terrainIdAt,
+} from './terrain';
 import { cvtSdoorToDoor, isRogueLevel } from './levelflags';
 import { snuffCandle } from './light';
 import { thitmonst } from './dothrow';
@@ -496,15 +504,13 @@ function kickTree(ctx: Ctx, x: number, y: number): void {
 function kickNondoor(ctx: Ctx, x: number, y: number, avrg: number): void {
   const level = getLevel(ctx.state);
   const id = level.palette[level.cells[cellIndex(level, x, y)] ?? 0];
-  const secretDoor =
-    id === T.sdoor_v || id === T.sdoor_h || id === T.sdoor_locked_v || id === T.sdoor_locked_h;
-  if (secretDoor) {
+  if (isSdoorId(id)) {
     if (!levitating(ctx) && ctx.rng.rn2(30) < avrg) {
       // cvt_sdoor_to_door(): a locked one is uncovered (still locked), a closed one kicked open,
       // a trapped one blows up; on the Rogue level it is a doorway (no lock, no trap)
       const rogue = isRogueLevel(level);
-      const locked = !rogue && (id === T.sdoor_locked_v || id === T.sdoor_locked_h);
-      const vertical = id === T.sdoor_v || id === T.sdoor_locked_v;
+      const locked = !rogue && isLockedSdoorId(id);
+      const vertical = isVerticalSdoorId(id);
       const trapped = !rogue && doorTrapped(ctx, level.id, x, y);
       say(ctx, locked && !trapped ? 'kick.uncovers_door' : 'kick.kicks_open_door');
       exercise(ctx, 'dex', true);

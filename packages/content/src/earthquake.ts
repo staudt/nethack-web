@@ -41,7 +41,7 @@ import { addDamage } from './shopdamage';
 import { cvtSdoorToDoor, inEndgame, inVladsTower, isAstral, isSanctum } from './levelflags';
 import { isSokoban } from './sokoban';
 import { setFeatureTerrain } from './levelfeat';
-import { T, setTerrain, terrainIdAt } from './terrain';
+import { T, isSdoorId, setTerrain, terrainIdAt } from './terrain';
 import { setThroneLooted } from './thronestate';
 import { TRAP, cansee, isPit, maketrap } from './trap';
 import { isMtrapped, setMtrapped, setUtrap, uInAir, utrap } from './trapstate';
@@ -192,9 +192,6 @@ function toDoorway(ctx: Ctx, level: Level, x: number, y: number): void {
   setTerrain(level, x, y, T.doorway);
   setDoorTrapped(ctx, level.id, x, y, false);
 }
-
-const isSdoorId = (id: string | undefined): boolean =>
-  id === T.sdoor_v || id === T.sdoor_h || id === T.sdoor_locked_v || id === T.sdoor_locked_h;
 
 /**
  * An earthquake of `force` (at most 13) around the hero: every monster within `force * 2`

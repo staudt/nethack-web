@@ -175,7 +175,15 @@ import { resistsSton, setMunstone, touchPetrifies } from './stonestate';
 import { setMunslime, slimeproof } from './slimestate';
 import { onscary } from './scary';
 import { isAnimal } from './steal';
-import { T, isFurnitureId, isStwallId, setTerrain, surfaceKey, terrainIdAt } from './terrain';
+import {
+  T,
+  isFurnitureId,
+  isSdoorId,
+  isStwallId,
+  setTerrain,
+  surfaceKey,
+  terrainIdAt,
+} from './terrain';
 import { isLadder } from './ladder';
 import {
   TRAP,
@@ -2020,9 +2028,6 @@ function museUnslime(
 
 /** ref: exclam(): "." for force <= 4, else "!" */
 const exclam = (force: number): string => (force < 0 ? '?' : force <= 4 ? '.' : '!');
-
-const isSdoorId = (id: DefId | undefined): boolean =>
-  id === T.sdoor_v || id === T.sdoor_h || id === T.sdoor_locked_v || id === T.sdoor_locked_h;
 
 /**
  * A monster's wand hits the hero or a monster (a monster is woken and a mimic revealed, except by

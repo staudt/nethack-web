@@ -21,8 +21,11 @@
 // ref: src/monmove.c m_everyturn_effect(), m_postmove_effect(); src/mon.c mondead();
 // src/zap.c zap_over_floor(); src/mkmaze.c fumaroles()
 //
-// Not ported: create_gas_cloud_selection() and des.gas_cloud (only themerms.lua's cloud room uses
-// it: no themed rooms); monstseesu() (monsters do not learn her resistances); body_part()
+// m27: createGasCloudSelection() is create_gas_cloud_selection() for des.gas_cloud's selection
+// form (themerms.lua's cloud room: a harmless cloud that never ages).
+// ref: src/region.c create_gas_cloud_selection(); src/sp_lev.c lspo_gas_cloud()
+//
+// Not ported: monstseesu() (monsters do not learn her resistances); body_part()
 // (always "eyes" and "lungs").
 import {
   cellIndex,
@@ -35,6 +38,7 @@ import {
   type Ctx,
   type DefId,
   type Entity,
+  type Level,
   type LevelId,
   type ModApi,
   type Msg,
@@ -188,16 +192,54 @@ export function makeGasCloud(
     ttl,
     damage,
   };
-  // ref: make_gas_cloud()
+  return { cloud, enveloped: finishGasCloud(ctx, level.id, cloud, src, insideCloudAlready) };
+}
+
+/**
+ * The common end of making a cloud: the hero's fault when she made it (not with the level), on
+ * its level's list, and "You are enveloped in a cloud of ..." when it reaches her and she was not
+ * in one already (`inside`); whether that was said. ref: src/region.c make_gas_cloud()
+ */
+function finishGasCloud(
+  ctx: Ctx,
+  levelId: LevelId,
+  cloud: GasCloud,
+  src: CloudSource,
+  inside: boolean,
+): boolean {
   if (!src.mklev && src.byHero) cloud.fault = true; // assume player has created it
-  addCloud(ctx, level.id, cloud);
-  let enveloped = false;
-  if (!src.mklev && !insideCloudAlready && heroInsideGasCloud(ctx.state)) {
+  addCloud(ctx, levelId, cloud);
+  if (!src.mklev && !inside && heroInsideGasCloud(ctx.state)) {
     // FIXME: "steam" is wrong if this cloud is just the trail of a fog cloud's movement
-    say(ctx, damage ? 'gascloud.enveloped_gas' : 'gascloud.enveloped_steam');
-    enveloped = true;
+    say(ctx, cloud.damage ? 'gascloud.enveloped_gas' : 'gascloud.enveloped_steam');
+    return true;
   }
-  return { cloud, enveloped };
+  return false;
+}
+
+/**
+ * create_gas_cloud_selection(): one cloud over the selected cells of `level` (`sel`: a flag per
+ * cell, walked column by column), dealing `damage` a turn (0: harmless vapor), that never ages
+ * (create_region()'s ttl -1, which des.gas_cloud keeps without a `ttl`).
+ * ref: src/region.c create_gas_cloud_selection(), create_region(); src/sp_lev.c lspo_gas_cloud()
+ */
+export function createGasCloudSelection(
+  ctx: Ctx,
+  level: Level,
+  sel: readonly boolean[],
+  damage: number,
+  src: CloudSource,
+): GasCloud {
+  const inside = heroInsideGasCloud(ctx.state);
+  const cells: number[] = [];
+  for (let x = 0; x < level.width; x++)
+    for (let y = 0; y < level.height; y++) {
+      const i = cellIndex(level, x, y);
+      if (sel[i] === true) cells.push(i);
+    }
+  const cloud: GasCloud = { cells, ttl: -1, damage };
+  finishGasCloud(ctx, level.id, cloud, src, inside);
+  return cloud;
 }
 
 /** The turn's dissipation messages (C's gg.gas_cloud_diss_within and gas_cloud_diss_seen). */

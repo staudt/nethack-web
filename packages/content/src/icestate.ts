@@ -100,6 +100,22 @@ export function stopMeltTimer(
   ctx.state.timers = ctx.state.timers.filter((o) => !isMelt(o, levelId, x, y));
 }
 
+/**
+ * nh.start_timer_at(x, y, "melt-ice", when): the ice at (x, y) melts in `when` turns, replacing
+ * any melt timer it had (a `when` of 0 or less melts it at the next turn's timers).
+ * ref: src/nhlua.c nhl_timer_start_at() (spot_stop_timers(), start_timer(MELT_ICE_AWAY))
+ */
+export function startMeltTimerAt(
+  ctx: Pick<Ctx, 'state' | 'schedule'>,
+  levelId: string,
+  x: number,
+  y: number,
+  when: number,
+): void {
+  stopMeltTimer(ctx, levelId, x, y);
+  ctx.schedule(Math.max(1, when), MELT_ICE_AWAY, { level: levelId, x, y });
+}
+
 const MIN_ICE_TIME = 50;
 const MAX_ICE_TIME = 2000;
 

@@ -94,6 +94,10 @@ const SDOORS: ReadonlySet<DefId> = new Set([
   T.sdoor_h,
   T.sdoor_locked_v,
   T.sdoor_locked_h,
+  T.sdoor_tree_v,
+  T.sdoor_tree_h,
+  T.sdoor_tree_locked_v,
+  T.sdoor_tree_locked_h,
 ]);
 
 /**

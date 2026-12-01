@@ -2,20 +2,37 @@
 // core while the rooms were made (themerms.ts themeroomFill(), recorded in `Level.themeFills`);
 // this newLevel hook, registered before mklev's, makes each fill's monsters, objects, traps and
 // terrain in its room, in the order the rooms were made, through sp_lev.ts as des.* would.
+// The fills whose work needs the finished level push it to themepost.ts's list (C's
+// `postprocess`): the garden's walls, the buried treasure's engraving, the hub's traps.
 // ref: dat/themerms.lua themeroom_fills[]; src/sp_lev.c lspo_object(), create_object(),
-// lspo_monster(), lspo_trap(), create_trap(), get_free_room_loc(), lspo_altar(), create_altar();
+// lspo_monster(), lspo_trap(), create_trap(), get_free_room_loc(), lspo_altar(), create_altar(),
+// lspo_feature(), lspo_gas_cloud(), lspo_terrain(); src/dig.c bury_an_obj();
 // src/nhlsel.c l_selection_iterate(), l_selection_rndcoord(); dat/nhlib.lua d(), shuffle(), align
 import type { Ctx, DefId, Entity, Level, LevelContent, LevelDef, ModApi, Pos } from '@nh/core';
-import { roomSomexy, VANILLA_TERRAIN } from '@nh/core';
+import { reindex, roomSomexy, VANILLA_TERRAIN } from '@nh/core';
 import { A_CHAOTIC, A_LAWFUL, A_NEUTRAL, altarOf, type Aligntyp } from './aligntyp';
 import { stackobj } from './items';
 import { levelDifficulty } from './levdiff';
+import { createGasCloudSelection } from './gascloud';
+import { startMeltTimerAt } from './icestate';
 import { beginBurn } from './light';
+import { isOrganic, objResists } from './material';
 import { mktrap } from './mklev';
-import { eachSelRows, percent, selPercentage, selRndcoord, selRoom, setTer } from './selection';
-import { createMonster, createObject, dry, getLocation, shuffle } from './sp_lev';
-import { terrainIdAt } from './terrain';
+import {
+  eachSelRows,
+  percent,
+  selCount,
+  selFilterMapchar,
+  selPercentage,
+  selRndcoord,
+  selRoom,
+  setSel,
+  setTer,
+} from './selection';
+import { createMonster, createObject, deleteContents, dry, getLocation, shuffle } from './sp_lev';
+import { isFurnitureId, T, terrainIdAt } from './terrain';
 import { TRAP } from './trap';
+import { addThemePost } from './themepost';
 import { THEMERMS_ID } from './themetable';
 
 /** The LevelDef the fills' des.* calls run under (only their room matters). */
@@ -253,8 +270,150 @@ const meat: Fill = (ctx, level, room) => {
     desMonster(ctx, level, room, { id: 'nh:flesh_golem', waiting: true });
 };
 
+/**
+ * ref: dat/themerms.lua "Ice room": the room's floor iced over; one time in four each square gets
+ * a melt timer of `1000 - level_difficulty() * 100 + rn2(1000)` turns (rows then columns)
+ */
+const iceRoom: Fill = (ctx, level, room) => {
+  const ice = selRoom(level, room);
+  setSel(level, ice, 'I'); // des.terrain(ice, "I")
+  if (percent(ctx, 25)) {
+    const mintime = 1000 - levelDifficulty(ctx, level) * 100;
+    eachSelRows(level, ice, (x, y) =>
+      startMeltTimerAt(ctx, level.id, x, y, mintime + ctx.rng.rn2(1000)),
+    );
+  }
+};
+
+/**
+ * ref: dat/themerms.lua "Cloud room": a sleeping fog cloud for each four squares, then a
+ * harmless cloud over the whole room that never thins (des.gas_cloud({ selection = fog }))
+ */
+const cloudRoom: Fill = (ctx, level, room) => {
+  const fog = selRoom(level, room);
+  for (let i = 1, n = selCount(fog) / 4; i <= n; i++)
+    desMonster(ctx, level, room, { id: 'nh:fog_cloud', asleep: true });
+  createGasCloudSelection(ctx, level, fog, 0, { byHero: false, mklev: true });
+};
+
+/**
+ * des.feature("fountain") in the room: a random DRY spot (furniture stays). ref: src/sp_lev.c
+ * lspo_feature(), sel_set_feature()
+ */
+function desFountain(ctx: Ctx, level: Level, room: number): void {
+  const p = getLocation(ctx, level, THEME_LDEF, (q) => dry(ctx, level, q), room);
+  if (!p || isFurnitureId(ctx.defs, terrainIdAt(level, p.x, p.y))) return;
+  setTer(level, p.x, p.y, T.fountain);
+}
+
+/**
+ * ref: dat/themerms.lua "Garden" (lit rooms only: themetable.ts): a sleeping wood nymph for each
+ * six squares, each with a fountain 30% of the time; the walls become trees once the level is
+ * made (themepost.ts)
+ */
+const garden: Fill = (ctx, level, room) => {
+  const npts = selCount(selRoom(level, room)) / 6;
+  for (let i = 1; i <= npts; i++) {
+    desMonster(ctx, level, room, { id: 'nh:wood_nymph', asleep: true });
+    if (percent(ctx, 30)) desFountain(ctx, level, room);
+  }
+  addThemePost(ctx, { handler: 'garden', room });
+};
+
+/**
+ * bury_an_obj()'s draws for an object nothing is buried with (Q5: the object is thrown away
+ * after): obj_resists(otmp, 0, 0), then for organic material other than a corpse a rot timer of
+ * 250 + rnd(250) unless obj_resists(otmp, 5, 95). ref: src/dig.c bury_an_obj() (not under ice)
+ */
+function buryDraws(ctx: Ctx, obj: Entity): void {
+  if (objResists(ctx, obj, 0, 0)) return;
+  if (obj.def === 'nh:corpse') return;
+  if (isOrganic(ctx.defs.object(obj.def)) && !objResists(ctx, obj, 5, 95)) ctx.rng.rnd(250);
+}
+
+/**
+ * ref: dat/themerms.lua "Buried treasure": a buried chest of `d(3,4)` random objects, and an
+ * engraving pointing at it. Nothing is buried in this port (m30): the chest and its objects are
+ * made for their draws and thrown away, and the engraving's spot is drawn but not burned
+ * (DEVIATIONS.md "Themed rooms (m27)").
+ */
+const buriedTreasure: Fill = (ctx, level, room) => {
+  const chest = desObject(ctx, level, room, { id: 'nh:chest' });
+  if (!chest) return;
+  deleteContents(ctx, chest.id); // `contents = function`: SP_OBJ_CONTAINER
+  buryDraws(ctx, chest); // buried = true
+  addThemePost(ctx, { handler: 'dig', x: chest.c.pos?.x ?? 0, y: chest.c.pos?.y ?? 0 });
+  for (let i = 1, n = d(ctx, 3, 4); i <= n; i++) {
+    const o = desObject(ctx, level, room, {});
+    const it = o?.c.item;
+    if (!o || !it) continue;
+    delete o.c.pos; // into the chest (add_to_container())
+    it.containedIn = chest.id;
+    it.placed = ctx.state.seq++;
+    reindex(ctx.state, o);
+  }
+  ctx.remove(chest.id); // its contents with it
+};
+
+/**
+ * ref: dat/themerms.lua "Buried zombies": `width * height / 2` buried corpses of kinds that rise
+ * as zombies (more kinds with the level difficulty), each with its rot timer replaced by a
+ * zombify timer of `math.random(990, 1010)` turns. Nothing is buried and no corpse is zombified
+ * in this port (m30): the corpses are made for their draws and thrown away (DEVIATIONS.md
+ * "Themed rooms (m27)").
+ */
+const buriedZombies: Fill = (ctx, level, room) => {
+  const r = level.rooms[room];
+  if (!r) return;
+  const diff = levelDifficulty(ctx, level);
+  // start with [1..4] for low difficulty
+  const zombifiable: DefId[] = ['nh:kobold', 'nh:gnome', 'nh:orc', 'nh:dwarf'];
+  if (diff > 3) {
+    zombifiable.push('nh:elf', 'nh:human'); // medium difficulty
+    if (diff > 6) zombifiable.push('nh:ettin', 'nh:giant'); // high difficulty
+  }
+  const area = (1 + r.hx - r.lx) * (1 + r.hy - r.ly);
+  for (let i = 1; i <= area / 2; i++) {
+    shuffle(ctx, zombifiable);
+    const o = desObject(ctx, level, room, { id: 'nh:corpse', montype: zombifiable[0] as DefId });
+    if (!o) continue;
+    buryDraws(ctx, o); // buried = true
+    // o:stop_timer("rot-corpse"); o:start_timer("zombify-mon", math.random(990, 1010))
+    ctx.state.timers = ctx.state.timers.filter(
+      (t) => !(t.kind === 'nh:rot_corpse' && (t.data as { id?: unknown } | null)?.id === o.id),
+    );
+    ctx.rng.rn2(21);
+    ctx.remove(o.id);
+  }
+};
+
+/**
+ * ref: dat/themerms.lua "Teleportation hub": two to four spots of the room's plain floor, each
+ * taken out of the choice, get seen teleportation traps with fixed destinations once the level
+ * is made (themepost.ts). The spot is room-relative there, and `pos.x > 0` (meant for "none
+ * left", -1) also skips the room's first column. The Lua's `pos.x + rm.region.x1 - 1`,
+ * `pos.y + rm.region.y1` turns the room-relative spot into the post pass's map-relative one
+ * (xstart 1): the same square.
+ */
+const teleportationHub: Fill = (ctx, level, room) => {
+  const r = level.rooms[room];
+  if (!r) return;
+  const locs = selFilterMapchar(level, selRoom(level, room), '.');
+  for (let i = 1, n = 2 + ctx.rng.rn2(3); i <= n; i++) {
+    const pos = selRndcoord(ctx.rng, level, locs); // locs:rndcoord(1)
+    if (pos) locs[pos.y * level.width + pos.x] = false;
+    if (pos && pos.x - r.lx > 0) addThemePost(ctx, { handler: 'teleporter', x: pos.x, y: pos.y });
+  }
+};
+
 /** The fills this module makes, by fill id (themetable.ts). */
 const FILLS: Readonly<Record<string, Fill>> = {
+  'nh:ice_room': iceRoom,
+  'nh:cloud_room': cloudRoom,
+  'nh:garden': garden,
+  'nh:buried_treasure': buriedTreasure,
+  'nh:buried_zombies': buriedZombies,
+  'nh:teleportation_hub': teleportationHub,
   'nh:boulder_room': boulderRoom,
   'nh:spider_nest': spiderNest,
   'nh:trap_room': trapRoom,

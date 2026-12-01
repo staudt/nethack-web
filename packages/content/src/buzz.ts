@@ -58,7 +58,7 @@ import { exercise } from './exercise';
 import { uHave } from './uhave';
 import { isQuestArtifact } from './artistate';
 import { findAc, findMac } from './stats';
-import { T, setTerrain } from './terrain';
+import { T, isSdoorId, setTerrain } from './terrain';
 import { cvtSdoorToDoor, isRogueLevel } from './levelflags';
 import { draftMessage } from './mdig';
 import { setMtrapped, setUtrap, utrap } from './trapstate';
@@ -131,8 +131,7 @@ const zapPos = (t: TerrainDef): boolean => t.passable || t.door !== undefined;
 const closedDoor = (t: TerrainDef): boolean => t.door === 'closed' || t.door === 'locked';
 /** ref: IS_ROOM(typ): ROOM and above (floor, stairs); not corridors or doors */
 const isRoom = (t: TerrainDef): boolean => zapPos(t) && t.door === undefined && t.id !== T.corr;
-const isSdoor = (id: DefId | undefined): boolean =>
-  id === T.sdoor_v || id === T.sdoor_h || id === T.sdoor_locked_v || id === T.sdoor_locked_h;
+const isSdoor = (id: DefId | undefined): boolean => isSdoorId(id);
 const cellId = (level: Level, x: number, y: number): DefId | undefined =>
   level.palette[level.cells[cellIndex(level, x, y)] ?? 0];
 

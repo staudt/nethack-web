@@ -96,6 +96,13 @@ export const PORTED: ReadonlySet<string> = new Set([
   'Ghost of an Adventurer',
   'Storeroom',
   'Meat',
+  // m27 step 3: the other six fills
+  'Ice room',
+  'Cloud room',
+  'Garden',
+  'Buried treasure',
+  'Buried zombies',
+  'Teleportation hub',
 ]);
 
 /** The `modData.nh.themerm` key: the wizard's choice of room and fill by name. */
