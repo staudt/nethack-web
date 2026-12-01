@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-277 NetHack files, 7130 citations.
+278 NetHack files, 7149 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1107,7 +1107,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/youprop.h
 
-- (file): `packages/content/src/artitouch.ts`, `packages/content/src/glib.ts`, `packages/content/src/invis.ts`, `packages/content/src/jump.ts`, `packages/content/src/levitation.ts`, `packages/content/src/props.ts`, `packages/content/src/stealth.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/upoly.ts`, `packages/content/src/uwater.ts`, `packages/core/src/types/entity.ts`
+- (file): `packages/content/src/artitouch.ts`, `packages/content/src/aware.ts`, `packages/content/src/deaf.ts`, `packages/content/src/deafstate.ts`, `packages/content/src/glib.ts`, `packages/content/src/invis.ts`, `packages/content/src/jump.ts`, `packages/content/src/levitation.ts`, `packages/content/src/props.ts`, `packages/content/src/stealth.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/upoly.ts`, `packages/content/src/uwater.ts`, `packages/core/src/types/entity.ts`
 - `Half_gas_damage()`: `packages/content/src/glib.ts`
 - `Hate_silver()`: `packages/content/src/silver.ts`
 - `Lev_at_will()`: `packages/content/src/trapstate.ts`
@@ -1303,7 +1303,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/botl.c
 
-- (file): `packages/content/src/polyself.ts`, `packages/content/src/props.ts`, `packages/content/src/stats.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/view.ts`
+- (file): `packages/content/src/deaf.ts`, `packages/content/src/polyself.ts`, `packages/content/src/props.ts`, `packages/content/src/stats.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/view.ts`
 - `BL_MASK_LEV()`: `packages/content/src/levitation.ts`
 - `bl_ride()`: `packages/content/src/steed.ts`
 - `bl_slime()`: `packages/content/src/slime.ts`
@@ -1777,6 +1777,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/eat.en.ts`, `packages/content/src/resist.en.ts`, `packages/core/src/types/entity.ts`
 - `CANNIBAL_ALLOWED()`: `packages/content/src/race.ts`
 - `Finish_digestion()`: `packages/content/src/hmonas.ts`
+- `Hear_again()`: `packages/content/src/deaf.ts`
 - `Popeye()`: `packages/content/src/tins.ts`
 - `adj_victual_nutrition()`: `packages/content/src/eat.ts`
 - `bite()`: `packages/content/src/eat.ts`
@@ -1819,7 +1820,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `opentin()`: `packages/content/src/tin.en.ts`, `packages/content/src/tin.ts`
 - `reset_eat()`: `packages/content/src/eat.ts`
 - `reset_faint()`: `packages/content/src/drown.ts`
-- `rottenfood()`: `packages/content/src/eat.en.ts`, `packages/content/src/eat.ts`
+- `rottenfood()`: `packages/content/src/eat.en.ts`, `packages/content/src/eat.ts`, `packages/content/src/hunger.ts`
 - `set_tin_variety()`: `packages/content/src/tins.ts`
 - `should_givit()`: `packages/content/src/givit.ts`
 - `start_eating()`: `packages/content/src/eat.ts`
@@ -2014,7 +2015,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `trapmove()`: `packages/content/src/actions.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trap.ts`
 - `u_maybe_impaired()`: `packages/content/src/hackmove.ts`
 - `u_simple_floortyp()`: `packages/content/src/drown.ts`
-- `unconscious()`: `packages/content/src/btrapped.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/mcastu.ts`, `packages/content/src/mdig.ts`, `packages/content/src/shapeshift.ts`
+- `unconscious()`: `packages/content/src/aware.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/mcastu.ts`, `packages/content/src/mdig.ts`, `packages/content/src/shapeshift.ts`
 - `unmul()`: `packages/content/src/nomul.ts`
 - `water_turbulence()`: `packages/content/src/bubbles.ts`, `packages/content/src/messages.en.ts`
 - `weight_cap()`: `packages/content/src/stats.ts`
@@ -2906,6 +2907,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `u_handsy()`: `packages/content/src/saddling.ts`
 - `use_container()`: `packages/content/src/container.ts`
 
+## src/pline.c
+
+- `You_hear()`: `packages/content/src/hear.ts`, `packages/content/src/resist.en.ts`
+
 ## src/polyself.c
 
 - (file): `packages/content/src/trapstate.ts`, `packages/testkit/src/invariants.ts`
@@ -2948,8 +2953,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `ghost_from_bottle()`: `packages/content/src/djinni.ts`
 - `healup()`: `packages/content/src/potion.ts`
 - `hold_potion()`: `packages/content/src/dip.ts`
+- `incr_itimeout()`: `packages/content/src/deaf.ts`
 - `make_blinded()`: `packages/content/src/props.ts`
 - `make_confused()`: `packages/content/src/props.ts`
+- `make_deaf()`: `packages/content/src/deaf.ts`, `packages/content/src/resist.en.ts`
 - `make_glib()`: `packages/content/src/glib.ts`
 - `make_hallucinated()`: `packages/content/src/props.ts`
 - `make_sick()`: `packages/content/src/eat.en.ts`, `packages/content/src/hunger.ts`, `packages/content/src/potion.ts`
@@ -3656,7 +3663,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `lantern_message()`: `packages/content/src/light.ts`
 - `learn_egg_type()`: `packages/content/src/eggstate.ts`
 - `levitation_dialogue()`: `packages/content/src/levitation.ts`
-- `nh_timeout()`: `packages/content/src/cast.ts`, `packages/content/src/creamed.ts`, `packages/content/src/fumble.en.ts`, `packages/content/src/fumble.ts`, `packages/content/src/gem.ts`, `packages/content/src/hunger.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/levitation.ts`, `packages/content/src/luck.ts`, `packages/content/src/polyself.ts`, `packages/content/src/props.ts`, `packages/content/src/resist.en.ts`, `packages/content/src/slime.ts`, `packages/content/src/stoning.ts`
+- `nh_timeout()`: `packages/content/src/cast.ts`, `packages/content/src/creamed.ts`, `packages/content/src/deaf.ts`, `packages/content/src/fumble.en.ts`, `packages/content/src/fumble.ts`, `packages/content/src/gem.ts`, `packages/content/src/hunger.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/levitation.ts`, `packages/content/src/luck.ts`, `packages/content/src/polyself.ts`, `packages/content/src/props.ts`, `packages/content/src/resist.en.ts`, `packages/content/src/slime.ts`, `packages/content/src/stoning.ts`
 - `obj_split_timers()`: `packages/content/src/burnstate.ts`
 - `set_itimeout()`: `packages/content/src/props.ts`
 - `slime_dialogue()`: `packages/content/src/slime.ts`

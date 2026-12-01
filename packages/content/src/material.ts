@@ -1,6 +1,7 @@
 // Object materials and erosion levels: the material tests, greatest_erosion and ARM_BONUS.
 // ref: include/objclass.h, include/obj.h, include/hack.h ARM_BONUS(), src/mkobj.c
 // is_flammable(), is_rottable(), src/objnam.c erosion_matters()
+import { youHear } from './hear';
 import { isUniqueRelic } from './uhave';
 import { isRider } from './mondata';
 import type { Ctx, Entity, ObjectDef } from '@nh/core';
@@ -170,5 +171,5 @@ export function breakmsg(
       key: (e.c.item?.quantity ?? 1) !== 1 ? 'kick.shatter' : 'kick.shatters',
       params: { item: ctx.defs.itemName(ctx.state, e) },
     });
-  else ctx.emit({ type: 'msg', key: 'zap.hear_shatter' });
+  else youHear(ctx, 'zap.hear_shatter');
 }

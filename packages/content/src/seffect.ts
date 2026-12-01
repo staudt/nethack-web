@@ -11,6 +11,7 @@
 // objects (costly_alteration()), being underwater, the steed, the "Maud" name check, the
 // rechargeable tools that do not exist (can of grease, bag of tricks: "a feeling of loss"), selftouch() for
 // gloves lost while wielding a cockatrice corpse, artifacts.
+import { youHear } from './hear';
 import { setDestroyArm } from './mcastu';
 import { exercise } from './exercise';
 import {
@@ -424,7 +425,7 @@ export function seffectScareMonster(ctx: Ctx, src: ScrollSource, confused: boole
   }
   // the spell of cause fear is heard only when nothing was in sight
   if (src.spell && ct) return;
-  say(ctx, confused || cursed ? 'scroll.scare.wailing' : 'scroll.scare.laughter', {
+  youHear(ctx, confused || cursed ? 'scroll.scare.wailing' : 'scroll.scare.laughter', {
     where: { key: ct ? 'scroll.scare.close_by' : 'scroll.scare.distance' },
   });
 }

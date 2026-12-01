@@ -23,13 +23,13 @@ import {
 } from '../src/index';
 import { heroToHit } from '../src/combat';
 import { addMon, setup } from './helpers';
-import { ctxFor, defs } from './itemHelpers';
+import { ctxFor, defs, heardKey } from './itemHelpers';
 
 const ROOM = ['-------', '|.....|', '|.@...|', '|.....|', '-------'];
 const ctxOf = (state: GameState): Ctx & { events: { type: string; key?: string }[] } =>
   Object.assign(ctxFor(state), { interrupt() {}, endGame() {} }) as never;
 const keys = (ctx: ReturnType<typeof ctxOf>): string[] =>
-  ctx.events.flatMap((e) => (e.type === 'msg' && e.key ? [e.key] : []));
+  ctx.events.flatMap((e) => (e.type === 'msg' && e.key ? [heardKey(e as never)] : []));
 const def = (id: string) => defs.monster(id as DefId);
 
 describe('Luck', () => {

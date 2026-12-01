@@ -2,6 +2,8 @@
 // swap) is in werestate.ts; the hero's own change into a beast (you_were(), polymon()) is 7f.
 // ref: src/were.c were_change(), new_were(), were_summon(); src/mhitu.c summonmu() (the were
 // half); src/weapon.c possibly_unwield()
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import {
   getPlayer,
   type Ctx,
@@ -132,9 +134,8 @@ export function wereChange(ctx: Ctx, mon: Entity): void {
       newWere(ctx, mon); // change into animal form
       const howler =
         mon.def === 'nh:werewolf' ? 'wolf' : mon.def === 'nh:werejackal' ? 'jackal' : null;
-      // (the hero is never Deaf)
-      if (howler && !canseemon(ctx, mon)) {
-        say(ctx, 'were.howling', { howler: `@were.howler.${howler}` });
+      if (howler && !deaf(ctx.state) && !canseemon(ctx, mon)) {
+        youHear(ctx, 'were.howling', { howler: `@were.howler.${howler}` });
         const p = mon.c.pos;
         if (p) wakeNearto(ctx, p.x, p.y, 4 * 4);
       }

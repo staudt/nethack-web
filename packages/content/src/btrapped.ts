@@ -1,7 +1,10 @@
 // Door booby traps going off: the hero opening, unlocking, kicking or digging a trapped door
 // (b_trapped()), a monster opening one or being at a door struck by a wand (mb_trapped()).
 // ref: src/trap.c b_trapped(); src/monmove.c mb_trapped()
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import { getPlayer, type Ctx, type Entity, type Level, type Msg } from '@nh/core';
+import { unaware } from './aware';
 import { levelDifficulty } from './levdiff';
 import { setDoorTrapped } from './btrapstate';
 import { losehp } from './hp';
@@ -16,12 +19,6 @@ import { exercise } from './exercise';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
-
-/** Asleep, fainted or knocked out. ref: src/hack.c unconscious() (Unaware) */
-export function unaware(ctx: Pick<Ctx, 'state'>): boolean {
-  const r = getPlayer(ctx.state).c.helpless?.reasonKey;
-  return r === 'helpless.asleep' || r === 'helpless.fainted' || r === 'helpless.rotten_food';
-}
 
 /** wake_nearby(FALSE): monsters within u.ulevel * 20 of the hero. ref: src/mon.c wake_nearby() */
 export function wakeNearby(ctx: Ctx): void {
@@ -76,9 +73,9 @@ export function mbTrapped(ctx: Ctx, mon: Entity, canseeit: boolean, verbose = tr
   if (!verbose) {
     // (no message)
   } else if (canseeit && !unaware(ctx)) say(ctx, 'btrap.see_door_explode');
-  else {
+  else if (!deaf(ctx.state)) {
     const d2 = hp0 && hp0.level === p.level ? (hp0.x - p.x) ** 2 + (hp0.y - p.y) ** 2 : Infinity;
-    say(ctx, d2 > 7 * 7 ? 'btrap.hear_distant' : 'btrap.hear_nearby');
+    youHear(ctx, d2 > 7 * 7 ? 'btrap.hear_distant' : 'btrap.hear_nearby');
   }
   if (p.level === ctx.state.currentLevel) wakeNearto(ctx, p.x, p.y, 7 * 7);
   setMStunned(ctx, mon.id, true);

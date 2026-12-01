@@ -14,6 +14,7 @@
 // keep_saddle_with_steedcorpse() (corpses keep no saddle), doors and drawbridges under the mine (traps lie only on plain floor), the water and
 // air levels, pools filling the pit (fillholetyp()), the sleeping hero's "The explosion awakens
 // you!", deafness, digging down on a land mine.
+import { deaf } from './deaf';
 import { maybeHalfPhys } from './props';
 import { fillholetyp, liquidFlow } from './liquidflow';
 import { getPlayer, trapAt, type Ctx, type Entity, type Msg, type Trap, reindex } from '@nh/core';
@@ -164,7 +165,7 @@ function landmineMon(ctx: Ctx, mon: Entity, trap: Trap): TrapResult {
         mon: monNam(ctx, mon),
       },
     );
-  if (!inSight) say(ctx, 'trap.landmine.hear');
+  if (!inSight && !deaf(ctx.state)) say(ctx, 'trap.landmine.hear');
   blowUpLandmine(ctx, trap, true);
   const alive = (): boolean => !!ctx.state.entities[String(mon.id)]?.c.monster;
   let killed = !alive() || thitm(ctx, 0, mon, null, damage);

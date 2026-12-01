@@ -11,6 +11,8 @@
 // Not ported: the bones-file launch spot, deafness, water and lava. (A boulder rolling onto a
 // level teleporter goes to another level: objmigrate.ts.) (A rider: the boulder
 // hits her, as C, whose launch_obj() has no steed case; the steed is off the map.)
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import {
   getPlayer,
   inBounds,
@@ -153,10 +155,10 @@ export function launchObj(
   const hp = getPlayer(ctx.state).c.pos;
   if (style.unseen) {
     if (cansee(ctx, levelId, x1, y1)) say(ctx, 'roll.see_start');
-    else if (hasProp(getPlayer(ctx.state), P.HALLUC)) say(ctx, 'roll.hear_bowling');
+    else if (hasProp(getPlayer(ctx.state), P.HALLUC)) youHear(ctx, 'roll.hear_bowling');
     else {
       const distu = hp ? (hp.x - x1) ** 2 + (hp.y - y1) ** 2 : Infinity;
-      say(ctx, distu <= 4 * 4 ? 'roll.hear_nearby' : 'roll.hear_distance');
+      youHear(ctx, distu <= 4 * 4 ? 'roll.hear_nearby' : 'roll.hear_distance');
     }
   }
 
@@ -223,7 +225,7 @@ export function launchObj(
           if (t.def === TRAP.levelTele && newlev === level.depth) break;
           flush();
           if (cansee(ctx, levelId, x, y)) say(ctx, 'roll.disappears');
-          else say(ctx, 'roll.stop_abruptly');
+          else if (!deaf(ctx.state)) youHear(ctx, 'roll.stop_abruptly');
           known = false;
           if (t.def === TRAP.tele) {
             placeObject(ctx, singleobj.id, levelId, x, y);
@@ -290,7 +292,7 @@ export function launchObj(
         isSdoorId(next) ||
         next === T.scorr; // IS_OBSTRUCTED()
       flush();
-      say(
+      youHear(
         ctx,
         !cansee(ctx, levelId, x, y)
           ? 'roll.loud_crash'

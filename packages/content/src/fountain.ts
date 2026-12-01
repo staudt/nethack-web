@@ -9,6 +9,7 @@
 // names.
 // Dipping into a fountain (the #dip action is dip.ts's; DEVIATIONS "Dipping"): the Lady of the
 // Lake makes Excalibur for a lawful hero (m20 step 2); no livelog.
+import { youHear } from './hear';
 import {
   NORMAL_SPEED,
   cellIndex,
@@ -209,7 +210,8 @@ function dowatersnakes(ctx: Ctx): void {
     say(ctx, 'fountain.bubbles_furiously');
     return;
   }
-  say(ctx, blind(ctx) ? 'fountain.hissing' : 'fountain.snakes');
+  if (blind(ctx)) youHear(ctx, 'fountain.hissing');
+  else say(ctx, 'fountain.snakes');
   const pos = getPlayer(ctx.state).c.pos;
   if (!pos) return;
   while (num-- > 0) {
@@ -277,10 +279,11 @@ function dowaternymph(ctx: Ctx): void {
   if (id !== null && mon?.c.monster) {
     if (!blind(ctx))
       say(ctx, 'fountain.attract', { mon: monNam(ctx, mon) }); // a_monnam()
-    else say(ctx, 'fountain.seductive_voice');
+    else youHear(ctx, 'fountain.seductive_voice');
     mon.c.monster.asleep = false;
     trapHere(ctx, id);
-  } else say(ctx, blind(ctx) ? 'fountain.loud_pop' : 'fountain.bubble_pops');
+  } else if (!blind(ctx)) say(ctx, 'fountain.bubble_pops');
+  else youHear(ctx, 'fountain.loud_pop');
 }
 
 /** minliquid() (minliquid.ts, which sits above this module) for a monster under a new pool. */

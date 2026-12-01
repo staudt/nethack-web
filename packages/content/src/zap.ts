@@ -29,6 +29,8 @@
 // (statue.ts breakStatue()) or set off a statue trap under them; probing lists what a statue
 // holds. Stone to flesh (stoneflesh.ts) turns stone objects to meat and statues to monsters,
 // cures her stoning and hits her pack when cast at herself (no golems or mimics to affect).
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import { bumpConduct } from './conduct';
 import { setDiluted } from './dilute';
 import { chamOf, isVampshifter, normalShape } from './chamstate';
@@ -76,7 +78,8 @@ import { bypassObj, clearBypasses, isBypassed } from './bypass';
 import { LONG_WORM, mAt } from './wormstate';
 import { openDoorAt, setTerrain } from './actions';
 import { doorTrapped, setDoorTrapped } from './btrapstate';
-import { bTrapped, blowDoor, mbTrapped, unaware } from './btrapped';
+import { unaware } from './aware';
+import { bTrapped, blowDoor, mbTrapped } from './btrapped';
 import { BOULDER, blockersOf, fractureRock } from './boulder';
 import { activateStatueTrap, breakStatue } from './statue';
 import { stoneToFleshObj } from './stoneflesh';
@@ -730,10 +733,10 @@ export function doorlock(ctx: Ctx, zotyp: DefId, x: number, y: number): boolean 
       else {
         // flags.verbose
         if ((sawit || seeit) && !unaware(ctx)) say(ctx, 'btrap.see_door_explode');
-        else {
+        else if (!deaf(ctx.state)) {
           const hp = getPlayer(ctx.state).c.pos;
           const d2 = hp ? (hp.x - x) ** 2 + (hp.y - y) ** 2 : 0;
-          say(ctx, d2 > 7 * 7 ? 'btrap.hear_distant' : 'btrap.hear_nearby');
+          youHear(ctx, d2 > 7 * 7 ? 'btrap.hear_distant' : 'btrap.hear_nearby');
         }
         wakeNearto(ctx, x, y, 40); // loudness 40
       }
@@ -743,7 +746,8 @@ export function doorlock(ctx: Ctx, zotyp: DefId, x: number, y: number): boolean 
       setTerrain(level, x, y, T.doorway); // D_BROKEN
       res = 'broken';
       ctx.emit({ type: 'doorOpened', pos: { x, y } });
-      say(ctx, sawit ? 'zap.door.crashes_open' : 'zap.door.crashing_sound');
+      if (sawit) say(ctx, 'zap.door.crashes_open');
+      else if (!deaf(ctx.state)) youHear(ctx, 'zap.door.crashing_sound');
       wakeNearto(ctx, x, y, 20);
     } else res = false;
   }
@@ -760,7 +764,8 @@ export function doorlock(ctx: Ctx, zotyp: DefId, x: number, y: number): boolean 
  */
 function rogueDoorlock(ctx: Ctx, level: Level, x: number, y: number): boolean {
   const vis = cansee(ctx, x, y);
-  say(ctx, vis ? 'rogue.dust_doorway' : 'rogue.swoosh');
+  if (vis) say(ctx, 'rogue.dust_doorway');
+  else youHear(ctx, 'rogue.swoosh');
   if (obstructed(ctx, x, y)) {
     if (vis) say(ctx, 'rogue.cloud_dissipates');
     return false;
@@ -1207,7 +1212,8 @@ export function bhito(
     case SPE.forceBolt: {
       // the boulder falls apart (seen or heard: no deafness, so the wand is always learned)
       if (obj.def === BOULDER) {
-        say(ctx, cansee(ctx, x, y) ? 'zap.boulder_falls_apart' : 'zap.hear_crumbling');
+        if (cansee(ctx, x, y)) say(ctx, 'zap.boulder_falls_apart');
+        else youHear(ctx, 'zap.hear_crumbling');
         fractureRock(ctx, obj, byHero); // by_you = !context.mon_moving
         learnIt = true;
         res = 1;
@@ -1216,7 +1222,7 @@ export function bhito(
       if (obj.def === STATUE) {
         // "The statue shatters." (a hallucinating hero sees a random monster shatter)
         if (breakStatue(ctx, obj, byHero)) {
-          if (!cansee(ctx, x, y)) say(ctx, 'zap.hear_crumbling');
+          if (!cansee(ctx, x, y)) youHear(ctx, 'zap.hear_crumbling');
           else if (hasProp(getPlayer(ctx.state), P.HALLUC))
             say(ctx, 'zap.mon_shatters', { mon: `@${rndmonnam(ctx)}` });
           else say(ctx, 'statue.shatters');
@@ -1247,7 +1253,7 @@ export function bhito(
         say(ctx, it && it.quantity !== 1 ? 'kick.shatter' : 'kick.shatters', {
           item: xnameOf(ctx.state, ctx.defs, obj),
         });
-      else say(ctx, 'zap.hear_shatter');
+      else youHear(ctx, 'zap.hear_shatter');
       if (byHero) heroBreaksFloorObj(ctx, obj, x, y);
       ctx.remove(obj.id);
       learnIt = true;
@@ -1306,8 +1312,9 @@ export function bhito(
           ctx.defs.isMonster(corpsenm) &&
           !nonliving(ctx.defs.monster(corpsenm))
         ) {
-          if (!hasProp(hero(ctx), P.HALLUC)) say(ctx, 'zap.hear_reviving', { corpse: corpsname });
-          else say(ctx, 'zap.hear_defibrillator');
+          if (!hasProp(hero(ctx), P.HALLUC))
+            youHear(ctx, 'zap.hear_reviving', { corpse: corpsname });
+          else youHear(ctx, 'zap.hear_defibrillator');
           learnIt = true;
         }
         if (canSpotMon(ctx, r.mon)) say(ctx, 'zap.mon_appears', { mon: monNam(ctx, r.mon) });
@@ -1770,7 +1777,15 @@ function openone(ctx: Ctx, level: Level, x: number, y: number, said: { boom: boo
       if ((hp.x - x) ** 2 + (hp.y - y) ** 2 < 3) bTrapped(ctx, 'door');
       else if (!said.boom) {
         said.boom = true;
-        say(ctx, cansee(ctx, x, y) ? 'open.see_explosion' : 'open.hear_explosion');
+        // Norep(): "You see/hear/feel the shock of an explosion!"
+        say(
+          ctx,
+          cansee(ctx, x, y)
+            ? 'open.see_explosion'
+            : !deaf(ctx.state)
+              ? 'open.hear_explosion'
+              : 'open.feel_explosion',
+        );
       }
       wakeNearto(ctx, x, y, 11 * 11);
     } else openDoorAt(ctx, level, { x, y }); // D_ISOPEN

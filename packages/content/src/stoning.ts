@@ -12,6 +12,7 @@
 // (vamp_stone(): shapeshift.ts registers it). Not ported: selftouch() (falling while wielding a cockatrice corpse), the hero's
 // statue (no bones).
 import { getPlayer, type Ctx, type Entity, type EntityId, type ModApi, type Msg } from '@nh/core';
+import { deafAtLeast5 } from './deaf';
 import { done } from './end';
 import { stopOccupation } from './eat';
 import { digests, engulfingU } from './engulfstate';
@@ -148,7 +149,6 @@ export function doStoneU(ctx: Ctx, mon: Entity): boolean {
  * unable to move for the last turns, and at the end done(STONING) with the delayed killer.
  * Runs ahead of props.ts's countdown (as the strangulation timer does): the C timeout value
  * before the decrement is our turns left + 1. ref: src/timeout.c stoned_dialogue(), nh_timeout()
- * (no deafness)
  */
 function stoningTimeout(ctx: Ctx): void {
   if (ctx.state.gameOver || uState(ctx.state).uinvulnerable || !isStoned(ctx.state)) return;
@@ -177,6 +177,7 @@ function stoningTimeout(ctx: Ctx): void {
       }
       break;
     case 2: // turned to stone: if also vomiting or turning into slime, stop those (no messages)
+      deafAtLeast5(ctx);
       makeVomiting(ctx, 0, false);
       if (isSlimed(ctx.state)) makeSlimed(ctx, 0, null);
       break;

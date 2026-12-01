@@ -1,4 +1,6 @@
 // Monster movement and turn logic: mcalcmove, disturb, mfndpos, m_move and dochug.
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import { mPoisongasOk, monPostmoveEffect, poisonCloudCells } from './region';
 import { resists } from './mresist';
 import { questMonDef } from './questmon';
@@ -1378,22 +1380,18 @@ export function postmovDoorDig(
         openDoorAt(ctx, level, pos);
         ctx.emit({ type: 'doorOpened', pos: { x, y } });
         const seen = didsee || isVisible(ctx.state, idx);
-        ctx.emit(
-          seen && canSpotMon(ctx, e)
-            ? { type: 'msg', key: 'door.mon_unlocks', params: { mon: monNam(ctx, e) } }
-            : { type: 'msg', key: seen ? 'door.see_unlock' : 'door.hear_unlock' },
-        );
+        if (seen && canSpotMon(ctx, e))
+          ctx.emit({ type: 'msg', key: 'door.mon_unlocks', params: { mon: monNam(ctx, e) } });
+        else if (seen) ctx.emit({ type: 'msg', key: 'door.see_unlock' });
+        else if (!deaf(ctx.state)) youHear(ctx, 'door.hear_unlock');
       }
     } else if (!locked && !btrapped && canOpen) {
       // `here->doormask == D_CLOSED && can_open`
       openDoorAt(ctx, level, pos);
       ctx.emit({ type: 'doorOpened', pos: { x, y } });
       const seen = didsee || isVisible(ctx.state, idx);
-      ctx.emit(
-        seen
-          ? { type: 'msg', key: 'door.mon_opens', params: { mon: `@${def.id}` } }
-          : { type: 'msg', key: 'door.hear_open' },
-      );
+      if (seen) ctx.emit({ type: 'msg', key: 'door.mon_opens', params: { mon: `@${def.id}` } });
+      else if (!deaf(ctx.state)) youHear(ctx, 'door.hear_open');
     } else {
       // "mfndpos guarantees this must be a doorbuster" (or the door was trapped): broken, or
       // (locked) half the time gone; a trapped one blows up
@@ -1405,11 +1403,10 @@ export function postmovDoorDig(
         setTerrain(level, x, y, T.doorway);
         ctx.emit({ type: 'doorOpened', pos: { x, y } });
         const seen = didsee || isVisible(ctx.state, idx);
-        ctx.emit(
-          seen && canSpotMon(ctx, e)
-            ? { type: 'msg', key: 'door.mon_smashes', params: { mon: monNam(ctx, e) } }
-            : { type: 'msg', key: seen ? 'door.see_crash' : 'door.hear_crash' },
-        );
+        if (seen && canSpotMon(ctx, e))
+          ctx.emit({ type: 'msg', key: 'door.mon_smashes', params: { mon: monNam(ctx, e) } });
+        else if (seen) ctx.emit({ type: 'msg', key: 'door.see_crash' });
+        else if (!deaf(ctx.state)) youHear(ctx, 'door.hear_crash');
       }
       addRepair(ctx, level, x, y);
     }

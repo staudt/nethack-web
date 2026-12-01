@@ -11,6 +11,8 @@
 // Not ported: fix_wall_spines() after a wall of lava freezes, corpse aging on ice
 // (obj_ice_effects()), the Plane of Water under cold. Under a raised drawbridge only what lies
 // under it changes (C's `drawbridgemask`: dbstate.ts setDrawbridgeUnder()), so the bridge stays.
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import { levelTemperature } from './temperature';
 import { isWaterLevel, levelFlags } from './levelflags';
 import {
@@ -190,22 +192,26 @@ export function fireOverLiquid(
   if (!isPool(ctx, level, x, y)) return 0;
   let rangemod = 0;
   const onWaterLevel = isWaterLevel(ctx.state, level);
-  let msgtxt = 'zap.hissing_gas';
+  let msgtxt: string | null = !deaf(ctx.state)
+    ? 'zap.hissing_gas'
+    : byHero
+      ? 'zap.uneventful'
+      : null;
   let msggiven = false;
   // don't create steam clouds on Plane of Water; air bubble movement and gas regions don't
   // understand each other
   if (!onWaterLevel) msggiven = makeGasCloud(ctx, x, y, ctx.rng.rnd(5), 0, { byHero }).enveloped; // 1..5, no damg
   const isPoolTyp = terrainIdAt(level, x, y) === T.pool;
   if (!isPoolTyp) {
-    // MOAT or WATER (Deaf is not modelled: "Some water boils." is always heard)
-    if (onWaterLevel) msgtxt = 'zap.some_water_boils';
+    // MOAT or WATER
+    if (onWaterLevel) msgtxt = seeIt || !deaf(ctx.state) ? 'zap.some_water_boils' : null;
     else if (seeIt) msgtxt = 'zap.some_water_evaporates';
   } else {
     rangemod -= 3;
     setTerrain(level, x, y, T.floor);
     if (seeIt) msgtxt = 'zap.water_evaporates';
   }
-  if (!msggiven) say(ctx, msgtxt); // Norep()
+  if (msgtxt && !msggiven) say(ctx, msgtxt); // Norep()
   if (isPoolTyp) {
     unhideSwimmer(ctx, level, x, y);
     const t = maketrap(ctx, level.id, x, y, TRAP.pit);
@@ -242,7 +248,7 @@ export function coldOverLiquid(ctx: Ctx, level: Level, x: number, y: number): nu
       // for now, don't let WATER freeze
       if (seeIt)
         say(ctx, 'zap.freezes_moment', { liquid: lavawall ? '@surface.lava' : '@surface.water' });
-      else say(ctx, 'zap.soft_crackling');
+      else youHear(ctx, 'zap.soft_crackling');
       return -1000; // stop
     }
     const name = `@${waterbodyName(ctx, level, x, y)}`; // for MOAT
@@ -263,7 +269,7 @@ export function coldOverLiquid(ctx: Ctx, level: Level, x: number, y: number): nu
       if (lava) say(ctx, 'zap.lava_cools');
       else if (moat) say(ctx, 'zap.bridged_ice', { water: name });
       else say(ctx, 'zap.water_freezes');
-    } else if (!lava) say(ctx, 'zap.crackling_sound');
+    } else if (!lava) youHear(ctx, 'zap.crackling_sound');
     if (heroAt(ctx, level, x, y)) {
       const u = utrap(ctx);
       if (uinwater(ctx)) {

@@ -7,7 +7,10 @@ import { branchStartMod, soak } from '../src/index';
 // invariants checked as it goes.
 describe('soak in the Mines', () => {
   const deepest: number[] = [];
-  // seeds re-picked when the game stream changes; 300 replaced 288 in m29 step 1, whose
+  // seeds re-picked when the game stream changes; 274 replaced 275 in m30 step 6, whose
+  // Hear_again() draws rn2(2) as a fainted hero comes to (275 stays on the top level with it and
+  // reaches level 2 without; of 240..340 the same twelve seeds go below the top level both ways
+  // but 275; 274 is the nearest); 300 replaced 288 in m29 step 1, whose
   // u_catch_thrown_obj() no longer rolls the catch while the missile would burden her past
   // Burdened (`calc_capacity(owt) <= SLT_ENCUMBER`): 275 stays on the top level with it and reaches
   // level 2 without; of 289..340 only 300, 311, 318, 321, 324 and 327 go below the top level with
@@ -63,7 +66,7 @@ describe('soak in the Mines', () => {
   // picks; 5 did before, since m7f-d step 2's kicking
   // boots; 7 did before, since m7f-c step 2's new objects; 2 did before, since m7f-c step 1's room statue roll; 6 before, 11 before m7f-b step 2, 2 before
   // m7f-a step 3, 16 before m7f-a step 2, 5 before m7e step 6)
-  for (const seed of [1, 77, 120, 275, 300]) {
+  for (const seed of [1, 77, 120, 274, 300]) {
     test(`seed ${seed}: 2000 turns from the Mines staircase`, { timeout: 120000 }, () => {
       const r = soak([vanillaMod, branchStartMod], { seed, turns: 2000, checkEvery: 5 });
       console.log(

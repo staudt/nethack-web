@@ -28,6 +28,8 @@
 // the wand of create monster's spot), lava, ice and drawbridges, `trycall()` (naming unknown types), the fire and
 // frost horns and the expensive camera (no such objects), Half_spell_damage (no source). The
 // scroll of earth spares her steed, as C's own "TODO: handle steeds" does (it is off the map).
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import { levelDifficulty } from './levdiff';
 import { monHasAmulet, monHasSpecial } from './uhave';
 import { isVlad, monHatesSilver } from './chamstate';
@@ -495,7 +497,11 @@ export function precheck(ctx: Ctx, id: EntityId, obj: Entity | null): -1 | 0 | 1
       mon: monNam(ctx, mon),
       item: xnameOf(ctx.state, ctx.defs, obj),
     });
-  else say(ctx, heardNearby(ctx, mon) ? 'muse.hear_zap_explode_near' : 'muse.hear_zap_explode_far');
+  else
+    youHear(
+      ctx,
+      heardNearby(ctx, mon) ? 'muse.hear_zap_explode_near' : 'muse.hear_zap_explode_far',
+    );
   useOne(ctx, id, obj);
   const hp = mon.c.hp;
   if (hp) {
@@ -1094,7 +1100,7 @@ export function useDefensive(ctx: Ctx, id: EntityId, c: MuseChoice<MuseDef>): Mu
     case 'bugle': {
       if (!otmp) return 0;
       if (vismon) say(ctx, 'muse.plays', { mon: name(), item: doname(ctx.state, ctx.defs, otmp) });
-      else say(ctx, 'muse.hear_bugle');
+      else if (!deaf(ctx.state)) youHear(ctx, 'muse.hear_bugle');
       awakenSoldiers(ctx, mon);
       return 2;
     }
@@ -1178,7 +1184,7 @@ export function useDefensive(ctx: Ctx, id: EntityId, c: MuseChoice<MuseDef>): Mu
         say(ctx, isFlyer(ctx.defs.monster(mon.def)) ? 'muse.dives_through' : 'muse.falls_through', {
           mon: name(),
         });
-      } else say(ctx, 'muse.hear_crash', { surface });
+      } else if (!deaf(ctx.state)) youHear(ctx, 'muse.hear_crash', { surface });
       fillPit(ctx, x, y, true);
       // "we made sure that there is a level for mtmp to go to"
       migrateToLevel(
@@ -1639,7 +1645,7 @@ function mzapwand(ctx: Ctx, mon: Entity, otmp: Entity, self: boolean): void {
   const it = otmp.c.item;
   if (!it || it.spe < 1) return; // "Mon zapping wand with %d charges?"
   if (!canseemon(ctx, mon)) {
-    say(ctx, heardNearby(ctx, mon) ? 'muse.hear_zap_near' : 'muse.hear_zap_far');
+    youHear(ctx, heardNearby(ctx, mon) ? 'muse.hear_zap_near' : 'muse.hear_zap_far');
     it.known = { buc: false, spe: false }; // unknow_object()
   } else if (self) {
     say(ctx, 'muse.zaps_self', { mon: monNam(ctx, mon), item: doname(ctx.state, ctx.defs, otmp) });
@@ -1660,7 +1666,7 @@ function mplayhorn(ctx: Ctx, mon: Entity, otmp: Entity, self: boolean): void {
   const it = otmp.c.item;
   if (!it) return;
   if (!canseemon(ctx, mon)) {
-    say(ctx, heardNearby(ctx, mon) ? 'muse.hear_horn_near' : 'muse.hear_horn_far');
+    youHear(ctx, heardNearby(ctx, mon) ? 'muse.hear_horn_near' : 'muse.hear_horn_far');
     it.known = { buc: false, spe: false }; // unknow_object()
   } else if (self) {
     say(ctx, 'muse.plays_horn_self', {
@@ -1705,7 +1711,7 @@ function mreadmsg(ctx: Ctx, mon: Entity, otmp: Entity): void {
       mapInvisible(ctx, p.x, p.y);
     // x_monnam(ARTICLE_A, AUGMENT_IT): "a gnome lord" when sensed, else "someone"/"something"
     const who = someMonNam(ctx, mon);
-    say(ctx, 'muse.hear_reading', {
+    youHear(ctx, 'muse.hear_reading', {
       mon: who.startsWith('@pronoun.') ? who : { key: 'muse.a_mon', params: { mon: who } },
       item: xnameOf(ctx.state, ctx.defs, one),
     });
@@ -1751,7 +1757,7 @@ function monConsumeUnstone(
       mon: monNam(ctx, mon),
       item: doname(ctx.state, ctx.defs, one),
     });
-  } else say(ctx, potion ? 'muse.hear_drinking' : 'muse.hear_chewing');
+  } else if (!deaf(ctx.state)) youHear(ctx, potion ? 'muse.hear_drinking' : 'muse.hear_chewing');
   useOne(ctx, mon.id, obj);
   const id = mon.id;
   const hp = mon.c.hp;
@@ -2229,7 +2235,7 @@ function mquaffmsg(ctx: Ctx, mon: Entity, otmp: Entity): void {
   if (canseemon(ctx, mon)) {
     const one: Entity = it ? { ...otmp, c: { ...otmp.c, item: { ...it, quantity: 1 } } } : otmp;
     say(ctx, 'muse.drinks', { mon: monNam(ctx, mon), item: doname(ctx.state, ctx.defs, one) });
-  } else say(ctx, 'muse.chugging');
+  } else if (!deaf(ctx.state)) youHear(ctx, 'muse.chugging');
 }
 
 /** ref: src/do.c canletgo(obj, ""): not worn, not a welded weapon, not a cursed loadstone. */

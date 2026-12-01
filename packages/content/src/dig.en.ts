@@ -150,5 +150,5 @@ export const digMessagesEn: Record<string, string> = {
   'mdig.draft_like.marching': 'You feel like marching.',
   'mdig.draft_like.protesting': 'You feel like protesting.',
   'mdig.draft_like.fleeing': 'You feel like fleeing.',
-  'mdig.crashing_rock': 'You hear crashing rock.',
+  'mdig.crashing_rock': 'crashing rock.',
 };

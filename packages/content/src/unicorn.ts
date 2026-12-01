@@ -4,10 +4,11 @@
 // xkilled()'s, the horn on the corpse make_corpse()'s.)
 // ref: src/apply.c use_unicorn_horn(); src/dothrow.c thitmonst() GEM_CLASS branch, gem_accept()
 //
-// Not ported (see DEVIATIONS.md "Unicorns"): deafness (a cursed horn's seventh effect says
-// "Nothing seems to happen."; deafness is never a trouble to fix), pets and monsters using horns, a polymorphed hero's own horn.
+// Not ported (see DEVIATIONS.md "Unicorns"): pets and monsters using horns, a polymorphed hero's
+// own horn.
 import { ucreamed } from './creamed';
 import { getPlayer, type Ctx, type Entity, type Msg } from '@nh/core';
+import { deaf, makeDeaf } from './deaf';
 import { uShops } from './eshk';
 import { uswallow } from './engulfstate';
 import { hungerData, makeSick, makeVomiting, vomit } from './hunger';
@@ -41,7 +42,7 @@ const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
 /** ref: rn1(x, y) */
 const rn1 = (ctx: Ctx, x: number, y: number): number => ctx.rng.rn2(x) + y;
 
-type Trouble = 'sick' | 'blinded' | 'halluc' | 'vomiting' | 'confusion' | 'stunned';
+type Trouble = 'sick' | 'blinded' | 'halluc' | 'vomiting' | 'confusion' | 'stunned' | 'deaf';
 
 /**
  * TimedTrouble(HFoo): the property is held on a timer only (no permanent or form-given part; a
@@ -69,7 +70,7 @@ function shuffle<T>(ctx: Ctx, a: T[]): void {
  * Applying a unicorn horn. A cursed one does harm for rn1(90, 10) turns, one of seven ways
  * (`rn2(13) / 2`: sickness, blindness, confusion, stun, vomiting, hallucination, deafness, the
  * last half as likely). Otherwise it fixes some of the hero's timed troubles (sickness,
- * blindness not from an engulfer's blinding, hallucination, vomiting, confusion, stun) in a
+ * blindness not from an engulfer's blinding, hallucination, vomiting, confusion, stun, deafness) in a
  * random order: `rn2(d(2, blessed ? 4 : 2))` of them, at most all.
  * ref: src/apply.c use_unicorn_horn()
  */
@@ -105,8 +106,9 @@ export function useUnicornHorn(ctx: Ctx, obj: Entity): void {
         makeHallucinated(ctx, timeoutLeft(ctx.state, hero, P.HALLUC) + lcount, true);
         break;
       default:
-        // make_deaf(): deafness is not modelled (DEVIATIONS.md "Unicorns")
-        say(ctx, 'apply.nothing_seems');
+        // make_deaf() won't give feedback when already deaf
+        if (deaf(ctx.state)) say(ctx, 'apply.nothing_seems');
+        makeDeaf(ctx, timeoutLeft(ctx.state, hero, P.DEAF) + lcount, true);
         break;
     }
     return;
@@ -131,6 +133,7 @@ export function useUnicornHorn(ctx: Ctx, obj: Entity): void {
   if (hungerData(ctx).vomiting > 0) troubles.push('vomiting');
   if (timedOnly(ctx, P.CONFUSION)) troubles.push('confusion');
   if (timedOnly(ctx, P.STUNNED)) troubles.push('stunned');
+  if (timedOnly(ctx, P.DEAF)) troubles.push('deaf');
 
   if (troubles.length === 0) {
     say(ctx, 'unicorn.nothing_happens');
@@ -161,6 +164,9 @@ export function useUnicornHorn(ctx: Ctx, obj: Entity): void {
         break;
       case 'stunned':
         makeStunned(ctx, 0, true);
+        break;
+      case 'deaf':
+        makeDeaf(ctx, 0, true);
         break;
     }
     didProp++;

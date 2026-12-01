@@ -22,6 +22,8 @@
 // Clone wizard is the Wizard's alone, while he is the only one ("Double Trouble..."). Insects are
 // always "insects" (no hallucinated names); no melting ice. The touch of death's "he"/"she" is
 // mhe() (pronoun.ts).
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import {
   NORMAL_SPEED,
   cellRules,
@@ -321,7 +323,7 @@ export function cursetxt(ctx: Ctx, mon: Entity, undirected: boolean, ap: Pos): v
       { mon: monNam(ctx, mon) },
     );
   } else if (ctx.state.turn % 4 === 0 || !ctx.rng.rn2(4)) {
-    say(ctx, 'mcastu.mumbled_curse');
+    if (!deaf(ctx.state)) say(ctx, 'mcastu.mumbled_curse'); // Norep()
   }
 }
 
@@ -590,9 +592,9 @@ function mcastInsects(ctx: Ctx, mon: Entity, ap: Pos): void {
   const what = cls === 'S' ? '@mcastu.snakes' : '@mcastu.insects';
   if (!seecaster) {
     // unseen caster fails or summons unseen critters, or unconscious hero
-    if (newseen <= oldseen || unconscious(ctx)) say(ctx, 'mcastu.hear_summoning', { what });
-    else
-      say(
+    if (newseen <= oldseen || unconscious(ctx)) youHear(ctx, 'mcastu.hear_summoning', { what });
+    else if (!deaf(ctx.state))
+      youHear(
         ctx,
         newseen === oldseen + 1 ? 'mcastu.hear_summoning_one' : 'mcastu.hear_summoning_many',
         {

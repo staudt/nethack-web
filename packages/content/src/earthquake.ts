@@ -6,6 +6,7 @@
 // the doorless doorway stays pitless), the buried ball's chain, selftouch() and mselftouch() (no
 // cockatrice corpse is touched by falling), Half_physical_damage, sinks and the high
 // altars (none exist), the Astral and endgame planes and Vlad's Tower in the level's description.
+import { youHear } from './hear';
 import { isHighAltar } from './highaltar';
 import {
   getLevel,
@@ -139,7 +140,7 @@ export function doPit(ctx: Ctx, x: number, y: number, tuPit: boolean): void {
         // suppress messages
         if (cansee(ctx, level.id, x, y))
           say(ctx, 'music.mon_falls_chasm', { mon: monNam(ctx, mtmp) });
-        else if (humanoid(def)) say(ctx, 'music.hear_scream');
+        else if (humanoid(def)) youHear(ctx, 'music.hear_scream');
       }
       // (mselftouch(): no corpses are wielded by falling monsters here)
       const mhp = mtmp.c.hp;
@@ -224,7 +225,7 @@ export function doEarthquake(ctx: Ctx, forceIn: number): void {
           if (ceilingHider(def)) {
             if (cansee(ctx, level.id, x, y))
               say(ctx, 'music.shaken_loose', { mon: monNam(ctx, mtmp) });
-            else if (!isFlyer(def)) say(ctx, 'music.hear_thump');
+            else if (!isFlyer(def)) youHear(ctx, 'music.hear_thump');
           }
         }
         // (wakeup() has shown a mimic: seemimic())

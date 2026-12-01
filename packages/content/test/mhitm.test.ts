@@ -12,7 +12,7 @@ import {
   setItimeout,
 } from '../src/index';
 import { addMon, setup } from './helpers';
-import { ctxFor, render } from './itemHelpers';
+import { ctxFor, heardKey, render } from './itemHelpers';
 
 const ROOM = ['---------', '|.......|', '|.@.....|', '|.......|', '---------'];
 
@@ -22,7 +22,7 @@ function fightCtx(state: GameState): Ctx & { events: { type: string; key?: strin
 }
 
 const keys = (ctx: ReturnType<typeof fightCtx>): string[] =>
-  ctx.events.flatMap((e) => (e.type === 'msg' && e.key ? [e.key] : []));
+  ctx.events.flatMap((e) => (e.type === 'msg' && e.key ? [heardKey(e as never)] : []));
 const texts = (ctx: ReturnType<typeof fightCtx>): string[] =>
   ctx.events.flatMap((e) => (e.type === 'msg' ? [render(e as never)] : []));
 

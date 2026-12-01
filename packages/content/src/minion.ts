@@ -13,6 +13,7 @@
 // before birth counts existed (m18) has no extinct list: there a unique also counts as gone while
 // one is alive or after one died.
 import { bumpConduct, conductOf } from './conduct';
+import { hearAgain } from './deaf';
 import {
   getLevel,
   getPlayer,
@@ -397,10 +398,13 @@ export function loseGuardianAngel(ctx: Ctx, mon: Entity | null): void {
  * its weapon (a silver saber when it has none) blessed and raised to at least +1 more, and an
  * amulet of reflection unless it has a shield of reflection. Being a minion it has no pet record
  * (it eats nothing and fetches nothing); for a hero who never had a pet it is only peaceful, so
- * as not to break her petless conduct. ref: src/minion.c gain_guardian_angel() (no Deafness)
+ * as not to break her petless conduct; first Hear_again() may cure her deafness.
+ * ref: src/minion.c gain_guardian_angel() (no Deaf branches yet)
  */
 export function gainGuardianAngel(ctx: Ctx): void {
   const hero = getPlayer(ctx.state);
+  // attempt to cure any deafness now (the divine message is heard even if that fails)
+  hearAgain(ctx);
   if (conflictOn(ctx.state)) {
     ctx.emit({ type: 'msg', key: 'minion.voice_booms_plain' });
     ctx.emit({ type: 'msg', key: 'minion.conflict_fulfilled' });

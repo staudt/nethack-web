@@ -25,7 +25,7 @@ export const offerMessagesEn: Record<string, string> = {
   'offer.too_soon.homesick': 'homesick',
   'offer.too_soon.surface': 'an urge to return to the surface',
   'offer.too_soon.ashamed': 'ashamed',
-  'offer.thunderclap': 'You hear a nearby thunderclap.',
+  'offer.thunderclap': 'a nearby thunderclap.',
   'offer.mistake': 'You realize you have made a mistake.',
   'offer.mistake_halluc': 'You realize you have made a boo-boo.',
   // offer_real_amulet() to Moloch

@@ -10,6 +10,7 @@
 // level teleporter to another level: objmigrate.ts). A shop's boulder pushed to his door or free
 // spot goes on her bill, back in comes off it, out of the shop is stolen (m29 step 4). In
 // Sokoban a boulder does not roll diagonally and squeezing past one costs Luck.
+import { youHear } from './hear';
 import {
   DIRS,
   cellIndex,
@@ -443,7 +444,7 @@ export function moverock(ctx: Ctx, dir: Dir, nopick = false): 'moved' | 'blocked
           params: { mon: monNam(ctx, mtmp) },
         });
       } else {
-        ctx.emit({ type: 'msg', key: 'boulder.hear_monster', params: { what } });
+        youHear(ctx, 'boulder.hear_monster', { what });
         mapInvisible(ctx, rx, ry);
       }
       // flags.verbose: "Perhaps that's why you cannot move it." ("why your pony cannot";

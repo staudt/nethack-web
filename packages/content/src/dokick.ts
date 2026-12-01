@@ -17,6 +17,8 @@
 // Water. Trees (m26 step 6): kickTree() (ref: kick_nondoor() IS_TREE). Also not ported: greased
 // objects, the
 // bulky-armor clumsiness and the bad-Dex ATEMP penalty of wounded legs.
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import { isDrawbridgeWall } from './dbstate';
 import { flooreffects } from './flooreffects';
 import { mApType, seemimic } from './mimicstate';
@@ -368,8 +370,9 @@ function kickSink(ctx: Ctx, x: number, y: number): void {
   const bits = (): number => sinkBits(ctx.state, level.id, x, y);
   const blind = hasProp(hero(ctx), P.BLINDED);
   if (!(bits() & SINK_LOOT.S_LPUDDING) && !ctx.rng.rn2(3) && !isGone(ctx.state, BLACK_PUDDING)) {
-    if (blind) say(ctx, 'kick.sink_gushing');
-    else say(ctx, 'kick.sink_ooze', { color: hcolor(ctx, 'black') });
+    if (blind) {
+      if (!deaf(ctx.state)) youHear(ctx, 'kick.sink_gushing');
+    } else say(ctx, 'kick.sink_ooze', { color: hcolor(ctx, 'black') });
     makemon(ctx, ctx.defs.monster(BLACK_PUDDING), { x, y });
     exercise(ctx, 'dex', true);
     setSinkBits(ctx, level.id, x, y, bits() | SINK_LOOT.S_LPUDDING);
@@ -470,7 +473,7 @@ function kickTree(ctx: Ctx, x: number, y: number): void {
   // nothing, fruit or trouble? 75:23.5:1.5%
   if (ctx.rng.rn2(3)) {
     if (!ctx.rng.rn2(6) && !isGone(ctx.state, KILLER_BEE) && !(bits() & TREE_LOOT.SWARM))
-      say(ctx, 'kick.tree_buzzing'); // a warning
+      youHear(ctx, 'kick.tree_buzzing'); // a warning
     kickOuch(ctx, x, y, 'tree');
     return;
   }

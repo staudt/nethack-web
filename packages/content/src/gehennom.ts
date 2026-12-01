@@ -6,6 +6,7 @@
 // (temperature.ts).
 // ref: src/dungeon.c init_dungeons() init_castle_tune(); src/do.c goto_level(), dodown(),
 // temperature_change_msg(); src/botl.c describe_level()
+import { youHear } from './hear';
 import { sortedIds, specialLevelAt, type Ctx, type DefId, type ModApi } from '@nh/core';
 import { gehennomEntered, setCastleTune, setGehennomEntered } from './dbstate';
 import {
@@ -49,7 +50,7 @@ export function registerGehennom(api: ModApi): void {
     if (from && !inHell(ctx.state, from) && valley) {
       say(ctx, 'gehennom.valley_arrive');
       say(ctx, 'gehennom.valley_odor');
-      say(ctx, 'gehennom.valley_groans'); // (she is never deaf here)
+      youHear(ctx, 'gehennom.valley_groans');
     }
     // "in case we've managed to bypass the Valley's stairway down"
     if (!valley) setGehennomEntered(ctx);

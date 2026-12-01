@@ -6,6 +6,8 @@
 // src/do.c goto_level() fix_shop_damage()
 //
 // Not ported: balls and chains, walls passed through.
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import {
   getLevel,
   inBounds,
@@ -101,7 +103,7 @@ export function shkFixesDamage(ctx: Ctx, shk: EntityId): void {
     say(ctx, closeby ? 'shk.damage.whispers_incantation' : 'shk.damage.whispers_something', {
       shk: shkname(ctx, e),
     });
-  else if (closeby) say(ctx, 'shk.damage.hear_muttering');
+  else if (!deaf(ctx.state) && closeby) youHear(ctx, 'shk.damage.hear_muttering');
   repairDamage(ctx, shk, dam, false);
   discardDamage(ctx, ctx.state.currentLevel, dam);
 }

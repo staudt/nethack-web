@@ -109,6 +109,13 @@ export const resistMessagesEn: Record<string, string> = {
   'conf.less_confused': 'You feel less confused now.',
   'conf.less_trippy': 'You feel less trippy now.',
   'blind.see_again': 'You can see again.',
+  // ref: src/potion.c make_deaf()
+  'deaf.unable': 'You are unable to hear anything.',
+  'deaf.hear_again': 'You can hear again.',
+  // ref: src/pline.c You_hear(): {line} is what she hears
+  'hear.you': 'You hear {line}',
+  'hear.barely': 'You barely hear {line}',
+  'hear.dream': 'You dream that you hear {line}',
   'blind.far_out': 'Far out!  Everything is all cosmic again!',
   'blind.darkness': 'A cloud of darkness falls upon you.',
   'blind.bummer': 'Oh, bummer!  Everything is dark!  Help!',

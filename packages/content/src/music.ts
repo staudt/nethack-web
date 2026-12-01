@@ -13,10 +13,11 @@
 // calm_nymphs(), charm_monsters(); src/invent.c consume_obj_charge(); src/mondata.c can_blow();
 // src/monmove.c onscary() (its <0,0> auditory case); src/hacklib.c mungspaces(), highc()
 //
-// Not ported (see DEVIATIONS.md "Instruments"): Deafness (the leather drum's deafening row does
-// not deafen; no "You feel ... vibrations" lines), being underwater,
+// Not ported (see DEVIATIONS.md "Instruments"): Deafness's other branches (only the leather
+// drum's deafening row deafens; no "You feel ... vibrations" lines), being underwater,
 // Hero_playnotes() (sound), vault guards, and the scare exemptions for the Wizard,
 // minions, Angels and the Riders (none exist here).
+import { youHear } from './hear';
 import {
   NORMAL_SPEED,
   getLevel,
@@ -30,6 +31,7 @@ import {
   type Msg,
 } from '@nh/core';
 import { buzzFrom, resist, sleepMonst, sleptMonst, type Ray } from './buzz';
+import { deaf, incrDeaf } from './deaf';
 import { tamedog } from './dog';
 import { doEarthquake, genericLvlDesc } from './earthquake';
 import { isSwallowed, ustuck } from './engulfstate';
@@ -201,7 +203,7 @@ export function awakenSoldiers(ctx: Ctx, bugler: Entity | 'hero' = 'hero'): void
       unfreezeMonst(ctx, id);
       clearWaitMask(ctx, id);
       if (canSpotMon(ctx, mon)) say(ctx, 'music.ready_for_battle', { mon: monNam(ctx, mon) });
-      else if (!heard) {
+      else if (!heard && !deaf(ctx.state)) {
         // Norep()
         say(ctx, 'music.rattle');
         heard = true;
@@ -476,8 +478,10 @@ function doImprovisation(ctx: Ctx, instr: Entity, handler: DefId): number {
     }
     case INSTR.leatherDrum: // awaken monsters
       if (!mundane) {
-        // "You beat a deafening row!" (Deafness is not ported)
-        say(ctx, same ? 'music.deafening_row_familiar' : 'music.deafening_row');
+        if (!deaf(ctx.state)) {
+          say(ctx, same ? 'music.deafening_row_familiar' : 'music.deafening_row');
+          incrDeaf(ctx, ctx.rng.rn2(20) + 30); // rn1(20, 30)
+        } else say(ctx, 'music.pound_drum');
         exercise(ctx, 'wis', false);
       } else {
         const verb = ctx.rng.rn2(2) ? 'butcher' : ctx.rng.rn2(2) ? 'manage' : 'pull_off';
@@ -702,13 +706,13 @@ function playTune(ctx: Ctx, instr: Entity, buf: string): number {
   const { tumblers, gears } = tuneClues(buf, tune);
   if (tumblers) {
     if (gears)
-      say(ctx, 'music.tumblers_gears', {
+      youHear(ctx, 'music.tumblers_gears', {
         tumblers: countMsg('tumbler', tumblers),
         gears: countMsg('gear', gears),
       });
-    else say(ctx, 'music.tumblers', { tumblers: countMsg('tumbler', tumblers) });
+    else youHear(ctx, 'music.tumblers', { tumblers: countMsg('tumbler', tumblers) });
   } else if (gears) {
-    say(ctx, 'music.gears', { gears: countMsg('gear', gears) });
+    youHear(ctx, 'music.gears', { gears: countMsg('gear', gears) });
     // could only get `gears == 5' by playing five correct notes followed by excess;
     // otherwise, tune would have matched above
     if (gears === 5) setUheardTune(ctx, 2);

@@ -27,6 +27,7 @@ export const enlightenmentMessagesEn: Record<string, string> = {
   'enl.blind.permanently': 'permanently blind',
   'enl.blind.deliberately': 'deliberately blind',
   'enl.blind.temporarily': 'temporarily blind',
+  'enl.deaf': 'deaf',
   'enl.trapped_in': 'trapped in {trap|an}',
   'enl.trapped': 'trapped',
   'enl.wounded_right_leg': 'a wounded right leg',

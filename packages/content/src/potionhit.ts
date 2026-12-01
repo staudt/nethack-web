@@ -7,7 +7,7 @@
 // (Half_gas_damage). Not ported: a potion hitting a saddled monster's saddle (potionhit()'s
 // `hit_saddle`, 1 in 10: "The jar crashes on the pony's saddle", holy or unholy water changing
 // it), the polymorphed gremlin hero splitting in water vapor (split_mon()
-// is for monsters only), deafness (make_deaf()), Half_physical_damage, trycall()
+// is for monsters only), Half_physical_damage, trycall()
 // (naming unknown types), hallucinatory bottle names, Pestilence, vampire shapeshifters,
 // body parts of polymorphed forms (always "head"
 // and "eyes") and a hit on a long worm's tail (gn.notonhead: always the head).
@@ -19,7 +19,8 @@ import { POT_OIL } from './dilute';
 import { explodeOil } from './oil';
 import { getPlayer, isVisible, type Ctx, type Entity, type Msg } from '@nh/core';
 import { abase, amax, setAbase, type Attr } from './attrib';
-import { unaware } from './btrapped';
+import { unaware } from './aware';
+import { makeDeaf } from './deaf';
 import { killedByHero, resist, resistsMagm, sleepMonst, sleptMonst } from './buzz';
 import { splitMon } from './clone';
 import { engulfingU } from './engulfstate';
@@ -491,7 +492,10 @@ export function potionbreathe(ctx: Ctx, obj: Entity): void {
       }
       heal1();
       if (buc === 'blessed') cureblind = true;
-      if (cureblind) makeBlinded(ctx, 0, !ucreamed(ctx.state)); // (never deaf)
+      if (cureblind) {
+        makeBlinded(ctx, 0, !ucreamed(ctx.state));
+        makeDeaf(ctx, 0, true);
+      }
       exercise(ctx, 'con', true);
       break;
     case POT.sickness: {

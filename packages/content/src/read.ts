@@ -5,6 +5,8 @@
 // seffect_enchant_armor(), seffect_remove_curse(), seffect_light(), seffect_earth(),
 // seffect_blank_paper(), seffect_teleportation(), litroom(), drop_boulder_on_player(), drop_boulder_on_monster();
 // seffect_genocide(); src/wield.c chwepon(); src/invent.c identify_pack(), menu_identify()
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import { bumpConduct } from './conduct';
 import { EGG, learnEggType } from './eggstate';
 import {
@@ -799,7 +801,7 @@ export function dropBoulderOnMonster(
     if (helmet) {
       if (hardHelmet(ctx.defs.object(helmet.def))) {
         if (canSpotMon(ctx, mtmp)) msg(ctx, 'earth.mon_hard_helmet', { mon: monNam(ctx, mtmp) });
-        else msg(ctx, 'earth.clang'); // the hero is never Deaf
+        else if (!deaf(ctx.state)) youHear(ctx, 'earth.clang');
         if (mdmg > 2) mdmg = 2;
       } else if (canSpotMon(ctx, mtmp)) {
         msg(ctx, 'earth.mon_no_protect', {

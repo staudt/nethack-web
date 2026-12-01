@@ -6,6 +6,7 @@
 // stored field stays 0. The alignment comes from the role and race at new game (align.ts
 // uInitAlign()); Luck times out toward 0 unless a luckstone holds it (no full moon or Friday
 // 13th: no clock).
+import { youHear } from './hear';
 import { bumpConduct } from './conduct';
 import {
   getPlayer,
@@ -321,7 +322,7 @@ export function xkilledPenalties(
     // (the aligned cleric's own alignment is 0, never A_NONE: no "BIG bonus")
   } else if (tame) {
     adjalign(ctx, -15); // bad!!
-    say(ctx, heroHas(ctx.state, P.HALLUC) ? 'luck.applause' : 'luck.thunder');
+    youHear(ctx, heroHas(ctx.state, P.HALLUC) ? 'luck.applause' : 'luck.thunder');
   } else if (m.peaceful) adjalign(ctx, -5);
   adjalign(ctx, mlgn);
 }

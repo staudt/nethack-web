@@ -13,6 +13,8 @@
 // Underwater view (she always sees the bridge "coming"), a long worm's tail riding the bridge (a
 // tail segment stays where it is). (A rider: dbridge.c has no steed case; the steed is off the
 // map and goes where she goes.)
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import {
   getPlayer,
   itemsAt,
@@ -26,7 +28,7 @@ import {
   reindex,
 } from '@nh/core';
 import { BOULDER } from './boulder';
-import { unaware } from './btrapped';
+import { unaware } from './aware';
 import {
   CASTLE,
   dbwallTerrain,
@@ -397,7 +399,7 @@ function doEntity(ctx: Ctx, run: Run, e: Occupant): void {
       if (eJumps(ctx, run, e)) relocates = true;
       else {
         if (eInview) eMsg(ctx, e, 'dbridge.crushed_portcullis');
-        else say(ctx, 'dbridge.hear_crushing');
+        else if (!deaf(ctx.state)) youHear(ctx, 'dbridge.hear_crushing');
         eDied(ctx, run, e, { nocorpse: true, givemsg: eInview }, 'crushing'); // no corpse
         return;
       }
@@ -457,7 +459,7 @@ function doEntity(ctx: Ctx, run: Run, e: Occupant): void {
   // on drawbridge square
   const pool = isPool(ctx, level, e.x, e.y);
   const lava = isLava(ctx, level, e.x, e.y);
-  if (pool && !eInview) say(ctx, 'dbridge.hear_splash');
+  if (pool && !eInview && !deaf(ctx.state)) youHear(ctx, 'dbridge.hear_splash');
   if (eSurvivesAt(ctx, run, e, e.x, e.y)) {
     const d = edata(ctx, e);
     if (eInview && !(d && (isFlyer(d) || isFloater(d)))) eMsg(ctx, e, 'dbridge.fall_from');
@@ -535,7 +537,7 @@ export function closeDrawbridge(ctx: Ctx, x: number, y: number, opts: DbOpts = {
   if (cansee(ctx, level.id, x, y) || cansee(ctx, level.id, w.x, w.y)) {
     const coming = hp?.x === x || hp?.y === y || distu(hp, w.x, w.y) < distu(hp, x, y);
     say(ctx, coming ? 'dbridge.see_up_coming' : 'dbridge.see_up_going');
-  } else say(ctx, 'dbridge.hear_chains_gears'); // "5 gears turn" for castle drawbridge tune
+  } else youHear(ctx, 'dbridge.hear_chains_gears'); // "5 gears turn" for castle drawbridge tune
   setTerrain(level, x, y, raisedTerrain(d.under));
   setTerrain(level, w.x, w.y, dbwallTerrain(d.dir));
   const [e0, e1] = run.occ;
@@ -544,7 +546,8 @@ export function closeDrawbridge(ctx: Ctx, x: number, y: number, opts: DbOpts = {
   doEntity(ctx, run, e0); // Do set_entity after first
   setEntity(ctx, run, w.x, w.y, e1); // do_entity for worm tail
   doEntity(ctx, run, e1);
-  if (itemsAt(ctx.defs, ctx.state, level.id, x, y).length > 0) say(ctx, 'dbridge.hear_smashing');
+  if (itemsAt(ctx.defs, ctx.state, level.id, x, y).length > 0 && !deaf(ctx.state))
+    youHear(ctx, 'dbridge.hear_smashing');
   delallobj(ctx, level, x, y);
   delallobj(ctx, level, w.x, w.y);
   deltrapAt(ctx, level, x, y);
@@ -572,7 +575,7 @@ export function openDrawbridge(ctx: Ctx, x: number, y: number, opts: DbOpts = {}
       ctx,
       distu(hp, w.x, w.y) < distu(hp, x, y) ? 'dbridge.see_down_going' : 'dbridge.see_down_coming',
     );
-  else say(ctx, 'dbridge.hear_gears_chains'); // "5 gears turn" for castle drawbridge tune
+  else youHear(ctx, 'dbridge.hear_gears_chains'); // "5 gears turn" for castle drawbridge tune
   setTerrain(level, x, y, loweredTerrain(d.dir));
   setTerrain(level, w.x, w.y, T.doorway); // DOOR, D_NODOOR
   const [e0, e1] = run.occ;
@@ -614,9 +617,9 @@ export function destroyDrawbridge(ctx: Ctx, x: number, y: number, opts: DbOpts =
     if (isRaisedSpan(level, x, y)) {
       if (cansee(ctx, level.id, w.x, w.y) || uAt(w.x, w.y))
         say(ctx, 'dbridge.portcullis_falls', { what });
-      else say(ctx, 'dbridge.hear_loud_splash');
+      else youHear(ctx, 'dbridge.hear_loud_splash');
     } else if (cansee(ctx, level.id, x, y) || uAt(x, y)) say(ctx, 'dbridge.collapses', { what });
-    else say(ctx, 'dbridge.hear_loud_splash');
+    else youHear(ctx, 'dbridge.hear_loud_splash');
     setTerrain(level, x, y, lava ? T.lava : T.moat);
     setDrawbridgeData(ctx, level, x, y, null);
     const boulder = itemsAt(ctx.defs, ctx.state, level.id, x, y).find((o) => o.def === BOULDER);
@@ -630,7 +633,7 @@ export function destroyDrawbridge(ctx: Ctx, x: number, y: number, opts: DbOpts =
   } else {
     // no moat beneath
     if (cansee(ctx, level.id, x, y) || uAt(x, y)) say(ctx, 'dbridge.disintegrates');
-    else say(ctx, 'dbridge.hear_loud_crash');
+    else youHear(ctx, 'dbridge.hear_loud_crash');
     setTerrain(level, x, y, d.under === 'ice' ? T.ice : T.floor);
     if (d.under === 'ice') setIcedpool(ctx, level, x, y, 'moat'); // ICED_MOAT
     setDrawbridgeData(ctx, level, x, y, null);
@@ -670,7 +673,8 @@ export function destroyDrawbridge(ctx: Ctx, x: number, y: number, opts: DbOpts =
         if (m && hasProp(getPlayer(ctx.state), P.HALLUC))
           say(ctx, 'dbridge.heavy_metal', { mon: monNam(ctx, m) });
         else eMsg(ctx, e1, 'dbridge.chunk_of_metal');
-      } else if (m && !isPool(ctx, level, x, y)) say(ctx, 'dbridge.hear_crushing');
+      } else if (!deaf(ctx.state) && m && !isPool(ctx, level, x, y))
+        youHear(ctx, 'dbridge.hear_crushing');
       run.killer = '@killer.dbridge.collapsing';
       eDied(ctx, run, e1, { nocorpse: true, givemsg: inview }, 'crushing'); // no corpse
       if (terrainIdAt(level, e1.x, e1.y) === T.moat) doEntity(ctx, run, e1);

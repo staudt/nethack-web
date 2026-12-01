@@ -7,6 +7,8 @@
 // (explmm()) are ported; not yet: engulfing, breath and spit (mattackm's switch has their cases,
 // which do nothing until their m9 step), shades, cloning puddings. Touching a cockatrice
 // turns the attacker to stone (mdamagem()).
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import { chamOf, isVampshifter } from './chamstate';
 import { newcham } from './newcham';
 import { monHatesSilver } from './chamstate';
@@ -115,9 +117,9 @@ function noises(ctx: Ctx, magr: Entity): void {
   const far = (p.x - hp.x) ** 2 + (p.y - hp.y) ** 2 > 15;
   const d = nhData(ctx) as unknown as { noise?: { far: boolean; time: number } };
   const n = d.noise ?? { far: false, time: -1000 };
-  if (far !== n.far || ctx.state.turn - n.time > 10) {
+  if (!deaf(ctx.state) && (far !== n.far || ctx.state.turn - n.time > 10)) {
     d.noise = { far, time: ctx.state.turn };
-    say(ctx, far ? 'mhitm.noises_far' : 'mhitm.noises');
+    youHear(ctx, far ? 'mhitm.noises_far' : 'mhitm.noises');
   }
 }
 

@@ -7,6 +7,8 @@
 // she prays to the altar's god (p_aligntyp), with the cross-aligned, water and Moloch branches.
 import { bumpConduct } from './conduct';
 import { setUcreamed } from './creamed';
+import { deaf, deafTimeout, makeDeaf } from './deaf';
+import { youHear } from './hear';
 import { isStoned, makeStoned } from './stonestate';
 import { isSlimed, makeSlimed } from './slimestate';
 import { uswallow } from './engulfstate';
@@ -208,7 +210,7 @@ const EXT_ENCUMBER = 4;
 
 /**
  * The hero's worst trouble: positive major, negative minor, 0 none. ref: src/pray.c in_trouble()
- * Not ported (they cannot happen): lava, walls, blindfolds, punishment, deafness.
+ * Not ported (they cannot happen): lava, walls, blindfolds, punishment.
  */
 export function inTrouble(ctx: Ctx): number {
   const h = hero(ctx);
@@ -239,6 +241,9 @@ export function inTrouble(ctx: Ctx): number {
     !swallowedByBlinder(ctx)
   )
     return TROUBLE_BLIND;
+  // deafness isn't its own trouble; healing magic cures deafness when it cures blindness, so
+  // do the same with trouble repair
+  if (deafTimeout(ctx.state) > 1) return TROUBLE_BLIND;
   if (ATTRS.some((k) => abase(ctx.state, k) < amax(ctx.state, k))) return TROUBLE_POISONED;
   if (hasProp(h, P.WOUNDED_LEGS) && !riding(ctx.state)) return TROUBLE_WOUNDED_LEGS;
   if (uhs(ctx) >= HUNGER_RANK.hungry!) return TROUBLE_HUNGRY;
@@ -438,11 +443,27 @@ function fixWorstTrouble(ctx: Ctx, trouble: number): void {
       it.buc = 'uncursed';
       break;
     }
-    case TROUBLE_BLIND:
-      say(ctx, 'pray.eyes_better');
-      setUcreamed(ctx.state, 0);
-      makeBlinded(ctx, 0, false);
+    case TROUBLE_BLIND: {
+      // handles deafness as well as blindness
+      const cureDeaf = deafTimeout(ctx.state) > 0;
+      // Blinded: HBlinded, the timer or the permanent bits
+      const blinded = timeoutLeft(ctx.state, h, P.BLINDED) > 0 || hasIntrinsic(h, P.BLINDED);
+      if (blinded) {
+        setUcreamed(ctx.state, 0);
+        makeBlinded(ctx, 0, false);
+      }
+      let hears = false;
+      if (cureDeaf) {
+        makeDeaf(ctx, 0, false);
+        hears = !deaf(ctx.state);
+      }
+      if (blinded || hears)
+        say(
+          ctx,
+          blinded ? (hears ? 'pray.eyes_better_hear' : 'pray.eyes_better') : 'pray.hear_again',
+        );
       break;
+    }
     case TROUBLE_POISONED:
       // override Fixed_abil; ignore items which confer that
       say(ctx, hasProp(h, P.HALLUC) ? 'pray.tiger' : 'pray.good_health');
@@ -749,7 +770,7 @@ function patOnTheHead(ctx: Ctx, gAlign: number): void {
         return;
       }
       if (heard < 2) {
-        say(ctx, 'pray.divine_music');
+        youHear(ctx, 'pray.divine_music');
         say(ctx, 'pray.sounds_like', { tune });
         setUheardTune(ctx, 2);
         return;
@@ -939,7 +960,7 @@ function prayerDone(ctx: Ctx, data: PrayerData): void {
   const crossAltar = (): boolean => onAltar(ctx) && uState(ctx.state).alignType !== alignment;
   if (data.pType === -2) {
     // praying at an unaligned altar
-    say(ctx, 'pray.diabolical');
+    say(ctx, deaf(ctx.state) ? 'pray.diabolical_intuit' : 'pray.diabolical');
     const h = hero(ctx);
     const p = h.c.pos;
     if (p) wakeNearto(ctx, p.x, p.y, (h.c.experience?.level ?? 1) * 20); // wake_nearby(FALSE)

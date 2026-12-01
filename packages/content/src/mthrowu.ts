@@ -2,6 +2,8 @@
 // throwing (ammo, launchers, breaking).
 // ref: src/mthrowu.c thitu(), drop_throw(), monmulti(), monshoot(), ohitmon(), m_throw(), thrwmu(),
 // linedup(); src/weapon.c select_rwep(); src/dothrow.c should_mulch_missile(), omon_adj()
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import { addUcreamed } from './creamed';
 import { isRogueLevel } from './levelflags';
 import { monHatesSilver } from './chamstate';
@@ -986,9 +988,10 @@ export function breamm(
   const tpos = linedTarget(ctx, mon, targetId, clear, aim);
   if (!tpos) return true;
   if (isCancelled(ctx, monId)) {
-    // (no deafness in the port)
-    if (heroSees(ctx, mpos)) say(ctx, 'mthrow.coughs', { mon: monNam(ctx, mon) });
-    else say(ctx, 'mthrow.hear_cough');
+    if (!deaf(ctx.state)) {
+      if (heroSees(ctx, mpos)) say(ctx, 'mthrow.coughs', { mon: monNam(ctx, mon) });
+      else youHear(ctx, 'mthrow.hear_cough');
+    }
     return false;
   }
   if (mspecUsed(ctx, monId) || !ctx.rng.rn2(3)) return false;
@@ -1032,9 +1035,9 @@ export function spitmm(
   if (isCancelled(ctx, monId)) {
     const hpos = hero.c.pos;
     const d2 = hpos ? (hpos.x - mpos.x) ** 2 + (hpos.y - mpos.y) ** 2 : Infinity;
-    if (d2 < BOLT_LIM * BOLT_LIM) {
+    if (!deaf(ctx.state) && d2 < BOLT_LIM * BOLT_LIM) {
       if (heroSees(ctx, mpos)) say(ctx, 'mthrow.dry_rattle', { mon: monNam(ctx, mon) });
-      else say(ctx, 'mthrow.hear_dry_rattle');
+      else youHear(ctx, 'mthrow.hear_dry_rattle');
     }
     return false;
   }

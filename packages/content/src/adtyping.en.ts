@@ -11,7 +11,7 @@ export const adtypingMessagesEn: Record<string, string> = {
   'adtyp.suddenly_disappears': '{mon|The} suddenly disappears!',
   'adtyp.blinds_you': '{mon|The} blinds you!',
   'adtyp.is_blinded': '{mon|The} is blinded.',
-  'adtyp.hear_laughter': 'You hear laughter.',
+  'adtyp.hear_laughter': 'laughter.',
   'adtyp.chuckles': '{mon|The} chuckles.',
   'adtyp.writing_vanishes': 'Some writing vanishes from {mon|the_s} head!',
   'adtyp.slows_down': '{mon|The} slows down.',

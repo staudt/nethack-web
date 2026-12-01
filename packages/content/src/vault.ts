@@ -20,6 +20,7 @@
 // noticed after the hero's action or at the end of the turn (grddead()). No deaf hero, no hero
 // hiding or mimicking, no gold eating (the guard never witnesses it), no Punishment, no graves
 // (paygd()'s grave for Croesus).
+import { youHear } from './hear';
 import { mAt } from './wormstate';
 import {
   cellIndex,
@@ -528,7 +529,7 @@ function wallifyVault(ctx: Ctx, id: EntityId, egd: Egd): void {
     const gp = g?.c.pos;
     if (g && gp && (inFcorridor(egd, gp.x, gp.y) || cansee(ctx, gp.level, gp.x, gp.y)))
       say(ctx, 'vault.incantation', { mon: monNam(ctx, g) });
-    else say(ctx, 'vault.distant_chant');
+    else youHear(ctx, 'vault.distant_chant');
     if (movedgold) say(ctx, 'vault.gold_moved');
     if (fixed) say(ctx, 'vault.walls_restored');
   }
@@ -578,7 +579,7 @@ function gdLetknow(ctx: Ctx, g: Entity): void {
   if (!p) return;
   if (!cansee(ctx, p.level, p.x, p.y) || !monVisible(ctx, g)) {
     const whistle = minvent(ctx, g.id).some((o) => o.def === 'nh:tin_whistle');
-    say(ctx, whistle ? 'vault.hear_whistle' : 'vault.hear_shouting');
+    youHear(ctx, whistle ? 'vault.hear_whistle' : 'vault.hear_shouting');
   } else
     say(ctx, umDist(ctx, p.x, p.y, 2) ? 'vault.see_approaching' : 'vault.confronted', {
       mon: `@${g.def}`,
@@ -961,11 +962,12 @@ export function invault(ctx: Ctx): void {
       bcnt++;
       fractureRock(ctx, o, false);
     }
-  if (bcnt > 0)
-    say(
-      ctx,
-      `vault.boulder${bcnt === 1 ? '' : 's'}_shatter${hasProp(getPlayer(ctx.state), P.BLINDED) ? '_hear' : ''}`,
-    );
+  if (bcnt > 0) {
+    // You_see() or You_hear() (which handles Deaf)
+    const key = `vault.boulder${bcnt === 1 ? '' : 's'}_shatter`;
+    if (!hasProp(getPlayer(ctx.state), P.BLINDED)) say(ctx, key);
+    else youHear(ctx, `${key}_hear`);
+  }
   const spotted = canSpotMon(ctx, g);
   if (spotted) say(ctx, 'vault.guard_enters');
   else {

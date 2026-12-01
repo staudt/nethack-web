@@ -3,6 +3,8 @@
 // rottenfood(), eatcorpse(), cprefx()/cpostfx(), fprefx()/fpostfx(); shop food: touchfood()'s
 // costly_alteration(COST_BITE), useupf(). Tins are opened by tin.ts (start_tin(), late-bound).
 import { ucreamed } from './creamed';
+import { deaf, incrDeaf } from './deaf';
+import { youHear } from './hear';
 import { apAsThing } from './mimicstate';
 import { engulferOf } from './engulfstate';
 import {
@@ -495,7 +497,8 @@ function rottenfood(ctx: Ctx, e: Entity): boolean {
   } else if (roll(3)) {
     const duration = ctx.rng.rnd(10);
     say(ctx, 'eat.world_spins');
-    nomulNow(ctx, duration, 'helpless.rotten_food', { key: 'eat.conscious_again' });
+    incrDeaf(ctx, duration);
+    nomulNow(ctx, duration, 'helpless.rotten_food', { key: 'eat.conscious_again' }, 'hear_again');
     return true;
   }
   return false;
@@ -858,9 +861,10 @@ function fpostfx(ctx: Ctx, e: Entity): void {
     if (ulycn(ctx.state) !== null || (form && isWere(form))) youUnwere(ctx, true);
   }
   if (e.def === 'nh:apple' && e.c.item?.buc === 'cursed' && !hasProp(hero(ctx), P.SLEEP_RES)) {
-    // Snow White (no deafness here)
+    // Snow White
     if (raceIs(ctx.state, 'dwarf') && hasProp(hero(ctx), P.HALLUC)) say(ctx, 'eat.heigh_ho');
-    else say(ctx, 'eat.sinister_laughter');
+    else if (deaf(ctx.state)) say(ctx, 'sleepy.fall');
+    else youHear(ctx, 'eat.sinister_laughter');
     nomulNow(ctx, 20 + ctx.rng.rn2(11), 'helpless.asleep', { key: 'eat.wake_up' }); // rn1(11, 20)
   }
   // ref: fpostfx() CARROT: make_blinded((long) u.ucreamed, TRUE) (the goop stays)

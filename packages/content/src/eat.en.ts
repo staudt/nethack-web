@@ -69,7 +69,7 @@ export const eatMessagesEn: Record<string, string> = {
   'eat.core_dumped.segv': 'Segmentation fault -- core dumped.',
   'eat.core_dumped.bus': 'Bus error -- core dumped.',
   'eat.core_dumped.mama': "Yo' mama -- core dumped.",
-  'eat.sinister_laughter': 'You hear sinister laughter as you fall asleep...',
+  'eat.sinister_laughter': 'sinister laughter as you fall asleep...',
   'eat.heigh_ho': '"Heigh-ho, ho-hum, I think I\'ll skip work today."',
   'eat.wake_up': 'You wake up.',
   'eat.rather_trippy': 'You feel rather trippy.',

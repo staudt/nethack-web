@@ -8,6 +8,7 @@
 //
 // Not ported: shops (6b3), the Deaf branches (the hero is never deaf) and the shrill-whistle sound
 // effect.
+import { youHear } from './hear';
 import {
   cellIndex,
   cellRules,
@@ -95,7 +96,7 @@ export function angryGuards(ctx: Ctx, silent: boolean): boolean {
     if (slct) say(ctx, slct === 1 ? 'watch.guard_wakes' : 'watch.guards_wake');
     if (nct) say(ctx, nct === 1 ? 'watch.guard_angry' : 'watch.guards_angry');
     else if (sct) say(ctx, sct === 1 ? 'watch.guard_approaching' : 'watch.guards_approaching');
-    else say(ctx, ct === 1 ? 'watch.whistle' : 'watch.whistles');
+    else youHear(ctx, ct === 1 ? 'watch.whistle' : 'watch.whistles');
   }
   return true;
 }
@@ -111,7 +112,7 @@ export function pacifyGuards(ctx: Ctx): void {
 /** '"A watchman yells:"' (or "You hear someone yell:") and the shout. ref: mon_yells() */
 export function monYells(ctx: Ctx, mon: Entity, shout: string): void {
   if (canSpotMon(ctx, mon)) say(ctx, 'watch.yells', { mon: monNam(ctx, mon) });
-  else say(ctx, 'watch.someone_yells');
+  else youHear(ctx, 'watch.someone_yells');
   say(ctx, shout);
 }
 

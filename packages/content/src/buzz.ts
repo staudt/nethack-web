@@ -5,6 +5,7 @@
 //
 // Split out of zap.ts so that code below the hero's actions (a god's lightning for an angered
 // priest) can cast a ray without an import cycle; the hero's angering wakeup() is passed in.
+import { youHear } from './hear';
 import { isVampshifter } from './chamstate';
 import { mAt } from './wormstate';
 import { engrAt, wipeEngrAt } from './engr';
@@ -728,16 +729,17 @@ export function zapOverFloor(
   }
   if (closedDoor(terrainAt(ctx, level, x, y))) {
     rangemod += -1000;
-    const broken: Partial<Record<Ray, [string, string]>> = {
+    // the seen text, and the unseen one: You1(sense_txt) or You_hear1(hear_txt) (`true`)
+    const broken: Partial<Record<Ray, [string, string, boolean?]>> = {
       fire: ['zap.door.consumed', 'zap.smell_smoke'],
-      cold: ['zap.door.freezes', 'zap.hear_cracking'],
-      lightning: ['zap.door.splinters', 'zap.hear_crackling'],
+      cold: ['zap.door.freezes', 'zap.hear_cracking', true],
+      lightning: ['zap.door.splinters', 'zap.hear_crackling', true],
     };
     // def_case: a magical explosion from a broken wand of striking breaks the door
     const b =
       broken[ray] ??
       (explodingWand === 'nh:wand_of_striking'
-        ? (['zap.door.crashes_open', 'zap.feel_cool_air'] as [string, string])
+        ? (['zap.door.crashes_open', 'zap.feel_cool_air'] as [string, string, boolean?])
         : undefined);
     if (b) {
       // door gets broken
@@ -747,7 +749,9 @@ export function zapOverFloor(
       }
       setTerrain(level, x, y, T.doorway); // D_NODOOR / D_BROKEN
       ctx.emit({ type: 'doorOpened', pos: { x, y } });
-      say(ctx, seeIt ? b[0] : b[1]);
+      if (seeIt) say(ctx, b[0]);
+      else if (b[2]) youHear(ctx, b[1]);
+      else say(ctx, b[1]);
     } else if (!seeIt) say(ctx, 'zap.feel_vibrations');
     // "the door absorbs the blast" would be inaccurate for an exploding wand
     else say(ctx, blast ? 'zap.door.intact' : 'zap.door.absorbs');

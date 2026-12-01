@@ -4,6 +4,7 @@
 //
 // Not ported (DEVIATIONS.md "Mirrors"): infravision (no monster is seen only by it), body parts
 // of other forms (always "face"), a called name for the looking glass.
+import { youHear } from './hear';
 import {
   DIRS,
   NORMAL_SPEED,
@@ -277,7 +278,7 @@ function mirrorAtMonster(
     let tmp = ctx.rng.d(m.level, damd);
     if (!ctx.rng.rn2(4)) tmp = 120;
     if (vis) say(ctx, 'mirror.frozen', { mon: name });
-    else say(ctx, 'mirror.hear_stop');
+    else youHear(ctx, 'mirror.hear_stop');
     paralyzeMonst(ctx, mon.id, frozenTime(ctx, mon.id) + tmp);
   } else if (monable && mon.def === UMBER_HULK) {
     if (vis) say(ctx, 'mirror.confuses_itself', { mon: name });

@@ -54,7 +54,7 @@ export const engulfMessagesEn: Record<string, string> = {
   'mhitm.released': 'released',
   'mhitm.expelled': 'expelled',
   'adtyp.burrrrp': '"Burrrrp!"',
-  'explode.hear_explosion': 'You hear an explosion.',
+  'explode.hear_explosion': 'an explosion.',
   'explode.rips_open': '{mon|The} rips open!',
   'explode.indigestion': '{mon|The} seems to have indigestion.',
   'stairs.stuck': 'You are {how}, and cannot go {dir}.',

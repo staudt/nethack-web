@@ -19,10 +19,11 @@ export const stoningMessagesEn: Record<string, string> = {
   'stone.you_turn': 'You turn to stone...',
   'stone.you_turn_eat': 'You turn to stone.',
   // the hiss
-  'stone.cough': 'You hear a cough from {mon|the}!',
-  'stone.hear_hissing': 'You hear hissing.',
+  'stone.cough': 'a cough from {mon|the}!',
+  'stone.hear_hissing': 'hissing.',
   'stone.blowing_kiss': '{mon|The} appears to be blowing you a kiss...',
-  'stone.hissing': 'You hear {mon|the_s} hissing!',
+  'stone.hissing': '{mon|the_s} hissing!',
+  'stone.grimace': '{mon|The} seems to grimace.',
   // monsters
   'stone.mon_turns': '{mon|The} turns to stone.',
   'stone.mon_turns_x': '{mon|The} turns to stone!',
@@ -67,7 +68,7 @@ export const stoningMessagesEn: Record<string, string> = {
   'statue.historic_guilt': 'You feel guilty about damaging such a historic statue.',
   'statue.shatters': 'The statue shatters.',
   'statue.crumbles': 'The {item} crumbles.',
-  'statue.hear_crumbling': 'You hear stone crumbling.',
+  'statue.hear_crumbling': 'stone crumbling.',
   // statue traps and stone to flesh: animate_statue()
   'statue.word': 'statue',
   'statue.animate': '{owner} {statue} {how}!',

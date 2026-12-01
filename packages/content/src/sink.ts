@@ -11,6 +11,8 @@
 // Not ported: trycall() (naming an unidentified type, nowhere in the port), so a ring's line
 // names it only to the player; selftouch() and stop_donning() (no multi-turn donning); Deafness
 // (she always hears). The ring the sink keeps 1 time in 5 lies buried under it (m30).
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import {
   cellIndex,
   getLevel,
@@ -91,7 +93,18 @@ const MEAT_RING = 'nh:meat_ring';
  * midst."). ref: src/fountain.c sink_backs_up()
  */
 export function sinkBacksUp(ctx: Ctx, x: number, y: number): void {
-  say(ctx, blind(ctx) ? 'sink.flupp_blind' : 'sink.flupp');
+  // "Flupp!  " only when heard (Deaf-aware)
+  const hears = !deaf(ctx.state);
+  say(
+    ctx,
+    !blind(ctx)
+      ? hears
+        ? 'sink.flupp'
+        : 'sink.flupp_deaf'
+      : hears
+        ? 'sink.flupp_blind'
+        : 'sink.splashes_face',
+  );
   const level = getLevel(ctx.state);
   const bits = sinkBits(ctx.state, level.id, x, y);
   if (!(bits & SINK_LOOT.S_LRING)) {
@@ -215,10 +228,10 @@ export function drinksink(ctx: Ctx, quaff: SinkQuaff): void {
       break;
     // more odd messages --JJB
     case 11:
-      say(ctx, 'sink.clanking');
+      youHear(ctx, 'sink.clanking');
       break;
     case 12:
-      say(ctx, 'sink.song');
+      youHear(ctx, 'sink.song');
       break;
     case 13:
       say(ctx, 'sink.stench');
@@ -371,7 +384,7 @@ export function dosinkring(ctx: Ctx, obj: Entity): void {
       say(ctx, 'sink.ring.shock_resistance');
       break;
     case 'nh:ring_of_conflict':
-      say(ctx, 'sink.ring.conflict');
+      youHear(ctx, 'sink.ring.conflict');
       break;
     case 'nh:ring_of_sustain_ability': // KMH
       say(ctx, 'sink.ring.sustain_ability');
@@ -446,7 +459,7 @@ export function dosinkring(ctx: Ctx, obj: Entity): void {
       say(ctx, 'sink.ring.glows', { color: hcolor(ctx, 'white') });
   }
   // ideed: trycall() is not ported
-  if (!ideed && !nosink) say(ctx, 'sink.ring_bouncing');
+  if (!ideed && !nosink) youHear(ctx, 'sink.ring_bouncing');
   if (!ctx.rng.rn2(20) && !nosink) {
     say(ctx, 'sink.backs_up', { item: ctx.defs.itemName(ctx.state, obj) });
     dropx(ctx, obj);
@@ -508,7 +521,8 @@ export function dipsink(ctx: Ctx, obj: Entity | 'hands'): void {
       break;
     case POT_ACID:
       // acts like a drain cleaner product
-      say(ctx, blind(ctx) ? 'sink.sucking_sound' : 'sink.less_clogged');
+      if (!blind(ctx)) say(ctx, 'sink.less_clogged');
+      else if (!deaf(ctx.state)) youHear(ctx, 'sink.sucking_sound');
       break;
     case 'nh:potion_of_levitation':
       sinkBacksUp(ctx, at.x, at.y);

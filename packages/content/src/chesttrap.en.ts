@@ -12,8 +12,8 @@ export const chestTrapMessagesEn: Record<string, string> = {
   'btrap.item.secret_door': 'secret door',
   'btrap.item.tin': 'tin',
   'btrap.see_door_explode': 'KABOOM!!  You see a door explode.',
-  'btrap.hear_distant': 'You hear a distant explosion.',
-  'btrap.hear_nearby': 'You hear a nearby explosion.',
+  'btrap.hear_distant': 'a distant explosion.',
+  'btrap.hear_nearby': 'a nearby explosion.',
   'kick.kick_the_door': 'You kick the door.',
   'killer.explosion': 'an explosion',
 

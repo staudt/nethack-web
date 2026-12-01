@@ -21,6 +21,7 @@
 // special_stock() (Izchak refusing the Candelabrum: m23 leaves it out), balls and chains, the
 // spellbook, oil, horn and bag usage fees (no callers yet), remote_burglary(). The Keystone
 // Kops are kops.ts's (call_kops(), kops_gone()).
+import { deaf } from './deaf';
 import { recordAchievement } from './achieve';
 import { apAsThing } from './mimicstate';
 import {
@@ -1461,7 +1462,7 @@ export function stolenValue(
           key: 'shk.thief',
           params: { shk: shkname(ctx, e), name: plname(ctx) },
         });
-      else ctx.emit({ type: 'msg', key: 'shk.thief_scream' });
+      else if (!deaf(ctx.state)) ctx.emit({ type: 'msg', key: 'shk.thief_scream' });
     }
     hotPursuit(ctx, shk);
     angryGuards(ctx, false);

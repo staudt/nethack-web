@@ -9,7 +9,7 @@
 // too. `dofiretrap()` serves the fire trap (m17), the magic trap's fate 12, a monster's 1-in-21
 // magic trap and a trapped box's fire (chesttrap.ts).
 //
-// Not modelled: deafness (the roar is only its message), Half_physical_damage, Half_spell_damage, wall
+// Not modelled: Half_physical_damage, Half_spell_damage, wall
 // passers, golems, polymorph and the hero under water. (Her steed: C's steedintrap() after
 // domagictrap() does nothing for a magic trap.)
 import { mAt } from './wormstate';
@@ -62,6 +62,8 @@ import { drainEn, pwOf, setPw } from './uenergy';
 import { heroForm, upolyd } from './upoly';
 import { atQuestEntrance, inQuest, isQstart } from './levelflags';
 import { polyGender } from './gender';
+import { deaf, incrDeaf } from './deaf';
+import { youHear } from './hear';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -246,10 +248,11 @@ function fireTrapMon(ctx: Ctx, mon: Entity, trap: Trap): TrapResult {
 
 /**
  * One of domagictrap()'s twenty fates (1..20). 1-9: a flash of light blinds her (`rn1(5, 10)`
- * turns) and a deafening roar wakes the monsters within 7 squares after `rnd(4)` monsters
+ * turns), a deafening roar deafens her (`rn1(20, 30)` turns; already deaf, "You feel rankled."
+ * and `rn1(5, 15)` more) and wakes the monsters within 7 squares after `rnd(4)` monsters
  * appear next to her; 10: nothing; 11: a low hum toggles her invisibility; 12: a tower of flame; 13-18: odd feelings;
  * 19: +1 Charisma and the adjacent monsters are tamed; 20: worn and wielded items are uncursed.
- * ref: src/trap.c domagictrap() (no deafness)
+ * ref: src/trap.c domagictrap()
  */
 export function magicTrapFate(ctx: Ctx, fate: number): void {
   const hero = getPlayer(ctx.state);
@@ -265,8 +268,15 @@ export function magicTrapFate(ctx: Ctx, fate: number): void {
       // still seeing: the Eyes of the Overworld
       if (!hasProp(hero, P.BLINDED)) say(ctx, 'blind.vision_clears');
     } else if (!blind) say(ctx, 'magictrap.flash');
-    // deafness effects: deafness is not modelled, so she always hears it
-    say(ctx, 'magictrap.roar');
+    // deafness effects
+    if (!deaf(ctx.state)) {
+      youHear(ctx, 'magictrap.roar');
+      incrDeaf(ctx, ctx.rng.rn2(20) + 30); // rn1(20, 30)
+    } else {
+      // magic vibrations still hit you
+      say(ctx, 'magictrap.rankled');
+      incrDeaf(ctx, ctx.rng.rn2(5) + 15); // rn1(5, 15)
+    }
     while (cnt--) makemon(ctx, null, { x: p.x, y: p.y }, { level: p.level, adjacentOk: true });
     // roar: wake monsters in vicinity, after placing trap-created ones
     wakeNearto(ctx, p.x, p.y, 7 * 7);
@@ -277,7 +287,7 @@ export function magicTrapFate(ctx: Ctx, fate: number): void {
       return;
     case 11: {
       // toggle intrinsic invisibility
-      say(ctx, 'magictrap.low_hum');
+      youHear(ctx, 'magictrap.low_hum');
       const blind = hasProp(hero, P.BLINDED);
       const hp = hero.c.props?.[P.INVIS];
       const hInvis = !!hp && (hp.intrinsic || hp.timeout > 0);
@@ -306,7 +316,7 @@ export function magicTrapFate(ctx: Ctx, fate: number): void {
       say(ctx, 'magictrap.shiver');
       return;
     case 14:
-      say(ctx, halluc(ctx) ? 'magictrap.moon_howling' : 'magictrap.distant_howling');
+      youHear(ctx, halluc(ctx) ? 'magictrap.moon_howling' : 'magictrap.distant_howling');
       return;
     case 15:
       if (isQstart(ctx.state))

@@ -10,6 +10,7 @@ import { registerShuffle } from './o_init';
 import { registerStone } from './stone';
 import { nameItem } from './objnam';
 import { registerProps } from './props';
+import { registerDeaf } from './deaf';
 import { registerArtiGlow } from './artiglow';
 import { registerPerception } from './perception';
 import { registerMState } from './mstate';
@@ -188,6 +189,7 @@ export const vanillaMod: Mod = {
     api.defineAction(enhanceAction);
     registerNomul(api);
     registerProps(api);
+    registerDeaf(api); // the DEAF timeout's end and the Deaf status
     registerArtiGlow(api); // after the worn-property cache's refresh
     registerPerception(api);
     registerMState(api);

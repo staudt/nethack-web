@@ -3,9 +3,10 @@
 // killer) is slimestate.ts's.
 // ref: src/timeout.c slime_dialogue(), slimed_to_death(), nh_timeout() SLIMED; src/botl.c bl_slime
 //
-// Not ported: the hero displayed as a green slime on the last turn (mappearance), deafness,
+// Not ported: the hero displayed as a green slime on the last turn (mappearance),
 // light sources of a shining form, genocide ("slimicide": nothing can be genocided).
 import { getPlayer, type Ctx, type ModApi, type Msg } from '@nh/core';
+import { deafAtLeast5 } from './deaf';
 import { done } from './end';
 import { stopOccupation } from './eat';
 import { hcolor } from './hcolor';
@@ -64,6 +65,9 @@ function slimeTimeout(ctx: Ctx): void {
         stopOccupation(ctx);
         ctx.interrupt(); // if (multi > 0) nomul(0)
       }
+      break;
+    case 2: // skin begins to peel
+      deafAtLeast5(ctx);
       break;
     case 1: // turning into slime: if also turning to stone, stop doing that (no message)
       if (isStoned(ctx.state)) makeStoned(ctx, 0, null, null);

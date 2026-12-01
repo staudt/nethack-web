@@ -8,6 +8,7 @@
 // objects or corpses exist), poisoned objects, the hero's ball and chain, the "YUM YUM"
 // scroll's "Yum!", Rider corpses; an artifact resists being eaten only through obj_resists()
 // (95 in 100), without C's touch_artifact() check for the eater.
+import { youHear } from './hear';
 import { reviveCorpseLate } from './rider';
 import { isRider, vegan as veganDef } from './mondata';
 import {
@@ -105,7 +106,7 @@ export function meatmetal(ctx: Ctx, mon: Entity): 0 | 1 {
     } else {
       if (heroSees(ctx, pos))
         say(ctx, 'meat.eats', { mon: monNam(ctx, mon), item: name(ctx, otmp) });
-      else say(ctx, 'meat.hear_crunch');
+      else youHear(ctx, 'meat.hear_crunch');
       setMeating(ctx, mon.id, Math.trunc(weight(ctx.defs, otmp, ctx.state) / 2) + 1);
       mConsumeObj(ctx, mon, otmp);
       // left behind a pile?
@@ -163,7 +164,7 @@ export function meatobj(ctx: Ctx, mon: Entity): 0 | 1 {
       ++count;
       if (heroSees(ctx, pos))
         say(ctx, 'meat.eats', { mon: monNam(ctx, mon), item: name(ctx, otmp) });
-      else say(ctx, 'meat.hear_slurp');
+      else youHear(ctx, 'meat.hear_slurp');
       mConsumeObj(ctx, mon, otmp);
     }
   }
@@ -173,7 +174,7 @@ export function meatobj(ctx: Ctx, mon: Entity): 0 | 1 {
         mon: monNam(ctx, mon),
         item: first ?? '',
       });
-    else say(ctx, ecount === 1 ? 'meat.hear_slurp' : 'meat.hear_slurps');
+    else youHear(ctx, ecount === 1 ? 'meat.hear_slurp' : 'meat.hear_slurps');
   }
   return count > 0 || ecount > 0 ? 1 : 0;
 }
@@ -202,7 +203,7 @@ export function meatcorpse(ctx: Ctx, mon: Entity): 0 | 1 {
     }
     if (heroSees(ctx, pos) && canSpotMon(ctx, mon))
       say(ctx, 'meat.eats', { mon: monNam(ctx, mon), item: name(ctx, otmp) });
-    else say(ctx, 'meat.hear_masticate');
+    else youHear(ctx, 'meat.hear_masticate');
     mConsumeObj(ctx, mon, otmp);
     return 1;
   }

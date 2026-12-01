@@ -11,6 +11,8 @@
 // hallucinated monster explosion names.
 // A shop door the blast destroys is the hero's damage to pay for (pay_for_damage()): every
 // explosion here is hers (C's type >= 0).
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import { isVampshifter } from './chamstate';
 import { mAt } from './wormstate';
 import { uSteed, withSteedAt } from './steedstate';
@@ -283,12 +285,12 @@ export function explode(
       strMsg = { key: 'explode.explosion' }; // generic
       generic = true;
     }
-    if (!scroll) {
-      say(ctx, 'explode.hear_blast');
+    if (!deaf(ctx.state) && !scroll) {
+      youHear(ctx, 'explode.hear_blast');
       didmsg = true;
     }
   }
-  if (!didmsg) say(ctx, 'explode.boom');
+  if (!deaf(ctx.state) && !didmsg) say(ctx, 'explode.boom');
 
   let uhurt: 0 | 1 | 2 = 0;
   const shopdamage: ShopDamageFlag = { damaged: false };
@@ -476,7 +478,7 @@ setDeathExplosion((ctx, def, at, byHero, swallower) => {
   // a gas spore exploding inside an engulfer: suppress the usual explosion since it's contained
   // (the hero as the engulfer is 7f's polymorph)
   const tmp = atk.n ? ctx.rng.d(atk.n, atk.d) : atk.d ? ctx.rng.d(def.level + 1, atk.d) : 0;
-  say(ctx, 'explode.hear_explosion');
+  youHear(ctx, 'explode.hear_explosion');
   const hp = magr.c.hp;
   if (hp) hp.cur -= tmp;
   const spotted = canSpotMon(ctx, magr);

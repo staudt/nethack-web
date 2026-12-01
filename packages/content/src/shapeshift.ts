@@ -14,6 +14,7 @@
 // `gd.disintegested` (a digested or disintegrated vampshifter "transforms" unless its form is
 // amorphous). A shapeshifting steed changes on her square (mstate.ts lends it) and newcham()
 // calls poly_steed().
+import { youHear } from './hear';
 import {
   getLevel,
   getPlayer,
@@ -209,7 +210,8 @@ export function vamprises(ctx: Ctx, mon: Entity): boolean {
     if (closedDoor(ctx, level, p.x, p.y)) {
       const trapped = doorTrapped(ctx, p.level, p.x, p.y);
       const seeit = p.level === ctx.state.currentLevel && heroSees(ctx, p);
-      if (!seeit) say(ctx, trapped ? 'shapeshift.hear_explosion' : 'shapeshift.hear_door_smashed');
+      if (!seeit)
+        youHear(ctx, trapped ? 'shapeshift.hear_explosion' : 'shapeshift.hear_door_smashed');
       else if (!canSpotMon(ctx, mon))
         say(ctx, trapped ? 'shapeshift.see_door_explode' : 'shapeshift.see_door_smashed');
       else if (!dream)

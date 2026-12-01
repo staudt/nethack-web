@@ -1,4 +1,5 @@
 // Melee combat: the hero attacking monsters and monsters attacking the hero.
+import { youHear } from './hear';
 import { bumpConduct, conductOf, setConduct } from './conduct';
 import { isWeptool } from './material';
 import { levelDifficulty } from './levdiff';
@@ -1741,7 +1742,7 @@ export function monsterAttack(ctx: Ctx, monId: EntityId, ap?: Pos): void {
           else missmu(ctx, mon, name, tmp === j, atk);
         } else if (digests(def)) say0(ctx, 'combat.gulps_air', { mon: name });
         else if (canseemon(ctx, mon)) say0(ctx, 'combat.lunges_recoils', { mon: name });
-        else say0(ctx, isWhirly(def) ? 'combat.hear_rushing' : 'combat.hear_splat');
+        else youHear(ctx, isWhirly(def) ? 'combat.hear_rushing' : 'combat.hear_splat');
         break;
       }
       // AT_BREA, AT_SPIT (step 5, at range)

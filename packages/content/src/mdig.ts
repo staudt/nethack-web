@@ -10,6 +10,7 @@
 // A tree tunnelled through drops a tree fruit 1 time in 3 (rnd_treefruit_at(), m26 step 6).
 // Not ported (DEVIATIONS "Digging"): the Rogue level; mon->weapon_check
 // is not kept, so a digger that found nothing to wield is not left wanting a pick.
+import { youHear } from './hear';
 import {
   getPlayer,
   inTown,
@@ -236,7 +237,7 @@ export function mdigTunnel(ctx: Ctx, mon: Entity): boolean {
   // only rock, trees and walls fall through to this point; mfndpos() never lets it in elsewhere
   if (!mayDig(ctx, level, p.x, p.y)) return false;
   if (isWallId(id)) {
-    if (ctx.rng.rn2(5) === 0) say(ctx, 'mdig.crashing_rock'); // flags.verbose
+    if (ctx.rng.rn2(5) === 0) youHear(ctx, 'mdig.crashing_rock'); // flags.verbose
     if (p.level === ctx.state.currentLevel) addShopDamage(ctx, p.x, p.y, 0);
     setTerrain(level, p.x, p.y, wallDugTo(ctx, level, p.x, p.y));
   } else if (id === T.tree) {

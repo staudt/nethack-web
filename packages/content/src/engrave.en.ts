@@ -57,6 +57,7 @@ export const engraveMessagesEn: Record<string, string> = {
   'engr.post.bugs_stop': 'The bugs on the {surface} stop moving!',
   'engr.post.ice_cubes': 'A few ice cubes drop from the wand.',
   'engr.post.drilling': 'You hear drilling!',
+  'engr.post.tremors': 'You feel tremors.',
   'engr.post.ice_chips': 'Ice chips fly up from the ice surface!',
   'engr.post.splinters': 'Splinters fly up from the bridge.',
   'engr.post.gravel': 'Gravel flies up from the floor.',
@@ -64,6 +65,7 @@ export const engraveMessagesEn: Record<string, string> = {
   'engr.post.flames': 'Flames fly from the wand.',
   'engr.post.lightning': 'Lightning arcs from the wand.',
   'engr.post.crackling': 'You hear crackling!',
+  'engr.post.hair_stands': 'Your hair stands up!',
 
   // doengrave(): the current engraving
   'engr.add_q': 'Do you want to add to the current engraving?',

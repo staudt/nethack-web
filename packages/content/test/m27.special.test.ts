@@ -32,6 +32,7 @@ import { mkshop, stockRoom } from '../src/shknam';
 import { dosounds } from '../src/sounds';
 import { SHTYPES } from '../src/shtypes';
 import { BEEHIVE, COURT, SWAMP, ZOO, fillZoo, roomDoors } from '../src/zoo';
+import { heardKey } from './itemHelpers';
 
 const probe: { fn: (ctx: Ctx) => void } = { fn: () => undefined };
 const probeMod: Mod = {
@@ -329,7 +330,7 @@ describe('level sounds from a shaped special room', () => {
       const events = run(m.state, (ctx) => {
         for (let k = 0; k < 2000; k++) dosounds(ctx);
       });
-      if (events.some((e) => e.type === 'msg' && /^sound\.zoo\./.test(e.key))) heard++;
+      if (events.some((e) => e.type === 'msg' && /^sound\.zoo\./.test(heardKey(e)))) heard++;
     }
     expect(heard).toBeGreaterThan(0);
   });

@@ -77,13 +77,14 @@ import {
 import { cantSeeSelf, heroInvisBlocked, heroInvisible, selfInvisMessage } from './invis';
 import { aggravate } from './mstate';
 import { roleIs } from './urole';
+import { deaf, makeDeaf } from './deaf';
 import { exercise } from './exercise';
 import { riding } from './steedstate';
 import { healLegs } from './legs';
 
 /**
  * ref: src/potion.c healup(): heals `nhp` and, if that goes past the maximum, raises the maximum
- * by `nxtra` and sets HP to it, and cures blindness and sickness when asked.
+ * by `nxtra` and sets HP to it, and cures blindness (and deafness) and sickness when asked.
  */
 export function healup(
   ctx: Ctx,
@@ -106,6 +107,8 @@ export function healup(
     // if it doesn't, blindness isn't cured"
     setUcreamed(ctx.state, 0);
     makeBlinded(ctx, 0, true);
+    // heal deafness too
+    makeDeaf(ctx, 0, true);
   }
   if (curesick) cureSick(ctx);
 }
@@ -438,8 +441,7 @@ const ATTRS: readonly Attr[] = ['str', 'int', 'wis', 'dex', 'con', 'cha'];
 
 /**
  * Troubles the potion of restore ability cannot fix (a blessed one then says "better", not
- * "great"). ref: src/apply.c unfixable_trouble_count(FALSE) (no Wounded_legs Dex loss, no
- * deafness)
+ * "great"). ref: src/apply.c unfixable_trouble_count(FALSE) (no Wounded_legs Dex loss)
  */
 function unfixableTroubleCount(ctx: Ctx): number {
   const h = heroEntity(ctx);
@@ -455,6 +457,7 @@ function unfixableTroubleCount(ctx: Ctx): number {
   if (hasProp(h, P.CONFUSION)) n++;
   if (hasProp(h, P.HALLUC)) n++;
   if (hd.vomiting > 0) n++;
+  if (deaf(ctx.state)) n++;
   return n;
 }
 

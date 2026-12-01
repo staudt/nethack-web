@@ -46,7 +46,7 @@ import {
   type Attr,
 } from './attrib';
 import { amaxSnapshot, attrMax, attrMin, restoreAmaxSnapshot } from './attrstate';
-import { unaware } from './btrapped';
+import { unaware } from './aware';
 import { resist, resistsMagm } from './buzz';
 import { monsterNearby } from './eat';
 import { done } from './end';

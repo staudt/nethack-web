@@ -19,6 +19,7 @@
 // no."), body parts (always feet), the atheism conduct. The choice is one menu of the corpses
 // here and then the carried corpses and Amulets (C asks about each floor corpse, then
 // getobj()).
+import { youHear } from './hear';
 import { bumpConduct, conductOf } from './conduct';
 import {
   NORMAL_SPEED,
@@ -257,7 +258,7 @@ function offerFakeAmulet(ctx: Ctx, obj: Entity, highaltar: boolean, altaralign: 
     offerTooSoon(ctx, altaralign);
     return;
   }
-  say(ctx, 'offer.thunderclap');
+  youHear(ctx, 'offer.thunderclap');
   if (it && !it.known.spe) {
     say(ctx, halluc(ctx) ? 'offer.mistake_halluc' : 'offer.mistake');
     it.known = { ...it.known, spe: true };

@@ -19,6 +19,7 @@
 // Not ported: Fire Brand's burning (left out of m20: it engraves as any blade), the literate
 // conduct (no conducts), body_part() (always "fingertip" and "hand"), Deaf (never deaf: "You
 // hear drilling!").
+import { deaf } from './deaf';
 import { bumpConduct } from './conduct';
 import {
   NORMAL_SPEED,
@@ -424,15 +425,18 @@ function sfxWand(ctx: Ctx, wand: Entity, s: SfxState, h: Here, frosted: boolean)
       s.type = 'engrave';
       identify('engr.is_digging');
       s.post = {
-        key: isBlind
-          ? 'engr.post.drilling' // not Deaf
-          : isGrave(h.level, h.x, h.y)
-            ? 'engr.post.chips'
-            : frosted
-              ? 'engr.post.ice_chips'
-              : isLoweredSpan(h.level, h.x, h.y)
-                ? 'engr.post.splinters'
-                : 'engr.post.gravel',
+        key:
+          isBlind && !deaf(ctx.state)
+            ? 'engr.post.drilling'
+            : isBlind
+              ? 'engr.post.tremors'
+              : isGrave(h.level, h.x, h.y)
+                ? 'engr.post.chips'
+                : frosted
+                  ? 'engr.post.ice_chips'
+                  : isLoweredSpan(h.level, h.x, h.y)
+                    ? 'engr.post.splinters'
+                    : 'engr.post.gravel',
       };
       break;
     // type = BURN wands
@@ -449,7 +453,7 @@ function sfxWand(ctx: Ctx, wand: Entity, s: SfxState, h: Here, frosted: boolean)
       if (!isBlind) {
         s.post = { key: 'engr.post.lightning' };
         s.doblind = true;
-      } else s.post = { key: 'engr.post.crackling' }; // not Deaf
+      } else s.post = { key: !deaf(ctx.state) ? 'engr.post.crackling' : 'engr.post.hair_stands' };
       break;
   }
 }

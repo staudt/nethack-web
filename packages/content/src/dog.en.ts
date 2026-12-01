@@ -25,10 +25,10 @@ export const dogMessagesEn: Record<string, string> = {
   'meat.spits': '{mon|The} spits {item|an} out in disgust!',
   'meat.engulfs': '{mon|The} engulfs {item|an}.',
   'meat.engulfs_several': '{mon|The} engulfs several objects.',
-  'meat.hear_crunch': 'You hear a crunching sound.',
-  'meat.hear_slurp': 'You hear a slurping sound.',
-  'meat.hear_slurps': 'You hear several slurping sounds.',
-  'meat.hear_masticate': 'You hear a masticating sound.',
+  'meat.hear_crunch': 'a crunching sound.',
+  'meat.hear_slurp': 'a slurping sound.',
+  'meat.hear_slurps': 'several slurping sounds.',
+  'meat.hear_masticate': 'a masticating sound.',
   'dog.it_eats': 'It eats {item|an}.',
   'dog.it_devours': 'It devours {item|an}.',
   'dog.starves': '{mon|The} starves.',
@@ -53,6 +53,6 @@ export const dogMessagesEn: Record<string, string> = {
   'action.swap': 'Swap places with {target|the}',
   // ref: src/mon.c xkilled()
   'luck.murderer': 'You murderer!',
-  'luck.thunder': 'You hear the rumble of distant thunder...',
-  'luck.applause': 'You hear the studio audience applaud!',
+  'luck.thunder': 'the rumble of distant thunder...',
+  'luck.applause': 'the studio audience applaud!',
 };

@@ -38,7 +38,7 @@ export const mthrowuMessagesEn: Record<string, string> = {
   'mthrow.vision_clears': 'Your vision quickly clears.',
   // breamm(), spitmm()
   'mthrow.coughs': '{mon|The} coughs.',
-  'mthrow.hear_cough': 'You hear a cough.',
+  'mthrow.hear_cough': 'a cough.',
   'mthrow.breathes': '{mon|The} breathes {breath}!',
   'mthrow.breath.magic_missile': 'fragments',
   'mthrow.breath.fire': 'fire',
@@ -49,7 +49,7 @@ export const mthrowuMessagesEn: Record<string, string> = {
   'mthrow.breath.poison_gas': 'poison gas',
   'mthrow.breath.acid': 'acid',
   'mthrow.dry_rattle': 'A dry rattle comes from {mon|the_s} throat.',
-  'mthrow.hear_dry_rattle': 'You hear a dry rattle nearby.',
+  'mthrow.hear_dry_rattle': 'a dry rattle nearby.',
   'mthrow.spits': '{mon|The} spits venom!',
   'action.nh:fire': 'Fire',
   'throw.volley_shoot': 'You shoot {n} {item}.',

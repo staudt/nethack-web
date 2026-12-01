@@ -27,6 +27,7 @@
 //
 // Not ported: monstseesu() (monsters do not learn her resistances); body_part()
 // (always "eyes" and "lungs").
+import { deaf } from './deaf';
 import {
   cellIndex,
   getLevel,
@@ -481,7 +482,7 @@ export function fumaroles(ctx: Ctx): void {
       if (u && u.level === level.id && (u.x - x) ** 2 + (u.y - y) ** 2 < 15) loud = true;
     }
   }
-  if (!snd) return;
+  if (!snd || deaf(ctx.state)) return;
   const key = loud ? 'gascloud.whoosh_loud' : 'gascloud.whoosh';
   const d = (ctx.state.modData['nh'] ??= {}) as { whoosh?: [string, number] };
   const last = d.whoosh;

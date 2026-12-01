@@ -8,6 +8,8 @@
 // it for objects teleported onto a pit or hole (rloco()).
 // The objects in a pit, hole or pool a boulder fills are buried (bury.ts bury_objs()).
 // Not ported: the Plane of Water, globs merging, the teetering-at-a-pit tumble, ship_object().
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import {
   cellIndex,
   contents,
@@ -169,7 +171,7 @@ export function boulderFlooreffects(
     }
   }
   if (!squished) {
-    if (blind && uAt) say(ctx, 'boulder.crash_beneath');
+    if (blind && uAt) youHear(ctx, 'boulder.crash_beneath');
     else if (!blind && cansee)
       say(
         ctx,
@@ -181,7 +183,7 @@ export function boulderFlooreffects(
             ? 'boulder.plugs_hole_floor'
             : 'boulder.fills_pit',
       );
-    else say(ctx, 'boulder.hear_verb', { verb: { key: `boulder.verb.${verb}` } });
+    else youHear(ctx, 'boulder.hear_verb', { verb: { key: `boulder.verb.${verb}` } });
   }
   // deletedwithboulder: delfloortrap() (lets a monster still in it out), reset_utrap()
   const filled = trapAt(level, x, y);
@@ -293,7 +295,7 @@ export function boulderHitsPool(
           what: name,
           water: what,
         });
-      else say(ctx, lava ? 'boulder.hear_sizzle' : 'boulder.hear_splash');
+      else if (!deaf(ctx.state)) youHear(ctx, lava ? 'boulder.hear_sizzle' : 'boulder.hear_splash');
       wakeNearto(ctx, rx, ry, 40);
     }
     const hp = getPlayer(ctx.state).c.pos;
@@ -501,7 +503,7 @@ export function flooreffects(
     // reasonably bulky objects (arbitrary) splash when dropped; if you're floating above the
     // water even small things make noise
     const floating = levitating(ctx) || flying(ctx);
-    if ((heroBlind(ctx.defs, ctx.state) || floating) && heroAtXY(ctx, x, y)) {
+    if ((heroBlind(ctx.defs, ctx.state) || floating) && !deaf(ctx.state) && heroAtXY(ctx, x, y)) {
       if (weight(ctx.defs, obj, ctx.state) > WT_SPLASH_THRESHOLD) say(ctx, 'flooreffects.splash');
       else if (floating) say(ctx, 'flooreffects.plop');
     }
@@ -535,7 +537,7 @@ function hotGround(ctx: Ctx, obj: Entity, x: number, y: number): boolean {
   if (obj.def === 'nh:potion_of_oil') survival = 100;
   if (objResists(ctx, obj, survival, 100)) return false;
   if (seen) say(ctx, many ? 'flooreffects.shatter_heat_pl' : 'flooreffects.shatters_heat');
-  else say(ctx, 'flooreffects.hear_shatter');
+  else youHear(ctx, 'flooreffects.hear_shatter');
   potionVaporsLate(ctx, obj, x, y);
   if (ctx.state.entities[String(obj.id)]) destroyObj(ctx, obj);
   return true;

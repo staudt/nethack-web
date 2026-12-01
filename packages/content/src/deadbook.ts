@@ -8,6 +8,7 @@
 // ref: src/spell.c deadbook(), deadbook_pacify_undead(); src/mkroom.c mkundead()
 //
 // Not ported: body_part(SPINE) for a polymorphed hero (always "spine").
+import { youHear } from './hear';
 import { recordAchievement } from './achieve';
 import { levelDifficulty } from './levdiff';
 import { isVampshifter } from './chamstate';
@@ -115,7 +116,7 @@ export function deadbook(ctx: Ctx, book: Entity): void {
     const menorah = uHave(ctx.state, 'menorah');
     if (!bell || !menorah) {
       say(ctx, 'deadbook.chill');
-      if (!bell) say(ctx, 'deadbook.chime');
+      if (!bell) youHear(ctx, 'deadbook.chime');
       if (!menorah) say(ctx, 'deadbook.amused');
       return;
     }

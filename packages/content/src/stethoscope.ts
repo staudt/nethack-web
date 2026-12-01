@@ -6,6 +6,7 @@
 // together change with each move she makes). Riding, listening down is the steed's status.
 // Not ported: Deafness, being underwater,
 // mapping a corpse felt while blind; mstatusline() is the probing line zap.ts prints.
+import { youHear } from './hear';
 import {
   DIRS,
   DIR_LIST,
@@ -166,13 +167,13 @@ export function answerStethoscope(ctx: Ctx, value: Json, data: Json): number {
       const dead = itsDead(ctx, level, hp.x, hp.y);
       if (dead === 'time') res = NORMAL_SPEED;
       else if (!dead) {
-        if (isStronghold(ctx.state, level)) say(ctx, 'steth.hellfire');
+        if (isStronghold(ctx.state, level)) youHear(ctx, 'steth.hellfire');
         else say(ctx, 'steth.floor_healthy', { surface: surfaceKey(ctx, level, hp.x, hp.y) });
       }
     }
     return res;
   } else if (obj.c.item.buc === 'cursed' && !ctx.rng.rn2(2)) {
-    say(ctx, 'steth.heart_beat');
+    youHear(ctx, 'steth.heart_beat');
     return res;
   }
   // confdir(FALSE)
@@ -184,7 +185,7 @@ export function answerStethoscope(ctx: Ctx, value: Json, data: Json): number {
   const rx = hp.x + DIRS[dir].x;
   const ry = hp.y + DIRS[dir].y;
   if (!inBounds(level, rx, ry)) {
-    say(ctx, 'steth.typing');
+    youHear(ctx, 'steth.typing');
     return 0;
   }
   const mtmp = mAt(ctx.state, level.id, rx, ry);
@@ -208,12 +209,12 @@ export function answerStethoscope(ctx: Ctx, value: Json, data: Json): number {
   if (unmapInvisible(ctx, rx, ry)) say(ctx, 'steth.invis_moved');
   const id = level.palette[level.cells[ry * level.width + rx] ?? 0];
   if (isSdoorId(id)) {
-    say(ctx, 'steth.hollow', { what: '@steth.door' });
+    youHear(ctx, 'steth.hollow', { what: '@steth.door' });
     setTerrain(level, rx, ry, cvtSdoorToDoor(level, id));
     return res;
   }
   if (id === T.scorr) {
-    say(ctx, 'steth.hollow', { what: '@steth.passage' });
+    youHear(ctx, 'steth.hollow', { what: '@steth.passage' });
     setTerrain(level, rx, ry, T.corr);
     return res;
   }
@@ -268,7 +269,7 @@ function itsDead(ctx: Ctx, level: Level, x: number, y: number): boolean | 'time'
           ? '@steth.jim.he'
           : '@steth.jim.it';
     } else who = '@steth.jim.they';
-    say(ctx, 'steth.jim', { who });
+    youHear(ctx, 'steth.jim', { who });
     return 'time';
   }
   if (corpse) {

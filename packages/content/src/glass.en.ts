@@ -36,7 +36,7 @@ export const glassMessagesEn: Record<string, string> = {
   'mirror.fails_to_notice': '{mon|The} fails to notice your {mirror}.',
   'mirror.no_reflection': "{mon|The} doesn't have a reflection.",
   'mirror.frozen': '{mon|The} is frozen by its reflection.',
-  'mirror.hear_stop': 'You hear something stop moving.',
+  'mirror.hear_stop': 'something stop moving.',
   'mirror.confuses_itself': '{mon|The} confuses itself!',
   'mirror.admires': '{mon|The} admires {self} in your {mirror}.',
   'mirror.admires.plural': '{mon|The} admire {self} in your {mirror}.',

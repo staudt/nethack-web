@@ -11,7 +11,7 @@ import {
   type GameState,
 } from '@nh/core';
 import { addMon } from './helpers';
-import { ctxFor, defs, levelSetup, plainKit } from './itemHelpers';
+import { ctxFor, defs, heardKey, levelSetup, plainKit } from './itemHelpers';
 
 export const ROOM = [
   '..........',
@@ -36,7 +36,7 @@ export function fullCtx(state: GameState): FullCtx {
 }
 
 export const keys = (ctx: FullCtx): string[] =>
-  ctx.events.flatMap((e) => (e.type === 'msg' ? [e.key] : []));
+  ctx.events.flatMap((e) => (e.type === 'msg' ? [heardKey(e)] : []));
 
 /** The hero (at 2,2) with a plain kit and lots of HP, no worn armor; a fresh ctx. */
 export function room(seed = 1, rows: string[] = ROOM) {

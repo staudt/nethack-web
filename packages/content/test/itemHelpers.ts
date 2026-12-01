@@ -72,6 +72,15 @@ export function bareState(seed = 1): GameState {
   return s;
 }
 
+/**
+ * A message's key, or for a You_hear() line (`hear.you`, `hear.barely`, `hear.dream`, m30) the
+ * key of what is heard.
+ */
+export function heardKey(e: { key: string; params?: Msg['params'] }): string {
+  const line = e.params?.['line'];
+  return /^hear\.(you|barely|dream)$/.test(e.key) && typeof line === 'object' ? line.key : e.key;
+}
+
 /** Renders a Msg with the English catalog; `{x|an}` adds a/an unless the text starts with a digit or "the "; `{x|the}`, `{x|The}`, `{x|the_s}`, `{x|The_s}` as in the UI ('=Name' is a proper name; '{...}' a message in JSON). */
 export function render(msg: Msg | string, cat: Record<string, string> = messagesEn): string {
   if (typeof msg === 'string')

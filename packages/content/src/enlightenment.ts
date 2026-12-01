@@ -14,6 +14,7 @@
 // your pony.", "You and your pony are flying.", "Your pony is trapped in a pit.", "You are stuck
 // to your pony's saddle."; the steed's wounded legs are wizard-mode only in C, so not listed.
 // from_what() is wizard-mode only in C and is not ported.
+import { deaf } from './deaf';
 import { isStoned } from './stonestate';
 import { isSlimed } from './slimestate';
 import { resistsDrliHero } from './exper';
@@ -202,6 +203,7 @@ export function statusEnlightenment(ctx: Ctx, magic: boolean): Msg[] {
         : 'temporarily';
     are(`blind.${how}`);
   }
+  if (deaf(ctx.state)) are('deaf');
   if (utrap(ctx)) {
     // trap_predicament(): TT_BEARTRAP or TT_PIT
     const p = h.c.pos;

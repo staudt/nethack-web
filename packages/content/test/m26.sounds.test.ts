@@ -34,7 +34,7 @@ import { VAULT, setEgd, type Egd } from '../src/vaultstate';
 import { wizTerrainWish } from '../src/wizard/terrainwish';
 import { BARRACKS, BEEHIVE, COURT, MORGUE, SWAMP, ZOO } from '../src/zoo';
 import { addMon } from './helpers';
-import { defs, levelSetup, plainKit } from './itemHelpers';
+import { defs, heardKey, levelSetup, plainKit } from './itemHelpers';
 
 const probe: { fn: (ctx: Ctx) => void } = { fn: () => undefined };
 const probeMod: Mod = {
@@ -58,7 +58,7 @@ const engine = createEngine([vanillaMod, probeMod]);
 function run(state: GameState, fn: (ctx: Ctx) => void): string[] {
   probe.fn = fn;
   const r = engine.step(state, { type: 'mod', action: 'sound-probe:run' });
-  return r.events.flatMap((e) => (e.type === 'msg' ? [e.key] : []));
+  return r.events.flatMap((e) => (e.type === 'msg' ? [heardKey(e)] : []));
 }
 
 /** The distinct lines of `n` turns' dosounds(), sorted. */
@@ -339,8 +339,9 @@ describe('dosounds(): the shop and the temple', () => {
       for (let i = 0; i < 6000; i++) dosounds(ctx);
     };
     const r = engine.step(s.state, { type: 'mod', action: 'sound-probe:run' });
-    const praise = r.events.find((e) => e.type === 'msg' && e.key === 'sound.temple.0');
-    expect(praise?.type === 'msg' && typeof praise.params?.['god']).toBe('string');
+    const praise = r.events.find((e) => e.type === 'msg' && heardKey(e) === 'sound.temple.0');
+    const line = praise?.type === 'msg' ? praise.params?.['line'] : undefined;
+    expect(typeof line === 'object' && typeof line.params?.['god']).toBe('string');
     // she stands by the temple: the priest and the altar are in sight
     const level = lvl(s.state);
     level.cells = level.cells.map((c, i) => (c === 0 && i % level.width < 9 ? 1 : c)); // no column

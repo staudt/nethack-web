@@ -6,6 +6,7 @@
 //
 // Not ported: dropping a box from a height (hitfloor() -> dropz(with_impact)), Deafness,
 // Soundeffect().
+import { youHear } from './hear';
 import { contents, getLevel, getPlayer, type Ctx, type Entity, type Msg } from '@nh/core';
 import { EGG } from './eggstate';
 import { costlySpot, eshkOf, insideShop, shopKeeper, uShops } from './eshk';
@@ -63,7 +64,7 @@ export function containerImpactDmg(
     if (o.def === 'nh:mirror') changeLuck(ctx, -2);
     // eggs laid by you. penalty is -1 per egg, max 5, but it's always exactly 1 that breaks
     if (o.def === EGG && it.spe && it.corpseOf) changeLuck(ctx, -1);
-    say(ctx, `boxdmg.muffled_${result}`);
+    youHear(ctx, `boxdmg.muffled_${result}`);
     if (costly) {
       if (frominv && !it.unpaid) it.noCharge = true;
       loss += stolenValue(ctx, o, x, y, peaceful, true);

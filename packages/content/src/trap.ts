@@ -9,6 +9,7 @@
 // src/pager.c doidtrap(). Also the teleport moves, which the trap code and teleds() share:
 // src/teleport.c teleds(), safe_teleds(), tele(), scrolltele(), level_tele(), rloc(),
 // rloc_to_core(), u_teleport_mon() (the spots come from teleport.ts)
+import { youHear } from './hear';
 import { dismountSteed, isSteed, riding, setUmoved, uSteed, withSteedAt } from './steedstate';
 import { msgParam } from './mname';
 import { monHasAmulet, uHave } from './uhave';
@@ -94,7 +95,7 @@ import {
   teleok,
 } from './teleport';
 import { askPosition, positionAnswer } from './getpos';
-import { unaware } from './btrapped';
+import { unaware } from './aware';
 import { poisoned } from './attrib';
 import { resistsMagm } from './buzz';
 import { defended } from './artidef';
@@ -633,7 +634,7 @@ function thituNamed(ctx: Ctx, tlev: number, dam: number, name: string, killer: s
 
 function arrowTrapYou(ctx: Ctx, levelId: string, trap: Trap): void {
   if (trap.once && trap.seen && ctx.rng.rn2(15) === 0) {
-    say(ctx, 'trap.arrow.click');
+    youHear(ctx, 'trap.arrow.click');
     deltrap(ctx, levelId, trap);
     return;
   }
@@ -651,7 +652,7 @@ function arrowTrapYou(ctx: Ctx, levelId: string, trap: Trap): void {
 
 function dartTrapYou(ctx: Ctx, levelId: string, trap: Trap): void {
   if (trap.once && trap.seen && ctx.rng.rn2(15) === 0) {
-    say(ctx, 'trap.dart.click');
+    youHear(ctx, 'trap.dart.click');
     deltrap(ctx, levelId, trap);
     return;
   }
@@ -1746,7 +1747,7 @@ function squeakyMon(ctx: Ctx, levelId: string, mon: Entity, trap: Trap): TrapRes
     const could = clearPath(level, opaque, hp.x, hp.y, p.x, p.y, blockersOf(ctx, level.id));
     const range = could ? 9 : 5;
     const near = (p.x - hp.x) ** 2 + (p.y - hp.y) ** 2 <= range * range;
-    say(ctx, near ? 'trap.squeak.hear_near' : 'trap.squeak.hear_far', { note });
+    youHear(ctx, near ? 'trap.squeak.hear_near' : 'trap.squeak.hear_far', { note });
   }
   wakeNearto(ctx, p.x, p.y, 40);
   return 'finished';
@@ -1835,7 +1836,7 @@ function webMon(ctx: Ctx, levelId: string, mon: Entity, trap: Trap, force: boole
   let tearWeb = false;
   if (TEARS_WEBS.includes(def.id)) tearWeb = true;
   else if ((def.id === 'nh:owlbear' || def.id === 'nh:bugbear') && !inSight) {
-    say(ctx, 'trap.web.roaring');
+    youHear(ctx, 'trap.web.roaring');
     setMtrapped(ctx, mon.id, true);
   } else {
     // S_GIANT, S_DRAGON && extra_nasty() (a dragon steed tears it from under her); long worms

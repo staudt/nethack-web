@@ -51,8 +51,8 @@ export const scrollMessagesEn: Record<string, string> = {
   'scroll.vibrate_feebly_pl': 'Your {item} vibrate feebly for a moment.',
 
   // scare monster
-  'scroll.scare.laughter': 'You hear maniacal laughter {where}.',
-  'scroll.scare.wailing': 'You hear sad wailing {where}.',
+  'scroll.scare.laughter': 'maniacal laughter {where}.',
+  'scroll.scare.wailing': 'sad wailing {where}.',
   'scroll.scare.close_by': 'close by',
   'scroll.scare.distance': 'in the distance',
   'scroll.scare.dust': 'The scroll turns to dust as you pick it up.',

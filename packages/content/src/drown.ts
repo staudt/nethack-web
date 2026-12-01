@@ -40,7 +40,7 @@ import { isOrganic } from './material';
 import { M_SEEN, monstseesu } from './musestate';
 import { xnameOf } from './objnam';
 import { burnAwaySlime, isSlimed } from './slimestate';
-import { unaware } from './btrapped';
+import { unaware } from './aware';
 import { done } from './end';
 import { ustuck } from './hackmove';
 import { losehp } from './hp';

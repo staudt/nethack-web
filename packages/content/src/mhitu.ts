@@ -41,7 +41,7 @@ import { findAc } from './stats';
 import { setMtrapped, setUtrap, utrap } from './trapstate';
 import { drainEn } from './uenergy';
 import { blockersOf } from './boulder';
-import { unaware } from './btrapped';
+import { unaware } from './aware';
 import { clearPath } from './clearpath';
 import { stopOccupation } from './eat';
 import { erodeArmor, destroyItems } from './erode';

@@ -14,6 +14,7 @@
 // horn crumble), and the corpses cant_revive() turns into a human
 // zombie or a doppelganger (aligned priests, unique monsters): neither monster exists, so those
 // corpses do not rise.
+import { youHear } from './hear';
 import { mAt } from './wormstate';
 import {
   getLevel,
@@ -379,7 +380,7 @@ function clawOut(ctx: Ctx, mon: Entity): void {
     if (canSpotMon(ctx, mon)) say(ctx, 'revive.claws_out', { mon: monNam(ctx, mon) });
     else say(ctx, 'revive.claws_out_something');
   } else if (hp && hp.level === p.level && (hp.x - p.x) ** 2 + (hp.y - p.y) ** 2 < 5 * 5) {
-    say(ctx, 'revive.scratching'); // You_hear() (the hero is never Deaf yet)
+    youHear(ctx, 'revive.scratching');
   }
   if (p.level === ctx.state.currentLevel) fillPitFn?.(ctx, p.x, p.y);
 }

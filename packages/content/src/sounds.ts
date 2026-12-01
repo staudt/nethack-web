@@ -10,8 +10,8 @@
 // the kind: fill_special_room() sets them, check_special_room() clears them by retyping the room
 // ordinary, which rooms.ts does here); the fountain and sink counts from levelfeat.ts.
 // get_iter_mons() walks C's fmon list (newest first); here the monsters are walked in id order,
-// as every other monster walk of the port. Not ported: Deafness and `flags.acoustics` (she always
-// hears), Unaware's "You dream that you hear", Soundeffect(), body_part() of other forms (the
+// as every other monster walk of the port. Not ported: `flags.acoustics`, Soundeffect(),
+// body_part() of other forms (the
 // morgue's hair, neck and head are a human's), mon_offmap() (monsters off the hero's level are
 // skipped).
 import {
@@ -28,7 +28,9 @@ import {
   type Room,
 } from '@nh/core';
 import { isVampshifter } from './chamstate';
+import { deaf } from './deaf';
 import { isSwallowed } from './engulfstate';
+import { youHear } from './hear';
 import { TEMPLE, epriOf, inhistemple, templeOccupied } from './epri';
 import { inhishop, isShopType, shopKeeper, uShops } from './eshk';
 import { uhimKey } from './gender';
@@ -51,8 +53,11 @@ import { BARRACKS, BEEHIVE, COURT, MORGUE, SWAMP, ZOO } from './zoo';
 
 const GOLD_PIECE: DefId = 'nh:gold_piece';
 
+/** You_hear1(): the level's sounds are heard as "You hear ..." (dreamt while Unaware). */
 const hear = (ctx: Ctx, key: string, params?: Record<string, string>): void =>
-  ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
+  youHear(ctx, key, params);
+/** pline() and You1(): the lines that are not You_hear()'s. */
+const say = (ctx: Ctx, key: string): void => ctx.emit({ type: 'msg', key });
 
 /**
  * A filled room of this kind is on the level (the room kind's level flag).
@@ -111,7 +116,8 @@ function throneMonSound(ctx: Ctx, level: Level, mon: Entity, hallu: number): boo
   ) {
     const which = ctx.rng.rn2(3) + hallu;
     // "Someone shouts \"Off with %s head!\"", uhis()
-    hear(ctx, which === 2 ? uhimKey(ctx.state, 'sound.court.2') : `sound.court.${which}`);
+    if (which === 2) say(ctx, uhimKey(ctx.state, 'sound.court.2'));
+    else hear(ctx, `sound.court.${which}`);
     return true;
   }
   return false;
@@ -133,7 +139,7 @@ function beehiveMonSound(ctx: Ctx, level: Level, mon: Entity, hallu: number): bo
 function morgueMonSound(ctx: Ctx, level: Level, mon: Entity, hallu: number): boolean {
   const def = ctx.defs.monster(mon.def);
   if ((def.flags.includes('undead') || isVampshifter(ctx, mon)) && monInRoom(level, mon, MORGUE)) {
-    hear(ctx, `sound.morgue.${ctx.rng.rn2(2) + hallu}`);
+    say(ctx, `sound.morgue.${ctx.rng.rn2(2) + hallu}`);
     return true;
   }
   return false;
@@ -216,7 +222,7 @@ function tendedShop(ctx: Ctx, level: Level, room: number): number | null {
 
 /** One turn's sounds of the hero's level. ref: src/sounds.c dosounds() */
 export function dosounds(ctx: Ctx): void {
-  if (isSwallowed(ctx) || uinwater(ctx)) return; // (Deaf and !flags.acoustics: never)
+  if (deaf(ctx.state) || isSwallowed(ctx) || uinwater(ctx)) return; // (no !flags.acoustics)
   const rn2 = (n: number): number => ctx.rng.rn2(n);
   const hallu = hasProp(getPlayer(ctx.state), P.HALLUC) ? 1 : 0;
   const level = getLevel(ctx.state);
@@ -227,7 +233,8 @@ export function dosounds(ctx: Ctx): void {
     if (getIterMons(ctx, (m) => throneMonSound(ctx, level, m, hallu))) return;
   }
   if (hasRoom(level, isKind(SWAMP)) && !rn2(200)) {
-    hear(ctx, `sound.swamp.${rn2(2) + hallu}`);
+    // You1(): "You hear mosquitoes!", "You smell marsh gas!"
+    say(ctx, `sound.swamp.${rn2(2) + hallu}`);
     return;
   }
   if (hasRoom(level, isKind(VAULT)) && !rn2(200)) {

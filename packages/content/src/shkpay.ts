@@ -6,6 +6,8 @@
 //
 // Not ported: deafness, invisibility, polymorphed heroes, Keystone Kops; a shopkeeper is never an
 // animal or mute by nature, so only a helpless one is mute (muteshk()).
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import { mAt } from './wormstate';
 import {
   cellIndex,
@@ -309,8 +311,8 @@ export function payForDamage(ctx: Ctx, dmgstr: DmgStr, cantMollify: boolean): vo
   } else {
     // make shk show up at the door, having yanked the hapless critter out of the way
     const other = monAt(ctx, level, x, y);
-    if (other && other.id !== shk && !muteshk(ctx, shk)) {
-      say(ctx, 'shk.damage.angry_voice');
+    if (other && other.id !== shk && !deaf(ctx.state) && !muteshk(ctx, shk)) {
+      youHear(ctx, 'shk.damage.angry_voice');
       say(ctx, 'shk.damage.out_of_my_way');
     }
     mnearto(ctx, shk, level.id, x, y); // RLOC_MSG

@@ -4,6 +4,7 @@
 // Not ported: the ball and chain (none exist); sinks under a flying object stop it as in NetHack
 // but nothing else (pools, lava) does. Gold blown out of a shop is the shop's (addtobill(),
 // credit_report(): m29 step 4); other goods leaving it are not billed, as in NetHack.
+import { youHear } from './hear';
 import {
   cellIndex,
   getPlayer,
@@ -120,7 +121,8 @@ export function scatter(
     // 9 in 10 chance of fracturing boulders or statues
     if (flags.mayFracture && (otmp.def === BOULDER || otmp.def === STATUE) && ctx.rng.rn2(10)) {
       if (otmp.def === BOULDER) {
-        say(ctx, cansee(ctx, levelId, sx, sy) ? 'boulder.breaks_apart' : 'boulder.hear_breaking');
+        if (cansee(ctx, levelId, sx, sy)) say(ctx, 'boulder.breaks_apart');
+        else youHear(ctx, 'boulder.hear_breaking');
         otmp.c.pos = { level: levelId, x: sx, y: sy }; // place_object()
         reindex(ctx.state, otmp);
         fractureRock(ctx, otmp, false);
@@ -131,7 +133,7 @@ export function scatter(
           ctx.removeTrap(levelId, { x: sx, y: sy }); // deltrap()
         if (cansee(ctx, levelId, sx, sy))
           say(ctx, 'statue.crumbles', { item: xnameOf(ctx.state, ctx.defs, otmp) });
-        else say(ctx, 'statue.hear_crumbling');
+        else youHear(ctx, 'statue.hear_crumbling');
         otmp.c.pos = { level: levelId, x: sx, y: sy }; // its contents drop at ox, oy
         reindex(ctx.state, otmp);
         breakStatue(ctx, otmp, false);

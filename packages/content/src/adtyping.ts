@@ -8,6 +8,8 @@
 // branches, gv.vis's "X hits Y." in hitmm()) is given by the callers (combat.ts, mhitm.ts);
 // `NO_HITMSG` lists the types whose mhitu branch gives none. Types not handled here yet (later
 // m9 steps) do physical damage, as before.
+import { deaf } from './deaf';
+import { youHear } from './hear';
 import { retouchEquipment } from './artitouch';
 import { ucreamed } from './creamed';
 import { loseAbon } from './dowear';
@@ -93,7 +95,7 @@ import {
   setRawAttr,
   type Attr,
 } from './attrib';
-import { unaware } from './btrapped';
+import { unaware } from './aware';
 import { couldSeduce, findgold, isAnimal, isNymph, steal, stealamulet, stealgold } from './steal';
 import { doseduce } from './seduce';
 import { monflee } from './monflee';
@@ -1361,9 +1363,10 @@ function adCurs(ctx: Ctx, magr: Entity, _atk: AttackDef, mdef: Entity, mhm: Mhm,
   if (mdef.id === ctx.state.playerId) {
     if (!night() && magr.def === 'nh:gremlin') return;
     if (!isCancelled(ctx, magr.id) && !ctx.rng.rn2(10)) {
-      // never Deaf
-      if (hasProp(mdef, P.BLINDED)) say(ctx, 'adtyp.hear_laughter');
-      else say(ctx, 'adtyp.chuckles', { mon: monNam(ctx, magr) });
+      if (!deaf(ctx.state)) {
+        if (hasProp(mdef, P.BLINDED)) youHear(ctx, 'adtyp.hear_laughter');
+        else say(ctx, 'adtyp.chuckles', { mon: monNam(ctx, magr) });
+      }
       if (heroFormId(ctx.state) === 'nh:clay_golem') {
         say(ctx, 'golem.writing_vanishes_you');
         rehumanize(ctx); // this is okay with unchanging
@@ -1394,8 +1397,10 @@ function adCurs(ctx: Ctx, magr: Entity, _atk: AttackDef, mdef: Entity, mhm: Mhm,
       mhm.hitflags = M_ATTK.DEF_DIED | (grew ? 0 : M_ATTK.AGR_DIED);
       return;
     }
-    if (!env.vis) say(ctx, 'adtyp.hear_laughter');
-    else if (canSpotMon(ctx, magr)) say(ctx, 'adtyp.chuckles', { mon: monNam(ctx, magr) });
+    if (!deaf(ctx.state)) {
+      if (!env.vis) youHear(ctx, 'adtyp.hear_laughter');
+      else if (canSpotMon(ctx, magr)) say(ctx, 'adtyp.chuckles', { mon: monNam(ctx, magr) });
+    }
   }
 }
 
@@ -1924,13 +1929,14 @@ const adSton: Handler = (ctx, magr, atk, mdef, mhm, env) => {
     if (ctx.rng.rn2(3) !== 0) return;
     const name = monNam(ctx, magr);
     if (isCancelled(ctx, magr.id)) {
-      say(ctx, 'stone.cough', { mon: name });
+      if (!deaf(ctx.state)) youHear(ctx, 'stone.cough', { mon: name });
       return;
     }
     if (hasProp(mdef, P.HALLUC) && !hasProp(mdef, P.BLINDED)) {
-      say(ctx, 'stone.hear_hissing');
+      youHear(ctx, 'stone.hear_hissing'); // You_hear() deals with Deaf
       say(ctx, 'stone.blowing_kiss', { mon: name });
-    } else say(ctx, 'stone.hissing', { mon: name });
+    } else if (!deaf(ctx.state)) youHear(ctx, 'stone.hissing', { mon: name });
+    else if (!hasProp(mdef, P.BLINDED)) say(ctx, 'stone.grimace', { mon: name });
     if (ctx.rng.rn2(10) === 0 && doStoneU(ctx, magr)) {
       mhm.hitflags = M_ATTK.HIT;
       mhm.done = true;

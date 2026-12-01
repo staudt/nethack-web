@@ -15,7 +15,8 @@ import { exercise } from './exercise';
 import { SICK_ALL, SICK_NONVOMITABLE, SICK_VOMITABLE, hungerData, type Sick } from './uhunger';
 import { done } from './end';
 import { uState } from './luck';
-import { nomul } from './nomul';
+import { hearAgain, incrDeaf } from './deaf';
+import { nomul, setAfternmv } from './nomul';
 import { nearCapacity } from './stats';
 import { CHARGED_RINGS } from './objects';
 import { P, hasProp, hasPropBesidesInvoked, wornIn } from './props';
@@ -243,7 +244,8 @@ export function newuhs(ctx: Ctx, incr: boolean, eating = false): void {
         // stop what you're doing, then faint
         ctx.interrupt();
         ctx.emit({ type: 'msg', key: 'hunger.faint' });
-        nomulNow(ctx, duration, 'helpless.fainted', { key: 'hunger.regain' });
+        incrDeaf(ctx, duration);
+        nomulNow(ctx, duration, 'helpless.fainted', { key: 'hunger.regain' }, 'unfaint');
         newhs = 'fainted';
       }
     } else if (n < -(100 + 10 * (hero.c.attributes?.con ?? 10))) {
@@ -440,8 +442,21 @@ const STATUS_NAMES: Partial<Record<HungerState, string>> = {
   fainted: 'fainted',
 };
 
+/**
+ * Waking up after fainting: maybe hearing again, then merely fainting.
+ * ref: src/eat.c unfaint() (stop_occupation(): she was helpless, so nothing runs)
+ */
+function unfaint(ctx: Ctx): void {
+  hearAgain(ctx);
+  const h = getPlayer(ctx.state).c.hunger;
+  if (h && rank(h.state) > rank('fainting')) h.state = 'fainting';
+}
+
 /** Registers the hunger status, the starting nutrition and the per-turn hooks. */
 export function registerHunger(api: ModApi): void {
+  setAfternmv('unfaint', unfaint);
+  // ref: src/eat.c rottenfood(): `ga.afternmv = Hear_again`
+  setAfternmv('hear_again', hearAgain);
   api.defineStatus({
     id: 'nh:hunger',
     field: 'hunger',

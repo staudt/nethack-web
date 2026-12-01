@@ -21,9 +21,7 @@ type SD = Pick<Ctx, 'state' | 'defs'>;
 
 export const WATER_WALKING_BOOTS = 'nh:water_walking_boots';
 
-/** Underwater, u.uinwater: she is in the water (a swimmer, amphibious or breathless form). */
-export const uinwater = (ctx: S): boolean =>
-  (ctx.state.modData['nh'] as { uinwater?: boolean } | undefined)?.uinwater === true;
+export { uinwater } from './uinwater';
 
 /**
  * Sets or clears u.uinwater (written only while set). C's set_uinwater() also runs

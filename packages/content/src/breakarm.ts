@@ -7,6 +7,7 @@
 // include/obj.h WrappingAllowed(), is_flimsy()
 //
 // Not ported: dragon scales and mail merging (none exist), artifact cloaks.
+import { youHear } from './hear';
 import {
   getLevel,
   getPlayer,
@@ -106,25 +107,25 @@ export function monBreakArmor(ctx: Ctx, mon: Entity, polyspot: boolean): void {
   if (breakarm(mdat)) {
     if ((otmp = worn('body'))) {
       if (vis) say(ctx, 'monarm.mon_breaks_out', { mon: name(), his });
-      else say(ctx, 'monarm.hear_cracking');
+      else youHear(ctx, 'monarm.hear_cracking');
       loseWorn(ctx, mon, otmp, true, polyspot);
     }
     // a mummy wrapping adapts to small and very big sizes
     if ((otmp = worn('cloak')) && (otmp.def !== 'nh:mummy_wrapping' || !wrappingAllowed(mdat))) {
       if (vis) say(ctx, 'monarm.cloak_tears', { mon: name(), cloak: cloakName(otmp) });
-      else say(ctx, 'monarm.hear_ripping');
+      else youHear(ctx, 'monarm.hear_ripping');
       loseWorn(ctx, mon, otmp, true, polyspot);
     }
     if ((otmp = worn('shirt'))) {
       if (vis) say(ctx, 'monarm.shirt_rips', { mon: name() });
-      else say(ctx, 'monarm.hear_ripping');
+      else youHear(ctx, 'monarm.hear_ripping');
       loseWorn(ctx, mon, otmp, true, polyspot);
     }
   } else if (sliparm(mdat)) {
     const passesThruClothes = mdat.size !== 'tiny' && mdat.size !== 'small';
     if ((otmp = worn('body'))) {
       if (vis) say(ctx, 'monarm.armor_falls', { mon: name(), him });
-      else say(ctx, 'monarm.hear_thud');
+      else youHear(ctx, 'monarm.hear_thud');
       loseWorn(ctx, mon, otmp, false, polyspot);
     }
     if ((otmp = worn('cloak')) && (otmp.def !== 'nh:mummy_wrapping' || !wrappingAllowed(mdat))) {
@@ -157,7 +158,7 @@ export function monBreakArmor(ctx: Ctx, mon: Entity, polyspot: boolean): void {
     }
     if ((otmp = worn('shield'))) {
       if (vis) say(ctx, 'monarm.no_shield', { mon: name(), his });
-      else say(ctx, 'monarm.hear_clank');
+      else youHear(ctx, 'monarm.hear_clank');
       loseWorn(ctx, mon, otmp, false, polyspot);
     }
   }
@@ -169,7 +170,7 @@ export function monBreakArmor(ctx: Ctx, mon: Entity, polyspot: boolean): void {
           mon: name(),
           surface: surfaceKey(ctx, getLevel(ctx.state, p.level), p.x, p.y),
         });
-      else say(ctx, 'monarm.hear_clank');
+      else youHear(ctx, 'monarm.hear_clank');
       loseWorn(ctx, mon, otmp, false, polyspot);
     }
   }

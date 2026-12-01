@@ -21,7 +21,7 @@ export const spellMessagesEn: Record<string, string> = {
   'deadbook.ignoring': 'The Book seems to be ignoring you!',
   'deadbook.scrambled': "The runes appear scrambled.  You can't read them!",
   'deadbook.chill': 'A chill runs down your spine.',
-  'deadbook.chime': 'You hear a faint chime...',
+  'deadbook.chime': 'a faint chime...',
   'deadbook.amused': "Vlad's doppelganger is amused.",
   'deadbook.invocation_fails': 'The invocation fails!',
   'deadbook.relic_cursed': 'At least one of your relics is cursed...',

@@ -221,7 +221,7 @@ export const magicMessagesEn: Record<string, string> = {
   'earth.you_hit': 'You are hit by {obj|an}!',
   'earth.mon_hit': '{mon|The} is hit by {obj|an}!',
   'earth.mon_hard_helmet': 'Fortunately, {mon|the} is wearing a hard helmet.',
-  'earth.clang': 'You hear a clanging sound.',
+  'earth.clang': 'a clanging sound.',
   'earth.mon_no_protect': '{mon|The_s} {obj} does not protect {him}.',
   'killer.earth': 'a scroll of earth',
   'read.trippy': 'Being so trippy, you screw up...',

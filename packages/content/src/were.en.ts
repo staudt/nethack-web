@@ -15,7 +15,7 @@ export const wereMessagesEn: Record<string, string> = {
   'were.beast.nh:wererat': 'rat',
   'were.beast.nh:werejackal': 'jackal',
   'were.beast.nh:werewolf': 'wolf',
-  'were.howling': 'You hear a {howler} howling at the moon.',
+  'were.howling': 'a {howler} howling at the moon.',
   'were.howler.wolf': 'wolf',
   'were.howler.jackal': 'jackal',
   'were.drops': '{mon|The} drops {item|an}.',
