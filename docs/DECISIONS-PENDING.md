@@ -371,3 +371,17 @@ All cheap, as the planner recommended: monster names as a JSON message in a stri
 ## Taken (m26 more breadth, 2026-11-29)
 
 Plan `~/.claude/plans/m26.md` (the user chose "More breadth" for after m25). All questions cheap, taken as recommended: Oracle state in `modData.nh.oracle`, #chat only (Q1); Oracle texts as English data in `oracletxt.ts`, a `list` event, the minor rumor as a literal param (Q2); fountain/sink counts scanned once then kept by a `setFeatureTerrain()` helper with a soak invariant (Q3); gem colours as `state.appearances` entries plus three gem appearance defs, no core change (Q4); niches made by content at the start of the random-level fill (Q5); `mineralize()` included, objects may lie on stone (one soak invariant relaxed), the buried third discarded (Q6); `dig_up_grave()` without buried objects, a random player monster's corpse (Q7); tree looted bits in `modData.nh.trees` (Q8); no `SAVE_VERSION` bump (Q9); the step and drop order as planned (Q10).
+
+## Taken (m27 themed rooms, 2026-11-30)
+
+Plan `~/.claude/plans/m27.md` (7 steps). Every question taken as the planner recommended, the costly ones by the orchestrator while the user was away (2026-11-30: "take & log"). **Review Q1, Q2, Q3 and Q8 first** (core interface).
+
+- **Q1 (costly) themes as a core hook:** `ThemeRoomsDef` registered with `defineThemeRooms()`, named by `DungeonDef.themeRooms`, called once per room pass with a `ThemeGen` mirroring `des.*`; not a JSON format or LevelDefs (room sizes and contents depend on draws and the room just made). A later data format can sit on the same `ThemeGen`.
+- **Q2 (costly) irregular rooms as `Room.cells`** (sorted floor cells), read only through core's room helpers plus `roomCells()`.
+- **Q3 (costly, additive) room fields** `themed?: true`, `joined?: false`, and `filled: false` meaning "no normal contents" on untyped rooms.
+- **Q4** a fill's monsters/objects/traps made by a content `newLevel` hook via a transient `Level.themeFills`; geometry and selection draws keep C's order in core.
+- **Q5** buried treasure and buried zombies in the pool, their objects made for the draws and discarded until m30's burial.
+- **Q6** the temple of the gods' `align` shuffled per fill.
+- **Q7** arboreal secret doors as content terrain `nh:sdoor_tree`.
+- **Q8 (costly by rule, additive) `Level.arrivalExclusions`** for the water vault, checked by core's random arrival (C's `is_exclusion_zone()`).
+- **Q9** `mindiff`/`maxdiff` from the level difficulty. **Q10** `wiz:themerm` in `modData.nh.themerm`. **Q11** no `SAVE_VERSION` bump. **Q12** unported themes gated out until their step. **Q13** shaped rooms out of special rooms until step 6. **Q14** step and drop order as planned.
