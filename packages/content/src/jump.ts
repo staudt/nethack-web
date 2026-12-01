@@ -4,7 +4,8 @@
 // hurtle_step() (the jumping path); src/spell.c spelleffects() SPE_JUMPING
 //
 // A Knight's intrinsic Jumping (kit.ts) allows only a knight's move (is_valid_jump_pos()).
-// Not ported: steeds, polymorphed forms without legs, water, lava, the
+// Riding, a stuck steed cannot jump, nor one in a trap, nor in place (jump()'s steed lines).
+// Not ported: polymorphed forms without legs, water, lava, the
 // Planes, ball and chain, Passes_walls, regions and a hero whose touch petrifies (DEVIATIONS.md
 // "Jumping").
 import {
@@ -32,13 +33,14 @@ import { setUstuck, ustuck } from './hackmove';
 import { losehp } from './hp';
 import { morehungry, nutritionOf } from './hunger';
 import { LEFT_SIDE, RIGHT_SIDE, legsInNoShape, setWoundedLegs } from './legs';
-import { riding } from './steedstate';
+import { riding, uSteed } from './steedstate';
+import { stucksteed } from './steedmove';
 import { whichArmor } from './mongear';
 import { isMConfused } from './mstate';
 import { wakeNearto } from './noise';
 import { nomul } from './nomul';
 import { setmangry } from './peaceful';
-import { canSpotMon, someMonNam } from './perception';
+import { canSpotMon, monNam, someMonNam, yMonnam } from './perception';
 import { mapInvisible, markedUnseen } from './invis';
 import { P, conflictOn, hasExtrinsic, hasProp, timeoutLeft } from './props';
 import { useSkill } from './skills';
@@ -260,11 +262,12 @@ interface JumpData {
 }
 
 /**
- * Jumps: the refusals of a physical jump (no Jumping: "You can't jump very far.", burdened, weak
- * or hungry, wounded legs), what holds her (engulfed, held, levitating: the spell wriggles and
- * takes the move) and "Where do you want to jump?" with the valid cells highlighted. Without
- * Jumping a fresh spell of jumping is cast instead. Returns the move's energy (0: no time), or
- * null when the prompt is up (its answer, {@link JUMP_ID}, finishes the jump).
+ * Jumps: the refusals of a physical jump (no Jumping: "You can't jump very far.", a steed that
+ * won't move, burdened, weak or hungry, wounded legs; any jump from a steed in a trap: "The
+ * saddled pony is stuck in a trap."), what holds her (engulfed, held, levitating: the spell
+ * wriggles and takes the move) and "Where do you want to jump?" with the valid cells highlighted.
+ * Without Jumping a fresh spell of jumping is cast instead. Returns the move's energy (0: no
+ * time), or null when the prompt is up (its answer, {@link JUMP_ID}, finishes the jump).
  * ref: src/apply.c jump() (up to getpos())
  */
 export function jump(ctx: Ctx, magic: number, spell?: { force: boolean }): number | null {
@@ -277,6 +280,10 @@ export function jump(ctx: Ctx, magic: number, spell?: { force: boolean }): numbe
   const stuck = ustuck(ctx);
   if (!magic && !canJump(ctx)) {
     say(ctx, 'jump.not_far');
+    return 0;
+  } else if (!magic && riding(ctx.state) && stucksteed(ctx, false)) {
+    // if steed is immobile, can't do physical jump but can do spell one (stucksteed gave
+    // "<steed> won't move" message)
     return 0;
   } else if (isSwallowed(ctx)) {
     if (magic) {
@@ -314,6 +321,11 @@ export function jump(ctx: Ctx, magic: number, spell?: { force: boolean }): numbe
     return 0;
   } else if (!magic && hasProp(h, P.WOUNDED_LEGS)) {
     legsInNoShape(ctx, 'legs.jumping', riding(ctx.state));
+    return 0;
+  }
+  const steed = uSteed(ctx.state);
+  if (steed && utrap(ctx)) {
+    say(ctx, 'jump.steed_trapped', { mon: monNam(ctx, steed) });
     return 0;
   }
   const data: JumpData = { magic, ...(spell ? { spell } : {}) };
@@ -447,6 +459,11 @@ function jumpAnswer(ctx: Ctx, value: Json, magic: number): number {
   if (!cc) return 0; // ESC
   if (!isValidJumpPos(ctx, cc.x, cc.y, magic, true)) return 0;
   const u = heroPos(ctx);
+  const steed = uSteed(ctx.state);
+  if (steed && cc.x === u.x && cc.y === u.y) {
+    say(ctx, 'jump.steed_in_place', { mon: yMonnam(ctx, steed) });
+    return 0;
+  }
   const level = getLevel(ctx.state, u.level);
   let wastrapped = false;
   const ut = utrap(ctx);

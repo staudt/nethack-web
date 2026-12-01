@@ -34,6 +34,7 @@ import {
   timeoutLeft,
 } from './props';
 import { uinwater } from './uwater';
+import { isSteed } from './steedstate';
 import { T, setTerrain } from './terrain';
 import { roomDiscovered } from './mapseen';
 import { specialRoomsAt } from './urooms';
@@ -122,6 +123,7 @@ export function registerClairvoyance(api: ModApi): void {
  * nothing, when the level has no monster (the caller gives its own feeling). A cursed source
  * wakes the sleeping and paralyzed ones: "Monsters sense the presence of you." With a monster
  * class symbol (a crystal ball's) only that class is mapped (`~`: long worms and their tails).
+ * Her steed counts (C's fmon holds it) but is not remembered: she is drawn as it on her square.
  * ref: src/detect.c monster_detect()
  */
 export function monsterDetect(ctx: Ctx, cursed = false, mclass: string | null = null): boolean {
@@ -129,7 +131,8 @@ export function monsterDetect(ctx: Ctx, cursed = false, mclass: string | null = 
   const mons: Entity[] = [];
   for (const id of sortedIds(ctx.state)) {
     const e = ctx.state.entities[String(id)];
-    if (!e?.c.monster || id === ctx.state.playerId || e.c.pos?.level !== level.id) continue;
+    if (!e?.c.monster || id === ctx.state.playerId) continue;
+    if (e.c.pos?.level !== level.id && !isSteed(ctx.state, id)) continue;
     mons.push(e);
   }
   if (mons.length === 0) return true;

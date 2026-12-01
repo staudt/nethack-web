@@ -9,6 +9,7 @@ export const digMessagesEn: Record<string, string> = {
   'surface.doorway': 'doorway',
   'dig.fumble_drop': 'You fumble and drop your {item}.',
   'dig.bounce_hit': 'Ouch!  Your {item} bounces and hits you!',
+  'dig.bounce_hit_steed': 'Your {item} bounces and hits {mon|the}!',
   'dig.bang': 'Bang!  You hit with the broad side of {item|the}!',
   'dig.swing_misses': 'Your swing misses its mark.',
   'dig.too_hard_here': 'The {surface} here is too hard to dig in.',

@@ -43,6 +43,8 @@ export const shkMessagesEn: Readonly<Record<string, string>> = {
   'shk.digging_tools': 'digging tools',
   'shk.leave_outside_please': '"Will you please leave your {tool} outside?"',
   'shk.leave_outside': '"Leave the {tool} outside."',
+  'shk.leave_steed_outside_please': '"Will you please leave {mon} outside?"',
+  'shk.leave_steed_outside': '"Leave {mon} outside."',
   'dog.doesnt_want_swap_peaceful': "You stop.  {mon|The} doesn't want to swap places.",
   'shk.pay_before_leaving': '"{name}!  Please pay before leaving."',
   'shk.dont_leave': '"{name}!  Don\'t you leave without paying!"',

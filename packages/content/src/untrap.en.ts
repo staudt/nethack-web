@@ -12,14 +12,15 @@ export const untrapMessagesEn: Record<string, string> = {
   'untrap.hands_busy': 'Your hands seem to be too busy for that.',
   'untrap.beyond_grasp': 'The perils lurking there are beyond your grasp.',
   'untrap.here': 'here',
+  'untrap.while_mounted': ' while mounted',
   'untrap.there': 'there',
-  'untrap.cant_reach.trap': "There is {trap|an} {where} but you can't reach it.",
-  'untrap.cant_reach.box': "There is a container {where} but you can't reach it.",
-  'untrap.cant_reach.boxes': "There are containers {where} but you can't reach them.",
+  'untrap.cant_reach.trap': "There is {trap|an} {where} but you can't reach it{mounted}.",
+  'untrap.cant_reach.box': "There is a container {where} but you can't reach it{mounted}.",
+  'untrap.cant_reach.boxes': "There are containers {where} but you can't reach them{mounted}.",
   'untrap.cant_reach.trap_box':
-    "There are {trap|an} and a container {where} but you can't reach them.",
+    "There are {trap|an} and a container {where} but you can't reach them{mounted}.",
   'untrap.cant_reach.trap_boxes':
-    "There are {trap|an} and containers {where} but you can't reach them.",
+    "There are {trap|an} and containers {where} but you can't reach them{mounted}.",
   'untrap.cant_do_much_stuck': "You can't do much about {trap|the} that you're stuck in.",
   'untrap.cant_do_much_edge':
     "You can't do much about {trap|the} while standing on the edge of it.",

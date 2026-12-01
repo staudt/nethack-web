@@ -2,7 +2,8 @@
 // domonnoise(); src/priest.c priest_talk() (in priest.ts); src/shk.c shk_chat(), price_quote()
 // (in shk.ts); src/rumors.c doconsult() (in consult.ts)
 //
-// Not ported: polymorph (silent forms), engulfing, water, deafness, statues, steeds, the up/down directions, full moon and night (no
+// Riding, she can talk down to her steed (m28 step 7).
+// Not ported: polymorph (silent forms), engulfing, water, deafness, statues, full moon and night (no
 // clock), "remembered, unseen" markers, monster confusion and blindness, quest talk,
 // and every sound no monster here makes. A hallucinating hero gets no funny currency or wall
 // lines beyond the wall table.
@@ -55,6 +56,7 @@ import { P, heroHas, isStrangled } from './props';
 import { priceQuote, shkChat, shopObject } from './shk';
 import { T } from './terrain';
 import { isMtrapped } from './trapstate';
+import { uSteed, withSteedAt } from './steedstate';
 import { roleIs } from './urole';
 import { monSound } from './questmon';
 import { questChat } from './quest';
@@ -62,11 +64,15 @@ import { CONSULT_ACTIONS, doconsult } from './consult';
 
 export const CHAT_ID = 'nh:chat';
 
-/** "Talk to whom? (in what direction)": the eight directions and yourself ('.'). */
+/** "Talk to whom? (in what direction)": the eight directions, yourself ('.'), up and down. */
 const CHAT_DIRECTIONS: PromptOption[] = [
   ...DIRECTION_OPTIONS,
   { value: 'self', key: 'chat.dir.self' },
+  { value: 'up', key: 'zap.dir.up' },
+  { value: 'down', key: 'zap.dir.down' },
 ];
+
+type ChatDir = Dir | 'self' | 'up' | 'down';
 
 /** IS_WALL() or SDOOR: what "It's like talking to a wall." answers. */
 const WALLS: ReadonlySet<string> = new Set([
@@ -421,10 +427,24 @@ export function domonnoise(ctx: Ctx, id: EntityId): ChatResult {
 }
 
 /**
- * Talks in direction `want` (after getdir()'s confusion). ref: src/sounds.c dochat() after
- * getdir()
+ * Talks in direction `want` (after getdir()'s confusion, which leaves up and down alone): down
+ * from a steed to the steed ("The saddled pony seems not to notice you." while it is helpless,
+ * taking the move), else up or down "They won't hear you down there.".
+ * ref: src/sounds.c dochat() after getdir()
  */
-function chatDir(ctx: Ctx, want: Dir | 'self'): ChatResult {
+function chatDir(ctx: Ctx, want: ChatDir): ChatResult {
+  if (want === 'up' || want === 'down') {
+    const steed = uSteed(ctx.state);
+    if (steed?.c.monster && want === 'down') {
+      if (steed.c.monster.asleep || isFrozen(ctx, steed.id)) {
+        say(ctx, 'chat.not_notice', { mon: monNam(ctx, steed) });
+        return NORMAL_SPEED;
+      }
+      return withSteedAt(ctx, () => domonnoise(ctx, steed.id));
+    }
+    say(ctx, want === 'up' ? 'chat.wont_hear_up' : 'chat.wont_hear_down');
+    return 0;
+  }
   const d = uMaybeImpaired(ctx) ? confdir(ctx) : want; // getdir() -> confdir(FALSE)
   if (d === 'self') {
     say(ctx, 'chat.self');
@@ -467,8 +487,10 @@ function chatDir(ctx: Ctx, want: Dir | 'self'): ChatResult {
   return domonnoise(ctx, id);
 }
 
-const dirArg = (raw: unknown): Dir | 'self' | null =>
-  raw === 'self' ? 'self' : (DIR_LIST.find((d) => d === raw) ?? null);
+const dirArg = (raw: unknown): ChatDir | null =>
+  raw === 'self' || raw === 'up' || raw === 'down'
+    ? raw
+    : (DIR_LIST.find((d) => d === raw) ?? null);
 
 /** Asks for the donation a priest wants, or returns the energy spent. */
 function finish(ctx: Ctx, r: ChatResult): number {

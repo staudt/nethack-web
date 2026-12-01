@@ -107,6 +107,7 @@ import { migrateToLevel } from './migrate';
 import { whichArmor } from './mongear';
 import { wakeNearto } from './noise';
 import { canSpotMon, monNam } from './perception';
+import { uSteed } from './steedstate';
 import { P, hasProp, heroHas, ringBonus } from './props';
 import { setWoundedLegs } from './legs';
 import { ceilingKey, hardHelmet } from './read';
@@ -877,7 +878,9 @@ const wakeNearby = (ctx: Ctx): void => {
  * through stops ("This wall seems too hard to dig into."), but the effort adds up over swings
  * and breaking through is damage to pay for. Down: a pit after effort 50, a hole through which she falls after 250 (dighole()); a bear
  * trap holding her is hit; where the floor cannot be dug through, another trap is destroyed.
- * A dwarf's effort doubles at each swing. ref: src/dig.c dig() (no Earth level or steed)
+ * A dwarf's effort doubles at each swing. A fumbled welded pick bounces off her steed's legs
+ * when she rides ("Your pick-axe bounces and hits the saddled pony!"; the steed's are the wounded
+ * legs then). ref: src/dig.c dig() (no Earth level)
  */
 export function dig(ctx: Ctx): boolean {
   const d = diggingOf(ctx);
@@ -924,7 +927,9 @@ export function dig(ctx: Ctx): boolean {
           say(ctx, 'dig.fumble_drop', { item });
           dropx(ctx, pick);
         } else {
-          say(ctx, 'dig.bounce_hit', { item });
+          const steed = uSteed(ctx.state);
+          if (steed) say(ctx, 'dig.bounce_hit_steed', { item, mon: monNam(ctx, steed) });
+          else say(ctx, 'dig.bounce_hit', { item });
           setWoundedLegs(ctx, 5 + ctx.rng.rnd(5));
         }
         break;

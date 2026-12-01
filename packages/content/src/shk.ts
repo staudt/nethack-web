@@ -15,7 +15,7 @@
 // src/mkobj.c costly_alteration(), bill_dummy_object(); src/invent.c count_contents();
 // src/dothrow.c check_shop_obj(); src/role.c Hello(); src/dog.c losedogs() (dismiss_kops)
 //
-// Not ported: steeds (none exist), deafness and mute keepers, globs,
+// Not ported: deafness and mute keepers, globs,
 // gold picked up in a shop (no loan: costly_gold()), gold dropped in a shop (no credit for gold:
 // donate_gold(); DEVIATIONS), remembered price quotes (record_price_quote()), special_stock()
 // (Izchak refusing the Candelabrum: m23 leaves it out), balls and chains, the spellbook, oil, horn and bag usage fees (no callers
@@ -71,7 +71,8 @@ import { isFrozen, unfreezeMonst } from './mstate';
 import { heroInvisible } from './invis';
 import { discover, isKnown } from './o_init';
 import { doname, paydoname, xnameOf, zorkmids } from './objnam';
-import { canSpotMon, sensemon } from './perception';
+import { canSpotMon, sensemon, yMonnam } from './perception';
+import { uSteed } from './steedstate';
 import {
   containedCost,
   containedGold,
@@ -206,10 +207,10 @@ function desertedShop(ctx: Ctx, level: Level, room: number): void {
  * The hero has just come into shop `room` (its door or floor). With no keeper in it: the deserted
  * message once, and she counts as in no shop (u.ushops cleared) until he is back. Else a new
  * customer is welcomed (and he is pacified), an angry keeper or one with a surcharge warns her, one
- * who was robbed mutters; at the door with a pick-axe or mattock she is asked to leave it outside and he gets
- * an extra move to block her way in. An invisible hero is told "Invisible customers are not
- * welcome!" and nothing else (he blocks her by standing on his spot: shk_move()).
- * ref: src/shk.c u_entered_shop()
+ * who was robbed mutters; at the door with a pick-axe or mattock she is asked to leave it outside
+ * (riding, "Will you please leave your pony outside?") and he gets an extra move to block her way
+ * in. An invisible hero is told "Invisible customers are not welcome!" and nothing else (he blocks
+ * her by standing on his spot: shk_move()). ref: src/shk.c u_entered_shop()
  */
 export function uEnteredShop(ctx: Ctx, room: number): void {
   const level = getLevel(ctx.state);
@@ -265,6 +266,7 @@ export function uEnteredShop(ctx: Ctx, room: number): void {
   const inv = inventoryOf(ctx.state, ctx.state.playerId);
   const picks = inv.filter((o) => o.def === PICK_AXE).length;
   const mattocks = inv.filter((o) => o.def === MATTOCK).length;
+  const steed = uSteed(ctx.state);
   let shouldBlock: boolean;
   if (picks + mattocks > 0) {
     // carrying both types: "digging tools" (`more than 1' is all that matters)
@@ -280,6 +282,13 @@ export function uEnteredShop(ctx: Ctx, room: number): void {
       type: 'msg',
       key: notUpset ? 'shk.leave_outside_please' : 'shk.leave_outside',
       params: { tool: `@shk.${tool}` },
+    });
+    shouldBlock = true;
+  } else if (steed) {
+    ctx.emit({
+      type: 'msg',
+      key: notUpset ? 'shk.leave_steed_outside_please' : 'shk.leave_steed_outside',
+      params: { mon: yMonnam(ctx, steed) },
     });
     shouldBlock = true;
   } else shouldBlock = fastWithPickHere(ctx);

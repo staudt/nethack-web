@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 6993 citations.
+278 NetHack files, 6994 citations.
 
 ## dat/Arc-fila.lua
 
@@ -3644,7 +3644,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/trap.c
 
-- (file): `packages/content/src/magictrap.ts`, `packages/content/src/mazefill.ts`, `packages/content/src/reach.ts`, `packages/core/src/types/mod.ts`
+- (file): `packages/content/src/magictrap.ts`, `packages/content/src/mazefill.ts`, `packages/content/src/reach.ts`, `packages/content/src/untrap.ts`, `packages/core/src/types/mod.ts`
 - `acid_damage()`: `packages/content/src/erode.ts`
 - `activate_statue_trap()`: `packages/content/src/statue.ts`
 - `adj_nonconjoined_pit()`: `packages/content/src/trap.ts`
@@ -3736,7 +3736,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `trapeffect_vibrating_square()`: `packages/content/src/trap.en.ts`, `packages/content/src/trap.ts`
 - `trapeffect_web()`: `packages/content/src/trap.ts`
 - `trapnote()`: `packages/content/src/trap.en.ts`
-- `try_disarm()`: `packages/content/src/untrap.en.ts`, `packages/content/src/untrap.ts`
+- `try_disarm()`: `packages/content/src/untrap.en.ts`
 - `try_lift()`: `packages/content/src/untrap.ts`
 - `uescaped_shaft()`: `packages/content/src/reach.ts`
 - `unsqueak_ok()`: `packages/content/src/untrap.ts`

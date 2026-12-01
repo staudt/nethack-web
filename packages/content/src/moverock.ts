@@ -1,8 +1,9 @@
 // Pushing boulders. ref: src/hack.c moverock(), moverock_core(), dopush(), cannot_push(),
 // cannot_push_msg(), could_move_onto_boulder()
 //
-// Ported subset: the hero is always a human on foot or floating (no riding, very small or giant
-// forms, Passes_walls, the `m` prefix or tunneling), there are no pools, iron bars,
+// Ported subset: the hero is a human on foot, floating or riding (her steed pushes: "Your pony
+// moves the boulder."; no very small or giant forms, Passes_walls, the `m` prefix or tunneling),
+// there are no pools, iron bars,
 // teleporters or buried zombies (a rolling boulder trap rolls the boulder away: rollboulder.ts; a land mine goes off: landmine.ts), and pushing a boulder in a shop does not
 // bill it (DEVIATIONS.md "Boulders"). In Sokoban a boulder does not roll diagonally and
 // squeezing past one costs Luck.
@@ -33,7 +34,8 @@ import { boulderFlooreffects, boulderHitsPool } from './flooreffects';
 import { isSokoban, maybeFinishSokoban, sokobanGuilt } from './sokoban';
 import { nhData } from './items';
 import { xnameOf } from './objnam';
-import { canSpotMon, monNam } from './perception';
+import { canSpotMon, monNam, yMonnam } from './perception';
+import { uSteed } from './steedstate';
 import { mapInvisible, unmapInvisible } from './invis';
 import { invWeight } from './stats';
 import { T } from './terrain';
@@ -80,10 +82,12 @@ const squeezeablyLightInvent = (ctx: Ctx): boolean => {
 };
 
 /**
- * Whether the hero can move onto a square holding boulders: only by carrying almost nothing.
- * ref: src/hack.c could_move_onto_boulder() (no Passes_walls, steed, giant or tiny forms)
+ * Whether the hero can move onto a square holding boulders: only on foot, carrying almost
+ * nothing. ref: src/hack.c could_move_onto_boulder() (no Passes_walls, giant or tiny forms)
  */
-export const couldMoveOntoBoulder = (ctx: Ctx): boolean => squeezeablyLightInvent(ctx);
+export const couldMoveOntoBoulder = (ctx: Ctx): boolean =>
+  // can't when riding
+  uSteed(ctx.state) === null && squeezeablyLightInvent(ctx);
 
 /**
  * Rushing and running (not the Shift run) stop in front of a boulder the hero cannot squeeze
@@ -124,9 +128,19 @@ const monsterAt = (ctx: Ctx, level: Level, x: number, y: number): Entity | null 
   return null;
 };
 
-/** ref: src/hack.c cannot_push_msg() (no steed) */
+/**
+ * "You try to move the boulder, but in vain." ("Your pony tries to move the boulder, but
+ * cannot."). ref: src/hack.c cannot_push_msg()
+ */
 function cannotPushMsg(ctx: Ctx, what: Msg): void {
-  ctx.emit({ type: 'msg', key: 'boulder.in_vain', params: { what } });
+  const steed = uSteed(ctx.state);
+  if (steed)
+    ctx.emit({
+      type: 'msg',
+      key: 'boulder.steed_cannot',
+      params: { mon: yMonnam(ctx, steed), what },
+    });
+  else ctx.emit({ type: 'msg', key: 'boulder.in_vain', params: { what } });
 }
 
 /**
@@ -146,8 +160,9 @@ function cannotPush(ctx: Ctx): 'moved' | 'blocked' {
 /**
  * Moves the boulder from (sx, sy) to (rx, ry), with "With great effort you move the boulder."
  * unless the hero has kept pushing this same boulder: the message comes for a different boulder
- * than the last one pushed, or after 2 turns without pushing it. ref: src/hack.c dopush()
- * (no steed, no shop billing; easypush only applies while polymorphed, when exercise() does nothing)
+ * than the last one pushed, or after 2 turns without pushing it; riding, "Your pony moves the
+ * boulder." and no Strength exercise. ref: src/hack.c dopush() (no shop billing; easypush only
+ * applies while polymorphed, when exercise() does nothing)
  */
 function dopush(
   ctx: Ctx,
@@ -161,8 +176,16 @@ function dopush(
   const moves = ctx.state.turn;
   if (nh.bldrpush?.oid !== otmp.id) nh.bldrpush = { oid: otmp.id, time: moves + 1 };
   const givemesg = moves > nh.bldrpush.time + 2 || moves < nh.bldrpush.time;
-  if (givemesg) ctx.emit({ type: 'msg', key: 'boulder.push', params: { what } });
-  exercise(ctx, 'str', true);
+  const steed = uSteed(ctx.state);
+  if (!steed) {
+    if (givemesg) ctx.emit({ type: 'msg', key: 'boulder.push', params: { what } });
+    exercise(ctx, 'str', true);
+  } else if (givemesg)
+    ctx.emit({
+      type: 'msg',
+      key: 'boulder.steed_moves',
+      params: { mon: yMonnam(ctx, steed), what },
+    });
   nh.bldrpush.time = moves;
   // ref: dopush() movobj(): "Move the boulder *after* the message." (an `I` there goes first)
   unmapInvisible(ctx, r.x, r.y);
@@ -286,9 +309,16 @@ export function moverock(ctx: Ctx, dir: Dir): 'moved' | 'blocked' {
         ctx.emit({ type: 'msg', key: 'boulder.hear_monster', params: { what } });
         mapInvisible(ctx, rx, ry);
       }
-      // flags.verbose: "Perhaps that's why you cannot move it." (deliver_part1 is always set:
-      // the monster was seen, or heard as the hero is never Deaf)
-      ctx.emit({ type: 'msg', key: 'boulder.perhaps' });
+      // flags.verbose: "Perhaps that's why you cannot move it." ("why your pony cannot";
+      // deliver_part1 is always set: the monster was seen, or heard as the hero is never Deaf)
+      const steed = uSteed(ctx.state);
+      if (steed)
+        ctx.emit({
+          type: 'msg',
+          key: 'boulder.perhaps_steed',
+          params: { mon: yMonnam(ctx, steed) },
+        });
+      else ctx.emit({ type: 'msg', key: 'boulder.perhaps' });
       return cannotPush(ctx);
     }
     if (rules.closedDoor[t]) {

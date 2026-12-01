@@ -3,7 +3,8 @@
 //
 // One use per hero move is free, another takes the move (C's `context.stethoscope_seq` against
 // `hero_seq`, here `modData.nh.stethoscopeSeq`: the turn and the hero's movement points, which
-// together change with each move she makes). Not ported: Deafness, being underwater, steeds,
+// together change with each move she makes). Riding, listening down is the steed's status.
+// Not ported: Deafness, being underwater,
 // mapping a corpse felt while blind; mstatusline() is the probing line zap.ts prints.
 import {
   DIRS,
@@ -39,6 +40,7 @@ import { isStronghold, cvtSdoorToDoor } from './levelflags';
 import { T, isSdoorId, setTerrain, surfaceKey } from './terrain';
 import { ceilingKey } from './read';
 import { genderedDef } from './gender';
+import { uSteed } from './steedstate';
 
 export const STETHOSCOPE: DefId = 'nh:stethoscope';
 const CORPSE: DefId = 'nh:corpse';
@@ -114,13 +116,13 @@ function aMonNam(ctx: Ctx, mon: Entity): string {
 }
 
 /**
- * The stethoscope pointed in `value`'s direction: an engulfer's status from inside (a whirly
- * one may interfere: 1 in 3, 1 in 10 for a Healer); the floor ("The floor seems healthy
- * enough.", a corpse or statue there, the crackling of hellfire in the Castle) or the ceiling
- * (out of reach); a cursed one 1 time in 2 hears only her heartbeat; then, the direction maybe
- * confused, her own status, a monster's (revealing a hider or a mimic), a secret door or passage
- * ("You hear a hollow sound.  This must be a secret door!"), a corpse or statue, or "You hear
- * nothing special." The first use in a move is free. ref: src/apply.c use_stethoscope()
+ * The stethoscope pointed in `value`'s direction: riding, down is the steed's status; an engulfer's
+ * status from inside (a whirly one may interfere: 1 in 3, 1 in 10 for a Healer); the floor ("The
+ * floor seems healthy enough.", a corpse or statue there, the crackling of hellfire in the Castle)
+ * or the ceiling (out of reach); a cursed one 1 time in 2 hears only her heartbeat; then, the
+ * direction maybe confused, her own status, a monster's (revealing a hider or a mimic), a secret
+ * door or passage ("You hear a hollow sound.  This must be a secret door!"), a corpse or statue, or
+ * "You hear nothing special." The first use in a move is free. ref: src/apply.c use_stethoscope()
  */
 export function answerStethoscope(ctx: Ctx, value: Json, data: Json): number {
   if (!isStethData(data)) return 0;
@@ -139,7 +141,14 @@ export function answerStethoscope(ctx: Ctx, value: Json, data: Json): number {
   const hp = h.c.pos;
   if (!hp) return res;
   const level = getLevel(ctx.state);
-  if (engulfer && dir !== 'self') {
+  const steed = uSteed(ctx.state);
+  if (steed && dir === 'down') {
+    if (engulfer && interference) {
+      say(ctx, 'steth.interferes', { mon: monNam(ctx, engulfer) });
+      mstatusline(ctx, engulfer);
+    } else mstatusline(ctx, steed);
+    return res;
+  } else if (engulfer && dir !== 'self') {
     mstatusline(ctx, engulfer);
     return res;
   } else if (engulfer && interference) {

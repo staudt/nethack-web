@@ -71,6 +71,7 @@ import { xnameOf } from './objnam';
 import { setmangry } from './peaceful';
 import { heroName } from './plname';
 import { canSpotMon } from './perception';
+import { isSteed, steedId, withSteedAt } from './steedstate';
 import { P, hasProp, makeConfused, makeStunned, timeoutLeft } from './props';
 import { askPosition, positionAnswer } from './getpos';
 import { createGasCloud } from './gascloud';
@@ -526,9 +527,9 @@ export function confusedLight(ctx: Ctx, buc: 'blessed' | 'uncursed' | 'cursed'):
 }
 
 /**
- * The monsters next to the hero (within 5 squares when confused; her engulfer when swallowed)
- * may become tame: "The neighborhood is friendlier." (or "unfriendlier", "seems" when she saw no
- * change), "Nothing interesting seems to happen." ref: src/read.c seffect_taming()
+ * The monsters next to the hero (within 5 squares when confused; her engulfer when swallowed; her
+ * steed) may become tame: "The neighborhood is friendlier." (or "unfriendlier", "seems" when she
+ * saw no change), "Nothing interesting seems to happen." ref: src/read.c seffect_taming()
  */
 export function seffectTaming(ctx: Ctx, src: ScrollSource, confused: boolean): SeffectResult {
   const buc = src.buc;
@@ -550,12 +551,17 @@ export function seffectTaming(ctx: Ctx, src: ScrollSource, confused: boolean): S
         const x = p.x + i;
         const y = p.y + j;
         if (x < 0 || y < 0 || x >= level.width || y >= level.height) continue; // isok()
-        const id = monsterIdAt(ctx, { x, y }, level.id);
-        if (id === null || id === ctx.state.playerId) continue;
+        // her steed, off the map, on her own square
+        const at = monsterIdAt(ctx, { x, y }, level.id);
+        const id =
+          at !== null && at !== ctx.state.playerId ? at : !i && !j ? steedId(ctx.state) : null;
+        if (id === null) continue;
         const mtmp = ctx.state.entities[String(id)];
         if (!mtmp) continue;
         ++candidates;
-        const res = maybeTame(ctx, mtmp, buc, src.spell === true);
+        const res = isSteed(ctx.state, id)
+          ? withSteedAt(ctx, () => maybeTame(ctx, mtmp, buc, src.spell === true))
+          : maybeTame(ctx, mtmp, buc, src.spell === true);
         results += res;
         if (ctx.state.entities[String(id)] && canSpotMon(ctx, mtmp)) visResults += res;
       }

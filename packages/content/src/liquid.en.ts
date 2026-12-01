@@ -113,6 +113,7 @@ export const liquidMessagesEn: Record<string, string> = {
   'boulder.verb.drop': 'drop',
   'boulder.verb.drops': 'drops',
   'boulder.push_into': 'You push {what|the} into the {water}.',
+  'boulder.steed_push_into': '{mon|C} pushes {what|the} into the {water}.',
   'boulder.can_cross': 'Now you can cross it!',
   'boulder.splash_fills': 'There is a large splash as {what|the} fills the {water}.',
   'boulder.splash_falls': 'There is a large splash as {what|the} falls into the {water}.',

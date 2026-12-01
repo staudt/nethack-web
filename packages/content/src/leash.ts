@@ -6,8 +6,8 @@
 // The state is leashstate.ts. A leashed pet stays within reach (dogmove.ts) and follows her to
 // another level when next to her (dog.ts keepdogs()). Not ported (DEVIATIONS "Roles and races
 // (m22a)"): dragging a leashed pet along (dog_move()'s "incredible kludge" and next_to_u()'s
-// mnexto()), so a cursed leash never holds her back from the stairs or a teleport; steeds;
-// polymorph into a form the leash slips off.
+// mnexto()), so a cursed leash never holds her back from the stairs or a teleport; polymorph
+// into a form the leash slips off. Riding, she leashes her steed by applying it down.
 import { conductOf, setConduct } from './conduct';
 import {
   DIRS,
@@ -45,7 +45,7 @@ import { monsterDied } from './mondeath';
 import { experienceFor, gainExperience } from './hero';
 import { rawDir } from './stethoscope';
 import { ZAP_DIRECTIONS } from './zap';
-import { monPos } from './steedstate';
+import { monPos, uSteed } from './steedstate';
 
 export { LEASH };
 
@@ -106,9 +106,9 @@ export function useLeash(ctx: Ctx, obj: Entity, handler: DefId): number {
 }
 
 /**
- * The leash applied toward `value` (get_adjacent_loc()): "Never mind." with no direction;
- * herself, up or down "Leash yourself?  Very funny..."; nothing there "There is no creature
- * there." (forgetting an `I`); else use_leash_core(). ref: src/apply.c use_leash()
+ * The leash applied toward `value` (get_adjacent_loc()): "Never mind." with no direction; riding,
+ * down is her steed; herself, up or down "Leash yourself?  Very funny..."; nothing there "There is
+ * no creature there." (forgetting an `I`); else use_leash_core(). ref: src/apply.c use_leash()
  */
 export function answerLeash(ctx: Ctx, value: Json, data: Json): number {
   if (!isLeashData(data)) return 0;
@@ -121,6 +121,11 @@ export function answerLeash(ctx: Ctx, value: Json, data: Json): number {
   }
   const hp = getPlayer(ctx.state).c.pos;
   if (!hp) return 0;
+  const steed = uSteed(ctx.state);
+  if (steed && dir === 'down') {
+    useLeashCore(ctx, obj, steed, hp.x, hp.y, true);
+    return NORMAL_SPEED;
+  }
   if (dir === 'self' || dir === 'up' || dir === 'down') {
     say(ctx, 'leash.yourself');
     return 0;
@@ -178,7 +183,8 @@ function useLeashCore(
     } else if (nolimbs(def) && !hasHead(def)) {
       say(ctx, 'leash.no_extremities', { mon: lmon });
     } else if (!leashable(def)) {
-      const tail = mtmp.c.pos?.x !== x || mtmp.c.pos.y !== y;
+      const mp = monPos(ctx.state, mtmp);
+      const tail = mp?.x !== x || mp.y !== y;
       say(ctx, tail ? 'leash.wont_fit_tail' : 'leash.wont_fit', { your, mon: lmon });
     } else {
       say(ctx, 'leash.slip', { your, mon: lmon });

@@ -4,6 +4,8 @@ export const jumpMessagesEn: Record<string, string> = {
   'action.nh:jump': 'Jump',
   'jump.where': 'Where do you want to jump?',
   'jump.not_far': "You can't jump very far.",
+  'jump.steed_trapped': '{mon|The} is stuck in a trap.',
+  'jump.steed_in_place': "{mon|C} isn't capable of jumping in place.",
   'jump.bounce': 'You bounce around a little.',
   'jump.kidding': "You've got to be kidding!",
   'jump.pull_free': 'You pull free from {mon|the}.',

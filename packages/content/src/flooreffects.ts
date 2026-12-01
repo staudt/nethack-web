@@ -58,6 +58,8 @@ import {
   utrap,
 } from './trapstate';
 import { doname, xnameOf } from './objnam';
+import { yMonnam } from './perception';
+import { uSteed } from './steedstate';
 
 /**
  * A boulder's damage to a monster: `rnd(20)` (objects.h BOULDER sdam = ldam = 20; it is never
@@ -226,8 +228,9 @@ const canseeXY = (ctx: Ctx, x: number, y: number): boolean => {
  * ("There is a large splash as the boulder falls into the pool of water."  "It sinks without a
  * trace!"), and molten lava splashes the hero next to it (`d(3, 6)`, `d(1, 6)` fire resistant).
  * The boulder is gone either way. False when (rx, ry) is no water or lava.
- * ref: src/do.c boulder_hits_pool() (no Plane of Water, steeds or Deafness; the objects under it
- * are not buried)
+ * Riding, her steed pushes it ("Your pony pushes the boulder into the pool of water.").
+ * ref: src/do.c boulder_hits_pool() (no Plane of Water or Deafness; the objects under it are not
+ * buried)
  */
 export function boulderHitsPool(
   ctx: Ctx,
@@ -253,7 +256,10 @@ export function boulderHitsPool(
     if (mtmp && !mInAir(ctx, mtmp)) mondied(ctx, mtmp.id);
     // no trap can lie on water; nothing is buried (bury_objs())
     if (pushing) {
-      say(ctx, 'boulder.push_into', { what: name, water: what });
+      const steed = uSteed(ctx.state);
+      if (steed)
+        say(ctx, 'boulder.steed_push_into', { mon: yMonnam(ctx, steed), what: name, water: what });
+      else say(ctx, 'boulder.push_into', { what: name, water: what });
       if (!blind) say(ctx, 'boulder.can_cross');
       // no splashing in this case
     }

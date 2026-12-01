@@ -105,6 +105,7 @@ export const magicMessagesEn: Record<string, string> = {
   'detect.gold.million': 'You feel like a million zorkmids!',
   'detect.gold.worried': 'You feel worried about your future financial situation.',
   'detect.gold.poor': 'You feel materially poor.',
+  'detect.gold.steed': 'You feel interested in {mon|s} financial situation.',
   'detect.gold.between_feet': 'You notice some gold between your feet.',
   'detect.gold.greedy': 'You feel very greedy, and sense gold!',
   'detect.food.lack': 'You sense a lack of {what} nearby.',

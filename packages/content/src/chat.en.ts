@@ -6,6 +6,8 @@ export const chatMessagesEn: Record<string, string> = {
   'chat.dir.self': 'yourself',
   'chat.choking': "You can't speak.  You're choking!",
   'chat.self': 'Talking to yourself is a bad habit for a dungeoneer.',
+  'chat.wont_hear_up': "They won't hear you up there.",
+  'chat.wont_hear_down': "They won't hear you down there.",
   'chat.wall': "It's like talking to a wall.",
   'chat.wall.gripes': 'The wall gripes about its job.',
   'chat.wall.joke': 'The wall tells you a funny joke!',

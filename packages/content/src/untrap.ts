@@ -79,7 +79,8 @@ import { TRAP, dataOf, deltrap, dotrap, maketrap } from './trap';
 import { isBlade } from './skills';
 import { swapWep, uTwoweap } from './wield';
 import { isMtrapped, isPit, levitating, setMtrapped, setUtrap, utrap } from './trapstate';
-import { dismountSteed, riding } from './steedstate';
+import { dismountSteed, riding, unskilledRider } from './steedstate';
+import { riderCantReach } from './reach';
 import { mksobj, weight } from './items';
 import { roleIs } from './urole';
 import { uHave } from './uhave';
@@ -248,8 +249,9 @@ function moveIntoTrap(ctx: Ctx, level: Level, t: Trap): void {
  * One try at disarming `t`: 0 when she does not even try (a monster or boulder in the way, out
  * of reach), 1 when she tries and fails ("Whoops..." sets it off 4 times in 5 with Luck 0, a
  * trapped monster takes the bear trap's bite instead, or the web may spread to her square and
- * catch her too: a rider caught so falls off), 2 when she succeeds. ref: src/trap.c try_disarm()
- * (no rider's reach line or polymorphed forms)
+ * catch her too: a rider caught so falls off), 2 when she succeeds. An unskilled rider cannot
+ * reach the floor ("You aren't skilled enough to reach from your pony."). ref: src/trap.c
+ * try_disarm() (no polymorphed forms; of can_reach_floor() only Levitation and the rider)
  */
 function tryDisarm(
   ctx: Ctx,
@@ -288,8 +290,9 @@ function tryDisarm(
     }
   }
   // untrappable traps are located on the ground
-  if (levitating(ctx)) {
-    say(ctx, 'untrap.unable_to_reach', { trap: trapName(t) });
+  if (levitating(ctx) || unskilledRider(ctx.state)) {
+    if (unskilledRider(ctx.state)) riderCantReach(ctx);
+    else say(ctx, 'untrap.unable_to_reach', { trap: trapName(t) });
     return 0;
   }
   // Will our hero succeed?
@@ -794,7 +797,7 @@ function askBoxes(ctx: Ctx, boxes: EntityId[], trapSkipped: boolean, o: UntrapOp
 
 /**
  * Untrapping in direction `dir` ('self': her own square). Returns the time taken now; a
- * question's answer takes it later. ref: src/trap.c untrap() (no autounlock, steed)
+ * question's answer takes it later. ref: src/trap.c untrap() (no autounlock)
  */
 export function untrap(ctx: Ctx, dir: Dir | 'self', o: UntrapOpts = {}): number {
   const p = heroPos(ctx);
@@ -813,8 +816,8 @@ export function untrap(ctx: Ctx, dir: Dir | 'self', o: UntrapOpts = {}): number 
   const boxes = here ? uncheckedBoxes(ctx).map((b) => b.id) : [];
   const boxcnt = boxes.length;
 
-  if (levitating(ctx)) {
-    // !can_reach_floor()
+  if (levitating(ctx) || unskilledRider(ctx.state)) {
+    // !can_reach_floor() (" while mounted")
     if (t || boxcnt) {
       const what = t
         ? boxcnt
@@ -828,6 +831,7 @@ export function untrap(ctx: Ctx, dir: Dir | 'self', o: UntrapOpts = {}): number 
       say(ctx, `untrap.cant_reach.${what}`, {
         ...(t ? { trap: trapName(t) } : {}),
         where: { key: here ? 'untrap.here' : 'untrap.there' },
+        mounted: riding(ctx.state) ? '@untrap.while_mounted' : '',
       });
     }
     return untrapDoor(ctx, level, x, y, t !== undefined, o);

@@ -75,6 +75,7 @@ import { couldseeAt, invisTo, mCanSeeU, setApparxy } from './apparxy';
 import { isFleeing, monflee, regainCourage } from './monflee';
 import { acurrstr } from './stats';
 import { canSpotMon, monNam } from './perception';
+import { riding } from './steedstate';
 import {
   clearStrat,
   isCancelled,
@@ -784,7 +785,8 @@ export function priMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos = heroPos)
  * An invisible hero gets none of the peaceful keeper's manners: he heads for his spot by the door
  * and stays there, in her way; angry, he goes for her only while he can see her. `ap` is where
  * he thinks she is (mattacku()'s target).
- * ref: src/shk.c shk_move() (no displacement or steeds)
+ * Riding, she gets the invisible hero's treatment (C's `Invis || u.usteed`).
+ * ref: src/shk.c shk_move() (no displacement)
  */
 export function shkMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos = heroPos): -2 | -1 | 0 | 1 {
   const eshk = eshkOf(ctx, id);
@@ -841,7 +843,7 @@ export function shkMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos = heroPos)
       gtx = heroPos.x;
       gty = heroPos.y;
     }
-  } else if (heroInvisible(ctx.state)) {
+  } else if (heroInvisible(ctx.state) || riding(ctx.state)) {
     avoid = false; // (`Invis || u.usteed`)
   } else {
     uondoor = heroPos.x === eshk.shd.x && heroPos.y === eshk.shd.y;

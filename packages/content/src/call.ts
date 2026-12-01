@@ -36,6 +36,7 @@ import { P, hasProp } from './props';
 import { animalSound, monSound } from './questmon';
 import { helpless } from './shk';
 import { mAt } from './wormstate';
+import { uSteed } from './steedstate';
 import { onameObj, restrictName } from './artiname';
 import { PL_PSIZ, artifactName, existArtifact } from './artistate';
 import { wipeoutText } from './engr';
@@ -295,14 +296,22 @@ function nameableAt(ctx: Ctx, p: Pos): Entity | null {
   return null;
 }
 
+/** Her steed when she can spot it: the monster her own square names. ref: do_mgivenname() */
+function spottedSteed(ctx: Ctx): Entity | null {
+  const steed = uSteed(ctx.state);
+  return steed && canSpotMon(ctx, steed) ? steed : null;
+}
+
 /**
- * #name on a square: herself ("This beautiful creature is called Brunhilde and cannot be
- * renamed."; no steeds), "I see no monster there.", else "What do you want to call the newt?".
- * ref: src/do_name.c do_mgivenname()
+ * #name on a square: herself, her steed when she rides one she can spot, else "This beautiful
+ * creature is called Brunhilde and cannot be renamed."; "I see no monster there.", else "What do
+ * you want to call the newt?". ref: src/do_name.c do_mgivenname()
  */
 function mgivennameAt(ctx: Ctx, p: Pos): void {
   const hp = getPlayer(ctx.state).c.pos;
-  if (hp && hp.x === p.x && hp.y === p.y) {
+  const here = !!hp && hp.x === p.x && hp.y === p.y;
+  const steed = here ? spottedSteed(ctx) : null;
+  if (here && !steed) {
     ctx.emit({
       type: 'msg',
       key: 'mname.self',
@@ -310,7 +319,7 @@ function mgivennameAt(ctx: Ctx, p: Pos): void {
     });
     return;
   }
-  const mon = nameableAt(ctx, p);
+  const mon = steed ?? nameableAt(ctx, p);
   if (!mon) {
     ctx.emit({ type: 'msg', key: 'mname.none' });
     return;
@@ -403,18 +412,31 @@ function nameMonster(ctx: Ctx, id: EntityId, name: string): void {
   } else christenMonst(ctx, id, name);
 }
 
-/** "Name the newt" on a monster she can spot (not while hallucinating). */
+/**
+ * "Name the newt" on a monster she can spot (not while hallucinating); riding, "Name the saddled
+ * pony" on herself (C's getpos() on her own square).
+ */
 export const mnameAction: ActionDef = {
   id: 'nh:mname',
   labelKey: 'action.nh:mname',
   handles: 'mod',
   offer(ctx, target) {
-    if (target.kind !== 'cell' || hasProp(getPlayer(ctx.state), P.HALLUC)) return [];
-    const mon = monsterAt(ctx as Ctx, target.pos);
-    if (!mon || !nameableAt(ctx as Ctx, target.pos)) return [];
+    if (hasProp(getPlayer(ctx.state), P.HALLUC)) return [];
+    let mon: Entity | null;
+    let at: Pos;
+    if (target.kind === 'self') {
+      const hp = getPlayer(ctx.state).c.pos;
+      mon = spottedSteed(ctx as Ctx);
+      if (!hp || !mon) return [];
+      at = hp;
+    } else if (target.kind === 'cell') {
+      mon = monsterAt(ctx as Ctx, target.pos);
+      if (!mon || !nameableAt(ctx as Ctx, target.pos)) return [];
+      at = target.pos;
+    } else return [];
     return [
       {
-        action: { type: 'mod', action: 'nh:mname', args: { x: target.pos.x, y: target.pos.y } },
+        action: { type: 'mod', action: 'nh:mname', args: { x: at.x, y: at.y } },
         labelKey:
           mgivenname(ctx.state, mon.id) === null ? 'action.nh:mname' : 'action.nh:mname.rename',
         params: { mon: monNam(ctx, mon) },

@@ -8,10 +8,11 @@
 // trap_detect(), do_mapping(), do_vicinity_map(), cvt_sdoor_to_door() (a cursed object
 // detector also shows mimics posing as objects)
 //
-// Not ported (DEVIATIONS "Detection"): buried objects (none exist), the steed,
-// the trapped-door and trapped-chest glyphs (a found chest trap is only known, `tknown`; a door
-// trap is not shown), body parts of other forms ("feet", "nose" and "toes" always),
-// observe_object() (every object is seen up close here), level `nommap` (no such level).
+// The steed (off the map) counts as a monster on her square, as C's fmon walk finds it there. Not
+// ported (DEVIATIONS "Detection"): buried objects (none exist), the trapped-door and trapped-chest
+// glyphs (a found chest trap is only known, `tknown`; a door trap is not shown), body parts of
+// other forms ("feet", "nose" and "toes" always), observe_object() (every object is seen up close
+// here), level `nommap` (no such level).
 import {
   contents,
   getLevel,
@@ -38,7 +39,8 @@ import { nhData } from './items';
 import { strangeFeeling, useup } from './magic';
 import { STRANGE_OBJECT, mApType, mappearance, mimicShownAs } from './mimicstate';
 import { minvent } from './mongear';
-import { canSpotMon } from './perception';
+import { canSpotMon, yMonnam } from './perception';
+import { isSteed, monPos } from './steedstate';
 import { P, heroClairvoyant, hasProp } from './props';
 import { STATUE, statueAppearanceId } from './statuestate';
 import { isSdoorId, setTerrain } from './terrain';
@@ -78,15 +80,24 @@ function floorObjects(ctx: Ctx, level: Level): Entity[] {
   return out;
 }
 
-/** The monsters of the hero's level but her, in id order (fmon). */
+/** The monsters of the hero's level but her, her steed included, in id order (fmon). */
 function levelMonsters(ctx: Ctx, level: Level): Entity[] {
   const out: Entity[] = [];
   for (const id of sortedIds(ctx.state)) {
     const e = ctx.state.entities[String(id)];
-    if (e?.c.monster && id !== ctx.state.playerId && e.c.pos?.level === level.id) out.push(e);
+    if (
+      e?.c.monster &&
+      id !== ctx.state.playerId &&
+      (e.c.pos?.level === level.id || isSteed(ctx.state, id))
+    )
+      out.push(e);
   }
   return out;
 }
+
+/** A monster's square: her steed's is hers (C's mx, my synced to u.ux, u.uy). */
+const mpos = (ctx: Ctx, mon: Entity): { x: number; y: number } | undefined =>
+  monPos(ctx.state, mon);
 
 /** The object or the first one inside it (recursively) of class `cls`. ref: o_in() */
 function oIn(ctx: Ctx, obj: Entity, cls: ObjectClass): Entity | null {
@@ -212,9 +223,14 @@ export function goldDetect(ctx: Ctx, sobj: Detector): { nothing: boolean; known:
   const matches = (o: Entity): boolean =>
     (blessed && oGold(ctx, o) !== null) || oIn(ctx, o, 'coin') !== null;
   let outgoldmap = false;
+  let steedgold: Entity | null = null;
   // look for gold carried by monsters (might be in a container)
   for (const mon of levelMonsters(ctx, level)) {
     if (findgold(ctx, mon) || mon.def === GOLD_GOLEM || minvent(ctx, mon.id).some(matches)) {
+      if (isSteed(ctx.state, mon.id)) {
+        steedgold = mon;
+        continue;
+      }
       known = outgoldmap = true;
       break; // skip further searching
     }
@@ -238,8 +254,15 @@ export function goldDetect(ctx: Ctx, sobj: Detector): { nothing: boolean; known:
         ? 'detect.gold.million'
         : mine.coins || mine.hidden
           ? 'detect.gold.worried'
-          : 'detect.gold.poor';
-    strangeFeeling(ctx, sobj.item, key);
+          : steedgold
+            ? 'detect.gold.steed'
+            : 'detect.gold.poor';
+    strangeFeeling(
+      ctx,
+      sobj.item,
+      key,
+      key === 'detect.gold.steed' && steedgold ? { mon: yMonnam(ctx, steedgold) } : undefined,
+    );
     return { nothing: true, known };
   }
   if (!outgoldmap) {
@@ -253,7 +276,7 @@ export function goldDetect(ctx: Ctx, sobj: Detector): { nothing: boolean; known:
     if (t && o.c.pos) mapObject(ctx, level, t, o.c.pos.x, o.c.pos.y);
   }
   for (const mon of levelMonsters(ctx, level)) {
-    const p = mon.c.pos;
+    const p = mpos(ctx, mon);
     if (!p) continue;
     if (findgold(ctx, mon) || mon.def === GOLD_GOLEM) mapGold(ctx, level, p.x, p.y);
     else
@@ -306,7 +329,8 @@ export function foodDetect(ctx: Ctx, sobj: Detector): { nothing: boolean; known:
   for (const mon of levelMonsters(ctx, level)) {
     if (ct && ctu) break;
     if (minvent(ctx, mon.id).some((o) => oIn(ctx, o, cls))) {
-      if (heroAt(ctx, mon.c.pos?.x ?? -1, mon.c.pos?.y ?? -1)) ctu++;
+      // the steed or an engulfer with inventory
+      if (heroAt(ctx, mpos(ctx, mon)?.x ?? -1, mpos(ctx, mon)?.y ?? -1)) ctu++;
       else ct++;
     }
   }
@@ -341,7 +365,7 @@ export function foodDetect(ctx: Ctx, sobj: Detector): { nothing: boolean; known:
     if (t && o.c.pos) mapObject(ctx, level, t, o.c.pos.x, o.c.pos.y);
   }
   for (const mon of levelMonsters(ctx, level)) {
-    const p = mon.c.pos;
+    const p = mpos(ctx, mon);
     if (!p) continue;
     for (const o of minvent(ctx, mon.id)) {
       const t = oIn(ctx, o, cls);
@@ -439,7 +463,7 @@ export function objectDetect(
     }
   }
   for (const mon of levelMonsters(ctx, level)) {
-    const p = mon.c.pos;
+    const p = mpos(ctx, mon);
     if (!p) continue;
     const first = minvent(ctx, mon.id)
       .map(match)
@@ -530,8 +554,10 @@ export function trapDetect(ctx: Ctx, sobj: Detector): boolean {
   const there = (x: number, y: number): boolean => !(hp && hp.x === x && hp.y === y);
   const boxes: { e: Entity; x: number; y: number }[] = [];
   trappedBoxes(ctx, floorObjects(ctx, level), null, boxes);
-  for (const mon of levelMonsters(ctx, level))
-    if (mon.c.pos) trappedBoxes(ctx, minvent(ctx, mon.id), mon.c.pos, boxes);
+  for (const mon of levelMonsters(ctx, level)) {
+    const p = mpos(ctx, mon);
+    if (p) trappedBoxes(ctx, minvent(ctx, mon.id), p, boxes);
+  }
   if (hp) trappedBoxes(ctx, minvent(ctx, ctx.state.playerId), hp, boxes);
   for (const b of boxes) if (!boxTknown(ctx.state, b.e.id)) setBoxTknown(ctx, b.e.id, true);
   let found = false;
