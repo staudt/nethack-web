@@ -259,8 +259,18 @@ export const TRAPS: readonly TrapDef[] = [
   { id: TRAP.web, nameKey: TRAP.web, glyph: { ch: '"', fg: GRAY } }, // S_web
   { id: TRAP.statue, nameKey: TRAP.statue, glyph: { ch: '^', fg: GRAY } }, // S_statue_trap
   { id: TRAP.poly, nameKey: TRAP.poly, glyph: { ch: '^', fg: BRIGHT_GREEN } }, // S_polymorph_trap
-  { id: TRAP.vibrating, nameKey: TRAP.vibrating, glyph: { ch: '~', fg: MAGENTA } }, // S_vibrating_square
-  { id: TRAP.portal, nameKey: TRAP.portal, glyph: { ch: '^', fg: BRIGHT_MAGENTA } }, // S_magic_portal
+  {
+    id: TRAP.vibrating,
+    nameKey: TRAP.vibrating,
+    glyph: { ch: '~', fg: MAGENTA },
+    undestroyable: true,
+  }, // S_vibrating_square
+  {
+    id: TRAP.portal,
+    nameKey: TRAP.portal,
+    glyph: { ch: '^', fg: BRIGHT_MAGENTA },
+    undestroyable: true,
+  }, // S_magic_portal
 ];
 
 /**

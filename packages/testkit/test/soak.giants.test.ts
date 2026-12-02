@@ -168,8 +168,9 @@ function giantMod(dlevel: number): Mod {
 // Seeds 1, 2 and 5 (of 1-8) play all 300 turns with every giant kind made and boulders both picked
 // up and thrown (seed 3 at DL14 and seed 7 at DL11 die early; death is an outcome, but the run
 // should make giants for its whole length). 3 at DL10 replaced 1 in m32 step 1 (the door rolls,
-// travel stopping at doors, the #close offer, the stairs fall): 1 then has a rothe step onto a
-// boulder at step 220 (a lead: unexplained, not a door square) and passes with them gated off;
+// travel stopping at doors, the #close offer, the stairs fall): 1 then reports a rothe stepping onto
+// a boulder at step 220 (the invariant's false positive: it stepped onto an empty square and a
+// giant's boulder that hit it landed under it, C's drop_throw()) and passes with them gated off;
 // of 1..10 (DL10-14), 2, 3, 4, 5, 8, 9 and 10 pass both ways. 4 at DL12 replaced 2 in m32 step 8
 // (the can of grease's row: 2 then makes only 4 giants); 4 passes with and without the row.
 describe('the giant soak', () => {

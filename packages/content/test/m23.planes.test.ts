@@ -42,6 +42,7 @@ import { mapToLevel } from '../src/sp_lev';
 import { T, setTerrain, terrainIdAt } from '../src/terrain';
 import { maketrap, mintrap, teleds } from '../src/trap';
 import { AMULET_OF_YENDOR } from '../src/uhave';
+import { VIBRATING_SQUARE, undestroyableTrap } from '../src/invocation';
 import { isWiz } from '../src/wizstate';
 import { render, skipCall } from './itemHelpers';
 
@@ -308,11 +309,74 @@ describe('the planes', () => {
   });
 });
 
+describe("arriving on Fire's one-square region", () => {
+  // A newLevel hook (after vanilla's) notes whether a random fire trap sits on the arrival
+  // square, and with `force` puts one there; core's random arrival must delete it.
+  const watch = { force: false, trapped: false };
+  const watchMod: Mod = {
+    id: 'pw',
+    version: '1',
+    register(api) {
+      api.on('newLevel', (ctx, level) => {
+        if (level.def !== FIRE.id) return;
+        const s = mapToLevel(FIRE, level, 71, 16);
+        if (watch.force && !trapAt(level, s.x, s.y))
+          ctx.placeTrap(level.id, { def: 'nh:fire_trap' as DefId, x: s.x, y: s.y, seen: false });
+        watch.trapped = trapAt(level, s.x, s.y)?.def === 'nh:fire_trap';
+      });
+    },
+  };
+  const eng = createEngine([vanillaMod, probeMod, watchMod]);
+  const arrive = (seed: number): { state: GameState; trapped: boolean } => {
+    const state = game(seed, eng);
+    watch.trapped = false;
+    goPlane(state, 'fire', eng);
+    return { state, trapped: watch.trapped };
+  };
+  const onSpot = (state: GameState): void => {
+    const l = getLevel(state);
+    expect(l.def).toBe(FIRE.id);
+    const p = getPlayer(state).c.pos!;
+    expect(p).toMatchObject(mapToLevel(FIRE, l, 71, 16));
+    expect(trapAt(l, p.x, p.y)).toBeUndefined();
+  };
+
+  test('a fire trap on the arrival square is deleted and she arrives there', () => {
+    // ref: src/mkmaze.c put_lregion_here() oneshot: deltrap() unless undestroyable_trap()
+    watch.force = true;
+    try {
+      for (const seed of [1, 2, 3]) {
+        const { state, trapped } = arrive(seed);
+        expect(trapped).toBe(true);
+        onSpot(state);
+      }
+    } finally {
+      watch.force = false;
+    }
+  });
+
+  test("fire.lua's own random traps: seeds whose trap lands there still arrive", () => {
+    const hit: number[] = [];
+    for (let seed = 1; seed <= 40 && hit.length < 2; seed++) {
+      const { state, trapped } = arrive(seed);
+      if (!trapped) continue;
+      hit.push(seed);
+      onSpot(state);
+    }
+    expect(hit.length).toBeGreaterThan(0);
+  });
+
+  test('only the magic portal and the vibrating square are undestroyable', () => {
+    const flagged = engine.registry.traps.filter((t) => t.undestroyable).map((t) => t.id);
+    expect(flagged.sort()).toEqual([MAGIC_PORTAL, VIBRATING_SQUARE].sort());
+    for (const t of engine.registry.traps)
+      expect(t.undestroyable === true).toBe(undestroyableTrap(t.id));
+  });
+});
+
 describe('the portals', () => {
   test('Earth -> Air -> Fire -> Water -> Astral, each into the teleport region for arrivals from below', () => {
-    // seed 11 until m32 step 6, whose new-game draws put a fire trap on the Plane of Fire's
-    // one-square arrival region (the port has no put_lregion_here() oneshot trap removal)
-    const state = game(12);
+    const state = game(11);
     giveAmulet(state);
     goPlane(state, 'earth');
     for (const next of ['air', 'fire', 'water', 'astral'] as const) {
@@ -344,8 +408,7 @@ describe('the portals', () => {
 
 describe('monsters on the Planes', () => {
   test('rndmonst(): only kinds that can live on the plane; elementals only at home', () => {
-    // seed 13 until m32 step 6 (a fire trap on the Plane of Fire's arrival square, as above)
-    const state = game(14);
+    const state = game(13);
     giveAmulet(state);
     getPlayer(state).c.experience!.level = 14;
     for (const k of ['fire', 'air', 'earth'] as const) {

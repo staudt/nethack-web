@@ -21,6 +21,7 @@ const ttMod: Mod = {
   register(api) {
     api.defineTrap({ id: 'tt:bear', nameKey: 'trap.bear', glyph: GLYPH });
     api.defineTrap({ id: 'tt:door', nameKey: 'trap.door', glyph: GLYPH, hole: true });
+    api.defineTrap({ id: 'tt:portal', nameKey: 'trap.portal', glyph: GLYPH, undestroyable: true });
     api.defineAction({
       id: 'tt:run',
       labelKey: 'a.run',
@@ -55,7 +56,7 @@ const floors = (s: GameState) => cellsWhere(s, (id) => id === 'nh:floor');
 
 describe('TrapDef registration', () => {
   test('traps are registered in order and looked up by id', () => {
-    expect(engine.registry.traps.map((t) => t.id)).toEqual(['tt:bear', 'tt:door']);
+    expect(engine.registry.traps.map((t) => t.id)).toEqual(['tt:bear', 'tt:door', 'tt:portal']);
     expect(engine.registry.trap('tt:door').hole).toBe(true);
     expect(engine.registry.isTrap('tt:bear')).toBe(true);
     expect(engine.registry.isTrap('tt:nope')).toBe(false);
@@ -194,23 +195,42 @@ describe("goToLevel 'random'", () => {
     expect(trapAt(level, p.x, p.y)).toBeUndefined();
   });
 
-  test('never lands on a trap, even when every other floor cell is trapped', () => {
-    const s = fresh();
+  /** dlvl2 made and left, its floor cells in column order (place_lregion()'s last pass). */
+  const madeDlvl2 = (s: GameState) => {
     run(s, (ctx) => ctx.goToLevel({ dungeon: 'core:dungeon', dlevel: 2 }, 'up'));
     run(s, (ctx) => ctx.goToLevel({ dungeon: 'core:dungeon', dlevel: 1 }, 'down'));
-    const level2 = s.levels['dlvl2']!;
     s.currentLevel = 'dlvl2';
-    const all = floors(s);
+    const all = floors(s).sort((a, b) => a.x - b.x || a.y - b.y);
     s.currentLevel = 'dlvl1';
+    return { level: s.levels['dlvl2']!, all };
+  };
+
+  test('every floor cell trapped: the column-order pass deletes the first one and lands there', () => {
+    // ref: src/mkmaze.c put_lregion_here(): oneshot, "avoid failure due to a misplaced trap"
+    const s = fresh();
+    const { level, all } = madeDlvl2(s);
+    run(s, (ctx) => {
+      for (const c of all) ctx.placeTrap('dlvl2', { def: 'tt:bear', x: c.x, y: c.y, seen: false });
+    });
+    run(s, (ctx) => ctx.goToLevel({ dungeon: 'core:dungeon', dlevel: 2 }, 'random'));
+    const first = all[0]!;
+    expect(heroPos(s)).toEqual(first);
+    expect(trapAt(level, first.x, first.y)).toBeUndefined();
+    expect(level.traps).toHaveLength(all.length - 1);
+  });
+
+  test('an undestroyable trap is never deleted: she lands on the one free cell', () => {
+    const s = fresh();
+    const { level, all } = madeDlvl2(s);
     const free = all[Math.floor(all.length / 2)]!;
     run(s, (ctx) => {
       for (const c of all)
         if (c.x !== free.x || c.y !== free.y)
-          ctx.placeTrap('dlvl2', { def: 'tt:bear', x: c.x, y: c.y, seen: false });
+          ctx.placeTrap('dlvl2', { def: 'tt:portal', x: c.x, y: c.y, seen: false });
     });
-    expect(level2.traps).toHaveLength(all.length - 1);
     run(s, (ctx) => ctx.goToLevel({ dungeon: 'core:dungeon', dlevel: 2 }, 'random'));
     expect(heroPos(s)).toEqual(free);
+    expect(level.traps).toHaveLength(all.length - 1);
   });
 });
 

@@ -320,6 +320,12 @@ export interface TrapDef {
   glyph: Glyph;
   /** A trap door or hole: falling through leads to a lower level. */
   hole?: boolean;
+  /**
+   * Nothing destroys it: the hero's random arrival never deletes it to make room (core's only
+   * use; vanilla: the magic portal and the vibrating square). ref: include/trap.h
+   * undestroyable_trap(); src/mkmaze.c put_lregion_here()
+   */
+  undestroyable?: true;
 }
 
 /**

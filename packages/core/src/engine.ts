@@ -458,7 +458,10 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
    * corridor of a corridor maze) with no trap, 200 random tries that also skip a monster, then
    * the first such cell in column order (a monster there is moved off by placeHero()); null for
    * none. Open air counts as floor (m23: the Planes of Air and Water). m27: never in one of the
-   * level's `arrivalExclusions` (a themed room's `des.exclusion` type "teleport").
+   * level's `arrivalExclusions` (a themed room's `des.exclusion` type "teleport"). With no other
+   * choice (a one-square region, whose monster is then moved off too, or the column-order pass)
+   * a trap on the square is deleted unless its TrapDef is `undestroyable` (the Plane of Fire's
+   * arrival square under a random fire trap).
    * ref: src/dungeon.c u_on_rndspot(); src/mkmaze.c place_lregion(), put_lregion_here(),
    * bad_location() (`CORR && is_maze_lev` is approximated by `Level.corrmaze`),
    * is_exclusion_zone()
@@ -493,12 +496,25 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
         !zones.some((z) => x >= z[0] && x <= z[2] && y >= z[1] && y <= z[3])
       );
     };
+    // put_lregion_here(): with no other choice (a one-square region, or the column-order pass)
+    // "avoid failure due to a misplaced trap": a trap that can be destroyed is deleted, then the
+    // square is judged again (a monster held in it is freed by its own next mintrap())
+    const here = (x: number, y: number, oneshot: boolean): boolean => {
+      if (ok(x, y)) return true;
+      if (!oneshot) return false;
+      const t = trapAt(level, x, y);
+      if (t && registry.trap(t.def).undestroyable !== true) removeTrapOn(level, x, y);
+      return ok(x, y);
+    };
+    const oneshot = lx === hx && ly === hy;
     for (let tries = 0; tries < 200; tries++) {
       const x = lx + rng.rn2(hx - lx + 1);
       const y = ly + rng.rn2(hy - ly + 1);
-      if (ok(x, y) && !occupied(state, level, x, y, state.playerId)) return { x, y };
+      if (here(x, y, oneshot) && (oneshot || !occupied(state, level, x, y, state.playerId)))
+        return { x, y };
     }
-    for (let x = lx; x <= hx; x++) for (let y = ly; y <= hy; y++) if (ok(x, y)) return { x, y };
+    for (let x = lx; x <= hx; x++)
+      for (let y = ly; y <= hy; y++) if (here(x, y, true)) return { x, y };
     return null;
   };
 
