@@ -253,6 +253,7 @@ const FAKE_AMULET = 'nh:fake_amulet_of_yendor';
 const AMULET_OF_YENDOR = 'nh:amulet_of_yendor';
 const TOWEL = 'nh:towel';
 const HORN_OF_PLENTY = 'nh:horn_of_plenty';
+const BAG_OF_TRICKS = 'nh:bag_of_tricks';
 
 /** ref: src/objnam.c armor_simple_name(): the `kind.*` word for an armor slot */
 const ARMOR_SIMPLE: Record<ArmorSlot, string> = {
@@ -381,7 +382,9 @@ export function doname(
   if (def.container) {
     const cknown = objKnown(state, 'cknown', item.id);
     const n = cknown ? contents(state, item.id).length : 0;
-    if (cknown && n === 0 && it.quantity === 1) params.count = { key: 'obj.empty' };
+    // (a bag of tricks is "empty" by its charges, below)
+    if (cknown && n === 0 && it.quantity === 1 && def.id !== BAG_OF_TRICKS)
+      params.count = { key: 'obj.empty' };
     if (def.container.box && objKnown(state, 'lknown', item.id))
       params.eaten = { key: it.broken ? 'obj.broken' : it.locked ? 'obj.locked' : 'obj.unlocked' };
     // "trapped " before the lock word (obj->otrapped && obj->tknown)
@@ -390,10 +393,10 @@ export function doname(
     if (n > 0)
       params.charges = { key: n === 1 ? 'obj.containing1' : 'obj.containing', params: { n } };
   }
-  // ref: doname_base() "empty " for a horn of plenty known to be empty whose charges are not
-  // known (cknown && spe == 0 && !known)
+  // ref: doname_base() "empty " for a bag of tricks or horn of plenty known to be empty whose
+  // charges are not known (cknown && spe == 0 && !known)
   if (
-    def.id === HORN_OF_PLENTY &&
+    (def.id === BAG_OF_TRICKS || def.id === HORN_OF_PLENTY) &&
     objKnown(state, 'cknown', item.id) &&
     it.spe === 0 &&
     !it.known.spe &&

@@ -286,8 +286,9 @@ describe('special rooms in shaped rooms', () => {
     let shapedShops = 0;
     // (12 and 29 until m31 step 4: of 1..300, 11, 25, 46, 57 and 6 more make one with its draw,
     // and 12, 29, 99, 200, 232 and 294 with it gated off, none both ways: the pair makes one
-    // either way)
-    for (const m of levels('Circular, big', [4], [11, 12]))
+    // either way; 11 and 12 until m32 step 6: of 1..120, 29, 30, 71, 85 and 116 make one with
+    // its new object rows, and 11, 25, 46, 57 and 63 without, none both ways: 11 and 29)
+    for (const m of levels('Circular, big', [4], [11, 29]))
       run(m.state, (ctx) => {
         const level = getLevel(ctx.state);
         const i = mkshop(ctx, level);

@@ -23,6 +23,7 @@ import {
 } from './items';
 import { canBeHatched, deadSpecies } from './eggstate';
 import { setGolemStatue, startCorpseTimeout, undeadToCorpse } from './corpses';
+import { ICE_BOX, stopCorpseTimers } from './icebox';
 import { BOX_ROCK_GEMS, gemLedger, gemProb, rndClass } from './gem';
 import { STATUE } from './statuestate';
 import { inHell, isRogueLevel } from './levelflags';
@@ -250,7 +251,8 @@ export function mksobjFull(
   if (def.id === STATUE) return mksobjStatue(ctx, def, opts, gen);
   const level = opts.level ?? gen.level;
   const id = mksobj(ctx, def, level !== undefined ? { ...opts, level } : opts);
-  if ((opts.init ?? true) && def.container) {
+  // (a bag of tricks is a container that mksobj_init() does not fill: it holds charges)
+  if ((opts.init ?? true) && def.container && def.id !== 'nh:bag_of_tricks') {
     mkboxCnts(ctx, id, {
       level: gen.level ?? opts.at?.level ?? ctx.state.currentLevel,
       inMklev: gen.inMklev === true,
@@ -310,8 +312,10 @@ export function mksobjStatue(
  * mkobj(class, FALSE); a rock becomes a gem, glass or gray stone (rnd_class(DILITHIUM_CRYSTAL,
  * LOADSTONE), keeping its BUC and at most 2 of it, as C changes only the otyp); a wand of
  * cancellation in a bag of holding becomes another wand (rnd_class(WAN_LIGHT, WAN_LIGHTNING),
- * the type only). Ice boxes and bags of holding getting a sack instead of a bag do not arise in
- * the subset (boxes hold no tools).
+ * the type only). An ice box holds up to 20 random corpses (mksobj(CORPSE, TRUE, FALSE)), each
+ * with age 0 (its actual age: "Age has a different from usual meaning for objects stored in ice
+ * boxes. -KAA") and its timers stopped. Bags of holding getting a sack instead of a bag do not
+ * arise in the subset (boxes hold no tools).
  */
 export function mkboxCnts(
   ctx: MkobjCtx,
@@ -322,6 +326,9 @@ export function mkboxCnts(
   if (!box?.c.item) return;
   let n: number;
   switch (box.def) {
+    case ICE_BOX:
+      n = 20;
+      break;
     case 'nh:chest':
       n = box.c.item.locked ? 7 : 5;
       break;
@@ -340,6 +347,21 @@ export function mkboxCnts(
       n = 0;
   }
   for (n = ctx.rng.rn2(n + 1); n > 0; n--) {
+    if (box.def === ICE_BOX) {
+      const corpse = mksobjCorpse(
+        ctx,
+        ctx.defs.object('nh:corpse'),
+        { artif: false },
+        { level: opts.level, inMklev: opts.inMklev },
+      );
+      const c = ctx.state.entities[String(corpse)];
+      if (c?.c.item) {
+        c.c.item.age = 0;
+        stopCorpseTimers(ctx, corpse);
+      }
+      putIn(ctx.defs, ctx.state, boxId, corpse);
+      continue;
+    }
     const cls = rollClass(ctx, BOX_PROBS);
     if (cls === null) continue;
     const obj = mkobj(ctx, cls, { level: opts.level, inMklev: opts.inMklev, artif: false });

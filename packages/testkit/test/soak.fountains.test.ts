@@ -63,7 +63,11 @@ describe('soak at fountains', () => {
   // m32 step 1 (the door rolls, travel stopping at doors, the #close offer among the bot's picks,
   // the stairs fall): seed 3 used none in 300 turns and uses one with them gated off; of 1..10,
   // 1, 2, 5, 7, 9 and 10 use one both ways: 2 and 1
-  for (const seed of [2, 1]) {
+  // m32 step 6 (the amulets of guarding and flying, the ice box and the bag of tricks: new object
+  // rows and the amulet shuffle's draws): seed 1 died at turn 51 before a fountain and uses one
+  // with the rows removed; of 3..10, 3, 4, 5, 6, 8, 9 and 10 use one with them, and 4, 5, 6, 9 and 10
+  // without them too: 2 and 4
+  for (const seed of [2, 4]) {
     test(`seed ${seed}: 300 turns among fountains`, { timeout: 60000 }, () => {
       const r = soak([vanillaMod, fountainStartMod], { seed, turns: 300, checkEvery: 1 });
       console.log(

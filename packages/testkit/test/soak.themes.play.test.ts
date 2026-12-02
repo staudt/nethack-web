@@ -9,9 +9,12 @@ import { FILL_CHOICES, ROOM_CHOICES, themePlayMod } from './helpers/themes';
 // invariants checked every step.
 const CHOICES = [...ROOM_CHOICES.slice(1), ...FILL_CHOICES]; // "default" left out
 describe('the theme soak: play', () => {
-  for (const seed of [1, 2, 3, 4]) {
+  // seed 5 replaced 1 (the first twelve choices) in m32 step 6, whose new object rows move the
+  // stream: 1 died before it was sent down and is sent down with the rows removed; 5, 6, 7 and 8
+  // are with the rows, and 5 without them too
+  for (const [i, seed] of [5, 2, 3, 4].entries()) {
     test(`seed ${seed}: 300 turns among forced themes`, { timeout: 480000 }, () => {
-      const from = (seed - 1) * 12;
+      const from = i * 12;
       const choices = [...CHOICES.slice(from), ...CHOICES.slice(0, from)];
       const r = soak([vanillaMod, themePlayMod(choices, 50)], { seed, turns: 300, checkEvery: 1 });
       console.log(

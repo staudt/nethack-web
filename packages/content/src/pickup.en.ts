@@ -1,6 +1,6 @@
 // English text for containers. ref: src/pickup.c doloot_core(), able_to_loot(), do_loot_cont(),
 // use_container(), in_or_out_menu(), menu_loot(), in_container(), out_container(),
-// mbag_item_gone(), u_handsy()
+// mbag_item_gone(), u_handsy(); src/makemon.c bagotricks()
 export const pickupMessagesEn: Record<string, string> = {
   'action.nh:loot': 'Loot {box|the}',
 
@@ -43,4 +43,11 @@ export const pickupMessagesEn: Record<string, string> = {
   'loot.vanished': '{item|An} has vanished!',
   'loot.vanished_pl': '{item|An} have vanished!',
   'killer.magical_explosion': 'a magical explosion',
+
+  // the bag of tricks. ref: src/makemon.c bagotricks(); src/pickup.c do_loot_cont()
+  'bag.nothing_happens': 'Nothing happens.',
+  'bag.nothing_seems': 'Nothing seems to happen.',
+  'bag.carefully_open': 'You carefully open {item|the}...',
+  'bag.bites': 'It develops a huge set of teeth and bites you!',
+  'killer.carnivorous_bag': 'a carnivorous bag',
 };

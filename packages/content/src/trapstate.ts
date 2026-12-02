@@ -120,7 +120,7 @@ export function levAtWill(ctx: Pick<Ctx, 'state'>): boolean {
 }
 
 /**
- * The hero flies: her form flies (no amulet of flying exists) or she rides a flying steed (its
+ * The hero flies: her form flies, she wears an amulet of flying or she rides a flying steed (its
  * is_flyer() bit cached in `modData.nh.steed`, m28 Q10), and neither levitation (any source, even
  * blocked) nor being stuck in the floor blocks it (BFlying, float_vs_flight()).
  * ref: include/youprop.h Flying (`u.usteed && is_flyer(u.usteed->data)`); src/polyself.c

@@ -246,11 +246,12 @@ const SEARCHED_WANDS: readonly DefId[] = [
 
 /**
  * Whether the monster wants `obj` for its own use (muse): charged attack and escape wands, the
- * potions and scrolls it can use, amulets of life saving and reflection, a pick-axe for a digger,
- * an uncursed unicorn horn, a charged fire or frost horn it can blow, a container to loot, the corpses that cure stoning (or a cockatrice's
- * for a gloved monster) and cockatrice eggs. Not an object on a scary square it stands on, and
+ * potions and scrolls it can use, amulets of life saving, reflection and guarding, a pick-axe
+ * for a digger, an uncursed unicorn horn, a charged fire or frost horn it can blow, a container
+ * to loot (not a cursed bag of holding or of tricks), the corpses that cure stoning (or a
+ * cockatrice's for a gloved monster) and cockatrice eggs. Not an object on a scary square it stands on, and
  * nothing for animals, the mindless and ghosts.
- * ref: src/muse.c searches_for_item() (no cameras or amulets of guarding here)
+ * ref: src/muse.c searches_for_item() (no cameras here)
  */
 export function searchesForItem(
   ctx: Pick<Ctx, 'state' | 'defs'>,
@@ -292,7 +293,7 @@ export function searchesForItem(
       return SEARCHED_SCROLLS.includes(typ);
     case 'amulet':
       if (typ === 'nh:amulet_of_life_saving') return !(nonliving(mdef) || isVampshifter(ctx, mon));
-      return typ === 'nh:amulet_of_reflection';
+      return typ === 'nh:amulet_of_reflection' || typ === 'nh:amulet_of_guarding';
     case 'tool':
       if (typ === 'nh:pick_axe') return mdef.flags.includes('needpick');
       if (typ === 'nh:unicorn_horn') return it?.buc !== 'cursed' && !isUnicorn(mdef);
@@ -301,7 +302,7 @@ export function searchesForItem(
       // Is_container(obj) && !(Is_mbag(obj) && obj->cursed) && !obj->olocked
       return (
         isContainer(ctx.defs, obj) &&
-        !(typ === 'nh:bag_of_holding' && it?.buc === 'cursed') &&
+        !((typ === 'nh:bag_of_holding' || typ === 'nh:bag_of_tricks') && it?.buc === 'cursed') &&
         !it?.locked
       );
     case 'food': {

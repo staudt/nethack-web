@@ -9,10 +9,15 @@
 // Not ported (see DEVIATIONS.md): the ':' (look inside), 'r' (reversed) and 's' (stash one)
 // choices, the object-class filter menu of menustyle:full, looting several containers through one
 // "Loot which containers?" menu (each floor container has its own offer instead), reverse_loot()
-// while confused, bags of tricks, ice boxes, Schroedinger's cat, billing a shop's
+// while confused, Schroedinger's cat, billing a shop's
 // bag of holding that explodes on its floor, the weight check when taking things out of a carried container, the
 // "Continue?" confirmation for heavy items, water (an oilskin sack only matters there).
+//
+// A bag of tricks bites when looted (bagtricks.ts); an ice box keeps what it holds from aging
+// (icebox.ts).
 import { riderCantReach } from './reach';
+import { BAG_OF_TRICKS, bagBite, bagotricks } from './bagtricks';
+import { ICE_BOX, intoIcebox, removedFromIcebox } from './icebox';
 import { unskilledRider } from './steedstate';
 import { isUniqueRelic } from './uhave';
 import { leashMon } from './leashstate';
@@ -92,6 +97,8 @@ export const BOX = {
   sack: 'nh:sack',
   oilskin: 'nh:oilskin_sack',
   holding: 'nh:bag_of_holding',
+  ice: ICE_BOX,
+  tricks: BAG_OF_TRICKS,
 } as const;
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
@@ -99,9 +106,12 @@ const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
 
 const hero = (ctx: Pick<Ctx, 'state'>): Entity => getPlayer(ctx.state);
 
-/** ref: include/obj.h Is_mbag(): a bag of holding (no bags of tricks here) */
-const isMbag = (ctx: Pick<Ctx, 'defs'>, e: Entity): boolean =>
+/** A bag of holding. ref: include/obj.h `otyp == BAG_OF_HOLDING` */
+const isBoh = (ctx: Pick<Ctx, 'defs'>, e: Entity): boolean =>
   ctx.defs.object(e.def).container?.holding === true;
+/** ref: include/obj.h Is_mbag(): a bag of holding or of tricks */
+const isMbag = (ctx: Pick<Ctx, 'defs'>, e: Entity): boolean =>
+  isBoh(ctx, e) || e.def === BAG_OF_TRICKS;
 const isBox = (ctx: Pick<Ctx, 'defs'>, e: Entity): boolean =>
   ctx.defs.object(e.def).container?.box === true;
 const hasContents = (ctx: Pick<Ctx, 'state'>, e: Entity): boolean =>
@@ -134,14 +144,14 @@ function freehand(ctx: Ctx): boolean {
 // bag of holding
 
 /**
- * Whether putting `obj` into a bag of holding makes it explode: another bag of holding or a
- * charged wand of cancellation, or one inside it. ref: src/pickup.c mbag_explodes() (no bags of
- * tricks)
+ * Whether putting `obj` into a bag of holding makes it explode: another bag of holding, a
+ * charged bag of tricks or wand of cancellation, or one inside it.
+ * ref: src/pickup.c mbag_explodes()
  */
 function mbagExplodes(ctx: Ctx, obj: Entity, depthin: number): boolean {
   const cancel = obj.def === 'nh:wand_of_cancellation';
   // these won't cause an explosion when they're empty
-  if (cancel && (obj.c.item?.spe ?? 0) <= 0) return false;
+  if ((cancel || obj.def === BAG_OF_TRICKS) && (obj.c.item?.spe ?? 0) <= 0) return false;
   // odds: 1/1, 2/2, 3/4, 4/8, 5/16, 6/32, 7/64, 8/128, 9/128, 10/128,...
   if ((isMbag(ctx, obj) || cancel) && ctx.rng.rn2(1 << (depthin > 7 ? 7 : depthin)) <= depthin)
     return true;
@@ -253,7 +263,7 @@ function inContainer(ctx: Ctx, box: Entity, obj: Entity, data: LootData): -1 | 0
     !!it.corpseOf &&
     ctx.defs.isMonster(it.corpseOf) &&
     (MSIZE[ctx.defs.monster(it.corpseOf).size] ?? 0) >= (MSIZE['large'] ?? 3);
-  if (isBox(ctx, obj) || obj.def === BOULDER || bigStatue) {
+  if (obj.def === ICE_BOX || isBox(ctx, obj) || obj.def === BOULDER || bigStatue) {
     say(ctx, 'loot.cant_fit', {
       item: xnameOf(ctx.state, ctx.defs, obj),
       box: xnameOf(ctx.state, ctx.defs, box),
@@ -284,15 +294,16 @@ function inContainer(ctx: Ctx, box: Entity, obj: Entity, data: LootData): -1 | 0
   return inContainerRest(ctx, box, obj, wasUnpaid);
 }
 
-/** The rest of in_container() after selling: the explosion, or into the container. */
+/** The rest of in_container() after selling: frozen, the explosion, or into the container. */
 function inContainerRest(ctx: Ctx, box: Entity, obj: Entity, wasUnpaid: boolean): -1 | 1 {
-  if (isMbag(ctx, box) && mbagExplodes(ctx, obj, 0)) {
+  if (box.def === ICE_BOX) intoIcebox(ctx, obj);
+  else if (isMbag(ctx, box) && mbagExplodes(ctx, obj, 0)) {
     // explicitly mention what item is triggering the explosion
     say(ctx, 'loot.explosion', { item: ctx.defs.itemName(ctx.state, obj) });
     // did not actually insert obj yet
     if (wasUnpaid) addtobill(ctx, obj, false, false, true);
     // one bag of holding into another
-    if (isMbag(ctx, obj)) bohExplosion(ctx, obj);
+    if (isBoh(ctx, obj)) bohExplosion(ctx, obj);
     billUsedUp(ctx, obj); // obfree()
     ctx.remove(obj.id);
     bohExplosion(ctx, box);
@@ -350,8 +361,9 @@ function outContainer(
   }
   const part = qq < it.quantity ? splitStack(ctx, obj.id, qq) : obj.id;
   takeOut(ctx.state, part);
-  // shop goods taken out of a floor container in a shop go on the bill
   const partObj = ctx.state.entities[String(part)];
+  if (partObj && box.def === ICE_BOX) removedFromIcebox(ctx, partObj);
+  // shop goods taken out of a floor container in a shop go on the bill
   const bp = box.c.pos;
   if (partObj && !partObj.c.item?.unpaid && !held(ctx, box) && bp && costlySpot(ctx, bp.x, bp.y))
     addtobill(ctx, partObj, false, false, false);
@@ -666,6 +678,7 @@ function doloot(ctx: Ctx, box: Entity): number {
     return tool ? autounlock(ctx, tool, box) : 0;
   }
   setLknown(ctx, box.id, true); // floor container, so no need for update_inventory()
+  if (box.def === BAG_OF_TRICKS) return bagBite(ctx, box);
   return useContainer(ctx, box);
 }
 
@@ -691,8 +704,12 @@ const loot: ActionDef = {
       return 0;
     }
     if (held(ctx, box)) {
-      // doapply() of a container: check_capacity, then use_container(held)
+      // doapply() of a container: check_capacity, then use_container(held) (bagotricks())
       if (checkCapacity(ctx)) return 0;
+      if (box.def === BAG_OF_TRICKS) {
+        bagotricks(ctx, box);
+        return NORMAL_SPEED;
+      }
       return useContainer(ctx, box);
     }
     const p = hero(ctx).c.pos;

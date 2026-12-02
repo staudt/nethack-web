@@ -81,10 +81,14 @@ function counted(file: BonesFile): BonesSource & { handed: string[] } {
   };
 }
 
+// The soak seeds are ones whose new game asks for DL1's bones (getbones()'s rn2(3)): the kobold
+// mummy's 5 became 10 in m32 step 6, whose new object rows move the new game's draws (5 no longer
+// asks; of 6..24, 10, 12, 14, 21 and 22 do with the rows, and 10, 14 and 21 with them removed
+// too).
 const CASES: readonly { killer: DefId; dead: number; seed: number }[] = [
   { killer: 'nh:jackal', dead: 1, seed: 1 },
   { killer: 'nh:wraith', dead: 2, seed: 4 },
-  { killer: 'nh:kobold_mummy', dead: 3, seed: 5 },
+  { killer: 'nh:kobold_mummy', dead: 3, seed: 10 },
 ];
 
 describe('the bones soak', () => {

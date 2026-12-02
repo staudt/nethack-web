@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-282 NetHack files, 7348 citations.
+282 NetHack files, 7370 citations.
 
 ## dat/Arc-fila.lua
 
@@ -909,7 +909,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/obj.h
 
-- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/dilute.ts`, `packages/content/src/gender.ts`, `packages/content/src/ghostly.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/content/src/poisonstate.ts`, `packages/core/src/types/entity.ts`
+- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/container.ts`, `packages/content/src/dilute.ts`, `packages/content/src/gender.ts`, `packages/content/src/ghostly.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/content/src/poisonstate.ts`, `packages/core/src/types/entity.ts`
 - `CORPSTAT_HISTORIC()`: `packages/content/src/statuestate.ts`
 - `Is_candle()`: `packages/content/src/burnstate.ts`, `packages/content/src/price.ts`
 - `Is_container()`: `packages/core/src/objects.ts`
@@ -918,7 +918,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `MAX_OIL_IN_FLASK()`: `packages/content/src/dilute.ts`
 - `SPE_LIM()`: `packages/content/src/objnam_read.ts`
 - `WrappingAllowed()`: `packages/content/src/mondata.ts`, `packages/content/src/mongear.ts`
-- `age_is_relative()`: `packages/content/src/bonesfile.ts`
+- `age_is_relative()`: `packages/content/src/icebox.ts`
 - `ammo_and_launcher()`: `packages/content/src/mthrowu.ts`
 - `greatest_erosion()`: `packages/content/src/material.ts`
 - `ignitable()`: `packages/content/src/light.ts`
@@ -956,6 +956,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/boulder.ts`, `packages/content/src/force.ts`, `packages/content/src/gem.ts`, `packages/content/src/music.ts`, `packages/content/src/objects.ts`, `packages/content/src/settrap.ts`, `packages/content/src/spellcalc.ts`, `packages/content/src/statuestate.ts`, `packages/content/src/stoneflesh.ts`, `packages/content/src/uhave.ts`, `packages/content/src/untrap.ts`, `packages/core/src/types/mod.ts`, `packages/testkit/src/convert/emit.ts`
 - `AMULET()`: `packages/content/src/objects.ts`
+- `AMULET_OF_GUARDING()`: `packages/content/src/stats.ts`
 - `AMULET_OF_YENDOR()`: `packages/content/src/uhave.ts`
 - `ARMOR()`: `packages/content/src/objects.ts`
 - `BELL_OF_OPENING()`: `packages/content/src/uhave.ts`
@@ -1153,7 +1154,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `display_polearm_positions()`: `packages/content/src/pole.ts`
 - `do_blinding_ray()`: `packages/content/src/camera.ts`, `packages/content/src/invoke.ts`
 - `do_break_wand()`: `packages/content/src/breakwand.ts`
-- `doapply()`: `packages/content/src/apply.ts`, `packages/content/src/settrap.ts`
+- `doapply()`: `packages/content/src/apply.ts`, `packages/content/src/bagtricks.ts`, `packages/content/src/settrap.ts`
 - `dojump()`: `packages/content/src/jump.ts`
 - `dorub()`: `packages/content/src/rub.ts`
 - `fig_transform()`: `packages/content/src/figurine.ts`
@@ -2197,6 +2198,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/mimicstate.ts`
 - `adj_lev()`: `packages/content/src/generation.ts`
 - `align_shift()`: `packages/content/src/generation.ts`
+- `bagotricks()`: `packages/content/src/bagtricks.ts`, `packages/content/src/pickup.en.ts`
 - `clone_mon()`: `packages/content/src/clone.ts`, `packages/content/src/mstate.ts`
 - `create_critters()`: `packages/content/src/seffect.ts`
 - `golemhp()`: `packages/content/src/golem.ts`
@@ -2473,7 +2475,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `may_generate_eroded()`: `packages/content/src/items.ts`
 - `maybe_reset_pick()`: `packages/content/src/lock.ts`
 - `mk_tt_object()`: `packages/content/src/zoo.ts`
-- `mkbox_cnts()`: `packages/content/src/mkobj.ts`
+- `mkbox_cnts()`: `packages/content/src/icebox.ts`, `packages/content/src/mkobj.ts`
 - `mkcorpstat()`: `packages/content/src/items.ts`, `packages/content/src/statue.ts`
 - `mkgold()`: `packages/content/src/items.ts`
 - `mkobj()`: `packages/content/src/mkobj.ts`
@@ -2941,11 +2943,11 @@ whole. A missing function may still be ported under a citation this parser canno
 - `check_here()`: `packages/content/src/itemactions.ts`
 - `container_at()`: `packages/content/src/door.ts`
 - `do_boh_explosion()`: `packages/content/src/container.ts`
-- `do_loot_cont()`: `packages/content/src/container.ts`, `packages/content/src/lock.ts`, `packages/content/src/pickup.en.ts`
+- `do_loot_cont()`: `packages/content/src/bagtricks.ts`, `packages/content/src/container.ts`, `packages/content/src/lock.ts`, `packages/content/src/pickup.en.ts`
 - `doloot_core()`: `packages/content/src/container.ts`, `packages/content/src/pickup.en.ts`, `packages/content/src/saddling.ts`
 - `encumber_msg()`: `packages/content/src/itemactions.ts`
 - `fatal_corpse_mistake()`: `packages/content/src/stonetouch.ts`
-- `in_container()`: `packages/content/src/container.ts`, `packages/content/src/uhave.ts`, `packages/testkit/src/invariants.ts`
+- `in_container()`: `packages/content/src/container.ts`, `packages/content/src/icebox.ts`, `packages/content/src/uhave.ts`, `packages/testkit/src/invariants.ts`
 - `is_boh_item_gone()`: `packages/content/src/container.ts`
 - `lift_object()`: `packages/content/src/boulder.ts`, `packages/content/src/container.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/items.en.ts`
 - `loot_mon()`: `packages/content/src/saddling.ts`
@@ -2956,6 +2958,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `pick_obj()`: `packages/content/src/itemactions.ts`
 - `pickup()`: `packages/content/src/itemactions.ts`
 - `pickup_object()`: `packages/content/src/itemactions.ts`
+- `removed_from_icebox()`: `packages/content/src/icebox.ts`
 - `rider_corpse_revival()`: `packages/content/src/rider.ts`
 - `u_handsy()`: `packages/content/src/saddling.ts`
 - `use_container()`: `packages/content/src/container.ts`
@@ -3747,7 +3750,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `spot_time_left()`: `packages/content/src/icestate.ts`
 - `stoned_dialogue()`: `packages/content/src/stoning.ts`
 - `stoned_texts()`: `packages/content/src/stoning.en.ts`
-- `stop_timer()`: `packages/content/src/eggstate.ts`, `packages/content/src/figurinestate.ts`
+- `stop_timer()`: `packages/content/src/eggstate.ts`, `packages/content/src/figurinestate.ts`, `packages/content/src/icebox.ts`
 - `timeout_funcs()`: `packages/content/src/bury.ts`, `packages/content/src/zombify.ts`
 - `vomiting_dialogue()`: `packages/content/src/hunger.ts`
 

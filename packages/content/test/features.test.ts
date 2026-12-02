@@ -40,6 +40,9 @@ function paint(level: Level, x: number, y: number, id: DefId): void {
   level.cells[cellIndex(level, x, y)] = i;
 }
 
+/** A seed whose first turns hear no fountain or sink (see the tests below). */
+const QUIET_SEED = 2;
+
 describe('feature terrains', () => {
   const defs = loadMods([vanillaMod]);
 
@@ -73,8 +76,10 @@ describe('feature terrains', () => {
     });
   });
 
+  // The seed only keeps dosounds()'s fountain and sink lines (1 in 400 and 1 in 300 a turn) out
+  // of these steps: seed 1 heard them after m32 step 6 moved the new-game draws.
   test('stepping onto objects on a feature names the feature first', () => {
-    const s = levelSetup(['.@...']);
+    const s = levelSetup(['.@...'], QUIET_SEED);
     const level = getLevel(s.state);
     paint(level, 2, 0, T.altar_neutral);
     paint(level, 3, 0, T.fountain);
@@ -94,7 +99,7 @@ describe('feature terrains', () => {
   });
 
   test('a feature with nothing on it is not mentioned (no mention_decor)', () => {
-    const s = levelSetup(['.@...']);
+    const s = levelSetup(['.@...'], QUIET_SEED);
     paint(getLevel(s.state), 2, 0, T.sink);
     expect(s.text(s.step({ type: 'move', dir: 'e' }))).toEqual([]);
   });

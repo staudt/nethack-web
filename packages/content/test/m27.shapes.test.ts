@@ -440,7 +440,9 @@ describe('special rooms in a room with subrooms', () => {
 
   test('a shop: keeper beside its door, stock on its own squares; a temple altar off the subroom', () => {
     let done = 0;
-    for (let seed = 1; seed <= 8 && done < 3; seed++) {
+    // the first seeds whose parent has one door (1..8 had some until m32 step 6 moved the
+    // new-game draws; now 22, 23 and 27)
+    for (let seed = 1; seed <= 30 && done < 3; seed++) {
       const d = delphi(seed);
       if (!d) continue;
       const { m, pi, si } = d;

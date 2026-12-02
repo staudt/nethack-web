@@ -906,8 +906,13 @@ const wrappingAllowed = (def: MonsterDef): boolean =>
 
 type ArmorSlotName = 'amulet' | 'shirt' | 'cloak' | 'helm' | 'shield' | 'gloves' | 'boots' | 'body';
 
-/** The amulets a monster puts on. ref: src/worn.c m_dowear_type() W_AMUL (no guarding here) */
-const MON_AMULETS: readonly string[] = ['nh:amulet_of_life_saving', 'nh:amulet_of_reflection'];
+/** The amulets a monster puts on. ref: src/worn.c m_dowear_type() W_AMUL */
+const MON_AMULETS: readonly string[] = [
+  'nh:amulet_of_life_saving',
+  'nh:amulet_of_reflection',
+  'nh:amulet_of_guarding',
+];
+const AMULET_OF_GUARDING = 'nh:amulet_of_guarding';
 
 /**
  * A monster not already fast prefers speed boots. ref: src/worn.c extra_pref() (its permspeed:
@@ -930,15 +935,17 @@ function mDoWearType(
   const items = minvent(ctx, monId);
   const old = items.find((o) => o.c.item?.equipped === slot) ?? null;
   if (old?.c.item?.buc === 'cursed') return false;
-  // no amulet better than life-saving or reflection (and no amulet of guarding exists)
-  if (old && slot === 'amulet') return false;
+  // no amulet better than life-saving or reflection
+  if (old && slot === 'amulet' && old.def !== AMULET_OF_GUARDING) return false;
   let best: Entity | null = old;
   for (const o of items) {
     if (slot === 'amulet') {
-      // life-saving or reflection; use it
-      if (MON_AMULETS.includes(o.def)) {
+      if (!MON_AMULETS.includes(o.def)) continue;
+      // for 'best' to be non-null, it must be an amulet of guarding; life-saving and reflection
+      // don't get here due to early return and other amulets of guarding can't be any better
+      if (!best || o.def !== AMULET_OF_GUARDING) {
         best = o;
-        break;
+        if (best.def !== AMULET_OF_GUARDING) break; // life-saving or reflection; use it
       }
       continue;
     }
@@ -1033,7 +1040,7 @@ function mDoWearType(
 /**
  * The monster puts on the best armor it carries in each slot; returns whether anything changed.
  * ref: src/worn.c m_dowear(). Simplifications: the donning delay (mfrozen) is not applied, and
- * the other special cases do not exist. Amulets: life saving or reflection (no guarding).
+ * the other special cases do not exist. Amulets: life saving or reflection, else guarding.
  */
 export function mDoWear(ctx: GearCtx, monId: EntityId, creation: boolean): boolean {
   const { def } = monOf(ctx, monId);

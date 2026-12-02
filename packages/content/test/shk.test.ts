@@ -60,7 +60,7 @@ import { wakeup } from '../src/peaceful';
 import { makeAngryShk, shkArrivals } from '../src/shk';
 import { setGenocided } from '../src/vanquished';
 import { mappearance } from '../src/mimicstate';
-import { monFemale } from '../src/gender';
+import { monFemale, setMonFemale } from '../src/gender';
 import { addMon, playAs, setup } from './helpers';
 import { ctxFor, defs, obj, render } from './itemHelpers';
 
@@ -139,9 +139,11 @@ describe('the shop types', () => {
         if (typeof item === 'object') expect(defs.isObject(item.def)).toBe(true);
         seen.add(typeof item === 'object' ? item.def : item);
       }
+      // (the delicatessen's ice box exists since m32 step 6)
       if (t.id === 'nh:food_shop')
         expect([...seen].sort()).toEqual([
           'food',
+          'nh:ice_box',
           'nh:potion_of_booze',
           'nh:potion_of_fruit_juice',
           'nh:potion_of_water',
@@ -434,6 +436,8 @@ describe('shopkeepers and priests', () => {
     const priest = priestini(ctxOf(t), t.level, 0, { x: 3, y: 2 });
     const pe = priest === null ? undefined : t.state.entities[String(priest)];
     if (!pe?.c.pos || !pe.c.actor) throw new Error('no priest');
+    // a priest, not a priestess (makemon()'s gender draw; seed 1's was female after m32 step 6)
+    setMonFemale({ state: t.state }, pe.id, false);
     pe.c.actor.speed = 0;
     Object.assign(pe.c.pos, { x: 6, y: 2 });
     t.wait();

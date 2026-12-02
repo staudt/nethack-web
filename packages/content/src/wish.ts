@@ -324,7 +324,7 @@ export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | n
   }
   // empty for containers rather than for tins
   if (spec.contents === 'empty') {
-    if (def.id === HORN_OF_PLENTY) {
+    if (def.id === 'nh:bag_of_tricks' || def.id === HORN_OF_PLENTY) {
       if (it.spe > 0) it.spe = 0;
     } else for (const o of contents(ctx.state, id)) ctx.remove(o.id);
   }

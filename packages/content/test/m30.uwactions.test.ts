@@ -74,8 +74,8 @@ function answer(s: GameState, value: unknown): string[] {
 const ROOM = ['----------', '|}}......|', '+}@......|', '|........|', '----------'];
 
 /** An amphibious hero (magical breathing) who has stepped west into the water at (1, 2). */
-function underwater() {
-  const m = mapSetup(ROOM);
+function underwater(seed = 1) {
+  const m = mapSetup(ROOM, { seed });
   const s = m.state;
   const h = getPlayer(s);
   h.c.hp = { cur: 200, max: 200 };
@@ -220,7 +220,9 @@ describe('her actions under water', () => {
   });
 
   test('walls and closed doors are obstacles; empty land is "nothing"', () => {
-    const { state: s } = underwater();
+    // seed 1 until m32 step 6, whose new-game draws let turbulence turn all twelve fights
+    // aside; 4 passes with and without that step's object rows
+    const { state: s } = underwater(4);
     // west is the closed door (no autoopen from the water), north-west a wall; turbulence may
     // turn a step aside ("Water turbulence affects your movements."), so try a few times
     const said: string[][] = [];

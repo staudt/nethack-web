@@ -220,15 +220,17 @@ const ent = (ctx: Ctx, id: EntityId): Entity | undefined => ctx.state.entities[S
 /**
  * The magic cancellation of the hero (or of monster `who`): the best worn armor's MC.
  * ref: src/mhitu.c magic_negation(): extrinsic Protection (the hero's ring, a worn cloak of
- * protection) adds 1, at most 3; without it aligned priests and minion kinds have a minimum of
- * 1 (innate Protection). Not ported: the hero's intrinsic Protection's minimum of 1, the amulet
- * of guarding.
+ * protection) adds 1 (2 when it is a worn amulet of guarding), at most 3; without it aligned
+ * priests and minion kinds have a minimum of 1 (innate Protection). Not ported: the hero's
+ * intrinsic Protection's minimum of 1.
  */
 export function magicNegation(ctx: Ctx, who: EntityId = ctx.state.playerId): number {
   let mc = 0;
+  let viaAmul = false;
   for (const o of inventoryOf(ctx.state, who)) {
     const slot = o.c.item?.equipped;
     if (!slot || slot === 'weapon') continue;
+    if (slot === 'amulet') viaAmul = o.def === 'nh:amulet_of_guarding';
     mc = Math.max(mc, ctx.defs.object(o.def).armor?.mc ?? 0);
   }
   // a monster's worn item that gives Protection counts as the hero's extrinsic (protects():
@@ -245,7 +247,9 @@ export function magicNegation(ctx: Ctx, who: EntityId = ctx.state.playerId): num
           const worn = eq !== null && (eq !== 'weapon' || def.class === 'weapon' || isWeptool(def));
           return protects(ctx.defs, o, worn);
         });
-  if (gotprot) mc = Math.min(mc + 1, 3);
+  // extrinsic Protection increases mc by 1 (2 for amulet of guarding); multiple sources don't
+  // provide multiple increments
+  if (gotprot) mc = Math.min(mc + (viaAmul ? 2 : 1), 3);
   else if (mc < 1 && who !== ctx.state.playerId) {
     // aligned priests and angels have innate intrinsic Protection
     const mon = ctx.state.entities[String(who)];

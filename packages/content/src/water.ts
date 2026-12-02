@@ -103,7 +103,8 @@ export function waterDamage(
   const name = ostr ?? xnameOf(ctx.state, ctx.defs, obj);
   const def = ctx.defs.object(obj.def);
   const pl = it.quantity !== 1 ? '_pl' : '';
-  const waterproof = def.container?.box === true || obj.def === OILSKIN_SACK;
+  const waterproof =
+    def.container?.box === true || obj.def === OILSKIN_SACK || obj.def === 'nh:ice_box';
   const halluc = hasProp(getPlayer(ctx.state), P.HALLUC);
 
   if (obj.def === TOWEL && it.spe < 7) {

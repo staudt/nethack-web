@@ -9,7 +9,7 @@
 //
 // Not ported (see DEVIATIONS.md "Scrolls"): shop charges for altered
 // objects (costly_alteration()), the steed, the "Maud" name check, the
-// rechargeable tools that do not exist (can of grease, bag of tricks: "a feeling of loss"), selftouch() for
+// rechargeable tools that do not exist (can of grease: "a feeling of loss"), selftouch() for
 // gloves lost while wielding a cockatrice corpse, artifacts.
 import { youHear } from './hear';
 import { uinwater } from './uinwater';
@@ -968,6 +968,7 @@ function rechargeTool(ctx: Ctx, obj: Entity, isCursed: boolean, isBlessed: boole
       }
       return true;
     case 'nh:horn_of_plenty':
+    case 'nh:bag_of_tricks':
       if (isCursed) stripspe(ctx, obj);
       else if (isBlessed) {
         it.spe += it.spe <= 10 ? ctx.rng.rn2(10) + 6 : ctx.rng.rn2(5) + 6;

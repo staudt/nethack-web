@@ -20,6 +20,9 @@ import { BOULDER } from './boulder';
 import { monMovement } from './mcalcmove';
 import { multiTurnMove, steedMoved, steedState, uSteed } from './steedstate';
 
+/** ref: include/objects.h AMULET_OF_GUARDING */
+export const AMULET_OF_GUARDING = 'nh:amulet_of_guarding';
+
 /** ref: include/you.h AC_MAX */
 const AC_MAX = 99;
 /** The hero's base AC in her own form: the human race monster. ref: src/do_wear.c find_ac() */
@@ -31,7 +34,8 @@ const clampAc = (ac: number): number => Math.max(-AC_MAX, Math.min(AC_MAX, ac));
  * Armor class of an entity from its worn armor. ref: src/do_wear.c find_ac() (hero) and
  * src/worn.c find_mac() (monsters). ARM_BONUS = armor ac bonus + spe - erosion (capped at the ac bonus); the hero's
  * divine protection (`u.ublessed` with intrinsic Protection), the hero's rings of protection
- * and her spell protection (`u.uspellprot`) count. Not ported: amulet of guarding.
+ * and her spell protection (`u.uspellprot`) count; a worn amulet of guarding takes a fixed 2 off
+ * (not impacted by erosion), the hero's and a monster's alike.
  */
 export function findAc(state: Readonly<GameState>, defs: Registry, id: EntityId): number {
   const e = state.entities[String(id)];
@@ -46,6 +50,11 @@ export function findAc(state: Readonly<GameState>, defs: Registry, id: EntityId)
   for (const o of inventoryOf(state, id)) {
     const it = o.c.item;
     if (!it || it.equipped === null || it.equipped === 'weapon') continue;
+    // ref: find_ac(), find_mac(): `if (obj->otyp == AMULET_OF_GUARDING) base -= 2;`
+    if (o.def === AMULET_OF_GUARDING && it.equipped === 'amulet') {
+      ac -= 2;
+      continue;
+    }
     const odef = defs.object(o.def);
     if (odef.armor) ac -= armBonus(odef, o);
   }

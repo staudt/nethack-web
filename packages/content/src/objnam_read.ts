@@ -147,10 +147,12 @@ const CLASS_SYMS: Readonly<Record<string, ObjectClass>> = {
 
 /**
  * The wishable subranges of objects, picked among by probability (rnd_class()). ref: src/objnam.c
- * o_ranges[] (those whose objects exist: the lamps OIL_LAMP..MAGIC_LAMP, the candles, the horns
- * TOOLED_HORN..HORN_OF_PLENTY and the gray stones LUCKSTONE..FLINT)
+ * o_ranges[] (those whose objects exist: the bags SACK..BAG_OF_TRICKS, the lamps
+ * OIL_LAMP..MAGIC_LAMP, the candles, the horns TOOLED_HORN..HORN_OF_PLENTY and the gray stones
+ * LUCKSTONE..FLINT)
  */
 const O_RANGES: readonly (readonly [string, readonly DefId[]])[] = [
+  ['bag', ['nh:sack', 'nh:oilskin_sack', 'nh:bag_of_holding', 'nh:bag_of_tricks']],
   ['lamp', ['nh:oil_lamp', 'nh:magic_lamp']],
   ['candle', ['nh:tallow_candle', 'nh:wax_candle']],
   ['horn', ['nh:tooled_horn', 'nh:frost_horn', 'nh:fire_horn', 'nh:horn_of_plenty']],
@@ -163,6 +165,10 @@ const O_RANGES: readonly (readonly [string, readonly DefId[]])[] = [
  * ref: src/objnam.c spellings[] (the entries whose objects exist and that the port reads)
  */
 const SPELLINGS: readonly (readonly [string, DefId])[] = [
+  ['amulet of flight', 'nh:amulet_of_flying'],
+  ['amulet of poison resistance', 'nh:amulet_versus_poison'],
+  ['amulet of protection', 'nh:amulet_of_guarding'],
+  ['amulet of telepathy', 'nh:amulet_of_esp'],
   ['gauntlets of ogre power', 'nh:gauntlets_of_power'],
   ['gauntlets of giant strength', 'nh:gauntlets_of_power'],
   ['can', 'nh:tin'],

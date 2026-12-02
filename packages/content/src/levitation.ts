@@ -278,6 +278,28 @@ export function floatDown(ctx: Ctx, timed = false, arti = false, saddle = false)
 }
 
 /**
+ * spoteffects(TRUE) where her flight ended (Amulet_off()): into water or lava she goes
+ * (pooleffects()), else the trap at her feet goes off (float_down()'s exceptions: no statue
+ * trap, no hole she cannot fall through) and she looks at what lies here.
+ * ref: src/hack.c spoteffects()
+ */
+export function landSpot(ctx: Ctx): void {
+  if (poolEffects(ctx, true) || ctx.state.gameOver) return;
+  const p = hero(ctx).c.pos;
+  if (!p) return;
+  const level = getLevel(ctx.state, p.level);
+  const trap = trapAt(level, p.x, p.y);
+  if (trap && floatDownTrap) floatDownTrap(ctx, trap);
+  if (
+    !ctx.state.gameOver &&
+    hero(ctx).c.pos?.level === p.level &&
+    !isAirLevel(ctx.state, level) &&
+    !isWaterLevel(ctx.state, level)
+  )
+    lookHere(ctx);
+}
+
+/**
  * reset_utrap(TRUE) after `wasLevitating` was taken: she is free of a bear trap, so a ring of
  * levitation lifts her now. ref: src/trap.c reset_utrap()
  */

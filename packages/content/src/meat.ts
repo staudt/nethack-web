@@ -28,6 +28,7 @@ import { heroSees } from './mongear';
 import { isFrozen, mcansee, setMStunned, unblindMonst } from './mstate';
 import { doname } from './objnam';
 import { canSpotMon, monNam } from './perception';
+import { ICE_BOX, removedFromIcebox } from './icebox';
 import { mpickobj } from './steal';
 import { isPoisoned } from './poisonstate';
 import { resists } from './mresist';
@@ -70,6 +71,7 @@ function mConsumeObj(ctx: Ctx, mon: Entity, obj: Entity): void {
   // ref: meatbox(): only gelatinous cubes eat containers (organic boxes); the contents go in
   for (const c of contents(ctx.state, obj.id)) {
     takeOut(ctx.state, c.id);
+    if (obj.def === ICE_BOX) removedFromIcebox(ctx, c);
     mpickobj(ctx, mon.id, c);
   }
   const eyes = obj.def === 'nh:carrot';

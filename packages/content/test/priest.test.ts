@@ -26,6 +26,7 @@ import {
   uState,
   vanillaMod,
 } from '../src/index';
+import { setMonFemale } from '../src/gender';
 import { addMon, setup } from './helpers';
 import { ctxFor, defs, render } from './itemHelpers';
 
@@ -157,6 +158,8 @@ describe('priestini', () => {
       const s = temple(1, a);
       const p = mon(s, s.priest);
       if (!p) throw new Error('no priest');
+      // a priest, not a priestess (makemon()'s gender draw; seed 1's was female after m32 step 6)
+      setMonFemale({ state: s.state }, p.id, false);
       return render(
         { key: 'x', params: { m: monNam(ctxFor(s.state), p) } },
         {

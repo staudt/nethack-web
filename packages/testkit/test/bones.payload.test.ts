@@ -298,10 +298,14 @@ describe('m31 bones payload', () => {
     expect(getPlayer(d).id).toBe(d.playerId);
     expect(Object.values(d.entities).filter((e) => e.c.player).length).toBe(1);
 
-    expect(checkInvariants(d, engine.registry)).toEqual([]);
+    // (the doors as the level came; one set across observations, as a long run passes it: a
+    // wall dug beside a door becomes a doorway, as C's mdig_tunnel(): seed 1's Minetown has one
+    // dug in its 30 turns since m32 step 6 moved the new-game draws)
+    const doorsChecked = new Set<string>();
+    expect(checkInvariants(d, engine.registry, { doorsChecked })).toEqual([]);
     // and the level plays on
     for (let i = 0; i < 30 && !d.gameOver; i++) engine.stepAll(d, { type: 'search' });
-    expect(checkInvariants(d, engine.registry)).toEqual([]);
+    expect(checkInvariants(d, engine.registry, { doorsChecked })).toEqual([]);
   });
 
   test('an unclassified table throws in strict mode and stays behind in play', () => {

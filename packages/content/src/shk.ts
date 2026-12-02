@@ -1708,7 +1708,7 @@ function costPerCharge(ctx: Ctx, shk: EntityId, e: Eshk, obj: Entity, altusage: 
     // 70 - 100: no way to determine in advance how many charges will be wasted, so,
     // arbitrarily, one half of the price per use
     tmp = Math.trunc(tmp / 2);
-  } else if (obj.def === 'nh:horn_of_plenty') {
+  } else if (obj.def === 'nh:bag_of_tricks' || obj.def === 'nh:horn_of_plenty') {
     // 1 - 20; altusage: emptying of all the contents at once
     if (!altusage) tmp = Math.trunc(tmp / 5);
   } else if (

@@ -56,7 +56,9 @@ const CHANGED_MESSAGE =
 // herself, the burdened fall down the stairs and maybe_wail(); the old hash with all of them
 // gated off), and after m32 step 5 (her trail in state each turn, monsters and pets following
 // it, 5.0's m_balks_at_approaching(); the old hash with settrack()/gettrack() and the balk
-// gated off and the pet's goal as before).
+// gated off and the pet's goal as before), and after m32 step 6 (the amulets of guarding and
+// flying, the ice box and the bag of tricks: new object rows move mkobj()'s draws and the
+// amulet shuffle; the old hash with the four rows removed).
 // Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 

@@ -266,7 +266,7 @@ export function mksobjInit(
         blessorcurse(rng, it, 2);
       } else if (def.id === 'nh:bell_of_opening') {
         it.spe = 3;
-      } else if (def.id === 'nh:horn_of_plenty') {
+      } else if (def.id === 'nh:horn_of_plenty' || def.id === 'nh:bag_of_tricks') {
         it.spe = rng.rn2(18) + 3; // rn1(18, 3): 3..20
       } else if (MAGIC_INSTRUMENTS.includes(def.id)) {
         it.spe = rng.rn2(5) + 4; // rn1(5, 4)

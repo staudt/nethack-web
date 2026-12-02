@@ -41,6 +41,7 @@ export const CHARGED_TOOLS: ReadonlySet<string> = new Set([
   'nh:frost_horn',
   'nh:fire_horn',
   'nh:horn_of_plenty',
+  'nh:bag_of_tricks',
   'nh:magic_harp',
   'nh:drum_of_earthquake',
   'nh:bell_of_opening',
@@ -3829,6 +3830,38 @@ export const OBJECTS: readonly ObjectDef[] = [
     delay: 0,
     prop: 'magical_breathing',
   },
+  // worn: AC and MC 2 better (stats.ts findAc(), adtyping.ts magicNegation())
+  // ref: objects.h AMULET("amulet of guarding", "perforated", PROTECTION, 75, AMULET_OF_GUARDING)
+  {
+    id: 'nh:amulet_of_guarding',
+    nameKey: 'nh:amulet_of_guarding',
+    class: 'amulet',
+    glyph: { ch: '"', fg: CYAN },
+    prob: 75,
+    weight: 20,
+    cost: 150,
+    material: 'iron',
+    merge: false,
+    magic: true,
+    delay: 0,
+    prop: 'protection',
+  },
+  // worn: she flies (trapstate.ts flying(), jewelry.ts amuletOn()/amuletOff())
+  // ref: objects.h AMULET("amulet of flying", "cubical", FLYING, 60, AMULET_OF_FLYING)
+  {
+    id: 'nh:amulet_of_flying',
+    nameKey: 'nh:amulet_of_flying',
+    class: 'amulet',
+    glyph: { ch: '"', fg: CYAN },
+    prob: 60,
+    weight: 20,
+    cost: 150,
+    material: 'iron',
+    merge: false,
+    magic: true,
+    delay: 0,
+    prop: 'flying',
+  },
   // ref: objects.h OBJECT(OBJ("cheap plastic imitation of the Amulet of Yendor", "Amulet of Yendor"), ... PLASTIC, 0, AMULET_CLASS, 0, 0, 20, 0, ...)
   {
     id: 'nh:fake_amulet_of_yendor',
@@ -3927,6 +3960,11 @@ export const OBJECTS: readonly ObjectDef[] = [
   tool('chest', 35, 600, 16, 'wood', BROWN, false, null, {
     container: { capacity: null, box: true },
   }),
+  // made full of corpses kept fresh: what is inside does not age (icebox.ts)
+  // ref: objects.h CONTAINER("ice box", NoDes, 1, 0, 0, 5, 900, 42, PLASTIC, CLR_WHITE, ICE_BOX)
+  tool('ice_box', 5, 900, 42, 'plastic', WHITE, false, null, {
+    container: { capacity: null, box: false },
+  }),
   // ref: objects.h CONTAINER("sack", "bag", 0, 0, 0, 35, 15, 2, CLOTH, HI_CLOTH, SACK)
   tool('sack', 35, 15, 2, 'cloth', BROWN, false, 'bag', {
     container: { capacity: null, box: false },
@@ -3938,6 +3976,12 @@ export const OBJECTS: readonly ObjectDef[] = [
   // ref: objects.h CONTAINER("bag of holding", "bag", 0, 1, 0, 20, 15, 100, CLOTH, HI_CLOTH, BAG_OF_HOLDING)
   tool('bag_of_holding', 20, 15, 100, 'cloth', BROWN, true, 'bag', {
     container: { capacity: null, box: false, holding: true },
+  }),
+  // a container in name only (C's Is_container()): applied it makes monsters, opened it bites
+  // (bagtricks.ts); charged
+  // ref: objects.h CONTAINER("bag of tricks", "bag", 0, 1, 1, 20, 15, 100, CLOTH, HI_CLOTH, BAG_OF_TRICKS)
+  tool('bag_of_tricks', 20, 15, 100, 'cloth', BROWN, true, 'bag', {
+    container: { capacity: null, box: false },
   }),
   // ref: objects.h TOOL("skeleton key", "key", 0, 0, 0, 0, 80, 3, 10, IRON, HI_METAL, SKELETON_KEY)
   tool('skeleton_key', 80, 3, 10, 'iron', CYAN, false, 'key'),

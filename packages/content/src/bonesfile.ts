@@ -32,6 +32,7 @@ import {
   type TableRule,
 } from './bonestab';
 import { buriedOn } from './buriedstate';
+import { ICE_BOX, ageIsRelative } from './icebox';
 import { touristNewLevel } from './urole';
 
 /** A carried timer: `in` turns after the death turn (C's timeout - omoves). */
@@ -58,21 +59,8 @@ export interface BonesData {
 
 const jsonCopy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
-/**
- * Object ages that count fuel left, not the turn made: not moved onto the new clock.
- * ref: include/obj.h age_is_relative()
- */
-const RELATIVE_AGE: ReadonlySet<DefId> = new Set<DefId>([
-  'nh:brass_lantern',
-  'nh:oil_lamp',
-  'nh:candelabrum_of_invocation',
-  'nh:tallow_candle',
-  'nh:wax_candle',
-  'nh:potion_of_oil',
-]);
-
-/** ref: include/obj.h age_is_relative() */
-export const ageIsRelative = (def: DefId): boolean => RELATIVE_AGE.has(def);
+// object ages that count fuel left, not the turn made, are not moved onto the new clock
+export { ageIsRelative };
 
 /**
  * The entities that go with level `level`: everything on it (monsters, worm tails, floor
@@ -223,7 +211,10 @@ export function importBones(
   const byOld = new Map(data.entities.map((e) => [e.id, e]));
   for (const old of olds) {
     const e = byOld.get(old) as Entity;
-    const id = ctx.spawn({ def: e.def, c: arrive(e, r, seqOf.get(old), at.id) });
+    // restobjchn()'s `frozen`: the contents of an ice box keep their actual ages
+    const frozen =
+      e.c.item?.containedIn !== undefined && byOld.get(e.c.item.containedIn)?.def === ICE_BOX;
+    const id = ctx.spawn({ def: e.def, c: arrive(e, r, seqOf.get(old), at.id, frozen) });
     if (id !== map[String(old)]) throw new Error(`importBones: entity ${old} arrived as ${id}`);
   }
   for (const t of data.timers) importTimer(ctx, t, r);
@@ -234,7 +225,13 @@ export function importBones(
 }
 
 /** An entity's components on arrival (a copy). */
-function arrive(e: Entity, r: Remap, placed: number | undefined, level: LevelId): Entity['c'] {
+function arrive(
+  e: Entity,
+  r: Remap,
+  placed: number | undefined,
+  level: LevelId,
+  frozen: boolean,
+): Entity['c'] {
   const c = jsonCopy(e.c);
   if (c.pos) c.pos.level = level;
   const it = c.item;
@@ -243,7 +240,7 @@ function arrive(e: Entity, r: Remap, placed: number | undefined, level: LevelId)
     if (it.containedIn !== undefined) it.containedIn = mustMap(r, it.containedIn, e);
     if (placed !== undefined) it.placed = placed;
     // ref: src/restore.c restobjchn() `if (ghostly && !frozen && !age_is_relative(otmp))`
-    if (it.age !== undefined && !ageIsRelative(e.def)) it.age = r.turn(it.age);
+    if (it.age !== undefined && !frozen && !ageIsRelative(e.def)) it.age = r.turn(it.age);
   }
   // ref: src/restore.c getlev() `if (ghostly) mtmp->movement = 0`
   if (c.actor && c.monster) c.actor.energy = 0;

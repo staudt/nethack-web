@@ -36,9 +36,10 @@ const itemMod: Mod = {
   register(api) {
     api.defineObject(objDef('rock', 'food'));
     api.defineObject(objDef('sack', 'tool', { container: { capacity: null, box: false } }));
-    // a fixed description: vanilla's 28 rings use all 28 shuffled ring appearances
+    // fixed descriptions: vanilla's 28 rings use all 28 shuffled ring appearances, and its 11
+    // amulets all 11 amulet appearances (m32 step 6)
     api.defineObject(objDef('ring', 'ring', { descKey: 'obj.ring' }));
-    api.defineObject(objDef('amulet', 'amulet'));
+    api.defineObject(objDef('amulet', 'amulet', { descKey: 'obj.amulet' }));
   },
 };
 const engine = createEngine([vanillaMod, itemMod]);

@@ -294,6 +294,8 @@ describe('fire and cold over water', () => {
       if (!timer) continue; // permanent ice (about 1 time in 40)
       expect(timer.at - m.state.turn).toBeGreaterThanOrEqual(50);
       timer.at = m.state.turn + 1;
+      // the timer queue is kept in `at` order (core schedule()): move the melt to its new place
+      m.state.timers.sort((a, b) => a.at - b.at || a.seq - b.seq);
       const t2 = texts(wait(m.state).events);
       expect(t2).toContain('Some ice melts away.');
       expect(terrain(m.state, POOL.x, POOL.y)).toBe(T.pool);

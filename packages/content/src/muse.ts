@@ -169,6 +169,7 @@ import { discover } from './o_init';
 import { trycall } from './trycall';
 import { doname, xnameOf } from './objnam';
 import { canSpotMon, monNam, rndmonnam, someMonNam } from './perception';
+import { ICE_BOX, removedFromIcebox } from './icebox';
 import { DJINNI, GHOST, MILKY, SMOKY, objdescrIs, occupantDraw } from './bottle';
 import { ceilingKey, dropBoulderOnMonster, dropBoulderOnPlayer } from './read';
 import { unturnDead } from './revive';
@@ -2378,7 +2379,8 @@ export function findMisc(ctx: Ctx, id: EntityId, mux?: Pos): MuseChoice<MuseMisc
       choice = { kind: 'pot_polymorph', obj: obj.id };
     if (is('bag')) continue;
     if (
-      isContainer(ctx.defs, obj) && // (no bags of tricks or Schroedinger's box)
+      isContainer(ctx.defs, obj) && // (no Schroedinger's box)
+      obj.def !== 'nh:bag_of_tricks' &&
       !ctx.rng.rn2(5) &&
       !choice &&
       contents(ctx.state, obj.id).length > 0 &&
@@ -2404,9 +2406,10 @@ function museNewchamMon(ctx: Ctx, mon: Entity): MonsterDef | null {
  * The monster takes things out of a container it carries: up to 1-4 objects (fewer as it
  * empties), each it can carry; "The gnome removes a dagger from a sack." next to her, "The gnome
  * rummages through a sack." further away (seen only). The hero no longer knows what is inside.
- * Returns 2 when something was taken, else 0. ref: src/muse.c mloot_container() (no cursed bag
- * of holding special case beyond C's refusal, no ice boxes or Schroedinger's box); the further
- * items' "He removes ..." takes one mhe() drawn before the first.
+ * Returns 2 when something was taken, else 0; what leaves an ice box starts aging again.
+ * ref: src/muse.c mloot_container() (no cursed bag of holding special case beyond C's refusal,
+ * no Schroedinger's box); the further items' "He removes ..." takes one mhe() drawn before the
+ * first.
  */
 function mlootContainer(ctx: Ctx, mon: Entity, container: Entity, vismon: boolean): MuseResult {
   const cit = container.c.item;
@@ -2434,6 +2437,7 @@ function mlootContainer(ctx: Ctx, mon: Entity, container: Entity, vismon: boolea
     const cname = xnameOf(ctx.state, ctx.defs, container);
     // take it out first so that its weight is not counted twice
     takeOut(ctx.state, xobj.id);
+    if (container.def === ICE_BOX) removedFromIcebox(ctx, xobj); // resume rotting for corpse
     if (canCarry(ctx, mon.id, xobj) > 0) {
       if (vismon) {
         if (howfar > 2) {

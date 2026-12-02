@@ -197,12 +197,22 @@ describe('the mirror', () => {
   });
 
   test('kicking a mirror to pieces costs 2 Luck', () => {
-    const s = make();
-    s.give('nh:mirror', { at: { level: 'dlvl1', x: 4, y: 2 } });
-    const before = luckOf(s.state);
-    const t = s.text(s.mod('nh:kick', { dir: 'e' }));
-    expect(t.some((m) => m.includes('shatters'))).toBe(true);
-    expect(luckOf(s.state)).toBe(before - 2);
+    // a kicked mirror does not always break: the first seeds' kicks until one shatters it (seed 1
+    // alone did until m32 step 6 moved the new-game draws)
+    let shattered = false;
+    for (let seed = 1; seed <= 20 && !shattered; seed++) {
+      const s = make(seed);
+      s.give('nh:mirror', { at: { level: 'dlvl1', x: 4, y: 2 } });
+      const before = luckOf(s.state);
+      const t = s.text(s.mod('nh:kick', { dir: 'e' }));
+      if (!t.some((m) => m.includes('shatters'))) {
+        expect(luckOf(s.state)).toBe(before); // whole, no Luck lost
+        continue;
+      }
+      expect(luckOf(s.state)).toBe(before - 2);
+      shattered = true;
+    }
+    expect(shattered).toBe(true);
   });
 });
 

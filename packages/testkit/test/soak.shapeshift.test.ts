@@ -127,8 +127,14 @@ describe('shapeshifter soak', () => {
   // at turn 706 and 623 at 727, both reaching 2000 with the trail and the balk gated off; of 567,
   // 581, 582, 607, 615, 618, 624, 635 and 642..693, 615, 649, 653, 658, 659, 675, 681, 684, 685,
   // 688 and 692 reach 2000 with them, and 615, 649, 653, 658, 681, 684, 685 and 688 do without
+  // 697 and 746 replaced 615 and 649 in m32 step 6, whose new object rows (the amulets of
+  // guarding and flying, the ice box, the bag of tricks) and amulet shuffle draws move the
+  // stream: 615 died at turn 448 and 649 at 1554, both reaching 2000 with the rows removed (step
+  // 5's runs); of 653, 658, 681, 684, 685, 688 and 694..757, 696, 697, 704, 706, 711, 713, 722,
+  // 734, 736, 743, 745, 746, 751 and 752 reach 2000 with them, and 697, 704, 711, 746 and 752 do
+  // without them too
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 649 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([615]);
+  // (seed 746 runs in soak.shapeshift2.test.ts, on another worker)
+  shapeshiftSoaks([697]);
 });

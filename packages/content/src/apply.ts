@@ -92,6 +92,7 @@ import {
   useTinningKit,
 } from './tin';
 import { HORN_OF_PLENTY, hornoplenty } from './horn';
+import { BAG_OF_TRICKS, bagotricks } from './bagtricks';
 import { MAGIC_MARKER, answerWrite, dowrite, isWriteData } from './write';
 import { STETHOSCOPE, answerStethoscope, isStethData, useStethoscope } from './stethoscope';
 import { EXPENSIVE_CAMERA, answerCamera, isCameraData, useCamera } from './camera';
@@ -536,6 +537,10 @@ const apply: ActionDef = {
     const def = ctx.defs.object(obj.def);
     if (def.class === 'wand') return doBreakWand(ctx, obj, APPLY_ID);
     if (isGraystone(obj.def)) return useStone(ctx, obj, APPLY_ID); // FLINT .. TOUCHSTONE
+    if (obj.def === BAG_OF_TRICKS) {
+      bagotricks(ctx, obj);
+      return NORMAL_SPEED;
+    }
     if (def.container) return useContainer(ctx, obj);
     if (isLockTool(obj.def)) return applyLockTool(ctx, obj);
     if (isPick(def) || isAxe(def)) return usePickAxe(ctx, obj);

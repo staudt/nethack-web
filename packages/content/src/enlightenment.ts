@@ -49,8 +49,9 @@ import {
   isStrangled,
   ringBonus,
   timeoutLeft,
+  wornIn,
 } from './props';
-import { ENCUMBRANCE_NAMES, UNENCUMBERED, nearCapacity } from './stats';
+import { AMULET_OF_GUARDING, ENCUMBRANCE_NAMES, UNENCUMBERED, nearCapacity } from './stats';
 import { flying, levAtWill, levitating, utrap } from './trapstate';
 import { heroStealthy, steedBlocksStealth } from './stealth';
 import { uSteed } from './steedstate';
@@ -336,6 +337,8 @@ export function attributesEnlightenment(ctx: Ctx): Msg[] {
   if (udaminc) line('enl.you_have', { what: combatinc('damage', udaminc) });
   if (has(P.PROTECTION)) {
     let prot = ringBonus(ctx.state, 'nh:ring_of_protection');
+    // ref: src/insight.c attributes_enlightenment(): a worn amulet of guarding adds 2
+    if (wornIn(ctx.state, h.id, 'amulet')?.def === AMULET_OF_GUARDING) prot += 2;
     if (hasIntrinsic(h, P.PROTECTION)) prot += u.ublessed;
     if (prot) line('enl.you_have', { what: combatinc('defense', prot) });
   }

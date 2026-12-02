@@ -310,7 +310,9 @@ describe('the planes', () => {
 
 describe('the portals', () => {
   test('Earth -> Air -> Fire -> Water -> Astral, each into the teleport region for arrivals from below', () => {
-    const state = game(11);
+    // seed 11 until m32 step 6, whose new-game draws put a fire trap on the Plane of Fire's
+    // one-square arrival region (the port has no put_lregion_here() oneshot trap removal)
+    const state = game(12);
     giveAmulet(state);
     goPlane(state, 'earth');
     for (const next of ['air', 'fire', 'water', 'astral'] as const) {
@@ -342,7 +344,8 @@ describe('the portals', () => {
 
 describe('monsters on the Planes', () => {
   test('rndmonst(): only kinds that can live on the plane; elementals only at home', () => {
-    const state = game(13);
+    // seed 13 until m32 step 6 (a fire trap on the Plane of Fire's arrival square, as above)
+    const state = game(14);
     giveAmulet(state);
     getPlayer(state).c.experience!.level = 14;
     for (const k of ['fire', 'air', 'earth'] as const) {

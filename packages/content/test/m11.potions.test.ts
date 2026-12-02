@@ -477,8 +477,10 @@ describe('levitation', () => {
     expect(timeoutLeft(m.state, hero(m.state), P.LEVITATION)).toBe(0);
   });
 
+  // Seed 1 rolled 1 damage after m32 step 6 moved the new-game draws, healed back by the end of
+  // the turn's regeneration; seed 2 rolls more.
   test('cursed: she hits her head on the ceiling and floats down when the turn ends', () => {
-    const m = make();
+    const m = make(ROOM, 2);
     const out = quaff(m, 'levitation', 'cursed');
     // set_itimeout(&HLevitation, 1L): nh_timeout() at the end of this turn brings her down
     expect(out).toEqual([

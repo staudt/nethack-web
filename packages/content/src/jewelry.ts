@@ -46,7 +46,10 @@ import { uState } from './luck';
 import { hcolor } from './magic';
 import { discover, isKnown } from './o_init';
 import { trycall } from './trycall';
-import { floatDown, floatUp, levitating, otherLevitation, sinkSpot } from './levitation';
+import { floatDown, floatUp, landSpot, levitating, otherLevitation, sinkSpot } from './levitation';
+import { flying } from './trapstate';
+import { isPoolOrLava } from './liquid';
+import { isAirLevel, isWaterLevel } from './levelflags';
 import { CHARGED_RINGS } from './objects';
 import { hasHead, nolimbs } from './mondata';
 import { xnameOf } from './objnam';
@@ -362,6 +365,8 @@ function setworn(ctx: Ctx, obj: Entity, slot: EquipSlot): void {
 
 /** ref: src/do_wear.c Amulet_on() */
 function amuletOn(ctx: Ctx, amul: Entity): void {
+  // to determine whether this flight is new: Flying from elsewhere (a flying form or steed)
+  const alreadyFlying = flying(ctx);
   setworn(ctx, amul, 'amulet');
   const h = hero(ctx);
   let onMsgDone = false;
@@ -406,6 +411,20 @@ function amuletOn(ctx: Ctx, amul: Entity): void {
       if (newnap < oldnap || oldnap === 0) setItimeout(ctx.state, h, P.SLEEPY, newnap);
       break;
     }
+    case 'nh:amulet_of_flying':
+      // setworn() has already set extrinsic flying; float_vs_flight(): levitation or being held
+      // in the floor blocks it (flying())
+      if (flying(ctx) && !alreadyFlying) {
+        discover(ctx, amul.def);
+        prinv(ctx, amul);
+        onMsgDone = true;
+        say(ctx, 'amulet.now_in_flight');
+      }
+      break;
+    case 'nh:amulet_of_guarding':
+      // find_ac(): the AC is computed when read (stats.ts findAc())
+      discover(ctx, amul.def);
+      break;
     default:
       // ESP, life saving, versus poison, reflection, magical breathing (no poison gas regions)
       // and the imitation: nothing happens now
@@ -418,6 +437,7 @@ function amuletOn(ctx: Ctx, amul: Entity): void {
 export function amuletOff(ctx: Ctx, amul: Entity): void {
   const it = amul.c.item;
   if (!it) return;
+  const wasFlying = flying(ctx);
   it.equipped = null;
   updateWornProps(ctx.state, ctx.defs, ctx.state.playerId);
   say(ctx, 'takeoff.were_wearing', { item: ctx.defs.itemName(ctx.state, amul) });
@@ -447,7 +467,25 @@ export function amuletOff(ctx: Ctx, amul: Entity): void {
         drownLate(ctx);
       }
       break;
+    case 'nh:amulet_of_flying': {
+      // removed 'early' (before the switch, as all here) to determine whether Flying changes
+      if (wasFlying && !flying(ctx)) {
+        const p = h.c.pos;
+        const level = p ? ctx.state.levels[p.level] : undefined;
+        const over =
+          !!p &&
+          !!level &&
+          (isPoolOrLava(ctx, level, p.x, p.y) ||
+            isWaterLevel(ctx.state, level) ||
+            isAirLevel(ctx.state, level));
+        say(ctx, over ? 'amulet.stop_flying' : 'amulet.land');
+        landSpot(ctx); // spoteffects(TRUE)
+        discover(ctx, amul.def); // mkn: makeknown() at the end
+      }
+      break;
+    }
     default:
+      // guarding: find_ac() (computed when read)
       break;
   }
 }

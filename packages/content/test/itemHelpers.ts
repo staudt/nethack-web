@@ -170,13 +170,15 @@ export function quiet(state: GameState): void {
 }
 
 /**
- * Drops the kit's random extra, the Valkyrie's oil lamp 1 time in 6 (ref: src/u_init.c
- * u_init_role()), which comes and goes with any change to the new-game draws, so the hero has the
- * fixed kit, its discoveries (ini_inv() knows the lamp and the potion of oil) and its letters (the lamp is the kit's last item: the letter counter
- * goes back to the one before it).
+ * Drops the kit's random extras, the Valkyrie's oil lamp 1 time in 6 (ref: src/u_init.c
+ * u_init_role()) and the second food ration of mksobj_init()'s 1 in 6 pair (m32 step 6), which
+ * come and go with any change to the new-game draws, so the hero has the fixed kit, its
+ * discoveries (ini_inv() knows the lamp and the potion of oil) and its letters (the lamp is the
+ * kit's last item: the letter counter goes back to the one before it).
  */
 export function fixedKit(state: GameState): void {
-  for (const e of inventoryOf(state, state.playerId))
+  for (const e of inventoryOf(state, state.playerId)) {
+    if (e.def === 'nh:food_ration' && e.c.item) e.c.item.quantity = 1;
     if (e.def === 'nh:oil_lamp') {
       delete state.entities[String(e.id)];
       // ini_inv() made the lamp and the potion of oil known
@@ -186,6 +188,7 @@ export function fixedKit(state: GameState): void {
       const nh = state.modData['nh'] as { lastinvnr?: number } | undefined;
       if (nh && typeof nh.lastinvnr === 'number') nh.lastinvnr--;
     }
+  }
 }
 
 /**
