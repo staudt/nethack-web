@@ -109,9 +109,14 @@ describe('shapeshifter soak', () => {
   // 600, 601, 612 and 613 do without it; 600 replaced 590 in m30 step 4, whose gender draws
   // (every monster made, statues, figurines, a changing form's 1 in 10 flip) shift the stream:
   // 590 made only 17 shifts and passes with the draws off; of 590, 592, 600, 601, 612 and 613
-  // only 600 and 613 pass with them, and all six without them (593 passes with them)
+  // only 600 and 613 pass with them, and all six without them (593 passes with them); 613 and 621
+  // replaced 593 and 600 in m31 step 4, whose getbones() rn2(3) on every level made shifts the
+  // stream: 593 died at turn 265 and 600 made only 4 shapeshifters, both reaching 2000 with the
+  // draw gated off; of 562..641, 562, 567, 570, 579, 581, 582, 589, 590, 604, 607, 611, 612,
+  // 613, 615, 618, 621, 623, 624, 627, 634 and 635 reach 2000 with it, and only 589, 613, 621
+  // and 623 do without it
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 600 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([593]);
+  // (seed 621 runs in soak.shapeshift2.test.ts, on another worker)
+  shapeshiftSoaks([613]);
 });

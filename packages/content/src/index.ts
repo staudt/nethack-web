@@ -106,6 +106,7 @@ import { LOOT_ACTIONS } from './container';
 import { FORCE_ACTIONS } from './force';
 import { UNTRAP_ACTIONS } from './untrap';
 import { registerShopDamage } from './shkdamage';
+import { getbones } from './bonesload';
 import { registerObjDelivery } from './rloco';
 import { setFractureBill } from './boulder';
 import { fractureShopBill } from './shk';
@@ -150,6 +151,7 @@ export const vanillaMod: Mod = {
     for (const a of TRAVEL_ACTIONS) api.defineAction(a);
     for (const a of RUN_ACTIONS) api.defineAction(a);
     for (const a of ITEM_ACTIONS) api.defineAction(a);
+    api.on('loadLevel', getbones); // m31: bones before a level is made (mklev()'s getbones())
     registerTwoweapon(api); // #twoweapon (X)
     registerConduct(api); // #conduct (M-C)
     registerOverview(api); // #overview (^O) and #annotate (M-A)
@@ -586,6 +588,7 @@ export {
   isExtinct,
   isGone,
   mbirthLimit,
+  setGenocided,
   vanquishedLines,
 } from './vanquished';
 export {
@@ -990,4 +993,6 @@ export {
   type GraveArise,
 } from './ugrave';
 export { graveEmpty } from './grave';
+// m31: finding bones (a level loaded instead of made)
+export { getbones, numBones, resetobjRestore, sanitizeName } from './bonesload';
 export { mintrinsics } from './mresist';

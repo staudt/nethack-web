@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-281 NetHack files, 7240 citations.
+281 NetHack files, 7253 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1311,11 +1311,12 @@ whole. A missing function may still be ported under a citation this parser canno
 - `can_make_bones()`: `packages/content/src/bones.ts`
 - `drop_upon_death()`: `packages/content/src/bones.ts`
 - `fixuporacle()`: `packages/content/src/bones.ts`
-- `getbones()`: `packages/core/src/types/mod.ts`
+- `getbones()`: `packages/content/src/bonesload.ts`, `packages/core/src/types/mod.ts`
 - `give_to_nearby_mon()`: `packages/content/src/bones.ts`
 - `no_bones_level()`: `packages/content/src/bones.ts`
 - `remove_mon_from_bones()`: `packages/content/src/bones.ts`
-- `resetobjs()`: `packages/content/src/bones.ts`
+- `resetobjs()`: `packages/content/src/bones.ts`, `packages/content/src/bonesload.ts`
+- `sanitize_name()`: `packages/content/src/bonesload.ts`
 - `savebones()`: `packages/content/src/bones.ts`, `packages/core/src/types/mod.ts`
 
 ## src/botl.c
@@ -1894,6 +1895,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `random_engraving()`: `packages/content/src/rndengr.ts`
 - `read_engr_at()`: `packages/content/src/engrave.en.ts`, `packages/content/src/engrread.ts`
 - `rloc_engr()`: `packages/content/src/engr.ts`, `packages/content/src/teleport.ts`
+- `sanitize_engravings()`: `packages/content/src/bonesload.ts`
 - `sengr_at()`: `packages/content/src/engr.ts`
 - `stylus_ok()`: `packages/content/src/engrave.ts`
 - `u_can_engrave()`: `packages/content/src/engrave.ts`
@@ -2355,7 +2357,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mkinvk_check_wall()`: `packages/content/src/invokearea.ts`
 - `mkinvokearea()`: `packages/content/src/invokearea.ts`
 - `mkinvpos()`: `packages/content/src/invokearea.ts`
-- `mklev()`: `packages/content/src/graveyard.ts`, `packages/content/src/zoo.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
+- `mklev()`: `packages/content/src/bonesload.ts`, `packages/content/src/graveyard.ts`, `packages/content/src/zoo.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `mksink()`: `packages/content/src/mklev.ts`
 - `mkstairs()`: `packages/content/src/rogue.ts`, `packages/content/src/sp_lev.ts`
 - `mktrap()`: `packages/content/src/mklev.ts`, `packages/core/src/traps.ts`
@@ -3223,17 +3225,18 @@ whole. A missing function may still be ported under a citation this parser canno
 - `make_gas_cloud()`: `packages/content/src/gascloud.en.ts`, `packages/content/src/gascloud.ts`
 - `region_safety()`: `packages/content/src/pray.ts`
 - `remove_region()`: `packages/content/src/region.ts`
+- `rest_regions()`: `packages/content/src/bonesload.ts`
 - `run_regions()`: `packages/content/src/gascloud.ts`
 - `visible_region_at()`: `packages/core/src/perception.ts`
 
 ## src/restore.c
 
 - `bones_time_adjust()`: `packages/content/src/bonestab.ts`
-- `getlev()`: `packages/content/src/bonesfile.ts`, `packages/content/src/bonestab.ts`, `packages/content/src/dog.ts`
+- `getlev()`: `packages/content/src/bonesfile.ts`, `packages/content/src/bonesload.ts`, `packages/content/src/bonestab.ts`, `packages/content/src/dog.ts`
 - `reset_oattached_mids()`: `packages/content/src/bonesfile.ts`
 - `rest_adjust_levelflags()`: `packages/content/src/bonestab.ts`
 - `restdamage()`: `packages/content/src/bonestab.ts`
-- `restmonchn()`: `packages/content/src/bonesfile.ts`, `packages/content/src/bonestab.ts`
+- `restmonchn()`: `packages/content/src/bonesfile.ts`, `packages/content/src/bonesload.ts`, `packages/content/src/bonestab.ts`
 - `restobjchn()`: `packages/content/src/bonesfile.ts`
 - `restshk()`: `packages/content/src/bonestab.ts`
 
@@ -3398,6 +3401,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `reject_purchase()`: `packages/content/src/pay.ts`, `packages/content/src/shk.en.ts`
 - `repair_damage()`: `packages/content/src/shkdamage.ts`
 - `repairable_damage()`: `packages/content/src/shkdamage.ts`
+- `restshk()`: `packages/content/src/bonesload.ts`
 - `rile_shk()`: `packages/content/src/shk.ts`
 - `rob_shop()`: `packages/content/src/shk.ts`
 - `rouse_shk()`: `packages/content/src/shk.ts`
@@ -3425,7 +3429,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `stolen_value()`: `packages/content/src/shk.ts`
 - `sub_one_frombill()`: `packages/content/src/shk.ts`
 - `subfrombill()`: `packages/content/src/shk.ts`
-- `tended_shop()`: `packages/content/src/sounds.ts`
+- `tended_shop()`: `packages/content/src/bonesload.ts`, `packages/content/src/sounds.ts`
 - `u_entered_shop()`: `packages/content/src/shk.en.ts`, `packages/content/src/shk.ts`, `packages/content/src/urooms.ts`
 - `u_left_shop()`: `packages/content/src/shk.en.ts`, `packages/content/src/shk.ts`
 - `unpaid_cost()`: `packages/content/src/price.ts`

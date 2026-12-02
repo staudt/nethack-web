@@ -334,7 +334,22 @@ describe('hero attacks', () => {
     ]);
     expect(offers[0]?.params).toEqual({ target: '@nh:newt' });
     expect(offers[0]?.action).toEqual({ type: 'move', dir: 'e' });
-    const plain = s.engine.query(s.state).actionsFor({ kind: 'cell', pos: { x: 2, y: 2 } });
+    // an empty floor square next to her (her pet, from the level the test replaced, may stand
+    // anywhere on it)
+    const empty = [
+      { x: 2, y: 2 },
+      { x: 2, y: 1 },
+      { x: 3, y: 1 },
+      { x: 2, y: 3 },
+      { x: 3, y: 3 },
+    ].find(
+      (p) =>
+        !Object.values(s.state.entities).some(
+          (e) => e.c.pos?.level === 'dlvl1' && e.c.pos.x === p.x && e.c.pos.y === p.y,
+        ),
+    );
+    if (!empty) throw new Error('no empty square');
+    const plain = s.engine.query(s.state).actionsFor({ kind: 'cell', pos: empty });
     expect(plain.map((o) => o.labelKey)).toEqual(['action.move']);
     expect(messagesEn['action.attack']).toBe('Attack the {target}');
   });

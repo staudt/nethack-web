@@ -145,8 +145,9 @@ describe('wizard wish, genesis and "Die?"', () => {
   });
 
   test('declining death leaves the hero alive with full HP', () => {
-    // (seed 44 since m11 step 3: on 43 the genesised jackal no longer finds its way to her)
-    const { state, log } = warm(44);
+    // (seed 44 since m11 step 3: on 43 the genesised jackal no longer finds its way to her; 45
+    // since m31 step 4, when 44's does not either)
+    const { state, log } = warm(45);
     command(state, log, WIZ_GENESIS, 'hostile jackal');
     const jackal = monstersHere(state).find((e) => e.def === 'nh:jackal')!;
     // only the jackal stays (a pet would kill it first); their inventories go with them

@@ -277,9 +277,12 @@ describe('arriving: final_level()', () => {
       const hp = getPlayer(state).c.pos!;
       expect(Math.max(Math.abs(a.c.pos!.x - hp.x), Math.abs(a.c.pos!.y - hp.y))).toBe(1);
       const inv = Object.values(state.entities).filter((e) => e.c.item?.carriedBy === a.id);
-      const weapon = inv.find((e) =>
-        ['nh:long_sword', 'nh:silver_mace', 'nh:silver_saber'].includes(e.def),
-      );
+      // the weapon gain_guardian_angel() enhanced: a silver saber it made when select_hwep()
+      // found none it could use (a 1 in 20 Sunsword is lawful: a neutral hero's angel cannot
+      // touch it; seed 2 since m31 step 4), else its own long sword or mace
+      const weapon =
+        inv.find((e) => e.def === 'nh:silver_saber') ??
+        inv.find((e) => ['nh:long_sword', 'nh:silver_mace'].includes(e.def));
       expect(weapon?.c.item!.buc).toBe('blessed');
       expect(weapon!.c.item!.spe).toBeGreaterThanOrEqual(1);
       // its reflection, worn unless its own inventory's amulet already is (m_dowear() keeps an

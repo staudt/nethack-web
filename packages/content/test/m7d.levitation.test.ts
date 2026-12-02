@@ -304,7 +304,8 @@ describe('kicking and pushing while floating', () => {
   });
 
   test('a closed door does not give: "Ouch!  That hurts!"', () => {
-    const m = make(['-----', '|@+.|', '-----']);
+    // seed 2: seed 1 regains the hit point the kick cost on the same turn after m31 step 4
+    const m = make(['-----', '|@+.|', '-----'], 2);
     putOn(m, ring(m));
     const before = hp(m.state);
     expect(texts(mod(m, 'nh:kick', { dir: 'e' }))).toContain('Ouch!  That hurts!');

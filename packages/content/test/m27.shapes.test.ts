@@ -152,7 +152,15 @@ describe('subroom shapes', () => {
         expect(s.lx - 1).toBeGreaterThanOrEqual(p.lx - 1);
         expect(s.hx + 1).toBeLessThanOrEqual(p.hx + 1);
         expect(w(s)).toBeLessThanOrEqual(w(p) - 3);
-        expect(things(m, s).filter((e) => e.c.item)).toEqual([]);
+        // (a rolling boulder trap outside may have its boulder's launch spot in it: mkroll_launch()
+        // looks along a line; one of the seeds' DL8 since m31 step 4)
+        const launched = (e: Entity): boolean =>
+          e.def === 'nh:boulder' &&
+          m.level.traps.some((t) => {
+            const l = (t.data as { launch?: { x: number; y: number } } | undefined)?.launch;
+            return l?.x === e.c.pos?.x && l?.y === e.c.pos?.y;
+          });
+        expect(things(m, s).filter((e) => e.c.item && !launched(e))).toEqual([]);
         expect(m.level.traps.filter((t) => inBox(s, t.x, t.y))).toEqual([]);
       }
     expect(found).toBeGreaterThan(5);

@@ -311,7 +311,7 @@ describe('royal jelly', () => {
   };
 
   test('uncursed: +1 Str, up to 20 hit points, wounded legs healed', () => {
-    const s = eater();
+    const s = eater(2); // seed: no hit point regenerated as she eats (1 regains one after m31 step 4)
     const hp = s.hero.c.hp!;
     hp.cur = hp.max - 40;
     setItimeout(s.state, s.hero, P.WOUNDED_LEGS, 50);

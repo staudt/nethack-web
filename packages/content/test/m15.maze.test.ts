@@ -89,8 +89,9 @@ describe('the maze levels below Medusa', () => {
     let levels = 0;
     let corrmazes = 0;
     // seeds whose mazes hold only the populate_maze() objects after the arrival turn (searched:
-    // seed 5's DL21 has three more, from its monsters, since m24 step 3's layout)
-    for (const seed of [1, 2, 3, 4, 6, 7, 8, 9]) {
+    // seed 5's DL21 has three more, from its monsters, since m24 step 3's layout; seed 9's has
+    // more gold since m31 step 4's getbones() draw, so 10 replaced it)
+    for (const seed of [1, 2, 3, 4, 6, 7, 8, 10]) {
       const state = withMedusa(seed);
       for (let d = 21; d <= 23; d++) {
         const l = goTo(state, d);

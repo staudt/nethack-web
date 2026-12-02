@@ -245,7 +245,8 @@ describe('applying a saddle', () => {
   test('the chance over seeds: some put it on, some resist', () => {
     let on = 0;
     let off = 0;
-    for (let seed = 1; seed <= 30 && (on === 0 || off === 0); seed++) {
+    // (up to 60 seeds: none of 1..30 put it on after m31 step 4's draw)
+    for (let seed = 1; seed <= 60 && (on === 0 || off === 0); seed++) {
       const m = make(seed, 'valkyrie', 1);
       const a = hero(m).c.attributes!;
       a.dex = 10;

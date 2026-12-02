@@ -220,13 +220,16 @@ describe('m31 bones payload', () => {
     for (const k of ['u', 'conduct', 'skills', 'mapseen', 'arti'])
       expect(data.tables[k]).toBeUndefined();
 
-    // a game whose Minetown is elsewhere
+    // a game whose Minetown is elsewhere: another dlevel at another depth
     let dest: GameState | null = null;
     const srcDl = minetown(state)!;
+    const srcDepth = state.levels[state.currentLevel]!.depth;
+    const minesDepth = (g: GameState, dl: number): number =>
+      g.dungeons.find((x) => x.id === 'nh:mines')!.depthStart + dl - 1;
     for (let seed = 100; seed < 200 && !dest; seed++) {
       const g = engine.newGame({ seed }).state;
       const dl = minetown(g);
-      if (dl !== undefined && dl !== srcDl) dest = g;
+      if (dl !== undefined && dl !== srcDl && minesDepth(g, dl) !== srcDepth) dest = g;
     }
     expect(dest).not.toBeNull();
     const d = dest!;

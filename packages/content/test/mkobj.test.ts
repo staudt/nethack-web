@@ -1,4 +1,4 @@
-import { itemsAt } from '@nh/core';
+import { itemsAt, roomHas } from '@nh/core';
 import { describe, expect, test } from 'vitest';
 import { MKOBJ_PROBS, VAULT, mkgold, mkobj, mkobjAt, rndmonnum } from '../src/index';
 import { OBJECTS } from '../src/objects';
@@ -191,11 +191,16 @@ describe('level objects', () => {
         }
         // mineralize()'s kelp grows in water (m26 step 7), here a water vault's moat (m27)
         if (e.def === 'nh:kelp_frond' && (t0 === 'nh:moat' || t0 === 'nh:pool')) continue;
-        // a niche's things lie in its closet, a corridor square two above or below a room
+        // a niche's things lie in its closet, a corridor square two above or below a room (a
+        // shaped room's niche is shifted in to its cells' edge, finddpos(): seed 1467 after m31
+        // step 4)
         if (
           t0 === 'nh:corr' &&
           level.rooms.some(
-            (r) => p.x >= r.lx && p.x <= r.hx && (p.y === r.ly - 2 || p.y === r.hy + 2),
+            (r, i) =>
+              (p.x >= r.lx && p.x <= r.hx && (p.y === r.ly - 2 || p.y === r.hy + 2)) ||
+              (r.cells !== undefined &&
+                (roomHas(level, i, p.x, p.y + 2) || roomHas(level, i, p.x, p.y - 2))),
           )
         )
           continue;

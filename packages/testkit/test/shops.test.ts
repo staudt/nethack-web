@@ -269,8 +269,9 @@ describe('the shops of a real Minetown', () => {
   });
 
   test('soak invariant: a peaceful shopkeeper stands in his shop', () => {
-    // (seed 1: seed 3 made Orcish Town after m11 step 6's potions moved the stream)
-    const { state, level } = minetown(1);
+    // (seed 2: seed 3 made Orcish Town after m11 step 6's potions moved the stream, and seed 1
+    // after m31 step 4's getbones() draw)
+    const { state, level } = minetown(2);
     const [s] = shopkeepers(state, level.id);
     const shk = s && state.entities[String(s.id)];
     const sp = shk?.c.pos;

@@ -365,7 +365,8 @@ describe('monsters on the Planes', () => {
   test('a monster on a plane portal goes through only 1 time in 7; an elemental at home never', () => {
     let through = 0;
     let shimmers = 0;
-    for (let seed = 20; seed < 34; seed++) {
+    // 28 tries (14 had none go through after m31 step 4's draw)
+    for (let seed = 20; seed < 48; seed++) {
       const state = game(seed);
       giveAmulet(state);
       goPlane(state, 'earth');

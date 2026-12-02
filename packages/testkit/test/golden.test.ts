@@ -49,7 +49,9 @@ const CHANGED_MESSAGE =
 // M1_NOLIMBS in can_open, so snakes and worms no longer open doors; the old hash with it off),
 // and after m30 step 4 (makemon()'s gender draw for every kind, the statues', figurines' and
 // corpses' genders, sp_lev's find_montype() draw, the 1 in 10 flip of a changing form; the old
-// hash with all of them off).
+// hash with all of them off). It still plays all 400 after m31 step 4 (getbones()'s rn2(3) for
+// every level made, DL1 at new game first; the old hash with that draw gated off; of bot seeds
+// 1..20 all but 19 play 400 turns).
 // Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 

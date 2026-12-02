@@ -104,6 +104,8 @@ interface Death {
   heroPos: { x: number; y: number };
   maxHp: number;
   carried: number;
+  /** Her KIT items' ids (the file keeps them; merged stacks may take another's). */
+  kitIds: EntityId[];
 }
 
 function die(o: DeathOpts = {}): Death {
@@ -114,10 +116,12 @@ function die(o: DeathOpts = {}): Death {
   let heroPos = { x: 0, y: 0 };
   let maxHp = 0;
   let carried = 0;
+  const kitIds: EntityId[] = [];
   let r = run(eng, state, (ctx) => {
     const hero = getPlayer(ctx.state);
     for (const def of KIT) {
       const id = mksobj(ctx, ctx.defs.object(def), { carriedBy: hero.id, init: false });
+      kitIds.push(id);
       const it = ctx.state.entities[String(id)]?.c.item;
       if (it) it.known = { buc: true, spe: true }; // she knew them all
     }
@@ -148,7 +152,7 @@ function die(o: DeathOpts = {}): Death {
   expect(state.gameOver).not.toBeNull();
   const made = r.bones?.made ?? [];
   const data = (made[0]?.file.data ?? null) as unknown as BonesData | null;
-  return { state, made, events, data, heroPos, maxHp, carried };
+  return { state, made, events, data, heroPos, maxHp, carried, kitIds };
 }
 
 type Nh = Record<string, Json>;
@@ -218,7 +222,8 @@ describe('m31 making bones', () => {
     expect(corpse?.c.item?.corpseOf).toBe('nh:human');
     expect(corpse?.c.item?.name).toBeUndefined();
     // her things: on her square or taken by a monster next to it, mostly cursed, none known
-    const kit = d.entities.filter((e) => KIT.includes(e.def));
+    // (hers: the level may have its own daggers and arrows since m31 step 4's draw)
+    const kit = d.entities.filter((e) => r.kitIds.includes(e.id));
     expect(kit.length).toBe(KIT.length);
     expect(kit.filter((e) => e.c.item?.buc === 'cursed').length).toBeGreaterThanOrEqual(5);
     for (const e of kit) {

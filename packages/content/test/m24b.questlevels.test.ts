@@ -353,7 +353,9 @@ describe("the levels' own pieces", () => {
   });
 
   test('Bar-goal: the altar is not hers; Bar-strt: a dozen ogres beyond the river', () => {
-    for (const seed of [1, 2, 3]) {
+    // seeds whose ogres are still in their region after the arrival turn (4 replaced 2 in m31
+    // step 4, whose getbones() draw lets one of seed 2's walk off east)
+    for (const seed of [1, 3, 4]) {
       const state = fresh(seed, 'barbarian');
       heal(state);
       const home = goTo(state, QUEST, 1);

@@ -342,8 +342,9 @@ describe('the temple priest of a real Minetown', () => {
   });
 
   test('soak invariant: a peaceful priest with his shrine stands in his temple', () => {
-    // (seed 1: seed 3 made Orcish Town after m11 step 6's potions moved the stream)
-    const { state, level } = minetown(1);
+    // (seed 2: seed 3 made Orcish Town after m11 step 6's potions moved the stream, and seed 1
+    // after m31 step 4's getbones() draw)
+    const { state, level } = minetown(2);
     const [id] = priestsOn(state, level.id);
     const priest = state.entities[String(id)];
     const pp = priest?.c.pos;

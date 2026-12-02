@@ -57,7 +57,10 @@ describe('soak at fountains', () => {
   // m27 step 4 (the subroom and terrain shapes in the themed-room draw): seed 1 used none in 300
   // turns and uses one with the eight shapes gated out; of 1, 4, 6, 8 and 9, 4, 6, 8 and 9 use
   // one both ways: 2 and 4
-  for (const seed of [2, 4]) {
+  // m31 step 4 (getbones()'s rn2(3) on every level made): seed 4 used none in 300 turns and uses
+  // one with the draw gated off; of 1..5 and 9, 1, 2, 3, 5 and 9 use one with the draw, and 2, 3
+  // and 9 without it too: 2 and 3
+  for (const seed of [2, 3]) {
     test(`seed ${seed}: 300 turns among fountains`, { timeout: 60000 }, () => {
       const r = soak([vanillaMod, fountainStartMod], { seed, turns: 300, checkEvery: 1 });
       console.log(

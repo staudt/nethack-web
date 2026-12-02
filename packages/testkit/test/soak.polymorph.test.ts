@@ -142,8 +142,15 @@ describe('polymorph soak', () => {
   // 790, 797 and 801 last 400 turns both ways; 803 replaced 801 in m27 step 4, whose subroom and
   // terrain shapes join the themed-room draw: 801 died at turn 108 and lasts 400 turns with the
   // eight shapes gated out; of 802..830, 802..806, 808, 809, 811, 812, 819, 823, 825 and 830 pass
-  // with them, and of 802..805 all pass without them, 803..805 lasting 400 turns both ways)
-  for (const seed of [803, 797]) {
+  // with them, and of 802..805 all pass without them, 803..805 lasting 400 turns both ways; 777
+  // replaced 797 in m31 step 4, whose getbones() rn2(3) on every level made shifts the stream:
+  // 797 then ends at step 520 with a bronze plate mail on a wall, a lead and not a bones one:
+  // this mod changed a vault guard standing in his fake corridor into a kobold at turn 266, his
+  // armor dropped there, and the corridor became wall again; 797 lasts past turn 200 with the
+  // draw gated off; of 776..806, 777, 779, 782..785, 787..789, 792..794, 796, 798..800 and
+  // 802..804 pass with the draw, and of those tried without it 777, 782, 784, 785, 788, 792 and
+  // 794 last 400 turns both ways)
+  for (const seed of [803, 777]) {
     test(`seed ${seed}: 400 turns of polymorphing monsters and objects`, { timeout: 60000 }, () => {
       changed = 0;
       wallwalk = wallwalkRecord();

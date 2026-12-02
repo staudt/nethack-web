@@ -174,10 +174,27 @@ describe('special rooms in shaped rooms', () => {
             expect(roomHas(m.level, i, o.pos.x, o.pos.y)).toBe(true);
             if (mon && o.id !== ruler) expect(distmin(o.pos, door)).toBeGreaterThan(1);
           }
-          if (kind === BEEHIVE)
-            expect(made.some((o) => m.state.entities[String(o.id)]?.def === 'nh:queen_bee')).toBe(
-              true,
+          // the queen on the middle square, or somexyspace()'s when that is no cell of the room,
+          // unless it is within one of the door (fill_zoo() skips those squares in an irregular
+          // room) or a monster stands there: the zoo is filled after her arrival, so her pet may
+          // (makemon() finds the square taken; one hive since m31 step 4's getbones() draw)
+          if (kind === BEEHIVE) {
+            const queen = made.some((o) => m.state.entities[String(o.id)]?.def === 'nh:queen_bee');
+            const mid = {
+              x: r.lx + Math.trunc((r.hx - r.lx + 1) / 2),
+              y: r.ly + Math.trunc((r.hy - r.ly + 1) / 2),
+            };
+            const taken = Object.values(m.state.entities).some(
+              (e) =>
+                e.id <= from &&
+                e.c.monster !== undefined &&
+                e.c.pos?.level === m.level.id &&
+                e.c.pos.x === mid.x &&
+                e.c.pos.y === mid.y,
             );
+            if (roomHas(m.level, i, mid.x, mid.y))
+              expect(queen).toBe(distmin(mid, door) > 1 && !taken);
+          }
           if (kind === COURT) {
             // the throne under the ruler, on a cell
             const tp = made[0]!.pos;
@@ -258,13 +275,19 @@ describe('special rooms in shaped rooms', () => {
       });
     }
     expect(picked).toBeGreaterThan(0);
-    // a game's own special rooms do land in shaped rooms (a shop, a zoo...): searched seeds
-    for (const m of levels('Circular, big', [4], [36, 37]))
+    // a game's own special rooms do land in shaped rooms (a shop, a zoo...): searched seeds (36
+    // and 37 until m31 step 4, whose getbones() rn2(3) on every level made shifts the stream: of
+    // 1..300, 4, 21, 24, 27, 28, 34, 74 and 12 more have one with the draw, and 36, 37, 65, 70
+    // and 17 more with it gated off, none both ways: the pair has one either way)
+    for (const m of levels('Circular, big', [4], [4, 36]))
       natural += m.level.rooms.filter((r) => r.cells && r.type !== undefined).length;
     expect(natural).toBeGreaterThan(0);
     // mkshop(): the first ordinary one-door room, which may be a shaped one (searched seeds)
     let shapedShops = 0;
-    for (const m of levels('Circular, big', [4], [12, 29]))
+    // (12 and 29 until m31 step 4: of 1..300, 11, 25, 46, 57 and 6 more make one with its draw,
+    // and 12, 29, 99, 200, 232 and 294 with it gated off, none both ways: the pair makes one
+    // either way)
+    for (const m of levels('Circular, big', [4], [11, 12]))
       run(m.state, (ctx) => {
         const level = getLevel(ctx.state);
         const i = mkshop(ctx, level);

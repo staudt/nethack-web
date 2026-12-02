@@ -261,6 +261,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   nextAttribCheck: 'game',
   noise: 'game',
   nomovemsg: 'game',
+  numbones: 'game', // u.uroleplay.numbones (bonesload.ts)
   oldcap: 'game',
   oracle: 'game',
   pantheon: 'game',
