@@ -5,9 +5,9 @@
 // print_mapseen(), seen_string(), br_string2(), endgamelevelname(), shop_string(),
 // tunesuffix(), donamelevel(), query_annotation(); src/end.c disclose()
 //
-// Not ported: the 'm' prefix's menu to annotate another level (show_overview(-1)), the "Final
-// resting place for" lines (no bones; the dying hero's own line needs the UI's formatkiller()),
-// the tutorial.
+// Not ported: the 'm' prefix's menu to annotate another level (show_overview(-1)), the
+// tutorial; the dying hero's own resting place line is worded as her tombstone, without C's
+// "himself" -> "yourself" rephrasing (the death is a message the ui words).
 import {
   getLevel,
   specialLevelAt,
@@ -20,6 +20,7 @@ import {
   type Msg,
   type Params,
 } from '@nh/core';
+import { deathMsg } from './bones';
 import { castleTune, uheardTune } from './dbstate';
 import { endHow } from './endstate';
 import { TEMPLE } from './epri';
@@ -29,6 +30,7 @@ import { wizardMode } from './knoxstate';
 import { LUDIOS, QUEST, inEndgame, isQstart, isRogueLevel } from './levelflags';
 import { uState } from './luck';
 import {
+  knownBones,
   mapFeat,
   mapseenIds,
   mapseenOf,
@@ -119,6 +121,7 @@ function interesting(ctx: Ctx, s: Seen, all: readonly Seen[]): boolean {
   if (inEndgame(state)) return inEndgame(state, s.level);
   return (
     ofInterest(mapFeat(ctx, s.level), roomFeat(s.level, s.ms)) ||
+    knownBones(s.ms, wizardMode(state)).length > 0 ||
     s.ms.custom !== undefined ||
     s.ms.br !== undefined ||
     s.level.dlevel === ureached(all, s.level.dungeon)
@@ -163,6 +166,7 @@ function printMapseen(
   why: OverviewWhy,
   printdun: boolean,
   out: Msg[],
+  killer: string,
 ): void {
   const { state } = ctx;
   const { level, ms } = s;
@@ -296,6 +300,25 @@ function printMapseen(
       else out.push({ key: 'overview.branch', params: { kind, dungeon } });
     }
   }
+
+  // maybe print out bones details; disclosure occurs before bones creation, so listing the dead
+  // hero here doesn't give away whether bones are produced
+  const diedHere = why === 2 && here;
+  const known = knownBones(ms, wizardMode(state) || why > 0);
+  let kncnt = known.length + (diedHere ? 1 : 0);
+  if (kncnt > 0) {
+    out.push({ key: 'overview.resting' });
+    if (diedHere && how !== null)
+      out.push({
+        key: --kncnt ? 'overview.resting.you' : 'overview.resting.you_last',
+        params: { how: deathMsg(killer, how) },
+      });
+    for (const bp of known)
+      out.push({
+        key: --kncnt ? 'overview.resting.who' : 'overview.resting.who_last',
+        params: { who: `=${bp.who}`, how: deathMsg(bp.killer, bp.how) },
+      });
+  }
 }
 
 /** The Castle's line, with the tune once she knows of it. ref: tunesuffix() */
@@ -313,7 +336,7 @@ function castleNote(ctx: Ctx, f: MapFeat): Msg {
  * the end of the game every level, interesting or not. ref: src/dungeon.c show_overview(),
  * traverse_mapseenchn()
  */
-export function showOverview(ctx: Ctx, why: OverviewWhy): Msg[] {
+export function showOverview(ctx: Ctx, why: OverviewWhy, killer = ''): Msg[] {
   const { state } = ctx;
   // lazy initialization
   recalcMapseen(ctx);
@@ -331,7 +354,7 @@ export function showOverview(ctx: Ctx, why: OverviewWhy): Msg[] {
     for (const s of all) {
       if (inEndgame(state, s.level) !== endgame) continue;
       if (why !== 0 || interesting(ctx, s, all)) {
-        printMapseen(ctx, s, all, why, s.dnum !== lastdun, out);
+        printMapseen(ctx, s, all, why, s.dnum !== lastdun, out, killer);
         lastdun = s.dnum;
       }
     }
@@ -408,10 +431,11 @@ const annotateAction: ActionDef = {
 };
 
 /**
- * The end-of-game question "Do you want to see the dungeon overview?", after the conduct.
+ * The end-of-game question "Do you want to see the dungeon overview?", after the conduct;
+ * `killer` is the game over's (her own resting place line when she died).
  * ref: src/end.c disclose()
  */
-export function discloseOverview(ctx: Ctx): void {
+export function discloseOverview(ctx: Ctx, killer = ''): void {
   // C's `how >= PANICKED`: she quit, escaped or ascended
   const how = endHow(ctx.state);
   const alive = how === 'escaped' || how === 'ascended' || how === 'quit';
@@ -419,7 +443,7 @@ export function discloseOverview(ctx: Ctx): void {
     type: 'list',
     ask: 'end.ask.overview',
     titleKey: 'overview.title',
-    items: showOverview(ctx, alive ? 1 : 2),
+    items: showOverview(ctx, alive ? 1 : 2, killer),
   });
 }
 

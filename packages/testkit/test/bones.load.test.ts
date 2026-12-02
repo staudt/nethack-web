@@ -344,6 +344,52 @@ describe('m31 finding bones', () => {
     expect(artiInfo(had.state, 'nh:excalibur')?.origin).toBe('wish');
   });
 
+  test("her things come back ghostly; B's overview lists her once B has seen the spot", () => {
+    const { file, heroPos } = wizFile;
+    // A's file marks every object at the top of a chain (C's set_ghostly_objlist()): her
+    // things among them, wherever they went
+    const d = file?.data as unknown as BonesData;
+    const marked = new Set(Object.keys((d.tables['ghostly'] ?? {}) as Record<string, Json>));
+    const top = d.entities.filter((e) => e.c.item && e.c.item.containedIn === undefined);
+    expect(top.length).toBeGreaterThan(KIT.length);
+    for (const e of top) expect(marked.has(String(e.id))).toBe(true);
+    for (const e of d.entities.filter((x) => x.c.item?.containedIn !== undefined))
+      expect(marked.has(String(e.id))).toBe(false);
+    // B: the marks moved to the new ids
+    const { state } = arrive([file as BonesFile], { wizard: true });
+    const ghostly = nh(state, 'ghostly');
+    const sack = Object.values(state.entities).find((e) => e.def === 'nh:sack');
+    expect(sack && ghostly[String(sack.id)]).toBe(1);
+    // the overview: her resting place, listed always in wizard mode and known (C's bonesknown)
+    // once B's map memory covers the spot
+    const listed = (): Json[] => {
+      const r = wizEngine.step(state, { type: 'mod', action: 'nh:overview' as DefId });
+      const list = r.events.find((e) => e.type === 'list');
+      return list?.type === 'list' ? (list.items as unknown as Json[]) : [];
+    };
+    const level = getLevel(state);
+    const known = (): unknown =>
+      (nh(state, 'mapseen')[level.id] as { bones?: { known?: true }[] } | undefined)?.bones?.[0]
+        ?.known;
+    const i = heroPos.y * level.width + heroPos.x;
+    (state.memory[level.id] ??= [])[i] = -1;
+    const lines = listed().filter((m) => JSON.stringify(m).includes('overview.resting'));
+    expect(lines).toEqual([
+      { key: 'overview.resting' },
+      {
+        key: 'overview.resting.who_last',
+        params: {
+          who: '=Brunhilde-Val-Hum-Fem-Neu',
+          how: { key: 'end.killer.died', params: expect.anything() as Json },
+        },
+      },
+    ]);
+    expect(known()).toBeUndefined();
+    state.memory[level.id]![i] = level.cells[i]!;
+    listed();
+    expect(known()).toBe(true);
+  });
+
   test('names from another game are sanitized', () => {
     expect(sanitizeName('Fido')).toBe('Fido');
     expect(sanitizeName('a\u0007b\u007fc\u0085d')).toBe('a.b.c.d');

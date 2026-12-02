@@ -89,6 +89,12 @@ export const overviewMessagesEn: Record<string, string> = {
   'overview.gateway': "      Gateway to Moloch's Sanctum.",
   'overview.sanctum': "      Moloch's Sanctum.",
   'overview.summoned': '      Summoned by {leader}.',
+  // the dead heroes she knows of here, and herself when she died here (C's PREFIX, then TAB)
+  'overview.resting': '      Final resting place for',
+  'overview.resting.you': '         you, {how},',
+  'overview.resting.you_last': '         you, {how}.',
+  'overview.resting.who': '         {who}, {how},',
+  'overview.resting.who_last': '         {who}, {how}.',
   // the branch she took
   'overview.branch': '      {kind} to {dungeon}.',
   'overview.branch_level': '      {kind} to {dungeon}, level {n}.',

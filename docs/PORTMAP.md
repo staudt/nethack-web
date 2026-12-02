@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-281 NetHack files, 7264 citations.
+281 NetHack files, 7272 citations.
 
 ## dat/Arc-fila.lua
 
@@ -908,7 +908,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/obj.h
 
-- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/dilute.ts`, `packages/content/src/gender.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/core/src/types/entity.ts`
+- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/dilute.ts`, `packages/content/src/gender.ts`, `packages/content/src/ghostly.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/core/src/types/entity.ts`
 - `CORPSTAT_HISTORIC()`: `packages/content/src/statuestate.ts`
 - `Is_candle()`: `packages/content/src/burnstate.ts`, `packages/content/src/price.ts`
 - `Is_container()`: `packages/core/src/objects.ts`
@@ -1308,9 +1308,10 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/bones.c
 
 - (file): `packages/content/src/bones.ts`
-- `bones_include_name()`: `packages/content/src/bones.ts`
+- `bones_include_name()`: `packages/content/src/bonesopt.ts`
 - `can_make_bones()`: `packages/content/src/bones.ts`
 - `drop_upon_death()`: `packages/content/src/bones.ts`
+- `fix_ghostly_obj()`: `packages/content/src/bones.en.ts`, `packages/content/src/ghostly.ts`, `packages/content/src/itemactions.ts`
 - `fixuporacle()`: `packages/content/src/bones.ts`
 - `getbones()`: `packages/content/src/bonesload.ts`, `packages/content/src/bonesopt.ts`, `packages/content/src/wizard/bones.ts`, `packages/content/src/wizard/wizard.en.ts`, `packages/core/src/types/mod.ts`
 - `give_to_nearby_mon()`: `packages/content/src/bones.ts`
@@ -1319,6 +1320,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `resetobjs()`: `packages/content/src/bones.ts`, `packages/content/src/bonesload.ts`
 - `sanitize_name()`: `packages/content/src/bonesload.ts`
 - `savebones()`: `packages/content/src/bones.ts`, `packages/content/src/bonesopt.ts`, `packages/content/src/wizard/bones.ts`, `packages/content/src/wizard/wizard.en.ts`, `packages/core/src/types/mod.ts`
+- `set_ghostly_objlist()`: `packages/content/src/bones.ts`, `packages/content/src/ghostly.ts`
 
 ## src/botl.c
 
@@ -1520,7 +1522,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dropy()`: `packages/content/src/itemactions.ts`
 - `dropz()`: `packages/content/src/itemactions.ts`, `packages/content/src/items.ts`
 - `engulfer_digests_food()`: `packages/content/src/digestfood.ts`
-- `familiar_level_msg()`: `packages/content/src/bones.en.ts`
+- `familiar_level_msg()`: `packages/content/src/bones.en.ts`, `packages/content/src/bonesopt.ts`
 - `final_level()`: `packages/content/src/harass.ts`
 - `flooreffects()`: `packages/content/src/align.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`
 - `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/bonesopt.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/mapseen.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rloco.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/stairs.ts`, `packages/content/src/trap.ts`, `packages/content/src/urole.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
@@ -1550,7 +1552,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/dig.en.ts`
 - `alreadynamed()`: `packages/content/src/call.ts`, `packages/content/src/mname.en.ts`
 - `christen_monst()`: `packages/content/src/mname.ts`
-- `do_mgivenname()`: `packages/content/src/call.ts`, `packages/content/src/mname.en.ts`
+- `do_mgivenname()`: `packages/content/src/bonesopt.ts`, `packages/content/src/call.ts`, `packages/content/src/mname.en.ts`
 - `do_oname()`: `packages/content/src/call.ts`
 - `docall_xname()`: `packages/content/src/call.ts`
 - `docallcmd()`: `packages/content/src/call.ts`

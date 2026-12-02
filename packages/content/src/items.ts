@@ -1,4 +1,5 @@
 // Object instances: creation, weight, stacking and inventory handling.
+import { isGhostly, setGhostly } from './ghostly';
 import { addinvAchievements } from './achieve';
 import {
   allContents,
@@ -1102,6 +1103,8 @@ export function splitStack(ctx: ItemCtx, itemId: EntityId, n: number): EntityId 
   if (rknown(ctx.state, itemId)) setRknown(ctx, id, true);
   // `*otmp = *obj`: the split-off part keeps the gender (spe)
   if (GENDERED_OBJECTS.has(def)) setObjGender(ctx, id, objGender(ctx.state, itemId));
+  // and the bones mark (obj->ghostly)
+  if (isGhostly(ctx.state, itemId)) setGhostly(ctx, id);
   // obj_split_timers(): a hatching egg's split-off part keeps the timer
   if (def === EGG) splitEggTimer(ctx, itemId, id);
   // obj_split_light_source(): a lit part burns on with its own timer

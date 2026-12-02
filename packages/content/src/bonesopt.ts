@@ -1,12 +1,14 @@
 // The small parts of bones that low modules read: wizard mode's four bones questions (kept as
-// toggles in content state, set by the `wiz` mod's `wiz:bones`), EBONES (who a ghost or risen
-// monster was), the killer names done_in_by() gives such monsters ("the ghost of Brunhilde", "a
-// human zombie of Brunhilde") and the "This place seems familiar..." arrival on a level that
-// holds her own bones. A leaf (core, mname, props) so that mhitu.ts, call.ts and gehennom.ts can
-// import it. ref: src/bones.c savebones(), getbones(); src/end.c done_in_by(), really_done();
-// src/do.c familiar_level_msg(); src/do_name.c do_mgivenname()
+// toggles in content state, set by the `wiz` mod's `wiz:bones`), the level's cemetery records
+// (the overview's resting places), EBONES (who a ghost or risen monster was), the killer names
+// done_in_by() gives such monsters ("the ghost of Brunhilde", "a human zombie of Brunhilde") and
+// the "This place seems familiar..." arrival on a level that holds her own bones. A leaf (core,
+// mname, props) so that mhitu.ts, call.ts, gehennom.ts and mapseen.ts can import it.
+// ref: src/bones.c savebones(), getbones(), bones_include_name(); src/do_name.c do_mgivenname()
+// ref: src/end.c done_in_by(), really_done(); src/do.c goto_level(), familiar_level_msg()
 import { getPlayer, type Ctx, type DefId, type Entity, type EntityId } from '@nh/core';
 import type { GameState, Json, LevelChange, LevelId } from '@nh/core';
+import type { EndHow } from './endstate';
 import { mgivenname, msgParam } from './mname';
 import { P, hasProp } from './props';
 
@@ -98,6 +100,47 @@ export function ebonesOf(state: Readonly<GameState>, id: EntityId): Ebones | nul
 /** Gives the monster its EBONES (savebones()). */
 export function setEbones(ctx: Pick<Ctx, 'state'>, id: EntityId, e: Ebones): void {
   nhTable(ctx, 'ebones')[String(id)] = e as unknown as Json;
+}
+
+// ---------------------------------------------------------------------------------------------
+// the cemetery
+
+/**
+ * A dead hero's record on her level (C's `struct cemetery`, svl.level.bonesinfo): who she was
+ * ("Brunhilde-Val-Hum-Fem-Neu"; the codes alone in a game without a name), the game over's killer
+ * param and how she died (worded by bones.ts deathMsg()), where her final resting place is and
+ * the turn (no wall-clock date: m31 Q8). The level's records are never `known`: the overview's
+ * copy in her mapseen (mapseen.ts) is.
+ */
+export interface Cemetery {
+  who: string;
+  killer: string;
+  how: EndHow;
+  x: number;
+  y: number;
+  turn: number;
+  /** bonesknown: the hero has seen the spot (only in the overview's copy). */
+  known?: true;
+}
+
+/** The level's cemetery records, newest first (`modData.nh.cemetery[levelId]`). */
+export function cemeteryOf(state: Readonly<GameState>, level: LevelId): readonly Cemetery[] {
+  const nh = state.modData['nh'];
+  const t = isObj(nh) ? nh['cemetery'] : undefined;
+  const v = isObj(t) ? t[level] : undefined;
+  return Array.isArray(v) ? (v as unknown as Cemetery[]) : [];
+}
+
+/**
+ * Whether the level's cemetery holds a hero named `name` (`who` is "Name-Rol-Rac-Gen-Ali": the
+ * terminal hyphen avoids partial matches). ref: src/bones.c bones_include_name()
+ */
+export function bonesIncludeName(
+  state: Readonly<GameState>,
+  level: LevelId,
+  name: string,
+): boolean {
+  return cemeteryOf(state, level).some((bp) => bp.who.startsWith(`${name}-`));
 }
 
 // ---------------------------------------------------------------------------------------------

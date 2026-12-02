@@ -1,7 +1,7 @@
 // English text for bones: the dead hero's rising, her headstone, her ghost's and risen self's
-// names as killers, and the familiar level.
+// names as killers, the familiar level and her bow picked up again.
 // ref: src/end.c really_done() ("Your %s as %s...", make_grave()'s "%s, " + formatkiller()),
-// done_in_by(); src/do.c familiar_level_msg()
+// done_in_by(); src/do.c familiar_level_msg(); src/bones.c fix_ghostly_obj()
 export const bonesMessagesEn: Record<string, string> = {
   'bones.body_rises': 'Your body rises from the dead as {mon|an}...',
   'bones.revenant_persists': 'Your revenant persists as {mon|an}...',
@@ -23,4 +23,6 @@ export const bonesMessagesEn: Record<string, string> = {
   'bones.familiar.halu_conan': "Gee, this {looks} like uncle Conan's place...",
   'bones.familiar.looks': 'looks',
   'bones.familiar.seems': 'seems',
+  // ref: src/bones.c fix_ghostly_obj() (the port's hero is right-handed: URIGHTY)
+  'bones.adjust': 'You make adjustments to {item|the} to suit your right hand.',
 };

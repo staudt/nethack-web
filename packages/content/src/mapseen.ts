@@ -7,14 +7,16 @@
 // shown, so a fountain she never saw is never listed (plan m25 Q4). An entry is made on her first
 // arrival on a level (init_mapseen(), which C runs from mklev()), the level she leaves is updated
 // before she goes (goto_level()'s recalc_mapseen()), and the current level again whenever the
-// overview is shown.
+// overview is shown. A level made from bones has its dead heroes' records (bonesopt.ts
+// cemeteryOf()); the first recalculation copies them here (C's final_resting_place), and each
+// becomes known once her map memory covers the spot where that hero died.
 // ref: include/dungeon.h struct mapseen, mapseen_flags, mapseen_rooms; src/dungeon.c
 // init_mapseen(), recalc_mapseen(), count_feat_lastseentyp(), recbranch_mapseen(),
 // remdun_mapseen(), mapseen_temple(), room_discovered(), print_level_annotation(),
 // query_annotation(), donamelevel()
 //
-// Not ported: bones (final_resting_place, knownbones), the tutorial, `forgot` (nothing sets it in
-// 5.0), mimics posing as furniture in the counts (update_lastseentyp()).
+// Not ported: the tutorial, `forgot` (nothing sets it in 5.0), mimics posing as furniture in the
+// counts (update_lastseentyp()).
 import {
   getLevel,
   inRooms,
@@ -31,6 +33,7 @@ import {
   type ModApi,
 } from '@nh/core';
 import { A_CHAOTIC, A_LAWFUL, A_NEUTRAL, altarAlign } from './aligntyp';
+import { cemeteryOf, type Cemetery } from './bonesopt';
 import { isDrawbridgeWall } from './dbstate';
 import { TEMPLE, epriOf, hasShrine, templeOccupied } from './epri';
 import { eshkOf, isShopType, shopKeeper } from './eshk';
@@ -89,6 +92,11 @@ export interface MapSeen {
   custom?: string;
   /** The dungeon of the branch she took from this level (C's `br`). */
   br?: DefId;
+  /**
+   * The level's dead heroes, copied from its cemetery (C's final_resting_place), each `known`
+   * once she has seen the spot (bonesknown; C's knownbones is any of them known).
+   */
+  bones?: Cemetery[];
 }
 
 type Table = Record<LevelId, MapSeen>;
@@ -297,6 +305,25 @@ function recalcLevel(ctx: Ctx, level: Readonly<Level>, rooms: readonly number[])
     );
     setFlag(ms, 'vibratingSquare', t ? t.seen : !below?.flags?.msanctum);
   }
+  // clone the bonesinfo so we aren't dependent upon this level being in memory
+  const cemetery = cemeteryOf(state, level.id);
+  if (cemetery.length > 0 && !ms.bones) ms.bones = cemetery.map((bp) => ({ ...bp }));
+  // decide which past hero deaths have become known; there's no guarantee of either a grave or
+  // a ghost, so we go by whether the current hero has seen the map location where each old one
+  // died (C's lastseentyp, which is STONE until seen)
+  const memory = state.memory[level.id];
+  for (const bp of ms.bones ?? []) {
+    const m = memory?.[bp.y * level.width + bp.x] ?? -1;
+    if (m >= 0 && level.palette[m] !== T.stone) bp.known = true;
+  }
+}
+
+/**
+ * The level's dead heroes she knows of (C's knownbones), or every one (`all`: wizard mode, the
+ * end of the game).
+ */
+export function knownBones(ms: Readonly<MapSeen>, all: boolean): readonly Readonly<Cemetery>[] {
+  return (ms.bones ?? []).filter((bp) => all || bp.known === true);
 }
 
 /** recalc_mapseen() for the level she is on, as #overview and the disclosure run it. */

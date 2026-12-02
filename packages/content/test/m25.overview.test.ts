@@ -189,15 +189,18 @@ describe('the end-of-game disclosure', () => {
     run(state, (ctx) => ctx.goToLevel({ dungeon: 'nh:main', dlevel: 2 }, 'up'));
     run(state, (ctx) => ctx.goToLevel({ dungeon: 'nh:main', dlevel: 3 }, 'up'));
     for (const l of Object.values(state.levels)) forget(state, l);
-    let ev = run(state, (ctx) => discloseOverview(ctx));
+    let ev = run(state, (ctx) => discloseOverview(ctx, '@nh:jackal'));
     const list = ev.find((e) => e.type === 'list');
     expect(list?.type === 'list' && list.ask).toBe('end.ask.overview');
     const lines = list?.type === 'list' ? list.items.map((m) => render(m)) : [];
+    // she died here: her own final resting place (m31)
     expect(lines).toEqual([
       'The Dungeons of Doom: levels 1 to 3',
       '   Level 1:',
       '   Level 2:',
       '   Level 3: <- You were here.',
+      '      Final resting place for',
+      '         you, killed by a jackal.',
     ]);
     ev = run(state, (ctx) => {
       setEndHow(ctx, 'escaped');

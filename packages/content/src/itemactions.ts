@@ -1,6 +1,7 @@
 // Item actions: pick up, drop, wield, wear, take off, discoveries, and looking at the floor.
 // ref: src/pickup.c, src/do.c, src/wield.c, src/do_wear.c, src/o_init.c, src/invent.c look_here()
 import { riderCorpseRevival } from './rider';
+import { clearGhostly, isGhostly } from './ghostly';
 import { isHighAltar } from './highaltar';
 import { retouchObject, touchArtifact } from './artitouch';
 import { leashMon } from './leashstate';
@@ -650,7 +651,35 @@ function pickupObject(ctx: Ctx, obj: Entity, data: PickData): PickResult {
     data.enc = near;
   }
   prinv(ctx, stack, qq, prefix ? { key: 'pickup.lifting', params: { load: prefix } } : null);
+  fixGhostlyObj(ctx, stack);
+  if (part !== merged) clearGhostly(ctx, part); // merged away (C frees it)
   return 'picked';
+}
+
+/** The bows and the boomerang: made for one hand. */
+const ASYMMETRICAL: ReadonlySet<DefId> = new Set<DefId>([
+  'nh:bow',
+  'nh:elven_bow',
+  'nh:orcish_bow',
+  'nh:yumi',
+  'nh:boomerang',
+]);
+
+/**
+ * An object from a bones file has just been picked up: an asymmetrical weapon is adjusted to her
+ * hand ("You make adjustments to the bow to suit your right hand."; the port's hero is always
+ * right-handed), and the mark is cleared either way. ref: src/bones.c fix_ghostly_obj();
+ * src/pickup.c pickup_object()
+ */
+export function fixGhostlyObj(ctx: Ctx, obj: Entity): void {
+  if (!isGhostly(ctx.state, obj.id)) return;
+  if (ASYMMETRICAL.has(obj.def))
+    ctx.emit({
+      type: 'msg',
+      key: 'bones.adjust',
+      params: { item: xnameOf(ctx.state, ctx.defs, obj) },
+    });
+  clearGhostly(ctx, obj.id);
 }
 
 /** Takes the queued objects one by one. Returns the energy used (ask() pauses it). */

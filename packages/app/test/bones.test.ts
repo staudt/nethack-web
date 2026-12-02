@@ -62,4 +62,34 @@ describe('m31 bones epitaph', () => {
       'Your revenant persists as a green slime...',
     );
   });
+
+  test("the overview's resting places, a risen hero's victim included", () => {
+    const line = (key: string, killer: string, who?: string): string =>
+      translate({ en: messagesEn }, 'en', key, {
+        ...(who !== undefined ? { who } : {}),
+        how: deathMsg(killer, 'died'),
+      });
+    expect(t('overview.resting')).toBe('      Final resting place for');
+    expect(line('overview.resting.you', '@nh:soldier_ant')).toBe(
+      '         you, killed by a soldier ant,',
+    );
+    expect(
+      line('overview.resting.who', '@killer.ghost_of|=Brunhilde', '=Sigrid-Val-Hum-Fem-Neu'),
+    ).toBe('         Sigrid-Val-Hum-Fem-Neu, killed by the ghost of Brunhilde,');
+    const risen = `@killer.ebones_of|${JSON.stringify({
+      key: 'bones.mon_of',
+      params: { mon: '@nh:human_zombie', name: '=Brunhilde' },
+    })}`;
+    expect(line('overview.resting.who_last', risen, '=Sigrid-Val-Hum-Fem-Neu')).toBe(
+      '         Sigrid-Val-Hum-Fem-Neu, killed by a human zombie of Brunhilde.',
+    );
+  });
+
+  test('a bow from bones picked up again', () => {
+    expect(
+      translate({ en: messagesEn }, 'en', 'bones.adjust', {
+        item: { key: 'nh:bow' },
+      }),
+    ).toBe('You make adjustments to the bow to suit your right hand.');
+  });
 });

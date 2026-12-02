@@ -157,7 +157,7 @@ export function finalDisclosure(ctx: Ctx, over: GameOver): 'continue' {
     ctx.emit({ type: 'list', ask: `end.ask.${which}`, titleKey: `end.${which}`, items: geno });
   }
   discloseConduct(ctx); // "Do you want to see your conduct?"
-  discloseOverview(ctx); // "Do you want to see the dungeon overview?"
+  discloseOverview(ctx, over.killer); // "Do you want to see the dungeon overview?"
   // ref: really_done(): the grave, "Your body rises from the dead as ...", savebones()
   makeBones(ctx, how, over.killer, ok);
   return 'continue';

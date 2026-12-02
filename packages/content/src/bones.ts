@@ -9,15 +9,15 @@
 // payload, keyed as C's bones file names (set_bonesfile_name()). Finding bones is bonesload.ts's
 // (step 4).
 // ref: src/bones.c no_bones_level(), can_make_bones(), savebones(), drop_upon_death(),
-// give_to_nearby_mon(), resetobjs() (saving), remove_mon_from_bones(), fixuporacle(); src/end.c
-// really_done() (bones_ok, the arise codes, the corpse and grave); src/files.c
-// set_bonesfile_name(); dat/dungeon.lua bonetag
+// give_to_nearby_mon(), resetobjs() (saving), remove_mon_from_bones(), fixuporacle(),
+// set_ghostly_objlist(); src/end.c really_done() (bones_ok, the arise codes, the corpse and
+// grave); src/files.c set_bonesfile_name(); dat/dungeon.lua bonetag
 //
 // Not ported: the fruit chain (goodfruit(): no fruit option), PANICKED, the bones pools, the
 // nhuuid ancestor, Punished (no ball and chain), forget_engravings() (no read or revealed marks
-// on engravings), set_ghostly_objlist() (fix_ghostly_obj() is step 7's), obj_attach_mid() (the
-// corpse's tie to her ghost), the uniques' and shopkeepers' corpse and statue traits (no
-// `omonst`), the prizes' `nomerge` (the prize ids are the game's and stay behind), mlstmv,
+// on engravings), obj_attach_mid() (the corpse's tie to her ghost), the uniques' and
+// shopkeepers' corpse and statue traits (no `omonst`), the prizes' `nomerge` (the prize ids are
+// the game's and stay behind), mlstmv,
 // finish_paybill() (no inherits(): the shopkeeper never takes her possessions, so `taken` is
 // never set). Wizard mode's "Save bones?" and "Bones file already exists.  Replace it?" are
 // toggles answered ahead (bonesopt.ts, `wiz:bones`).
@@ -42,7 +42,9 @@ import {
   type Pos,
 } from '@nh/core';
 import { extractBones, bonesEntities, type BonesData } from './bonesfile';
-import { setEbones, wizBones } from './bonesopt';
+import { cemeteryOf, setEbones, wizBones, type Cemetery } from './bonesopt';
+import { setGhostly } from './ghostly';
+import { buriedOn } from './buriedstate';
 import { endBurn } from './burnstate';
 import { isWiz } from './wizstate';
 import { isVlad } from './chamstate';
@@ -218,33 +220,8 @@ export function deathMsg(killer: string, how: EndHow): Msg {
   return { key: prefix, params: { killer: param } };
 }
 
-/**
- * A dead hero's record on her level (C's `struct cemetery`, svl.level.bonesinfo): who she was
- * ("Brunhilde-Val-Hum-Fem-Neu"; the codes alone in a game without a name), the game over's killer
- * param and how she died (worded by deathMsg()), where her final resting place is and the turn
- * (no wall-clock date: m31 Q8).
- */
-export interface Cemetery {
-  who: string;
-  killer: string;
-  how: EndHow;
-  x: number;
-  y: number;
-  turn: number;
-  /** bonesknown: the next hero has seen the spot (step 7). */
-  known?: true;
-}
-
 type Table = { [k: string]: Json };
 const isObj = (v: unknown): v is Table => v !== null && typeof v === 'object' && !Array.isArray(v);
-
-/** The level's cemetery records, newest first (`modData.nh.cemetery[levelId]`). */
-export function cemeteryOf(state: Readonly<GameState>, level: LevelId): readonly Cemetery[] {
-  const nh = state.modData['nh'];
-  const t = isObj(nh) ? nh['cemetery'] : undefined;
-  const v = isObj(t) ? t[level] : undefined;
-  return Array.isArray(v) ? (v as unknown as Cemetery[]) : [];
-}
 
 function addCemetery(ctx: Ctx, level: LevelId, rec: Cemetery): void {
   let nh = ctx.state.modData['nh'];
@@ -260,19 +237,7 @@ function addCemetery(ctx: Ctx, level: LevelId, rec: Cemetery): void {
   t[level] = [rec, ...cemeteryOf(ctx.state, level)] as unknown as Json;
 }
 
-/**
- * Whether the level's cemetery holds a hero named `name` (`who` is "Name-Rol-Rac-Gen-Ali": the
- * terminal hyphen avoids partial matches). ref: src/bones.c bones_include_name()
- */
-export function bonesIncludeName(
-  state: Readonly<GameState>,
-  level: LevelId,
-  name: string,
-): boolean {
-  return cemeteryOf(state, level).some((bp) => bp.who.startsWith(`${name}-`));
-}
-
-export { ebonesOf, type Ebones } from './bonesopt';
+export { bonesIncludeName, cemeteryOf, ebonesOf, type Cemetery, type Ebones } from './bonesopt';
 
 // ---------------------------------------------------------------------------------------------
 // her belongings
@@ -572,6 +537,8 @@ export function savebones(ctx: Ctx, how: EndHow, killer: string): BonesData | nu
   // send various unique monsters away
   for (const mon of onLevel()) removeMonFromBones(ctx, mon, level);
 
+  // her possessions, before they are disposed of. ref: src/bones.c set_ghostly_objlist()
+  const ghostly = inventoryOf(ctx.state, hero.id).map((o) => o.id);
   // dispose of your possessions, usually cursed
   const arise = ugraveArise(ctx.state);
   let mtmp: Entity | null = null;
@@ -664,6 +631,17 @@ export function savebones(ctx: Ctx, how: EndHow, killer: string): BonesData | nu
     // observations about the current hero won't apply to future game
     setSeenRes(ctx, mon.id, 0);
   }
+  // set_ghostly_objlist() of every monster's inventory, the floor and the buried objects (the top
+  // of each chain, not what they contain)
+  for (const e of sortedEntities(ctx.state)) {
+    const it = e.c.item;
+    if (!it || it.containedIn !== undefined) continue;
+    const by = it.carriedBy === null ? undefined : ctx.state.entities[String(it.carriedBy)];
+    if (e.c.pos?.level === level.id || (by?.c.monster && by.c.pos?.level === level.id))
+      ghostly.push(e.id);
+  }
+  for (const b of buriedOn(ctx.state, level.id)) ghostly.push(b.id);
+  for (const id of ghostly) setGhostly(ctx, id);
   for (const t of level.traps) {
     if (t.data && typeof t.data === 'object' && !Array.isArray(t.data) && 'madeby_u' in t.data)
       delete (t.data as Table)['madeby_u'];

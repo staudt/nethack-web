@@ -337,6 +337,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   epri: { entity: withLevel('shrlevel') }, // restpriest() re-points it (bonesload.ts)
   eshk: { entity: eshkIn },
   gearchk: 'entity',
+  ghostly: 'entity', // obj->ghostly: savebones() sets it, fix_ghostly_obj() clears it (ghostly.ts)
   historic: 'entity',
   iswiz: 'entity',
   leash: { entity: idValue }, // unleash_all() empties it first; a leash names its pet
@@ -374,7 +375,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   // --- the level (the location bits, level flags, engravings, damage, regions) ---
   bubbles: 'level',
   buried: { level: (v, r) => (Array.isArray(v) ? remapBuried(v, r) : null) },
-  cemetery: 'level', // svl.level.bonesinfo, the dead heroes' records (bones.ts)
+  cemetery: 'level', // svl.level.bonesinfo, the dead heroes' records (bonesopt.ts)
   damage: {
     // ref: src/restore.c restdamage() `if (ghostly) tmp_dam->when += (moves - omoves)`
     level: (v, r) =>

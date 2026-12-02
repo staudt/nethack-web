@@ -81,3 +81,4 @@ Enforced by dependency-cruiser (`pnpm boundaries`). Run it after adding any impo
 - `core` and `content` compile without DOM lib; any DOM/browser global is a type error there.
 - TS has `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`: array reads are `T | undefined`, and optional props can't be assigned `undefined` explicitly.
 - GameState must stay JSON-plain: no Map/Set/class instances/typed arrays.
+- A new `modData.nh` key or content timer kind needs a line in `packages/content/src/bonestab.ts` (what a bones file carries); the strict bones test fails otherwise.
