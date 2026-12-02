@@ -1,4 +1,5 @@
 import type { ActionDef, Ctx, GameOver, Json } from '@nh/core';
+import { setUgraveArise } from '../ugrave';
 
 export const WIZ_DIE = 'wiz:die';
 
@@ -51,6 +52,7 @@ export const wizDie: ActionDef = {
     }
     // the choking deaths of eat.c choke() are the "@killer.choked.*" ones
     const choked = data?.over.killer.startsWith('@killer.choked.') === true;
+    setUgraveArise(ctx, 'none'); // savelife(): u.ugrave_arise = NON_PM
     ctx.emit({ type: 'msg', key: choked ? 'wiz.die.ok_choke' : 'wiz.die.ok' });
     return 0;
   },

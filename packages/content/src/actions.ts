@@ -1053,7 +1053,7 @@ function fallingMonster(ctx: Ctx): void {
       say('hide.almost_hit_falling', { mon: `@${mon.def}` });
     } else {
       say('hide.hit_falling', { mon: `@${mon.def}` });
-      mdamageu(ctx, ctx.rng.d(4, 6), `@${mon.def}`);
+      mdamageu(ctx, ctx.rng.d(4, 6), `@${mon.def}`, mon);
     }
   } else if (tame) say('hide.jumps_near', { mon: monNam(ctx, mon), ceiling });
   else if (m.peaceful) {

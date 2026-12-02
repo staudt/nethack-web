@@ -228,13 +228,19 @@ describe('"Die?" through the worker host', () => {
   const loadHost = (save: string) => {
     const out: FromCore[] = [];
     const host = createHost([vanillaMod, wizardMod], (m) => void out.push(m));
+    // the reply (m31: a `bones` message may follow the view: a wizard-mode death leaves bones)
     const send = (m: ToCore): FromCore => {
+      const from = out.length;
       host.handle(m);
-      const r = out[out.length - 1]!;
+      const r =
+        out
+          .slice(from)
+          .reverse()
+          .find((o) => o.t !== 'bones') ?? out[out.length - 1]!;
       if (r.t === 'error') throw new Error(r.message);
       return r;
     };
-    return { send, loaded: send({ t: 'load', save }) };
+    return { send, out, loaded: send({ t: 'load', save }) };
   };
   const view = (m: FromCore) => {
     if (m.t !== 'view') throw new Error(`not a view: ${m.t}`);
@@ -264,17 +270,17 @@ describe('"Die?" through the worker host', () => {
     // she is helpless for the rest of the turn (savelife()'s nomul) and the ants kill her again:
     // the answer's own view carries "OK, so you don't die." and a new "Die?" with the same id
     // (the first seed where the very first "no" does that)
-    let found: { send: (m: ToCore) => FromCore } | null = null;
+    let found: { send: (m: ToCore) => FromCore; out: FromCore[] } | null = null;
     for (let seed = 61; seed < 81 && !found; seed++) {
-      const { send, loaded } = loadHost(dyingSave(seed, false));
+      const { send, out, loaded } = loadHost(dyingSave(seed, false));
       expect(view(loaded).prompt?.id).toBe('die');
       const r = send(NO);
       expect(keys(r)).toContain('wiz.die.ok');
       expect(dead(r)).toBe(false);
-      if (view(r).prompt?.id === 'die') found = { send };
+      if (view(r).prompt?.id === 'die') found = { send, out };
     }
     if (!found) throw new Error('no seed where "no" is asked again at once');
-    const { send } = found;
+    const { send, out } = found;
     // a stray action while "Die?" is pending: the question again, not an error, nothing happens
     const hash = send({ t: 'hash' });
     const stray = send({ t: 'act', action: { type: 'search' } });
@@ -282,8 +288,11 @@ describe('"Die?" through the worker host', () => {
     expect(view(stray).events).toEqual([]);
     expect(send({ t: 'hash' })).toEqual(hash);
     // yes: the game ends with that death
+    const before = out.length;
     const end = send({ t: 'act', action: { type: 'answer', promptId: 'die', value: true } });
     expect(view(end).prompt).toBeNull();
     expect(dead(end)).toBe(true);
+    // a wizard-mode death leaves bones (can_make_bones() skips the chance in wizard mode)
+    expect(out.slice(before).some((m) => m.t === 'bones' && m.made.length === 1)).toBe(true);
   });
 });

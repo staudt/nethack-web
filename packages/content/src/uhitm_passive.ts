@@ -74,6 +74,8 @@ export function passive(
   if (!atk) return; // no passive attacks
   const hero = getPlayer(ctx.state);
   const killer = `@${mon.def.id}`;
+  // done_in_by(mon): the monster that may have just died, as it was
+  const killerMon = { id: mon.id, def: mon.def.id, c: {} };
   // the monster may have just died: name it from where it stood
   const shown = monNam(ctx, { id: mon.id, def: mon.def.id, c: { pos: mon.pos } });
   let tmp: number;
@@ -136,7 +138,7 @@ export function passive(
   } else if (atk.ad === 'acid') {
     if (mhit && ctx.rng.rn2(2) !== 0) {
       say(ctx, 'passive.splashed', { mon: shown });
-      if (!hasProp(hero, P.ACID_RES)) mdamageu(ctx, tmp, killer);
+      if (!hasProp(hero, P.ACID_RES)) mdamageu(ctx, tmp, killer, killerMon);
       if (ctx.state.gameOver) return;
       if (ctx.rng.rn2(30) === 0) erodeArmor(ctx, hero.id, 'corrode');
     }
@@ -168,7 +170,7 @@ export function passive(
     if (hasProp(hero, P.ANTIMAGIC)) say(ctx, 'passive.magm_miss');
     else {
       say(ctx, 'passive.magm_hit');
-      mdamageu(ctx, tmp, killer);
+      mdamageu(ctx, tmp, killer, killerMon);
     }
     if (ctx.state.gameOver) return;
   }
@@ -211,7 +213,7 @@ export function passive(
         break;
       }
       say(ctx, 'passive.very_cold');
-      mdamageu(ctx, tmp, killer);
+      mdamageu(ctx, tmp, killer, killerMon);
       {
         // monster gets stronger with your heat! ref: src/mon.c healmon(mon, amt, overheal)
         const amt = Math.trunc((tmp + ctx.rng.rn2(2)) / 2);
@@ -238,7 +240,7 @@ export function passive(
         break;
       }
       say(ctx, 'passive.very_hot');
-      mdamageu(ctx, tmp, killer);
+      mdamageu(ctx, tmp, killer, killerMon);
       break;
     case 'elec':
       if (hasProp(hero, P.SHOCK_RES)) {
@@ -246,7 +248,7 @@ export function passive(
         break;
       }
       say(ctx, 'passive.jolted');
-      mdamageu(ctx, tmp, killer);
+      mdamageu(ctx, tmp, killer, killerMon);
       break;
     default:
       break;

@@ -642,7 +642,7 @@ export function hmonas(ctx: Ctx, targetId: EntityId): void {
             ) {
               // (no Sick_resistance)
               say(ctx, hungerData(ctx).sick ? 'uhitm.feel_very_sick' : 'uhitm.feel_sick');
-              mdamageu(ctx, ctx.rng.rnd(8), `@${pd.id}`);
+              mdamageu(ctx, ctx.rng.rnd(8), `@${pd.id}`, target);
             }
           }
         } else missum(ctx, targetId, mattk);

@@ -11,7 +11,7 @@ import { poolEffects, setUinwater, uinwater } from '../uwater';
 import { waterDamageChain } from '../water';
 import { flying, levitating } from '../trapstate';
 import { delEngrAt } from '../engr';
-import { isGrave, makeGrave, setGraveDisturbed } from '../grave';
+import { clearGraveFlags, isGrave, makeGrave, setGraveDisturbed } from '../grave';
 
 /** The altar of each alignment word (align_str()). */
 const ALTARS: Readonly<Record<string, DefId>> = {
@@ -147,7 +147,7 @@ export function wizTerrainWish(ctx: Ctx, buf: string): boolean {
   if (oldtyp === T.fountain && made !== T.fountain) setFountainBits(ctx, level.id, x, y, 0);
   if (oldtyp === T.throne && made !== T.throne) setThroneLooted(ctx, level.id, x, y, false);
   if (oldtyp === T.tree && made !== T.tree) setTreeBits(ctx, level.id, x, y, 0);
-  if (oldtyp === T.grave && !isGrave(level, x, y)) setGraveDisturbed(ctx, level, x, y, false);
+  if (oldtyp === T.grave && !isGrave(level, x, y)) clearGraveFlags(ctx, level, x, y);
   showMapSpot(ctx, level, x, y, false); // feel_newsym(): map the spot where the wish occurred
   // she might not be in the water any more
   const here = getPlayer(ctx.state).c.pos;

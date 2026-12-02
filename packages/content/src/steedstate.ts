@@ -24,11 +24,11 @@ import {
 /**
  * Why she leaves the saddle (C's DISMOUNT_*): by choice (#ride), fell, thrown, knocked (only by
  * knockback, not ported: never happens), poly (her form or the steed's can no longer ride),
- * engulfed (plucked off), generic (no message: the steed died or left). DISMOUNT_BONES comes with
- * bones (m31). ref: include/hack.h DISMOUNT_*
+ * engulfed (plucked off), generic (no message: the steed died or left), bones (she has died and
+ * her level is being saved: the steed steps off her square). ref: include/hack.h DISMOUNT_*
  */
 export type DismountReason =
-  'bychoice' | 'fell' | 'thrown' | 'knocked' | 'poly' | 'engulfed' | 'generic';
+  'bychoice' | 'fell' | 'thrown' | 'knocked' | 'poly' | 'engulfed' | 'generic' | 'bones';
 
 /**
  * `modData.nh.steed`: the steed's id (u.usteed), the riding turns toward the next skill

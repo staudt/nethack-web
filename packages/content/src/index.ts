@@ -968,3 +968,26 @@ export {
   type TableRule,
   type TimerRule,
 } from './bonestab';
+// m31: making bones (the dead hero's level saved as a bones file)
+export {
+  bonesKey,
+  canMakeBones,
+  cemeteryOf,
+  deathMsg,
+  dropUponDeath,
+  ebonesOf,
+  noBonesLevel,
+  resetobjSave,
+  savebones,
+  type Cemetery,
+  type Ebones,
+} from './bones';
+export {
+  ariseIsMonster,
+  graveAriseFrom,
+  setUgraveArise,
+  ugraveArise,
+  type GraveArise,
+} from './ugrave';
+export { graveEmpty } from './grave';
+export { mintrinsics } from './mresist';

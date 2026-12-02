@@ -68,6 +68,7 @@ import { M_SEEN, monReflects, monstseesu, monstunseesu } from './musestate';
 import { objResists } from './material';
 import { defends, defendsWhenCarried } from './artidef';
 import { uSteed, withSteedAt } from './steedstate';
+import { setUgraveArise } from './ugrave';
 
 /**
  * Ray damage types, in flash_types[] order. ref: src/zap.c ZT_MAGIC_MISSILE .. ZT_ACID (poison
@@ -460,8 +461,9 @@ export function ubreatheu(ctx: Ctx, ray: Ray, nd: number): void {
  * ref: src/zap.c zhitu(): the ray hits the hero; the monsters that see her learn whether she
  * resisted (monstseesu()/monstunseesu()). A disintegration blast (`disint`) spares her with
  * Disint_resistance, else destroys her shield, else her suit and cloak, else (her cloak and shirt
- * crumbling first) kills her. Not ported: carried items that guard against it
- * (inventory_resistance_check()), the corpseless grave (no bones).
+ * crumbling first) kills her, leaving no corpse when a monster breathed it (`monBreath`: C's
+ * negative ZT_BREATH(ZT_DEATH)). Not ported: carried items that guard against it
+ * (inventory_resistance_check()).
  */
 function zhitu(
   ctx: Ctx,
@@ -470,6 +472,7 @@ function zhitu(
   killer: string,
   disint = false,
   breathed = disint,
+  monBreath = false,
 ): void {
   const h = hero(ctx);
   let dam = 0;
@@ -552,6 +555,8 @@ function zhitu(
         const uarmu = worn('shirt');
         if (uarmu) disintegrateArm?.(ctx, uarmu);
         monstunseesu(ctx, M_SEEN.magr);
+        // when killed by disintegration breath, don't leave corpse
+        setUgraveArise(ctx, monBreath ? 'nocorpse' : 'none');
         done(ctx, killer); // KILLED_BY_AN the blast
         return; // lifesaved
       }
@@ -562,6 +567,7 @@ function zhitu(
         break;
       }
       monstunseesu(ctx, M_SEEN.magr);
+      setUgraveArise(ctx, 'none'); // u.ugrave_arise = NON_PM
       done(ctx, '@killer.ray.death'); // KILLED_BY_AN "death ray", whoever sent it
       return; // lifesaved
     case 'lightning': {
@@ -1148,6 +1154,7 @@ function buzzSteps(
               killer,
               disint,
               src.by === 'breath' || (src.by === 'hero' && src.breath === true),
+              src.by === 'breath',
             );
             monstunseesu(ctx, M_SEEN.refl);
           }

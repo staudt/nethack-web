@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-280 NetHack files, 7209 citations.
+281 NetHack files, 7240 citations.
 
 ## dat/Arc-fila.lua
 
@@ -343,7 +343,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## dat/dungeon.lua
 
-- (file): `packages/content/src/bigroom.ts`, `packages/content/src/dungeon.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/medusa.ts`, `packages/content/src/planes.ts`, `packages/content/src/quest/index.ts`, `packages/core/src/types/mod.ts`
+- (file): `packages/content/src/bigroom.ts`, `packages/content/src/bones.ts`, `packages/content/src/dungeon.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/medusa.ts`, `packages/content/src/planes.ts`, `packages/content/src/quest/index.ts`, `packages/core/src/types/mod.ts`
 
 ## dat/earth.lua
 
@@ -670,7 +670,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/hack.h
 
-- (file): `packages/content/src/adtyping.ts`, `packages/content/src/endstate.ts`, `packages/content/src/explode.ts`, `packages/content/src/items.ts`, `packages/content/src/price.ts`, `packages/content/src/stats.ts`, `packages/content/src/wish.ts`
+- (file): `packages/content/src/adtyping.ts`, `packages/content/src/bones.ts`, `packages/content/src/endstate.ts`, `packages/content/src/explode.ts`, `packages/content/src/items.ts`, `packages/content/src/price.ts`, `packages/content/src/stats.ts`, `packages/content/src/wish.ts`
 - `AC_MAX()`: `packages/content/src/attributes.ts`
 - `AC_VALUE()`: `packages/content/src/combat.ts`
 - `ARM_BONUS()`: `packages/content/src/material.ts`
@@ -730,7 +730,9 @@ whole. A missing function may still be ported under a citation this parser canno
 ## include/mextra.h
 
 - (file): `packages/content/src/dog.ts`, `packages/content/src/emin.ts`, `packages/content/src/epri.ts`, `packages/content/src/eshk.ts`, `packages/content/src/mname.ts`, `packages/content/src/vaultstate.ts`
+- `EBONES()`: `packages/content/src/bones.ts`
 - `REPAIR_DELAY()`: `packages/content/src/shopdamage.ts`
+- `has_ebones()`: `packages/content/src/bones.ts`
 
 ## include/mhitm.h
 
@@ -995,7 +997,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/prop.h
 
-- (file): `packages/content/src/props.ts`, `packages/core/src/types/entity.ts`
+- (file): `packages/content/src/mresist.ts`, `packages/content/src/props.ts`, `packages/core/src/types/entity.ts`
 - `LEFT_SIDE()`: `packages/content/src/legs.ts`
 - `W_ACCESSORY()`: `packages/content/src/props.ts`
 - `W_RINGL()`: `packages/core/src/types/entity.ts`
@@ -1093,7 +1095,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/you.h
 
-- (file): `packages/content/src/achieve.ts`, `packages/content/src/conduct.ts`, `packages/content/src/engulfstate.ts`, `packages/content/src/exercise.ts`, `packages/content/src/gem.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/luck.ts`, `packages/content/src/queststate.ts`, `packages/content/src/questtab.ts`, `packages/content/src/racetab.ts`, `packages/content/src/roletab.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/uenergy.ts`, `packages/content/src/uhave.ts`, `packages/content/src/upoly.ts`, `packages/content/src/urooms.ts`, `packages/content/src/werestate.ts`
+- (file): `packages/content/src/achieve.ts`, `packages/content/src/conduct.ts`, `packages/content/src/engulfstate.ts`, `packages/content/src/exercise.ts`, `packages/content/src/gem.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/luck.ts`, `packages/content/src/queststate.ts`, `packages/content/src/questtab.ts`, `packages/content/src/racetab.ts`, `packages/content/src/roletab.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/uenergy.ts`, `packages/content/src/ugrave.ts`, `packages/content/src/uhave.ts`, `packages/content/src/upoly.ts`, `packages/content/src/urooms.ts`, `packages/content/src/werestate.ts`
 - `AC_MAX()`: `packages/content/src/stats.ts`
 - `Race_if()`: `packages/content/src/urole.ts`
 - `Role_if()`: `packages/content/src/urole.ts`
@@ -1305,8 +1307,16 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/bones.c
 
+- (file): `packages/content/src/bones.ts`
+- `can_make_bones()`: `packages/content/src/bones.ts`
+- `drop_upon_death()`: `packages/content/src/bones.ts`
+- `fixuporacle()`: `packages/content/src/bones.ts`
 - `getbones()`: `packages/core/src/types/mod.ts`
-- `savebones()`: `packages/core/src/types/mod.ts`
+- `give_to_nearby_mon()`: `packages/content/src/bones.ts`
+- `no_bones_level()`: `packages/content/src/bones.ts`
+- `remove_mon_from_bones()`: `packages/content/src/bones.ts`
+- `resetobjs()`: `packages/content/src/bones.ts`
+- `savebones()`: `packages/content/src/bones.ts`, `packages/core/src/types/mod.ts`
 
 ## src/botl.c
 
@@ -1856,12 +1866,12 @@ whole. A missing function may still be ported under a citation this parser canno
 - `disclose()`: `packages/content/src/disclose.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/end.en.ts`, `packages/content/src/overview.ts`, `packages/core/src/types/event.ts`, `packages/ui/src/gameover.ts`
 - `done()`: `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/end.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/quit.ts`, `packages/content/src/wizard/die.ts`
 - `done2()`: `packages/content/src/end.en.ts`, `packages/content/src/quit.ts`
-- `done_in_by()`: `packages/content/src/end.ts`, `packages/content/src/mhitu.ts`
+- `done_in_by()`: `packages/content/src/end.ts`, `packages/content/src/mhitu.ts`, `packages/content/src/ugrave.ts`
 - `ends()`: `packages/content/src/end.en.ts`
 - `get_valuables()`: `packages/content/src/urexp.ts`
 - `paygd()`: `packages/content/src/vault.ts`
-- `really_done()`: `packages/app/src/main.ts`, `packages/app/src/scores.ts`, `packages/content/src/botl.ts`, `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/endstate.ts`, `packages/content/src/urexp.ts`, `packages/content/src/vault.ts`, `packages/ui/src/gameover.ts`
-- `savelife()`: `packages/content/src/end.ts`, `packages/content/src/engulf.ts`
+- `really_done()`: `packages/app/src/main.ts`, `packages/app/src/scores.ts`, `packages/content/src/bones.en.ts`, `packages/content/src/bones.ts`, `packages/content/src/botl.ts`, `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/endstate.ts`, `packages/content/src/ugrave.ts`, `packages/content/src/urexp.ts`, `packages/content/src/vault.ts`, `packages/ui/src/gameover.ts`
+- `savelife()`: `packages/content/src/end.ts`, `packages/content/src/engulf.ts`, `packages/content/src/ugrave.ts`
 - `should_query_disclose_option()`: `packages/ui/src/gameover.ts`
 
 ## src/engrave.c
@@ -1924,6 +1934,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `miniwalk()`: `packages/content/src/rogue.ts`
 - `roguecorr()`: `packages/content/src/rogue.ts`, `packages/testkit/src/invariants.ts`
 - `roguejoin()`: `packages/content/src/rogue.ts`
+
+## src/files.c
+
+- `set_bonesfile_name()`: `packages/content/src/bones.ts`
 
 ## src/fountain.c
 
@@ -2429,7 +2443,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `blessorcurse()`: `packages/content/src/items.ts`, `packages/content/src/read.ts`
 - `boxiprobs()`: `packages/content/src/mkobj.ts`
 - `costly_alteration()`: `packages/content/src/shk.ts`
-- `curse()`: `packages/content/src/figurinestate.ts`, `packages/content/src/items.ts`, `packages/content/src/wield.ts`
+- `curse()`: `packages/content/src/bones.ts`, `packages/content/src/figurinestate.ts`, `packages/content/src/items.ts`, `packages/content/src/wield.ts`
 - `fixup_oil()`: `packages/content/src/dilute.ts`
 - `get_obj_location()`: `packages/content/src/light.ts`, `packages/content/src/price.ts`
 - `hellprobs()`: `packages/content/src/mkobj.ts`
@@ -2599,6 +2613,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `defended()`: `packages/content/src/artidef.ts`
 - `gender()`: `packages/content/src/gender.ts`
 - `get_atkdam_type()`: `packages/content/src/mthrowu.ts`
+- `give_u_to_m_resistances()`: `packages/content/src/mresist.ts`
 - `grownups()`: `packages/content/src/eggstate.ts`
 - `hates_silver()`: `packages/content/src/mondata.ts`
 - `levl_follower()`: `packages/content/src/dog.ts`
@@ -3244,7 +3259,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/app/src/options.ts`, `packages/app/src/title.ts`, `packages/content/src/hero.ts`, `packages/content/src/urole.ts`, `packages/content/src/were.en.ts`, `packages/core/src/types/entity.ts`
 - `Goodbye()`: `packages/content/src/botl.ts`, `packages/content/src/role.en.ts`
 - `Hello()`: `packages/content/src/role.en.ts`, `packages/content/src/shk.ts`
-- `aligns()`: `packages/content/src/disclose.ts`, `packages/core/src/character.ts`, `packages/core/src/registry.ts`
+- `aligns()`: `packages/content/src/bones.ts`, `packages/core/src/character.ts`, `packages/core/src/registry.ts`
 - `build_plselection_prompt()`: `packages/app/src/character.ts`
 - `genders()`: `packages/content/src/questpgr.ts`, `packages/content/src/role.en.ts`, `packages/core/src/registry.ts`, `packages/core/src/types/entity.ts`
 - `genl_player_setup()`: `packages/app/src/character.ts`
@@ -3258,7 +3273,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `pick_role()`: `packages/app/src/character.ts`
 - `plsel_startmenu()`: `packages/app/src/character.ts`
 - `promptsep()`: `packages/app/src/character.ts`
-- `races()`: `packages/content/src/polyself.ts`, `packages/content/src/racetab.ts`, `packages/content/src/role.en.ts`, `packages/content/src/roles.ts`, `packages/content/src/urole.ts`, `packages/core/src/types/mod.ts`
+- `races()`: `packages/content/src/polyself.ts`, `packages/content/src/racetab.ts`, `packages/content/src/role.en.ts`, `packages/content/src/roles.ts`, `packages/content/src/ugrave.ts`, `packages/content/src/urole.ts`, `packages/core/src/types/mod.ts`
 - `rigid_role_checks()`: `packages/app/src/character.ts`
 - `role_init()`: `packages/content/src/gods.ts`, `packages/content/src/kit.ts`, `packages/content/src/questmon.ts`, `packages/content/src/spellcalc.ts`, `packages/core/src/engine.ts`
 - `role_menu_extra()`: `packages/app/src/character.ts`
@@ -3618,10 +3633,10 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/steed.c
 
-- (file): `packages/content/src/saddle.ts`, `packages/content/src/steedstate.ts`
+- (file): `packages/content/src/saddle.ts`, `packages/content/src/steed.ts`, `packages/content/src/steedstate.ts`
 - `can_ride()`: `packages/content/src/steed.ts`
 - `can_saddle()`: `packages/content/src/saddle.ts`
-- `dismount_steed()`: `packages/content/src/steed.en.ts`, `packages/content/src/steed.ts`
+- `dismount_steed()`: `packages/content/src/steed.en.ts`
 - `doride()`: `packages/content/src/steed.en.ts`, `packages/content/src/steed.ts`, `packages/content/src/wizard/ride.ts`
 - `exercise_steed()`: `packages/content/src/steedmove.ts`
 - `kick_steed()`: `packages/content/src/steed.ts`
@@ -3709,7 +3724,7 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/topten.c
 
 - (file): `packages/content/src/newcham.ts`, `packages/content/src/zoo.ts`, `packages/ui/src/gameover.ts`
-- `formatkiller()`: `packages/ui/src/gameover.ts`
+- `formatkiller()`: `packages/content/src/bones.ts`, `packages/ui/src/gameover.ts`
 - `outentry()`: `packages/app/src/scores.ts`, `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`
 - `outheader()`: `packages/app/src/scores.ts`
 - `topten()`: `packages/app/src/scores.ts`, `packages/content/src/disclose.ts`, `packages/ui/src/gameover.ts`

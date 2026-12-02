@@ -42,6 +42,11 @@ export interface Engr {
   guard?: true;
   /** nowipeout: never degrades. */
   nowipe?: true;
+  /**
+   * m31: `text` is a message as JSON (a bones headstone's "Brunhilde, killed by a jackal",
+   * bones.ts), worded by the reader's catalog. Only headstones, which never wear.
+   */
+  msg?: true;
 }
 
 type EngrTable = Record<string, Record<string, Engr>>;

@@ -68,6 +68,7 @@ import {
   timeoutLeft,
 } from './props';
 import { ureflects } from './reflect';
+import { graveAriseFrom } from './ugrave';
 
 export { magicNegation, mgcAtkNegated } from './adtyping';
 
@@ -77,9 +78,10 @@ const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
 /**
  * A monster hit the hero for `n` points of damage: she dies at 0 HP (polymorphed: returns to her
  * own form). ref: src/mhitu.c mdamageu() -> src/end.c done_in_by(). `killer` is the death reason (a
- * message key such as '@nh:newt').
+ * message key such as '@nh:newt'); `mon` the monster doing it, whose kind may make her rise as
+ * undead (done_in_by()'s u.ugrave_arise: ugrave.ts).
  */
-export function mdamageu(ctx: Ctx, n: number, killer: string): void {
+export function mdamageu(ctx: Ctx, n: number, killer: string, mon?: Entity): void {
   if (ctx.state.gameOver) return;
   const hero = getPlayer(ctx.state);
   const hp = hero.c.hp;
@@ -90,6 +92,7 @@ export function mdamageu(ctx: Ctx, n: number, killer: string): void {
   if (hp.cur < 1 && upolyd(ctx.state)) rehumanize(ctx);
   else if (hp.cur < 1) {
     say(ctx, 'combat.you_die');
+    if (mon) graveAriseFrom(ctx, mon);
     done(ctx, killer);
   }
 }
@@ -263,7 +266,7 @@ export function gazemu(ctx: Ctx, mon: Entity, atk: AttackDef): number {
             destroyItems(ctx, hero.id, 'fire', origDmg);
             igniteItems(ctx, hero.id);
           }
-          if (dmg) mdamageu(ctx, dmg, `@${mon.def}`);
+          if (dmg) mdamageu(ctx, dmg, `@${mon.def}`, mon);
         }
       }
       break;
@@ -542,7 +545,7 @@ export function gulpmu(ctx: Ctx, mon: Entity, atk: AttackDef): number {
     if (ac < 0) tmp -= ctx.rng.rnd(-ac);
     if (tmp < 0) tmp = 1;
   }
-  mdamageu(ctx, tmp, `@${mon.def}`);
+  mdamageu(ctx, tmp, `@${mon.def}`, mon);
   if (tmp) stopOccupation(ctx);
   if (ctx.state.gameOver) return M_ATTK.HIT;
   const now = uswallow(ctx);

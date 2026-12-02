@@ -78,6 +78,13 @@ export function readEngrAt(ctx: Ctx, x: number, y: number): void {
       break;
   }
   if (!sensed) return;
+  // a bones headstone's text is a message ("Brunhilde, killed by a jackal": bones.ts), worded
+  // by the reader's catalog; headstones never wear, so it is whole
+  if (e.msg) {
+    say(blind ? 'engr.you_feel_msg' : 'engr.you_read_msg', { text: e.text });
+    if (running(ctx)) ctx.interrupt();
+    return;
+  }
   let et = e.text;
   if (et.length > MAXELEN) et = et.slice(0, MAXELEN);
   const elen = et.length;

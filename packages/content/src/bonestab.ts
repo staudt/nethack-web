@@ -298,6 +298,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   uedibility: 'game',
   ueninc: 'game',
   ugender: 'game',
+  ugraveArise: 'game', // u.ugrave_arise (ugrave.ts)
   ulevelmax: 'game',
   ulycn: 'game',
   uheardTune: 'game',
@@ -327,6 +328,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   // --- the level's monsters and objects (struct monst, struct obj, their mextra/oextra) ---
   burn,
   cham: 'entity',
+  ebones: 'entity', // EBONES: who the risen hero or ghost was (bones.ts)
   egd,
   emin: 'entity',
   epri: { entity: withLevel('shrlevel') }, // restpriest() re-points it (bonesload.ts)
@@ -343,6 +345,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   mfemale: 'entity',
   mflee: 'entity',
   mfrozen: 'entity',
+  mintrinsics: 'entity', // mintrinsics given at death (mresist.ts)
   minvis: 'entity',
   mname: 'entity',
   mrevived: 'entity',
@@ -368,6 +371,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   // --- the level (the location bits, level flags, engravings, damage, regions) ---
   bubbles: 'level',
   buried: { level: (v, r) => (Array.isArray(v) ? remapBuried(v, r) : null) },
+  cemetery: 'level', // svl.level.bonesinfo, the dead heroes' records (bones.ts)
   damage: {
     // ref: src/restore.c restdamage() `if (ghostly) tmp_dam->when += (moves - omoves)`
     level: (v, r) =>
@@ -379,6 +383,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   },
   doorTraps: 'level',
   drawbridges: 'level',
+  emptyGraves: 'level', // the location's emptygrave bit (grave.ts)
   engr: 'level',
   fountains: 'level',
   graves: 'level',

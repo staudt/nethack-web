@@ -97,7 +97,7 @@ import { containerImpactDmg } from './boxdmg';
 import { isBoxTrapped } from './btrapstate';
 import { chestTrap } from './chesttrap';
 import { breakchestlock } from './force';
-import { disturbGrave, graveDisturbed, setGraveDisturbed } from './grave';
+import { clearGraveFlags, disturbGrave, graveDisturbed } from './grave';
 import { isIce, isPool, isPoolOrLava } from './liquid';
 import { isAirLevel, isWaterLevel } from './levelflags';
 import { isArt } from './artistate';
@@ -451,7 +451,7 @@ function kickGrave(ctx: Ctx, x: number, y: number): void {
       (u.alignType === 1 && u.alignRecord > -10)
     )
       adjalign(ctx, -Math.sign(u.alignType));
-    setGraveDisturbed(ctx, level, x, y, false); // clear 'horizontal'
+    clearGraveFlags(ctx, level, x, y); // clear 'flags' and 'horizontal'
     setTerrain(level, x, y, T.floor);
     mksobjFull(ctx, ctx.defs.object('nh:rock'), { init: true, at: { level: level.id, x, y } });
     delEngrAt(ctx, level, x, y);

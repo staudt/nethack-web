@@ -91,6 +91,7 @@ import { scrollMessagesEn } from './scroll.en';
 import { liquidMessagesEn } from './liquid.en';
 import { dbridgeMessagesEn } from './dbridge.en';
 import { roleMessagesEn } from './role.en';
+import { bonesMessagesEn } from './bones.en';
 
 export const messagesEn: Record<string, string> = {
   ...objectMessagesEn,
@@ -120,6 +121,7 @@ export const messagesEn: Record<string, string> = {
   ...seduceMessagesEn,
   ...engulfMessagesEn,
   ...stoningMessagesEn,
+  ...bonesMessagesEn,
   ...slimeMessagesEn,
   ...wereMessagesEn,
   ...minionMessagesEn,

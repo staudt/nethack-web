@@ -114,7 +114,7 @@ import { luckOf, uState } from './luck';
 import { done } from './end';
 import { setEndHow } from './endstate';
 import { T, setTerrain, surfaceKey, terrainIdAt } from './terrain';
-import { setGraveDisturbed } from './grave';
+import { clearGraveFlags } from './grave';
 import { isLava } from './liquid';
 import { setIcedpool, stopMeltTimer } from './icestate';
 import { nomulNow } from './hunger';
@@ -444,7 +444,7 @@ export function maketrap(
   // zombie clawing out of one; digging a grave up has made it floor already)
   if ((isPit(def) || isHole(def)) && terrainIdAt(level, x, y) === T.grave) {
     setTerrain(level, x, y, T.floor);
-    setGraveDisturbed(ctx, level, x, y, false); // lev->flags = 0
+    clearGraveFlags(ctx, level, x, y); // lev->flags = 0
   }
   const t: Trap = { def, x, y, seen: def === TRAP.hole }; // unhideable_trap()
   if (def === TRAP.squeaky) t.data = { tnote: chooseTrapnote(ctx, level, x, y) };

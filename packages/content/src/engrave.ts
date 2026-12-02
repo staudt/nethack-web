@@ -1069,7 +1069,8 @@ function engrave(ctx: Ctx, occ: EngraveOcc): void {
     truncate = false;
   }
   buf += occ.text.slice(occ.next, endc);
-  makeEngrAt(ctx, h.level, h.x, h.y, buf, null, ctx.state.turn, occ.type);
+  // a bones headstone's epitaph is a message, not text to add to: it stays (DEVIATIONS "Bones")
+  if (!oep?.msg) makeEngrAt(ctx, h.level, h.x, h.y, buf, null, ctx.state.turn, occ.type);
 
   if (endc < occ.text.length) {
     occ.next = endc;

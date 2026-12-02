@@ -16,6 +16,7 @@ import { hungerData, initUhunger } from './uhunger';
 import { setUstuck, ustuck } from './hackmove';
 import { setEndHow, type How } from './endstate';
 import { isSwallowed } from './engulfstate';
+import { setUgraveArise } from './ugrave';
 
 export type { How } from './endstate';
 
@@ -68,8 +69,10 @@ export function done(ctx: Ctx, killer: string, how: How = 'died'): void {
     depth: ctx.state.levels[ctx.state.currentLevel]?.depth ?? 1,
     level: hero.c.experience?.level ?? 1,
   });
-  // a mod kept the game going: the hero lives on, as after "OK, so you don't die."
-  if (ctx.state.gameOver === null) savelife(ctx, how);
+  // a mod kept the game going: the hero lives on, as after "OK, so you don't die." (her
+  // u.ugrave_arise is kept for the death wizard mode's "Die?" may still confirm; its "no"
+  // clears it)
+  if (ctx.state.gameOver === null) savelife(ctx, how, false);
 }
 
 /** expels(u.ustuck, ..., TRUE): engulf.ts registers it (it sits above end.ts) */
@@ -79,7 +82,7 @@ export function setSavelifeExpels(fn: (ctx: Ctx, mon: Entity) => void): void {
 }
 
 /** ref: src/end.c savelife() */
-function savelife(ctx: Ctx, how: How): void {
+function savelife(ctx: Ctx, how: How, resetArise = true): void {
   const hero = getPlayer(ctx.state);
   const xp = hero.c.experience;
   if (xp && xp.level < 1) xp.level = 1;
@@ -104,6 +107,7 @@ function savelife(ctx: Ctx, how: How): void {
   // (as nomulNow(): from inside a monster's move the extra energy is taken at once)
   const extra = nomul(ctx, 1, 'helpless.cheat_death', { key: 'lifesave.survived' });
   if (hero.c.actor) hero.c.actor.energy -= extra;
+  if (resetArise) setUgraveArise(ctx, 'none'); // u.ugrave_arise = NON_PM
   setIntrinsic(hero, P.UNCHANGING, false); // HUnchanging = 0L
   const stuck = ustuck(ctx);
   if (stuck !== null) {

@@ -169,7 +169,7 @@ import { levelDifficulty } from './levdiff';
 import { mkTtObject } from './zoo';
 import { TAINT_AGE } from './corpses';
 import { delEngrAt, uWipeEngr } from './engr';
-import { setGraveDisturbed } from './grave';
+import { clearGraveFlags, graveEmpty } from './grave';
 import { rndTreefruitAt } from './mkobj';
 import { setTreeBits } from './treestate';
 
@@ -289,7 +289,7 @@ export function digactualhole(
   } else if (oldId === T.grave) {
     // IS_ROOM(): the grave becomes floor (dig_up_grave() follows when she dug down into it)
     setTerrain(level, x, y, T.floor);
-    setGraveDisturbed(ctx, level, x, y, false);
+    clearGraveFlags(ctx, level, x, y); // lev->flags = 0
   } else if (oldId === T.stone || oldId === T.scorr) setTerrain(level, x, y, T.corr);
   else if (isWallId(oldId) || isSdoorId(oldId))
     setTerrain(level, x, y, wallDugTo(ctx, level, x, y));
@@ -501,8 +501,8 @@ export function dighole(
  * ("You have violated the sanctity of this grave!"); then 2 times in 5 "You unearth a corpse."
  * (an old player monster's, mk_tt_object()), 1 in 5 a zombie ("The grave's owner is very
  * upset!") or a mummy ("You've disturbed a tomb!") comes out next to her, else "The grave is
- * unoccupied.  Strange..."; the grave and its epitaph are gone. No grave is ever empty (no
- * bones). What mkgrave() buried in it (gold, cursed objects) was unearthed by the pit dug
+ * unoccupied.  Strange..."; the grave and its epitaph are gone (an empty bones grave would give
+ * the last). What mkgrave() buried in it (gold, cursed objects) was unearthed by the pit dug
  * first (digactualhole()'s maketrap()). ref: src/dig.c dig_up_grave()
  */
 export function digUpGrave(ctx: Ctx, x: number, y: number): void {
@@ -521,8 +521,8 @@ export function digUpGrave(ctx: Ctx, x: number, y: number): void {
     say(ctx, 'dig.grave_sanctity');
   }
   const halu = hasProp(hero(ctx), P.HALLUC);
-  // (C's -1 for an empty grave, a bones file's, never arises)
-  switch (ctx.rng.rn2(5)) {
+  // -1: force default case for empty grave (as in C, the pit dug first has cleared the bit)
+  switch (graveEmpty(ctx, level, x, y) ? -1 : ctx.rng.rn2(5)) {
     case 0:
     case 1: {
       say(ctx, 'dig.unearth_corpse');
@@ -545,7 +545,7 @@ export function digUpGrave(ctx: Ctx, x: number, y: number): void {
       break;
   }
   if (terrainIdAt(level, x, y) === T.grave) setTerrain(level, x, y, T.floor);
-  setGraveDisturbed(ctx, level, x, y, false); // clear 'horizontal'
+  clearGraveFlags(ctx, level, x, y); // clear 'flags' and 'horizontal'
   delEngrAt(ctx, level, x, y);
 }
 

@@ -130,6 +130,8 @@ export const engraveMessagesEn: Record<string, string> = {
   'engr.here_blood': 'You see a message scrawled in blood here.',
   'engr.you_read': 'You read: {text}',
   'engr.you_feel': 'You feel the words: {text}',
+  'engr.you_read_msg': 'You read: "{text}".',
+  'engr.you_feel_msg': 'You feel the words: "{text}".',
 
   // look_here()
   'look.trap': 'There is {trap|an} here.',

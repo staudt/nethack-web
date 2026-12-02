@@ -61,7 +61,9 @@ type Key =
   | 'mstrat'
   | 'iswiz'
   | 'cham'
-  | 'mfemale';
+  | 'mfemale'
+  | 'mintrinsics'
+  | 'ebones';
 
 function table(ctx: Pick<Ctx, 'state'>, key: Key, create: boolean): Table | null {
   const md = ctx.state.modData;
@@ -406,6 +408,8 @@ const KEYS: readonly Key[] = [
   'iswiz', // wizstate.ts
   'cham', // chamstate.ts
   'mfemale', // gender.ts
+  'mintrinsics', // mresist.ts
+  'ebones', // bones.ts
 ];
 
 /** `mtmp->mwandexp`: the monster has zapped an attack wand before. ref: include/monst.h */
@@ -437,6 +441,7 @@ export function copyMState(ctx: Pick<Ctx, 'state'>, from: EntityId, to: EntityId
   for (const k of KEYS) {
     if (k === 'mundetected') continue; // ref: src/makemon.c clone_mon(): `m2->mundetected = 0`
     if (k === 'mappear') continue; // only puddings are cloned, never a disguised mimic
+    if (k === 'ebones') continue; // clone doesn't have mextra
     const t = table(ctx, k, false);
     const v = t?.[String(from)];
     if (t && v !== undefined) t[String(to)] = v;

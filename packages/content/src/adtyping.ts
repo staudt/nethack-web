@@ -2219,8 +2219,9 @@ export const skipsDrin = (atk: AttackDef): boolean =>
   skipdrin && atk.at === 'tentacle' && atk.ad === 'drin';
 
 /** mdamageu() (mhitu.ts sits above this module and registers it). */
-let mdamageuFn: ((ctx: Ctx, n: number, killer: string) => void) | null = null;
-export function setAdMdamageu(fn: (ctx: Ctx, n: number, killer: string) => void): void {
+type Mdamageu = (ctx: Ctx, n: number, killer: string, mon?: Entity) => void;
+let mdamageuFn: Mdamageu | null = null;
+export function setAdMdamageu(fn: Mdamageu): void {
   mdamageuFn = fn;
 }
 
@@ -2398,7 +2399,7 @@ const adDrin: Handler = (ctx, magr, _atk, mdef, mhm, env) => {
       return;
     }
     // negative armor class doesn't reduce this damage (no Half_physical_damage)
-    mdamageuFn?.(ctx, mhm.damage, `@${magr.def}`);
+    mdamageuFn?.(ctx, mhm.damage, `@${magr.def}`, magr);
     mhm.damage = 0; // don't inflict a second dose below
     if (ctx.state.gameOver) return;
     // a dunce cap keeps her brain (and her Int: adjattrib())

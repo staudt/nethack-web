@@ -4,6 +4,7 @@
 //
 // The questions themselves ("Do you want your possessions identified?") are asked by the UI:
 // each list event carries its question in `ask`, and the answers change nothing in the game.
+// Bones (bones.ts): can_make_bones() before the disclosure, the grave and savebones() after.
 // Not ported: the shopkeeper's `taken` variant, Schroedinger's cat, dumplog.
 import {
   contents,
@@ -17,21 +18,17 @@ import {
   type Msg,
   type ObjectClass,
 } from '@nh/core';
+import { bonesOk, makeBones, plcode } from './bones';
 import { enlightenment } from './enlightenment';
 import { recordAchievement } from './achieve';
 import { discloseConduct } from './doconduct';
 import { discloseOverview } from './overview';
 import { endHow } from './endstate';
-import { heroFemale } from './gender';
 import { setCknown, setLknown } from './items';
 import { xnameOf } from './objnam';
 import { fullyIdentify } from './read';
-import { uState } from './luck';
 import { deepestLevel, finalGold, finalScore } from './urexp';
 import { genocidedLines, goneCounts, vanquishedLines } from './vanquished';
-import { RACES_TAB } from './racetab';
-import { ROLES_TAB } from './roletab';
-import { urace, urole } from './urole';
 import { uHave } from './uhave';
 import { PLANE_LEVELS, inEndgame, isAstral } from './levelflags';
 
@@ -125,9 +122,12 @@ export function inventoryLines(ctx: Ctx): Msg[] {
  * The game is over (no hook cancelled it): identify the pack, then emit the disclosure lists
  * in C's order, each with its question. ref: src/end.c really_done(), disclose()
  */
-export function finalDisclosure(ctx: Ctx, _over: GameOver): 'continue' {
+export function finalDisclosure(ctx: Ctx, over: GameOver): 'continue' {
+  const how = endHow(ctx.state);
   // ref: really_done(): `if (how == ASCENDED) record_achievement(ACH_UWIN)`
-  if (endHow(ctx.state) === 'ascended') recordAchievement(ctx, 'uwin');
+  if (how === 'ascended') recordAchievement(ctx, 'uwin');
+  // ref: really_done(): `bones_ok = (how < GENOCIDED) && can_make_bones()` and the arise codes
+  const ok = bonesOk(ctx, how);
   const inv = inventoryOf(ctx.state, ctx.state.playerId);
   identifyAll(ctx, inv);
   // ref: disclose(): `if (invent && ...)`: no question without possessions
@@ -158,11 +158,10 @@ export function finalDisclosure(ctx: Ctx, _over: GameOver): 'continue' {
   }
   discloseConduct(ctx); // "Do you want to see your conduct?"
   discloseOverview(ctx); // "Do you want to see the dungeon overview?"
+  // ref: really_done(): the grave, "Your body rises from the dead as ...", savebones()
+  makeBones(ctx, how, over.killer, ok);
   return 'continue';
 }
-
-/** aligns[1 - u.ualign.type].filecode. ref: src/role.c aligns[] */
-const alignCode = (t: number): string => (t > 0 ? 'Law' : t < 0 ? 'Cha' : 'Neu');
 
 /** The game-over hook and the statuses that exist only after game over. */
 export function registerEnd(api: ModApi): void {
@@ -236,12 +235,6 @@ export function registerEnd(api: ModApi): void {
   api.defineStatus({
     id: 'nh:plcode',
     field: 'plcode',
-    value(state) {
-      if (!state.gameOver) return null;
-      const role = ROLES_TAB[urole(state)].filecode;
-      const race = RACES_TAB[urace(state)].filecode;
-      const gend = heroFemale(state) ? 'Fem' : 'Mal';
-      return `${role}-${race}-${gend}-${alignCode(uState(state).alignType)}`;
-    },
+    value: (state) => (state.gameOver ? plcode(state) : null),
   });
 }

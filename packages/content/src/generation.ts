@@ -338,6 +338,15 @@ export function peaceMinded(ctx: Ctx, mdef: MonsterDef): boolean {
   );
 }
 
+/** Whether the hero, and no monster, is at `pos` of `level`. */
+function onlyHeroAt(ctx: Ctx, level: Level, pos: Pos): boolean {
+  const hp = ctx.state.entities[String(ctx.state.playerId)]?.c.pos;
+  if (!hp || hp.level !== level.id || hp.x !== pos.x || hp.y !== pos.y) return false;
+  return !creaturesOn(ctx.state, level.id).some(
+    (e) => e.id !== ctx.state.playerId && e.c.pos?.x === pos.x && e.c.pos.y === pos.y,
+  );
+}
+
 const occupiedSet = (ctx: Ctx, level: Level): Set<number> => {
   const s = new Set<number>();
   for (const e of creaturesOn(ctx.state, level.id)) {
@@ -591,6 +600,13 @@ export interface MakemonOpts {
    * aligned cleric or Angel gets no god of its own here.
    */
   extra?: 'epri' | 'emin';
+  /** A ghost gets no random name (MM_NONAME). */
+  noName?: boolean;
+  /**
+   * The given spot is used even though the hero stands there (savebones()'s `gi.in_mklev`: her
+   * ghost or the undead she rises as is made on her square).
+   */
+  onHero?: boolean;
 }
 
 type LevelObjectAt = (ctx: Ctx, at: { level: LevelId; x: number; y: number }) => void;
@@ -645,7 +661,10 @@ export function makemon(
     );
     if (!p) return null;
     at = p;
-  } else if (taken.has(cellIndex(level, pos.x, pos.y))) {
+  } else if (
+    taken.has(cellIndex(level, pos.x, pos.y)) &&
+    !(opts.onHero && onlyHeroAt(ctx, level, pos))
+  ) {
     if (!opts.adjacentOk) return null;
     const p = enexto(ctx, level, rules, withBoulders(ctx, level, avoid, gm), pos, gm);
     if (!p) return null;
@@ -757,7 +776,7 @@ export function makemon(
     if (mdef.id !== VLAD_THE_IMPALER && e && birthNewcham(ctx, e)) allowMinvent = false;
   }
   // ref: makemon(): `mndx == PM_GHOST && !(mmflags & MM_NONAME)`: christen_monst(rndghostname());
-  if (mdef.id === GHOST) christenMonst(ctx, id, rndghostname(ctx));
+  if (mdef.id === GHOST && !opts.noName) christenMonst(ctx, id, rndghostname(ctx));
   // ref: makemon(): `mndx == PM_CROESUS`: `mitem = TWO_HANDED_SWORD`, given (mongets()) when
   // allow_minvent
   if (mdef.id === CROESUS && allowMinvent) mongets(ctx, id, 'nh:two_handed_sword');

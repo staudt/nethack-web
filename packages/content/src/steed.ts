@@ -11,7 +11,7 @@
 // and saddling.ts (use_saddle(), loot_mon()); kicking it kick_steed() (from dokick.ts), jousting
 // combat.ts joust(); the hazards that throw her off come with steps 5 and 6 (DEVIATIONS "Pets").
 // Not ported: the polearm `unweapon` switch (C's "You begin bashing monsters with your ..." is
-// not ported for anyone), DISMOUNT_BONES (bones, m31), C's
+// not ported for anyone), C's
 // `Punished` (no ball and chain), a greased saddle (no grease), the wizard's "Force the mount to
 // succeed?" question inside #ride (the wizard mod offers `wiz:ride` instead, m28 Q6).
 import {
@@ -113,7 +113,7 @@ import { surfaceKey } from './terrain';
 import { killedByHero } from './buzz';
 import { adjalign } from './luck';
 import { mnextoPos } from './generation';
-import { canseemon, mintrap, rlocTo, teleds } from './trap';
+import { canseemon, mintrap, rlocMon, rlocTo, teleds } from './trap';
 import { floatDown } from './levitation';
 import { encumberMsg } from './itemactions';
 import { mhe, mhis, pronounGender, SELF } from './pronoun';
@@ -518,7 +518,9 @@ function accessible(ctx: Ctx, level: Level, x: number, y: number): boolean {
  * (Sokoban frowns on a boulder there), or the steed moves next to her if she has none, or it dies
  * if there is no room. She comes down to the floor (float_down()) except when engulfed. A steed
  * that is gone (it died: C's DEADMONSTER()) is not put back, and she stays put.
- * ref: src/steed.c dismount_steed() (no DISMOUNT_BONES)
+ * For bones (DISMOUNT_BONES: she has died) there are no messages and the steed moves next to her
+ * square (anywhere when there is no room), leaving it for her ghost. ref: src/steed.c
+ * dismount_steed()
  */
 function dismountSteedImpl(ctx: Ctx, reason: DismountReason): void {
   const st = steedState(ctx.state);
@@ -573,6 +575,9 @@ function dismountSteedImpl(ctx: Ctx, reason: DismountReason): void {
       spot ??= landingSpot(ctx, reason, true, null);
       break;
     case 'engulfed': // caller displays message
+      break;
+    case 'bones': // hero has just died...
+      break;
     case 'generic': // no messages, just make it so
       break;
     case 'bychoice':
@@ -623,6 +628,15 @@ function dismountSteedImpl(ctx: Ctx, reason: DismountReason): void {
     // place_monster()
     mtmp.c.pos = { level: level.id, x: steedcc.x, y: steedcc.y };
     reindex(ctx.state, mtmp);
+    // if for bones, there's no reason to place the hero; we want to make room for potential
+    // ghost, so move steed
+    if (reason === 'bones') {
+      // move the steed to an adjacent square
+      const cc = mnextoPos(ctx, level, steedId, hp, ctx.defs.monster(mtmp.def));
+      if (cc) rlocTo(ctx, mtmp, cc.x, cc.y, false);
+      else rlocMon(ctx, mtmp, false); // evidently no room nearby; move steed elsewhere
+      return;
+    }
     // Set hero's and/or steed's positions. Usually try moving the hero first.
     if (uswallow(ctx) === null && ustuck(ctx) === null && spot) {
       const mdat = ctx.defs.monster(mtmp.def);
@@ -672,7 +686,7 @@ function dismountSteedImpl(ctx: Ctx, reason: DismountReason): void {
   }
   if (ctx.state.gameOver) return;
   // usually return the hero to the surface
-  if (reason !== 'engulfed') {
+  if (reason !== 'engulfed' && reason !== 'bones') {
     floatDown(ctx, false, false, true);
     if (!ctx.state.gameOver) encumberMsg(ctx);
   }

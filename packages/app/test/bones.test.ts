@@ -1,0 +1,40 @@
+// m31: the bones headstone's epitaph is a message worded by the reader's catalog, as the
+// tombstone words the death (ref: src/end.c really_done() make_grave(); src/topten.c
+// formatkiller()).
+import { deathMsg, messagesEn } from '@nh/content';
+import { translate } from '@nh/ui';
+import { describe, expect, test } from 'vitest';
+
+const t = (key: string, params?: Record<string, string>): string =>
+  translate({ en: messagesEn }, 'en', key, params);
+
+/** "You read: ..." for a headstone made as bones.ts makes it. */
+const reading = (killer: string, how: Parameters<typeof deathMsg>[1]): string =>
+  t('engr.you_read_msg', {
+    text: JSON.stringify({
+      key: 'bones.grave',
+      params: { name: '=Brunhilde', killer: JSON.stringify(deathMsg(killer, how)) },
+    }),
+  });
+
+describe('m31 bones epitaph', () => {
+  test('the headstone reads her name and her death', () => {
+    expect(reading('@nh:jackal', 'died')).toBe('You read: "Brunhilde, killed by a jackal".');
+    expect(reading('@nh:cockatrice', 'stoning')).toBe(
+      'You read: "Brunhilde, petrified by a cockatrice".',
+    );
+    expect(reading('=@nh:medusa', 'died')).toBe('You read: "Brunhilde, killed by Medusa".');
+    expect(reading('@killer.touching_artifact|=Stormbringer', 'died')).toBe(
+      'You read: "Brunhilde, killed by touching Stormbringer".',
+    );
+  });
+
+  test('the rising message', () => {
+    expect(t('bones.body_rises', { mon: '@nh:human_zombie' })).toBe(
+      'Your body rises from the dead as a human zombie...',
+    );
+    expect(t('bones.revenant_persists', { mon: '@nh:green_slime' })).toBe(
+      'Your revenant persists as a green slime...',
+    );
+  });
+});

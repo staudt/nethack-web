@@ -1497,7 +1497,7 @@ export function hitmu(
   const hhp = getPlayer(ctx.state).c.hp;
   if (hhp && hhp.cur < 1) {
     // already dead? call rehumanize() or done_in_by() as appropriate
-    mdamageu(ctx, 1, `@${mon.def}`);
+    mdamageu(ctx, 1, `@${mon.def}`, mon);
     dmg = 0;
     if (ctx.state.gameOver) return M_ATTK.HIT;
   }
@@ -1519,7 +1519,7 @@ export function hitmu(
   // Death's life force drain: some of the damage comes off her maximum hit points (polymorphed:
   // all of it, off the form's). [Half_physical_damage isn't applied to mhm.permdmg]
   if (dmg > 0 && mhm.permdmg) permdmgU(ctx, dmg);
-  if (dmg > 0) mdamageu(ctx, dmg, `@${mon.def}`); // ref: src/mhitu.c mdamageu() -> done_in_by()
+  if (dmg > 0) mdamageu(ctx, dmg, `@${mon.def}`, mon); // ref: src/mhitu.c mdamageu() -> done_in_by()
   // ref: hitmu(): `if (mhm.damage) res = passiveum(olduasmon, mtmp, mattk)`: only a form she had
   // when the blow landed has a passive response
   let res: number = M_ATTK.HIT;

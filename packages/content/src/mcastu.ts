@@ -438,7 +438,7 @@ export function castmu(
     mcastSpell(ctx, mon, dmg, spellnum, aim);
     dmg = 0; // done by the spell casting functions
   }
-  if (dmg) mdamageu(ctx, dmg, `@${mon.def}`);
+  if (dmg) mdamageu(ctx, dmg, `@${mon.def}`, mon);
   return true;
 }
 
@@ -849,5 +849,5 @@ export function mcastSpell(ctx: Ctx, mon: Entity, dmg: number, s: McastSpell, ap
       break;
   }
   if (ctx.state.gameOver) return; // destroyed items killed her
-  if (dmg) mdamageu(ctx, dmg, `@${mon.def}`);
+  if (dmg) mdamageu(ctx, dmg, `@${mon.def}`, mon);
 }
