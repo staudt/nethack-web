@@ -1,7 +1,8 @@
-import type { CharacterChoices, ClientMod, PlayerAction } from '@nh/core';
+import type { BonesFile, CharacterChoices, ClientMod, PlayerAction } from '@nh/core';
 import { messagesEn } from '@nh/content';
 import { createAsciiRenderer } from '@nh/render-ascii';
 import { DEFAULT_STEP_DELAY_MS, createUi, movementKeys, translate } from '@nh/ui';
+import { bonesMessage, idbBonesStore, loadBonesPool } from './bones';
 import { chooseCharacter, prefsFromWords, type CharacterPrefs } from './character';
 import {
   extendedCommands,
@@ -55,10 +56,25 @@ let wizardKeysBound = false;
 let seed: number | null = null;
 /** The last finished game's place on the score list. */
 let lastScore: ScoreResult | null = null;
+/** The game mod ids last named to the worker (the game in progress, or the next one). */
+let gameMods: string[] = [];
+
+/** m31: the device's bones files; every read and write goes through one queue, in order. */
+const bonesStore = idbBonesStore();
+let bonesWork: Promise<unknown> = Promise.resolve();
+const bonesQueue = <T>(fn: () => Promise<T>): Promise<T> => {
+  const p = bonesWork.then(fn);
+  bonesWork = p.catch(() => undefined);
+  return p;
+};
+/** The pool for a game of `mods`; none with the `bones` option off. */
+const bonesPool = (mods: readonly string[]): Promise<BonesFile[]> =>
+  options.bones === false ? Promise.resolve([]) : bonesQueue(() => loadBonesPool(bonesStore, mods));
 
 /** Names the game mods for the next new game or load (from the URL or the save, never state). */
 function useMods(ids: string[]): void {
   wizard = ids.includes(WIZARD);
+  gameMods = [...ids];
   // Wizard keys (^f, ^w, ...) once a wizard game starts; they shadow browser shortcuts.
   if (wizard && !wizardKeysBound) {
     wizardKeysBound = true;
@@ -87,7 +103,8 @@ function startNew(wizardMode = params.wizard, gameSeed?: number): void {
   // no game until the character is chosen: nothing to autosave
   started = false;
   lastScore = null;
-  useMods(newGameMods(wizardMode));
+  const mods = newGameMods(wizardMode);
+  useMods(mods);
   // the player's name (C's plname): the device's; "wizard" in wizard mode, as set_playmode()
   const name = wizardMode ? 'wizard' : options.name;
   void remote
@@ -110,27 +127,32 @@ function startNew(wizardMode = params.wizard, gameSeed?: number): void {
           showTitle();
           return;
         }
-        started = true;
-        seed = gameSeed ?? randomSeed();
-        remote.newGame(
-          seed,
-          size.w,
-          size.h,
-          name !== undefined ? { ...character, name } : character,
-        );
+        void bonesPool(mods).then((pool) => {
+          started = true;
+          seed = gameSeed ?? randomSeed();
+          remote.newGame(
+            seed,
+            size.w,
+            size.h,
+            name !== undefined ? { ...character, name } : character,
+            pool,
+          );
+        });
       },
       (e: unknown) => ui.notify('ui.error', { message: String(e) }),
     );
 }
 
-/** Loads a save with the mods it was made with. */
+/** Loads a save with the mods it was made with (and the device's bones files for them). */
 function loadText(text: string, mods: string[] = modsForSave(text, params.wizard)): void {
-  loading = true;
-  started = true;
-  dead = false;
-  seed = savedSeed(text);
-  useMods(mods);
-  remote.load(text);
+  void bonesPool(mods).then((pool) => {
+    loading = true;
+    started = true;
+    dead = false;
+    seed = savedSeed(text);
+    useMods(mods);
+    remote.load(text, pool);
+  });
 }
 
 // Count acts so we can autosave without blocking the UI.
@@ -341,6 +363,12 @@ remote.onView((m) => {
   const view = wizard ? { ...m.view, status: { ...m.view.status, wizard: 1 } } : m.view;
   ui.update(view, m.events, m.prompt, m.continuing);
 });
+// m31: the files a death made are kept (the `bones` option on); the ones a game used are deleted.
+remote.onBones((m) => {
+  const mods = [...gameMods];
+  const keep = options.bones !== false;
+  void bonesQueue(() => bonesMessage(bonesStore, mods, m, keep));
+});
 remote.onError((e) => {
   if (loading) {
     // The save could not be restored (e.g. an older save version).
@@ -360,7 +388,7 @@ addEventListener('pagehide', flush);
 async function boot(): Promise<void> {
   const stored = params.forceNew || params.explicit ? null : await loadSave();
   const plan = bootPlan(params, stored);
-  started = true;
+  // `started` is set by the game's start (loadText, startNew), once the worker has one
   if (plan.kind === 'title') {
     showTitle();
     return;

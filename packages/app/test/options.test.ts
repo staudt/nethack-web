@@ -82,6 +82,14 @@ describe('options storage', () => {
     expect(loadOptions(s).name).toHaveLength(31);
   });
 
+  test('the bones option loads back; anything but a boolean is the default (on)', () => {
+    const s = mem();
+    expect(saveOptions(s, { bones: false })).toBe(true);
+    expect(loadOptions(s)).toEqual({ bones: false });
+    s.data[OPTIONS_KEY] = JSON.stringify({ version: 1, bones: 'no' });
+    expect(loadOptions(s)).toEqual({});
+  });
+
   test('runmode -> step delay: teleport none, run a seventh, walk as given, crawl five times', () => {
     expect(runmodeDelay('teleport', 60)).toBe(0);
     expect(runmodeDelay('run', 60)).toBe(9);
@@ -130,6 +138,7 @@ describe('options sheet', () => {
       'Name: Brunhilde',
       'Run speed: crawl',
       'End of game: ask about each list',
+      'Bones files: on',
       'Movement keys: number pad (k kicks)',
       'Reset zoom',
     ]);
@@ -171,6 +180,26 @@ describe('options sheet', () => {
     expect(c.last()?.title).toBe('Options');
   });
 
+  test('bones files: on by default, turned off and on again by tapping', () => {
+    const m = setup({ name: 'Brunhilde' });
+    openOptions(m.d);
+    m.tap('Bones files');
+    expect(m.last()?.title).toBe('Bones files');
+    expect(m.last()?.entries.map((e) => e.label)).toEqual([
+      'on (save and find bones files)  ✓',
+      'off',
+    ]);
+    m.tap('off');
+    expect(m.opts()).toEqual({ name: 'Brunhilde', bones: false });
+    expect(m.last()?.title).toBe('Options');
+    expect(m.last()?.entries.find((e) => e.label.startsWith('Bones'))?.label).toBe(
+      'Bones files: off',
+    );
+    m.tap('Bones files');
+    m.tap('on');
+    expect(m.opts()).toEqual({ name: 'Brunhilde' });
+  });
+
   test('movement keys switch only to the other layout; reset zoom; Close', () => {
     const onClose = vi.fn();
     const m = setup();
@@ -198,6 +227,7 @@ describe('options sheet', () => {
       'Race: elf',
       'Gender: ask',
       'Alignment: random',
+      'Bones files: on',
       'Movement keys: number pad (k kicks)',
       'Reset zoom',
     ]);

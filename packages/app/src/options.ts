@@ -1,12 +1,12 @@
-// The device's options: the player's name, the run speed, what the end of the game discloses
-// and the new game's character (role, race, gender, alignment). Client-side; the name and the
-// character go into a new game (core's Character, kept in its save), the options themselves never
-// (ref: src/options.c; doc/Guidebook `name`, `runmode`, `disclose`, `role`,
-// `race`, `gender`, `align`). The movement keys (`nh.keys`, keys.ts) and the zoom (`nh.zoom`,
+// The device's options: the player's name, the run speed, what the end of the game discloses,
+// the new game's character (role, race, gender, alignment) and bones files (m31). Client-side;
+// the name and the character go into a new game (core's Character, kept in its save), the options
+// themselves never (ref: src/options.c; doc/Guidebook `name`, `runmode`, `disclose`, `role`,
+// `race`, `gender`, `align`, `bones`). The movement keys (`nh.keys`, keys.ts) and the zoom (`nh.zoom`,
 // the UI's) keep their own storage keys.
 //
 // Storage: localStorage `nh.options` = { version: 1, name?, runmode?, disclose?, role?, race?,
-// gender?, align? }. Reading never throws: missing, broken or unknown data reads as the defaults,
+// gender?, align?, bones? }. Reading never throws: missing, broken or unknown data reads as the defaults,
 // field by field.
 import { PL_NAME_MAX, type Alignment, type CharacterChoices, type Gender } from '@nh/core';
 import type { Disclose, KeyLayout, MenuEntry } from '@nh/ui';
@@ -23,6 +23,11 @@ export interface ClientOptions {
   race?: string;
   gender?: Gender | 'random';
   align?: Alignment | 'random';
+  /**
+   * m31: C's `bones` option ("Allow saving and loading bones files", default on): false sends
+   * the games no bones files and stores none (the game's own draws happen either way).
+   */
+  bones?: boolean;
 }
 
 /** The character options, in the Options sheet's order. */
@@ -79,6 +84,7 @@ export function loadOptions(s: Pick<Storage, 'getItem'> | null): ClientOptions {
     ...(isId(o['race']) ? { race: o['race'] } : {}),
     ...(isGender(o['gender']) ? { gender: o['gender'] } : {}),
     ...(isAlign(o['align']) ? { align: o['align'] } : {}),
+    ...(typeof o['bones'] === 'boolean' ? { bones: o['bones'] } : {}),
   };
 }
 
@@ -134,6 +140,11 @@ const DISCLOSE_TEXT: Record<Disclose, string> = {
   all: 'show every list',
   none: 'show nothing',
 };
+type OnOff = 'on' | 'off';
+const BONES_TEXT: Record<OnOff, string> = {
+  on: 'on (save and find bones files)',
+  off: 'off',
+};
 const LAYOUT_TEXT: Record<KeyLayout, string> = {
   numpad: 'number pad (k kicks)',
   vi: 'vi keys (hjkl move)',
@@ -182,6 +193,7 @@ export function openOptions(d: OptionsDeps, onClose?: () => void): void {
   const again = (): void => openOptions(d, onClose);
   const runmode = o.runmode ?? DEFAULT_RUNMODE;
   const disclose = o.disclose ?? 'ask';
+  const bones: OnOff = o.bones === false ? 'off' : 'on';
   const entries: MenuEntry[] = [
     {
       label: `Name: ${o.name ?? '(not set)'}`,
@@ -226,6 +238,25 @@ export function openOptions(d: OptionsDeps, onClose?: () => void): void {
         ),
     },
     ...(d.character ? characterRows(d, d.character, again) : []),
+    {
+      // ref: doc/Guidebook `bones`
+      label: `Bones files: ${bones}`,
+      run: () =>
+        choose(
+          d,
+          'Bones files',
+          ['on', 'off'] as const,
+          BONES_TEXT,
+          bones,
+          (v) => {
+            const next = { ...d.get() };
+            if (v === 'on') delete next.bones;
+            else next.bones = false;
+            d.set(next);
+          },
+          again,
+        ),
+    },
     {
       label: `Movement keys: ${LAYOUT_TEXT[d.layout]}`,
       run: () =>

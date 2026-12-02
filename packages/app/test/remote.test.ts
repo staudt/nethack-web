@@ -1,7 +1,13 @@
-import { createHost, type FromCore, type ToCore } from '@nh/core';
+import { BONES_FORMAT, createHost, type BonesFile, type FromCore, type ToCore } from '@nh/core';
 import { vanillaMod } from '@nh/content';
 import { expect, test } from 'vitest';
-import { createRemote, type ViewMessage, type WorkerLike } from '../src/remote';
+import {
+  createRemote,
+  type BonesMessage,
+  type ToWorker,
+  type ViewMessage,
+  type WorkerLike,
+} from '../src/remote';
 
 function simWorker(): WorkerLike {
   const listeners: ((e: { data: FromCore }) => void)[] = [];
@@ -139,4 +145,38 @@ test('an older save is refused with a clear error (m22 Q5: old saves are wiped)'
   expect(errs).toEqual([
     "This save was made by an older version of the game (save version 11, now 12) and can't be restored",
   ]);
+});
+
+test('m31: the bones pool goes with new and load; the bones message reaches onBones', () => {
+  const posted: ToWorker[] = [];
+  let listener: ((e: { data: FromCore }) => void) | null = null;
+  const r = createRemote({
+    postMessage: (m) => void posted.push(m),
+    addEventListener: (_t, fn) => void (listener = fn),
+  });
+  const file: BonesFile = {
+    format: BONES_FORMAT,
+    version: 12,
+    mods: [{ id: 'nh', version: '0.1.0' }],
+    key: 'D0.5',
+    turn: 100,
+    data: null,
+  };
+  r.newGame(1, 80, 21, undefined, [file]);
+  r.newGame(2, 80, 21, undefined, []);
+  r.load('{}', [file]);
+  r.load('{}');
+  expect(posted.map((m) => ('bones' in m ? m.bones?.map((f) => f.key) : 'none'))).toEqual([
+    ['D0.5'],
+    'none',
+    ['D0.5'],
+    'none',
+  ]);
+  const got: BonesMessage[] = [];
+  r.onBones((m) => got.push(m));
+  const made = [{ file, replace: false }];
+  (listener as unknown as (e: { data: FromCore }) => void)({
+    data: { t: 'bones', made, used: ['D0.4'] },
+  });
+  expect(got).toEqual([{ made, used: ['D0.4'] }]);
 });

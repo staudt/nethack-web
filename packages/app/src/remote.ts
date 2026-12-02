@@ -1,5 +1,7 @@
 import type {
   AsyncCoreQuery,
+  BonesFile,
+  BonesIO,
   Character,
   CharacterChoices,
   FromCore,
@@ -31,19 +33,41 @@ export interface ViewMessage {
   continuing: boolean;
 }
 
+/** m31: the bones files a step (or a new game) made and the keys of the ones it used. */
+export interface BonesMessage {
+  made: BonesIO['made'];
+  used: string[];
+}
+
 export interface Remote extends GameClient {
   /** Names the game mods for the next `newGame` or `load` (drops any game in progress). */
   setMods(ids: string[]): void;
-  /** Starts a game; fields of `character` left out take the core's defaults. */
-  newGame(seed: number, w: number, h: number, character?: Partial<Character>): void;
+  /**
+   * Starts a game; fields of `character` left out take the core's defaults. `bones`: the
+   * device's bones files the game may find (m31).
+   */
+  newGame(
+    seed: number,
+    w: number,
+    h: number,
+    character?: Partial<Character>,
+    bones?: BonesFile[],
+  ): void;
   /** The roles and races a new game can start as (for the mods last named by `setMods`). */
   choices(): Promise<CharacterChoices>;
-  load(save: string): void;
+  /** Resumes a save; `bones` as with `newGame`. */
+  load(save: string, bones?: BonesFile[]): void;
   save(): Promise<string>;
   hash(): Promise<string>;
   onView(fn: (m: ViewMessage) => void): void;
+  /** m31: the core's `bones` message (after the view of the step that read or made files). */
+  onBones(fn: (m: BonesMessage) => void): void;
   onError(fn: (message: string) => void): void;
 }
+
+/** A pool only when it has files. */
+const withBones = (bones: BonesFile[] | undefined): { bones?: BonesFile[] } =>
+  bones !== undefined && bones.length > 0 ? { bones } : {};
 
 interface Pending {
   resolve(v: never): void;
@@ -55,6 +79,7 @@ export function createRemote(worker: WorkerLike): Remote {
   const pending = new Map<number, Pending>();
   const viewFns: ((m: ViewMessage) => void)[] = [];
   const errorFns: ((m: string) => void)[] = [];
+  const bonesFns: ((m: BonesMessage) => void)[] = [];
   // save/hash replies carry no id; the worker answers in order.
   const saveWaiters: Pending[] = [];
   const hashWaiters: Pending[] = [];
@@ -77,6 +102,9 @@ export function createRemote(worker: WorkerLike): Remote {
         return;
       case 'hash':
         hashWaiters.shift()?.resolve(m.hash as never);
+        return;
+      case 'bones':
+        for (const fn of bonesFns) fn({ made: m.made, used: m.used });
         return;
       case 'choices': {
         const p = pending.get(m.id);
@@ -127,13 +155,14 @@ export function createRemote(worker: WorkerLike): Remote {
     },
     query,
     setMods: (ids) => worker.postMessage({ t: 'mods', ids: [...ids] }),
-    newGame: (seed, width, height, character) =>
+    newGame: (seed, width, height, character, bones) =>
       worker.postMessage({
         t: 'new',
         seed,
         width,
         height,
         ...(character !== undefined ? { character } : {}),
+        ...withBones(bones),
       }),
     choices: () =>
       new Promise<CharacterChoices>((resolve, reject) => {
@@ -141,10 +170,11 @@ export function createRemote(worker: WorkerLike): Remote {
         pending.set(id, { resolve: resolve as (v: never) => void, reject });
         worker.postMessage({ t: 'choices', id });
       }),
-    load: (save) => worker.postMessage({ t: 'load', save }),
+    load: (save, bones) => worker.postMessage({ t: 'load', save, ...withBones(bones) }),
     save: () => ask<string>(saveWaiters, { t: 'save' }),
     hash: () => ask<string>(hashWaiters, { t: 'hash' }),
     onView: (fn) => void viewFns.push(fn),
+    onBones: (fn) => void bonesFns.push(fn),
     onError: (fn) => void errorFns.push(fn),
   };
 }

@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-281 NetHack files, 7253 citations.
+281 NetHack files, 7254 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1939,6 +1939,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/files.c
 
+- `delete_bonesfile()`: `packages/app/src/bones.ts`
 - `set_bonesfile_name()`: `packages/content/src/bones.ts`
 
 ## src/fountain.c
