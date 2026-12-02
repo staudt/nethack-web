@@ -121,9 +121,14 @@ describe('shapeshifter soak', () => {
   // reach 2000 both ways; 570 replaced 589 in m32 step 3, whose "Call a ...:" prompts after an
   // unknown type's use take the bot's text answers: 589 died at turn 1602 and reaches 2000 with
   // trycall() gated off; of 567, 570, 581, 582, 607, 615, 618, 624 and 635, 570, 582, 607, 615
-  // and 618 reach 2000 with it, and 570, 582 and 607 (those checked) do without it
+  // and 618 reach 2000 with it, and 570, 582 and 607 (those checked) do without it; 615 and 649
+  // replaced 570 and 623 in m32 step 5, whose trail (monsters and pets follow her out of sight)
+  // and keeping distance (5.0's m_balks_at_approaching()) reshape the monsters' moves: 570 died
+  // at turn 706 and 623 at 727, both reaching 2000 with the trail and the balk gated off; of 567,
+  // 581, 582, 607, 615, 618, 624, 635 and 642..693, 615, 649, 653, 658, 659, 675, 681, 684, 685,
+  // 688 and 692 reach 2000 with them, and 615, 649, 653, 658, 681, 684, 685 and 688 do without
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 623 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([570]);
+  // (seed 649 runs in soak.shapeshift2.test.ts, on another worker)
+  shapeshiftSoaks([615]);
 });

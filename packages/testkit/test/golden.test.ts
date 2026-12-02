@@ -54,7 +54,9 @@ const CHANGED_MESSAGE =
 // 1..20 all but 19 play 400 turns). It still plays all 400 after m32 step 1 (the door rolls when
 // opening, walking into or closing a door, travel no longer opening doors, the #close offer on
 // herself, the burdened fall down the stairs and maybe_wail(); the old hash with all of them
-// gated off).
+// gated off), and after m32 step 5 (her trail in state each turn, monsters and pets following
+// it, 5.0's m_balks_at_approaching(); the old hash with settrack()/gettrack() and the balk
+// gated off and the pet's goal as before).
 // Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 

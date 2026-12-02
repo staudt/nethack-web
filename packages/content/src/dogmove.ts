@@ -79,6 +79,7 @@ import { monInvisible, perceives } from './invis';
 import { monReflects } from './musestate';
 import { stopOccupation } from './eat';
 import { isSteed, withSteedAt } from './steedstate';
+import { gettrack } from './track';
 
 const DOG_WEAK = 500;
 const DOG_STARVE = 750;
@@ -344,11 +345,43 @@ function heroInRoom(ctx: Ctx, level: Level, hp: Pos): boolean {
   return t.passable && t.door === undefined && id !== 'nh:corridor';
 }
 
+/** ref: src/vision.c circle_data[] radius 9: the largest |dx| at each |dy| */
+const CIRCLE9: readonly number[] = [9, 9, 9, 9, 8, 8, 7, 6, 5, 3];
+
+/**
+ * Of the squares within radius 9 that the pet could see from (omx,omy) (a clear line, lit or
+ * not), the one nearest to the hero (the first in row order on a tie), or null.
+ * ref: src/dogmove.c wantdoor() through src/vision.c do_clear_area() (view_from() off the hero;
+ * the line test is clear_path()'s, as the port's in_masters_sight)
+ */
+function wantdoor(
+  level: Level,
+  opaque: readonly boolean[],
+  blocked: ReadonlySet<number>,
+  omx: number,
+  omy: number,
+  hp: Pos,
+): Pos | null {
+  let best: Pos | null = null;
+  let fardist = Infinity;
+  const r = CIRCLE9.length - 1;
+  for (let y = Math.max(0, omy - r); y <= Math.min(level.height - 1, omy + r); y++) {
+    const off = CIRCLE9[Math.abs(y - omy)] ?? 0;
+    for (let x = Math.max(1, omx - off); x <= Math.min(level.width - 1, omx + off); x++) {
+      const ndist = dist2(x, y, hp.x, hp.y);
+      if (ndist >= fardist) continue; // cheap test before the line of sight
+      if (!clearPath(level, opaque, omx, omy, x, y, blocked)) continue;
+      best = { x, y };
+      fardist = ndist;
+    }
+  }
+  return best;
+}
+
 /**
  * Where the pet wants to go, and whether to approach (1), keep away (-1) or wander (0) toward
- * it; -2 means stay. ref: src/dogmove.c dog_goal(). Not ported: the hero's trail (gettrack)
- * and the "want a door" search when the hero is out of sight (the pet heads for her, or its
- * previous goal).
+ * it; -2 means stay. Out of her sight it follows her trail, else its previous goal, else the
+ * square it can see nearest to her. ref: src/dogmove.c dog_goal()
  */
 function dogGoal(
   ctx: Ctx,
@@ -464,16 +497,31 @@ function dogGoal(
   // ref: dog_goal(): `if (mtmp->mconf) appr = 0;`
   if (isMConfused(ctx, mon.id) || isMStunned(ctx, mon.id)) appr = 0;
 
-  if (!e) {
-    // a guardian angel has no previous goal to keep
-  } else if (gx === hp.x && gy === hp.y && !inMastersSight) {
-    // no trail to follow: reuse the previous goal once, else head for the hero
-    if (e.ogoal[0] > 0 && (e.ogoal[0] !== omx || e.ogoal[1] !== omy)) {
+  // out of her sight with her as the goal: her trail next to it, else its previous goal once
+  // (assume she hasn't moved far), else the square it could see nearest to her (wantdoor()),
+  // else her (a pet in a vault)
+  if (gx === hp.x && gy === hp.y && !inMastersSight) {
+    const cp = gettrack(ctx.state, omx, omy);
+    if (cp) {
+      gx = cp.x;
+      gy = cp.y;
+      if (e) e.ogoal = [0, e.ogoal[1]];
+    } else if (e && e.ogoal[0] > 0 && (e.ogoal[0] !== omx || e.ogoal[1] !== omy)) {
       gx = e.ogoal[0];
       gy = e.ogoal[1];
-      e.ogoal = [0, 0];
-    } else e.ogoal = [hp.x, hp.y];
-  } else e.ogoal = [0, e.ogoal[1]];
+      e.ogoal = [0, e.ogoal[1]];
+    } else {
+      const w = wantdoor(level, rules.opaque, blocked, omx, omy, hp);
+      if (w === null || (w.x === omx && w.y === omy)) {
+        gx = hp.x;
+        gy = hp.y;
+      } else {
+        gx = w.x;
+        gy = w.y;
+        if (e) e.ogoal = [gx, gy];
+      }
+    }
+  } else if (e) e.ogoal = [0, e.ogoal[1]];
   goal.x = gx;
   goal.y = gy;
   return appr;

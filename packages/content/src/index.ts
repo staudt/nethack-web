@@ -2,6 +2,7 @@ import { meltIce, registerIce } from './ice';
 import type { Mod } from '@nh/core';
 import { ACTIONS } from './actions';
 import { DOOR_ACTIONS } from './door';
+import { initrack, settrack } from './track';
 import { BRAINS } from './brains';
 import { MONSTERS } from './monsters';
 import { OBJECTS, APPEARANCES } from './objects';
@@ -155,6 +156,10 @@ export const vanillaMod: Mod = {
     for (const a of RUN_ACTIONS) api.defineAction(a);
     for (const a of ITEM_ACTIONS) api.defineAction(a);
     api.on('loadLevel', getbones); // m31: bones before a level is made (mklev()'s getbones())
+    // m32: the hero's trail, once a turn before the other once-a-turn work (allmain.c's settrack()
+    // after u_calc_moveamt(), before glibr() and nh_timeout()); a new level starts a new one
+    api.on('endOfTurn', settrack, { priority: 3 });
+    api.on('levelChange', initrack);
     registerTwoweapon(api); // #twoweapon (X)
     registerConduct(api); // #conduct (M-C)
     registerOverview(api); // #overview (^O) and #annotate (M-A)

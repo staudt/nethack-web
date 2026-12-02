@@ -20,7 +20,9 @@ describe('the entity index matches a scan of the entities', () => {
     }
   });
 
-  test('the Plane of Water, seed 1, 120 turns', { timeout: 120000 }, () => {
+  // (300 s: since m32 step 5 the hero lives through all 120 turns of the crowded plane (she died
+  // at turn 64 before), about 17 s alone with the index check and past 120 s in a full `pnpm check`)
+  test('the Plane of Water, seed 1, 120 turns', { timeout: 300000 }, () => {
     const r = soak([vanillaMod, endgameStartMod('water')], { seed: 1, turns: 120, checkEvery: 20 });
     expect(r.violations).toBeNull();
   });

@@ -15,6 +15,7 @@ import {
   DIRS,
   getPlayer,
   inBounds,
+  inventoryOf,
   isVisible,
   shownId,
   type AttackDef,
@@ -1107,7 +1108,55 @@ const MSEEN_OF: Readonly<Partial<Record<AttackDef['ad'], number>>> = {
   slee: M_SEEN.sleep,
   disn: M_SEEN.disint,
   elec: M_SEEN.elec,
+  drst: M_SEEN.poison,
+  acid: M_SEEN.acid,
 };
+
+/** ref: src/mondata.c get_atkdam_type() rnd_breath_typ[]: AD_RBRE's random breath, in order */
+const RND_BREATH: readonly AttackDef['ad'][] = [
+  'magm',
+  'fire',
+  'cold',
+  'slee',
+  'disn',
+  'elec',
+  'drst',
+  'acid',
+];
+
+/** ref: include/monattk.h DISTANCE_ATTK_TYPE(): spit, breath, spell or gaze */
+export const distanceAttk = (at: AttackDef['at']): boolean =>
+  at === 'spit' || at === 'breath' || at === 'magic' || at === 'gaze';
+
+/**
+ * The monster has a ranged attack (spit, breath, spell or gaze) whose damage it has not seen her
+ * resist; a random breath (AD_RBRE) rolls its kind each time (rn2(8)).
+ * ref: src/mhitu.c ranged_attk_available(); include/monattk.h DISTANCE_ATTK_TYPE();
+ * src/mondata.c get_atkdam_type()
+ */
+export function rangedAttkAvailable(ctx: Ctx, monId: EntityId, def: MonsterDef): boolean {
+  for (const a of def.attacks) {
+    if (!distanceAttk(a.at)) continue;
+    const typ = a.ad === 'rbre' ? (RND_BREATH[ctx.rng.rn2(RND_BREATH.length)] ?? a.ad) : a.ad;
+    if (!mSeenres(ctx, monId, MSEEN_OF[typ] ?? 0)) return true;
+  }
+  return false;
+}
+
+/**
+ * It wields a launcher and carries ammo for it (`inv`: its inventory when the caller has it).
+ * ref: src/mthrowu.c m_has_launcher_and_ammo()
+ */
+export function mHasLauncherAndAmmo(
+  ctx: Pick<Ctx, 'state' | 'defs'>,
+  monId: EntityId,
+  inv: readonly Entity[] = inventoryOf(ctx.state, monId),
+): boolean {
+  const mwep = inv.find((o) => o.c.item?.equipped === 'weapon');
+  const wdef = mwep ? ctx.defs.object(mwep.def) : null;
+  if (!wdef || !isLauncher(wdef)) return false;
+  return inv.some((o) => ammoAndLauncher(ctx.defs.object(o.def), wdef));
+}
 
 /** An AT_MAGC attack buzzmu() can cast from afar (C's ranged_attk_available() for AT_MAGC). */
 export function buzzmuAvailable(ctx: Pick<Ctx, 'state'>, monId: EntityId, atk: AttackDef): boolean {

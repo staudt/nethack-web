@@ -174,15 +174,26 @@ describe('no ranged attacks from weapons on the Rogue level', () => {
   });
 
   test('it comes to her and fights in melee instead', () => {
+    // (m32 step 5: 5.0's m_balks_at_approaching() keeps a monster wielding a launcher with ammo
+    // away from her, on the Rogue level too, so the one that closes in throws daggers; the
+    // archer hangs back and never fires)
     const r = room();
     rogue(getLevel(r.state));
-    const a = archer(r, 8);
+    const id = mon(r.state, 'nh:soldier', 8, 2).id;
+    const daggers = give(r.state, id, 'nh:dagger', 20);
     const hp0 = getPlayer(r.state).c.hp!.cur;
     for (let i = 0; i < 60 && getPlayer(r.state).c.hp!.cur === hp0; i++) r.step({ type: 'wait' });
     expect(getPlayer(r.state).c.hp!.cur).toBeLessThan(hp0);
-    const p = ent(r.state, a.id).c.pos!;
+    const p = ent(r.state, id).c.pos!;
     expect(Math.max(Math.abs(p.x - 2), Math.abs(p.y - 2))).toBe(1);
-    expect(quan(r, a.arrows)).toBe(20);
+    expect(quan(r, daggers)).toBe(20);
+    const o = room();
+    rogue(getLevel(o.state));
+    const a = archer(o, 8);
+    for (let i = 0; i < 30; i++) o.step({ type: 'wait' });
+    const q = ent(o.state, a.id).c.pos!;
+    expect(Math.max(Math.abs(q.x - 2), Math.abs(q.y - 2))).toBeGreaterThan(1);
+    expect(quan(o, a.arrows)).toBe(20);
   });
 
   test('breath still comes from afar, as in NetHack', () => {

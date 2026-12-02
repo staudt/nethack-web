@@ -317,6 +317,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   ustuck: 'game',
   uswallow: 'game',
   uswapwep: 'game',
+  utrack: 'game', // her trail (track.ts; C's utrack[], saved with the game)
   utrap: 'game',
   uvibrated: 'game',
   vanquished: 'game',

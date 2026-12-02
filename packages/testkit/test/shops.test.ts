@@ -258,6 +258,10 @@ describe('the shops of a real Minetown', () => {
     expect(checkInvariants(state, defs, { doorsChecked })).toEqual([]);
     for (let t = 0; t < 300 && !state.gameOver; t++) {
       engine.stepAll(state, { type: 'wait' });
+      // a monster reading an unknown scroll in her sight asks for a type name (m32 step 3;
+      // the minetn-7 runs meet one since m32 step 5's trail and keeping distance)
+      if (state.pendingPrompt?.prompt.id === 'call-type')
+        engine.step(state, { type: 'answer', promptId: 'call-type', value: null });
       for (const { id, e } of shks) {
         const m = state.entities[String(id)];
         const p = m?.c.pos;

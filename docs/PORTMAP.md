@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-281 NetHack files, 7328 citations.
+282 NetHack files, 7348 citations.
 
 ## dat/Arc-fila.lua
 
@@ -721,7 +721,7 @@ whole. A missing function may still be ported under a citation this parser canno
 ## include/hacklib.h
 
 - `dist2()`: `packages/content/src/monmove.ts`
-- `distmin()`: `packages/content/src/monmove.ts`
+- `distmin()`: `packages/content/src/monmove.ts`, `packages/content/src/track.ts`
 
 ## include/mcastu.h
 
@@ -750,6 +750,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `AD_()`: `packages/content/src/artilist.ts`
 - `AD_MAGM()`: `packages/content/src/hero.ts`
 - `AT_()`: `packages/content/src/hero.ts`, `packages/core/src/types/mod.ts`
+- `DISTANCE_ATTK_TYPE()`: `packages/content/src/mthrowu.ts`
 
 ## include/mondata.h
 
@@ -1071,6 +1072,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/trap.ts`, `packages/core/src/types/level.ts`, `packages/core/src/types/mod.ts`
 - `Trap_Effect_Finished()`: `packages/content/src/trap.ts`
+- `fixed_tele_trap()`: `packages/content/src/trap.ts`
 - `is_hole()`: `packages/content/src/trapstate.ts`
 - `is_magical_trap()`: `packages/content/src/trap.ts`
 - `is_pit()`: `packages/content/src/trapstate.ts`
@@ -1676,6 +1678,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dog_nutrition()`: `packages/content/src/dog.ts`, `packages/content/src/dogmove.ts`
 - `dog_starve()`: `packages/content/src/dogmove.ts`
 - `droppables()`: `packages/content/src/dogmove.ts`
+- `wantdoor()`: `packages/content/src/dogmove.ts`
 
 ## src/dokick.c
 
@@ -2304,6 +2307,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mswings_verb()`: `packages/content/src/combat.ts`, `packages/content/src/mthrowu.en.ts`
 - `mtrapped_in_pit()`: `packages/content/src/trapstate.ts`
 - `passiveum()`: `packages/content/src/passiveum.ts`
+- `ranged_attk_available()`: `packages/content/src/mthrowu.ts`
 - `stop_occupation()`: `packages/content/src/travel.ts`
 - `summonmu()`: `packages/content/src/combat.ts`, `packages/content/src/were.ts`
 - `u_slip_free()`: `packages/content/src/adtyping.ts`
@@ -2625,6 +2629,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `breakarm()`: `packages/content/src/mondata.ts`
 - `can_blnd()`: `packages/content/src/adtyping.ts`
 - `can_blow()`: `packages/content/src/music.ts`
+- `can_track()`: `packages/content/src/monmove.ts`
 - `cvt_adtyp_to_mseenres()`: `packages/content/src/mthrowu.ts`
 - `defended()`: `packages/content/src/artidef.ts`
 - `gender()`: `packages/content/src/gender.ts`
@@ -2680,6 +2685,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `leppie_avoidance()`: `packages/content/src/monmove.ts`
 - `leppie_stash()`: `packages/content/src/monmove.ts`
 - `m_avoid_soko_push_loc()`: `packages/content/src/dogmove.ts`
+- `m_balks_at_approaching()`: `packages/content/src/monmove.ts`
 - `m_break_boulder()`: `packages/content/src/messages.en.ts`, `packages/content/src/monmove.ts`
 - `m_can_break_boulder()`: `packages/content/src/monmove.ts`
 - `m_digweapon_check()`: `packages/content/src/mdig.ts`
@@ -2729,6 +2735,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `lined_up()`: `packages/content/src/monmove.ts`, `packages/content/src/muse.ts`
 - `linedup()`: `packages/content/src/monmove.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/muse.ts`, `packages/content/src/priest.ts`
 - `linedup_callback()`: `packages/content/src/muse.ts`
+- `m_has_launcher_and_ammo()`: `packages/content/src/mthrowu.ts`
 - `m_lined_up()`: `packages/content/src/muse.ts`
 - `m_throw()`: `packages/content/src/mthrowu.en.ts`, `packages/content/src/mthrowu.ts`
 - `monmulti()`: `packages/content/src/mthrowu.ts`
@@ -3753,6 +3760,14 @@ whole. A missing function may still be ported under a citation this parser canno
 - `topten()`: `packages/app/src/scores.ts`, `packages/content/src/disclose.ts`, `packages/ui/src/gameover.ts`
 - `tt_doppel()`: `packages/content/src/newcham.ts`
 
+## src/track.c
+
+- (file): `packages/content/src/track.ts`
+- `gettrack()`: `packages/content/src/track.ts`
+- `hastrack()`: `packages/content/src/track.ts`
+- `initrack()`: `packages/content/src/track.ts`
+- `settrack()`: `packages/content/src/track.ts`
+
 ## src/trap.c
 
 - (file): `packages/content/src/magictrap.ts`, `packages/content/src/mazefill.ts`, `packages/content/src/reach.ts`, `packages/content/src/untrap.ts`, `packages/core/src/types/mod.ts`
@@ -3988,11 +4003,11 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/vision.c
 
 - (file): `packages/content/src/mcastu.ts`, `packages/content/src/mhitu.ts`, `packages/content/src/travel.ts`, `packages/content/src/vault.ts`, `packages/content/src/watch.ts`, `packages/core/src/perception.ts`, `packages/core/src/types/mod.ts`
-- `circle_data()`: `packages/content/src/read.ts`, `packages/core/src/vision.ts`
+- `circle_data()`: `packages/content/src/dogmove.ts`, `packages/content/src/read.ts`, `packages/core/src/vision.ts`
 - `circle_start()`: `packages/core/src/vision.ts`
 - `clear_path()`: `packages/content/src/clearpath.ts`
 - `couldsee()`: `packages/content/src/apparxy.ts`
-- `do_clear_area()`: `packages/content/src/read.ts`
+- `do_clear_area()`: `packages/content/src/dogmove.ts`, `packages/content/src/read.ts`
 - `does_block()`: `packages/content/src/boulder.ts`, `packages/content/src/region.ts`, `packages/content/src/terrain.ts`, `packages/core/src/objects.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/vision.ts`
 - `howmonseen()`: `packages/content/src/lookat.ts`
 - `vision_recalc()`: `packages/content/src/perception.ts`, `packages/core/src/engine.ts`, `packages/core/src/perception.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/vision.ts`

@@ -66,7 +66,16 @@ import {
   minvent,
   setMonFlag,
 } from './mongear';
-import { buzzmuAvailable, mattackRanged } from './mthrowu';
+import {
+  MON_POLE_DIST,
+  buzzmuAvailable,
+  distanceAttk,
+  mHasLauncherAndAmmo,
+  mattackRanged,
+  rangedAttkAvailable,
+} from './mthrowu';
+import { isPole } from './skills';
+import { uWieldArt } from './artistate';
 import {
   findDefensive,
   findMisc,
@@ -104,7 +113,16 @@ import {
 import { tactics } from './covetous';
 import { demonicBlackmail } from './demontalk';
 import { meating, setMeating } from './dog';
-import { cansee, mHarmlessTrap, mintrap, rlocMon, rlocTo, trapRemovedMon } from './trap';
+import {
+  cansee,
+  fixedTeleTrap,
+  mHarmlessTrap,
+  mintrap,
+  rlocMon,
+  rlocTo,
+  trapRemovedMon,
+} from './trap';
+import { gettrack, hastrack } from './track';
 import { isMtrapped, monKnowsTraps } from './trapstate';
 import { isWatch, watchOnDuty } from './watch';
 import { maybeSpinWeb } from './web';
@@ -202,6 +220,48 @@ function leppieAvoidance(ctx: Ctx, id: EntityId, def: MonsterDef): boolean {
   const ygold = findgold(ctx, ctx.state.playerId);
   return lepgold !== null && (lepgold.c.item?.quantity ?? 0) > (ygold?.c.item?.quantity ?? 0);
 }
+
+/**
+ * A hostile that sees her near (`dist2 < 25` to where it thinks she is) and would rather fight
+ * from afar keeps away (-1): one wielding a launcher with ammo for it, one with a polearm and her
+ * in its reach, one with a ranged attack (spit, breath, spell or gaze) it has not seen her resist
+ * while it is weak (under a third of its hit points) or the attack is not used up (mspec_used);
+ * else `oldappr`. Not ported: the throw-and-return weapon's preferred range (C's -2 between
+ * dist2 4 and 16 for an aklys), as monsters do not throw the aklys (DEVIATIONS "Monster
+ * movement").
+ * ref: src/monmove.c m_balks_at_approaching()
+ */
+export function mBalksAtApproaching(ctx: Ctx, oldappr: number, mon: Entity, ap: Pos): number {
+  const m = mon.c.monster;
+  const pos = mon.c.pos;
+  if (!m || !pos) return oldappr;
+  const edist = dist2(pos.x, pos.y, ap.x, ap.y);
+  // peaceful, far away, or can't see you (the line of sight last: it is the costly test, and
+  // the reasons to keep away below draw nothing until the ranged attack's AD_RBRE roll)
+  if (m.peaceful || edist >= 5 * 5) return oldappr;
+  // has ammo+launcher; is using a polearm and in range (one inventory lookup for both)
+  const inv = inventoryOf(ctx.state, mon.id);
+  const mwep = inv.find((o) => o.c.item?.equipped === 'weapon');
+  const armed =
+    mHasLauncherAndAmmo(ctx, mon.id, inv) ||
+    (mwep !== undefined && isPole(ctx.defs.object(mwep.def)) && edist <= MON_POLE_DIST);
+  const def = ctx.defs.monster(mon.def);
+  if (!armed && !def.attacks.some((a) => distanceAttk(a.at))) return oldappr;
+  if (!mCanSeeU(ctx, mon)) return oldappr;
+  if (armed) return -1;
+  // can attack from distance, and hp loss or attack not used
+  const hp = mon.c.hp;
+  if (
+    rangedAttkAvailable(ctx, mon.id, def) &&
+    ((hp !== undefined && hp.cur < Math.trunc((hp.max + 1) / 3)) || !mspecUsed(ctx, mon.id))
+  )
+    return -1;
+  return oldappr; // leaves appr unchanged
+}
+
+/** The monster can follow a trail: it has eyes, or she wields Excalibur. ref: src/mondata.c can_track() */
+const canTrack = (ctx: Ctx, def: MonsterDef): boolean =>
+  !def.flags.includes('noeyes') || uWieldArt(ctx.state, 'nh:excalibur');
 
 /** ref: include/mondata.h is_wanderer() */
 const isWanderer = (def: MonsterDef): boolean => def.flags.includes('wander');
@@ -603,7 +663,9 @@ export function mfndpos(
         // trap type"; harmless traps are neither avoided nor marked
         const ttmp = trapAt(level, nx, ny);
         let harmful = false;
-        if (ttmp && !mHarmlessTrap(ctx, e, ttmp)) {
+        // a fixed-destination teleport trap the hero used (on her trail) is marked, never avoided
+        if (ttmp && fixedTeleTrap(level, ttmp) && hastrack(ctx.state, nx, ny)) harmful = true;
+        else if (ttmp && !mHarmlessTrap(ctx, e, ttmp)) {
           if (!allowTraps && monKnowsTraps(ctx, id, ttmp.def)) continue;
           harmful = true;
         }
@@ -1000,8 +1062,9 @@ export function shkMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos = heroPos)
  * (approach) for hostiles, -1 (flee) for fleeing monsters, 0 (wander) for peacefuls, blind
  * monsters, 10 times in 11 for one she is invisible to that should see her, and, one time in
  * three, for bats. Monsters walk to and pick up items they want (m_search_items, mpickstuff).
- * Stepping toward the wrong guess attacks whatever monster is there (m_move_aggress()). Not
- * ported: ranged "balking", tracking the hero's trail, tunneling, special movers, traps.
+ * Stepping toward the wrong guess attacks whatever monster is there (m_move_aggress()). A hostile
+ * that would rather fight from afar keeps away (m_balks_at_approaching()); one that should not see
+ * her but can track heads for her trail (gettrack()). Not ported: tunneling, special movers, traps.
  */
 function mMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos): MoveStatus {
   const { m, pos, def } = monCount(ctx, id);
@@ -1076,6 +1139,16 @@ function mMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos): MoveStatus {
       appr = 0;
     // ref: m_move(): a leprechaun with more gold than she has keeps away
     if (appr === 1 && leppieAvoidance(ctx, id, def)) appr = -1;
+    // ref: m_move(): "hostiles with ranged weapon or attack try to stay away"
+    appr = mBalksAtApproaching(ctx, appr, monCount(ctx, id).e, ap);
+    // ref: m_move(): one that should not see her and can track heads for her trail next to it
+    if (!shouldSee) {
+      const cp = gettrack(ctx.state, pos.x, pos.y);
+      if (cp && canTrack(ctx, def)) {
+        goal.x = cp.x;
+        goal.y = cp.y;
+      }
+    }
   }
   if (isMStunned(ctx, id)) appr = 0;
 
@@ -1091,6 +1164,7 @@ function mMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos): MoveStatus {
       linedUp(level, rules.opaque, blocked, pos, ap) &&
       distmin(pos.x, pos.y, ap.x, ap.y) <=
         (form && throwsRocks(form) ? 20 : Math.trunc(str / 2) + 1);
+    const before = { x: goal.x, y: goal.y };
     if ((appr !== 1 || !inLine) && mSearchItems(ctx, id, level, rules.opaque, blocked, goal, ap)) {
       // standing on something wanted: postmov() -> eating, then mpickstuff()
       if (monEatsHere(ctx, id)) return 'died';
@@ -1099,8 +1173,8 @@ function mMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos): MoveStatus {
     }
     // ref: m_search_items() finish_search: a fleeing monster that found something to go for heads
     // for it, unless the hero is within 3 squares (then it keeps running from her). (Found an item
-    // = the goal moved off the hero; an item on the hero's own square is not told apart.)
-    if (appr === -1 && (goal.x !== ap.x || goal.y !== ap.y)) {
+    // = the search moved the goal; an item on the goal's own square is not told apart.)
+    if (appr === -1 && (goal.x !== before.x || goal.y !== before.y)) {
       if (distmin(pos.x, pos.y, ap.x, ap.y) <= 3) {
         goal.x = ap.x;
         goal.y = ap.y;

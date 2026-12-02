@@ -11,6 +11,7 @@
 // rloc_to_core(), u_teleport_mon() (the spots come from teleport.ts)
 import { deaf } from './deafstate';
 import { youHear } from './hear';
+import { settrack } from './track';
 import { dismountSteed, isSteed, riding, setUmoved, uSteed, withSteedAt } from './steedstate';
 import { msgParam } from './mname';
 import { monHasAmulet, uHave } from './uhave';
@@ -330,6 +331,13 @@ const posOf = (v: unknown): XY | undefined => {
     ? { x: o['x'], y: o['y'] }
     : undefined;
 };
+
+/** A teleportation trap with a fixed destination. ref: include/trap.h fixed_tele_trap() */
+export function fixedTeleTrap(level: Level, t: Trap): boolean {
+  if (t.def !== TRAP.tele) return false;
+  const d = dataOf(t).teledest;
+  return d !== undefined && inBounds(level, d.x, d.y);
+}
 
 export function dataOf(t: Trap): TrapData {
   const d = t.data;
@@ -2794,6 +2802,7 @@ export function teleTrap(ctx: Ctx, levelId: string, trap: Trap): void {
       deltrap(ctx, levelId, trap);
       vaultTele(ctx);
     } else if (dest && inBounds(level, dest.x, dest.y)) {
+      settrack(ctx); // the trap's square joins her trail: monsters may follow her through it
       let mon = mAt(ctx.state, level.id, dest.x, dest.y);
       if (mon) {
         const cc = mnextoPos(ctx, level, mon.id, dest);
