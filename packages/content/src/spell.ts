@@ -31,6 +31,7 @@ import { aggravate } from './mstate';
 import { BOOK_OF_THE_DEAD, deadbook } from './deadbook';
 import { nomul } from './nomul';
 import { discover, isKnown } from './o_init';
+import { trycall } from './trycall';
 import { P, hasProp, makeBlinded, makeConfused, timeoutLeft, wornIn } from './props';
 import { P_BASIC, P_EXPERT, P_SKILLED, P_UNSKILLED, skillLevel } from './skills';
 import { percentSuccess, spellSchoolKey, spellSkill } from './spellcalc';
@@ -265,7 +266,8 @@ function confusedBook(ctx: Ctx, book: Entity): boolean {
   if (!ctx.rng.rn2(3) && book.def !== BOOK_OF_THE_DEAD) {
     say(ctx, 'spell.confused_tear');
     say(ctx, 'spell.tear');
-    useup(ctx, book.id); // trycall() is not ported
+    trycall(ctx, book);
+    useup(ctx, book.id);
     return true;
   }
   say(ctx, spbookOf(ctx).book === book.id ? 'spell.over_and_over_next' : 'spell.over_and_over');
@@ -411,7 +413,8 @@ function studyRoll(ctx: Ctx, book: Entity): number {
     const extra = studyTime(ctx);
     if (gone || !ctx.rng.rn2(3)) {
       if (!gone) say(ctx, 'spell.crumbles');
-      useup(ctx, book.id); // trycall() is not ported
+      trycall(ctx, book);
+      useup(ctx, book.id);
     }
     return NORMAL_SPEED + extra;
   }

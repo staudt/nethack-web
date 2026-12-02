@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { SPELLBOOK_CLASSES, isKnown, shuffleAll } from '../src/o_init';
 import { KEEN, knownSpells } from '../src/spell';
 import { addMon } from './helpers';
-import { defs, engine, levelSetup, render } from './itemHelpers';
+import { defs, engine, levelSetup, render, skipCall } from './itemHelpers';
 
 type Setup = ReturnType<typeof levelSetup>;
 
@@ -111,6 +111,10 @@ describe('studying a spellbook', () => {
       const turn = s.state.turn;
       const text = s.text(read(s, b));
       if (text[0] === 'You begin to memorize the runes.') continue; // rnd(20) <= 1
+      // a crumbled unknown book asks "Call a ... spellbook:" first; time passes once answered
+      if (text.includes('The spellbook crumbles to dust!'))
+        expect(s.state.pendingPrompt?.prompt.id).toBe('call-type');
+      skipCall(s.state);
       // sleep is level 3: rn2(3) picks the teleport (not ported), aggravate or blindness
       const effect = text[0] ?? '';
       effects.add(effect);

@@ -33,7 +33,7 @@ import { levAtWill, levAtWillFlag, levitating } from '../src/trapstate';
 import { pwOf, setPw } from '../src/uenergy';
 import { T } from '../src/terrain';
 import { addMon } from './helpers';
-import { engine, itemOf, obj, plainBottles, plainKit, render } from './itemHelpers';
+import { engine, itemOf, obj, plainBottles, plainKit, render, skipCall } from './itemHelpers';
 import { mapSetup } from './maps';
 
 type M = ReturnType<typeof mapSetup>;
@@ -54,8 +54,15 @@ function make(rows: string[] = ROOM, seed = 1): M {
   hero(m.state).c.hp = { cur: 500, max: 500 };
   return m;
 }
-const mod = (m: M, action: string, args?: Record<string, unknown>): StepResult =>
-  m.step({ type: 'mod', action: action as DefId, ...(args ? { args: args as never } : {}) });
+const mod = (m: M, action: string, args?: Record<string, unknown>): StepResult => {
+  const r = m.step({
+    type: 'mod',
+    action: action as DefId,
+    ...(args ? { args: args as never } : {}),
+  });
+  skipCall(m.state); // an unknown type that showed nothing asks for a name
+  return r;
+};
 function potion(m: M, name: string, buc: Buc): EntityId {
   plainBottles(m.state, `nh:potion_of_${name}`); // no djinni or ghost instead of the drink
   const id = mksobj(m.ctx, obj(`nh:potion_of_${name}`), {

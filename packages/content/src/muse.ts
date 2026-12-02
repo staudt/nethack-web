@@ -25,8 +25,7 @@
 // by the mysterious force climbing out of Gehennom.
 //
 // Not ported: Pestilence, Fort Ludios (m_next2m(): never reached), tins (no lizard tin), pools (but
-// the wand of create monster's spot), lava, ice and drawbridges, `trycall()` (naming unknown types), the fire and
-// frost horns and the expensive camera (no such objects), Half_spell_damage (no source). The
+// the wand of create monster's spot), lava, ice and drawbridges, the fire and frost horns and the expensive camera (no such objects), Half_spell_damage (no source). The
 // scroll of earth spares her steed, as C's own "TODO: handle steeds" does (it is off the map).
 import { deaf } from './deaf';
 import { youHear } from './hear';
@@ -167,6 +166,7 @@ import { losehp } from './hp';
 import { P, hasProp } from './props';
 import { findAc, findMac } from './stats';
 import { discover } from './o_init';
+import { trycall } from './trycall';
 import { doname, xnameOf } from './objnam';
 import { canSpotMon, monNam, rndmonnam, someMonNam } from './perception';
 import { DJINNI, GHOST, MILKY, SMOKY, objdescrIs, occupantDraw } from './bottle';
@@ -1135,7 +1135,9 @@ export function useDefensive(ctx: Ctx, id: EntityId, c: MuseChoice<MuseDef>): Mu
       mFlee();
       // "we want to be able to access otmp after the teleport but it might get destroyed if
       // still in mtmp's inventory ... so take it out in advance"
-      mreadmsg(ctx, mon, otmp);
+      // (C's `iflags.last_msg != PLNMSG_enum`: mreadmsg() gave a message whenever it observed
+      // the scroll)
+      const observed = mreadmsg(ctx, mon, otmp);
       useOne(ctx, id, otmp);
       if (cursed || isMConfused(ctx, id)) {
         const nlev = randomTeleportLevel(ctx, level);
@@ -1145,6 +1147,8 @@ export function useDefensive(ctx: Ctx, id: EntityId, c: MuseChoice<MuseDef>): Mu
           if (vismon) say(ctx, 'muse.shudders', { mon: name() });
         } else migrateToLevel(ctx, mon, levelIdFor(ctx.state, levelAtDepth(ctx, level, nlev)));
       } else mTele(ctx, mon, vismon, oseen, SCR_TELEPORTATION);
+      // m_tele() handles makeknown(); trycall() is a no-op once the type is discovered
+      if (observed) trycall(ctx, otmp);
       return 2;
     }
     case 'wan_digging': {
@@ -1224,7 +1228,7 @@ export function useDefensive(ctx: Ctx, id: EntityId, c: MuseChoice<MuseDef>): Mu
       const conf = isMConfused(ctx, id);
       if (conf || otmp.c.item?.buc === 'cursed') cnt += 12;
       const pm = conf && ctx.defs.isMonster(ACID_BLOB) ? ctx.defs.monster(ACID_BLOB) : null;
-      mreadmsg(ctx, mon, otmp);
+      const observed = mreadmsg(ctx, mon, otmp);
       let known = false;
       while (cnt--) {
         const cc = mnextoPos(ctx, level, null, { x: p.x, y: p.y });
@@ -1235,6 +1239,7 @@ export function useDefensive(ctx: Ctx, id: EntityId, c: MuseChoice<MuseDef>): Mu
       }
       // "The only case where we don't use oseen."
       if (known) discover(ctx, SCR_CREATE_MONSTER);
+      else if (observed) trycall(ctx, otmp);
       useOne(ctx, id, otmp);
       return 2;
     }
@@ -1689,14 +1694,15 @@ function mplayhorn(ctx: Ctx, mon: Entity, otmp: Entity, self: boolean): void {
  * A read scroll: "The gnome lord reads a scroll of teleportation!" when seen; otherwise "You hear
  * someone reading a scroll labeled FOO." (a square she could see within 10 remembers an unseen
  * monster), and confused "Being confused, the gnome lord mispronounces the magic words..."
- * Unseen by a deaf hero, nothing. ref: src/muse.c mreadmsg() (the unseen reader is
+ * Unseen by a deaf hero, nothing (false: she did not observe the scroll). ref: src/muse.c
+ * mreadmsg() (the unseen reader is
  * "someone"/"something": no meverseen; the "incant" rewording of an unknown label is not ported)
  */
-function mreadmsg(ctx: Ctx, mon: Entity, otmp: Entity): void {
+function mreadmsg(ctx: Ctx, mon: Entity, otmp: Entity): boolean {
   const it = otmp.c.item;
   const one: Entity = it ? { ...otmp, c: { ...otmp.c, item: { ...it, quantity: 1 } } } : otmp;
   const vismon = canseemon(ctx, mon);
-  if (!vismon && deaf(ctx.state)) return; // no feedback
+  if (!vismon && deaf(ctx.state)) return false; // no feedback
   if (vismon) {
     say(ctx, 'muse.reads', { mon: monNam(ctx, mon), item: doname(ctx.state, ctx.defs, one) });
   } else {
@@ -1719,6 +1725,7 @@ function mreadmsg(ctx: Ctx, mon: Entity, otmp: Entity): void {
   }
   if (isMConfused(ctx, mon.id))
     say(ctx, 'muse.mispronounces', { mon: vismon ? monNam(ctx, mon) : mhe(ctx, mon) });
+  return true; // observe_object(): she saw or heard it read (C's otmp->dknown)
 }
 
 /**
@@ -1916,8 +1923,7 @@ export function munslime(ctx: Ctx, mon: Entity, byYou: boolean): boolean {
  * learned when seen. With `trap`, a fire trap under it or next to it: "The lichen triggers the
  * fire trap!", or it moves there first ("The lichen crawls onto a fire trap!"), and the trap goes
  * off under it (the kill is never the hero's). The cure takes its next move.
- * ref: src/muse.c muse_unslime() (trycall() is not ported; the
- * fireball is a monster's (`by` other) even when `byYou`)
+ * ref: src/muse.c muse_unslime() (the fireball is a monster's (`by` other) even when `byYou`)
  */
 function museUnslime(
   ctx: Ctx,
@@ -1966,7 +1972,8 @@ function museUnslime(
     const p = mon.c.pos;
     if (isMConfused(ctx, mon.id)) {
       if (p && cansee(ctx, p.level, p.x, p.y)) say(ctx, 'muse.pretty_fire');
-      useOne(ctx, mon.id, obj);
+      if (vis) trycall(ctx, obj);
+      useOne(ctx, mon.id, obj); // after trycall()
       vis = false; // skip makeknown() below
       res = false; // failed to cure sliming
     } else {
@@ -2501,17 +2508,22 @@ export function useMisc(ctx: Ctx, id: EntityId, c: MuseChoice<MuseMisc>): MuseRe
           const to = levelAtDepth(ctx, level, level.depth - 1);
           // "insurance against future changes..."
           if (to.dungeon !== level.dungeon || to.dlevel !== level.dlevel) {
-            if (vismon)
+            if (vismon) {
               say(ctx, 'muse.rises_up', {
                 mon: name(),
                 ceiling: { key: ceilingKey(ctx, level, p.x, p.y) },
               });
+              trycall(ctx, otmp);
+            }
             useOne(ctx, id, otmp);
             migrateToLevel(ctx, mon, levelIdFor(ctx.state, to));
             return 2;
           }
         }
-        if (vismon) say(ctx, 'muse.looks_uneasy', { mon: name() });
+        if (vismon) {
+          say(ctx, 'muse.looks_uneasy', { mon: name() });
+          trycall(ctx, otmp);
+        }
         useOne(ctx, id, otmp);
         return 2;
       }

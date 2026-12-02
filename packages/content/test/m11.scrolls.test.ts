@@ -30,7 +30,7 @@ import { pwOf, setPw, uspellOf } from '../src/uenergy';
 import { heroFormId } from '../src/upoly';
 import { isExtinct, isGenocided } from '../src/vanquished';
 import { addMon } from './helpers';
-import { defs, levelSetup, plainKit, render } from './itemHelpers';
+import { defs, levelSetup, plainKit, render, skipCall } from './itemHelpers';
 
 const probe: { fn: (ctx: Ctx) => void } = { fn: () => undefined };
 const probeMod: Mod = {
@@ -261,10 +261,13 @@ describe('scare monster', () => {
     s.mod('nh:drop', { item: id });
     const t = s.text(s.mod('nh:pickup'));
     expect(t).toContain('The scroll turns to dust as you pick it up.');
+    expect(s.state.pendingPrompt?.prompt.id).toBe('call-type'); // trycall()
+    skipCall(s.state);
     expect(ent(s, id)).toBeUndefined();
     const c = s.floor('nh:scroll_of_scare_monster');
     s.state.entities[String(c)]!.c.item!.buc = 'cursed';
     expect(s.text(s.mod('nh:pickup'))).toContain('The scroll turns to dust as you pick it up.');
+    skipCall(s.state);
     const b = s.floor('nh:scroll_of_scare_monster');
     s.state.entities[String(b)]!.c.item!.buc = 'blessed';
     s.mod('nh:pickup');

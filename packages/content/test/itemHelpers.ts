@@ -4,6 +4,7 @@ import {
   createRng,
   getPlayer,
   inventoryOf,
+  type Ctx,
   type Entity,
   type EntityId,
   type GameEvent,
@@ -20,6 +21,8 @@ export const obj = (id: string) => defs.object(id as never);
 
 export interface TestCtx extends ItemCtx {
   events: GameEvent[];
+  /** As the engine's: the prompt becomes the state's pending one (trycall.ts asks after a use). */
+  ask: Ctx['ask'];
   /** Timers asked for (not run). */
   scheduled: { delay: number; kind: string }[];
   schedule(delay: number, kind: string, data: unknown): void;
@@ -40,6 +43,9 @@ export function ctxFor(state: GameState): TestCtx {
     defs,
     events,
     emit: (e) => events.push(e),
+    ask: (prompt, handler, data) => {
+      state.pendingPrompt = { prompt, handler, data };
+    },
     spawn: (e) => {
       const id = state.nextEntityId++;
       state.entities[String(id)] = { ...e, id };
@@ -54,6 +60,15 @@ export function ctxFor(state: GameState): TestCtx {
 }
 
 export const freshState = (seed = 1): GameState => engine.newGame({ seed }).state;
+
+/**
+ * Cancels a pending "Call a bubbly potion:" (trycall.ts, asked after an unidentified type's use
+ * showed nothing) the way a player escapes it, so a test about something else can go on.
+ */
+export function skipCall(state: GameState): void {
+  if (state.pendingPrompt?.prompt.id === 'call-type')
+    engine.step(state, { type: 'answer', promptId: 'call-type', value: null });
+}
 export const heroOf = (s: GameState): Entity => getPlayer(s);
 export const itemOf = (s: GameState, id: EntityId) => {
   const it = s.entities[String(id)]?.c.item;

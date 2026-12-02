@@ -27,7 +27,7 @@ import { precheck } from '../src/muse';
 import { frozenTime } from '../src/mstate';
 import { setGenocided } from '../src/vanquished';
 import { addMon } from './helpers';
-import { itemOf, levelSetup, plainKit, render } from './itemHelpers';
+import { itemOf, levelSetup, plainKit, render, skipCall } from './itemHelpers';
 
 const probe: { fn: (ctx: Ctx) => void } = { fn: () => undefined };
 const probeMod: Mod = {
@@ -67,7 +67,11 @@ function make(seed = 1): S {
   s.step({ type: 'wait' });
   return s;
 }
-const step = (s: S, a: Parameters<typeof eng.step>[1]): StepResult => eng.stepAll(s.state, a);
+const step = (s: S, a: Parameters<typeof eng.step>[1]): StepResult => {
+  const r = eng.stepAll(s.state, a);
+  skipCall(s.state); // see invisible shows nothing: "Call a ...:"
+  return r;
+};
 const rub = (s: S, item: EntityId): StepResult =>
   step(s, { type: 'mod', action: 'nh:rub' as DefId, args: { item } });
 const quaff = (s: S, item: EntityId): StepResult =>

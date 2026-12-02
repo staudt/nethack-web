@@ -45,6 +45,7 @@ import { bknownOf, removeFromInventory } from './items';
 import { uState } from './luck';
 import { hcolor } from './magic';
 import { discover, isKnown } from './o_init';
+import { trycall } from './trycall';
 import { floatDown, floatUp, levitating, otherLevitation, sinkSpot } from './levitation';
 import { CHARGED_RINGS } from './objects';
 import { hasHead, nolimbs } from './mondata';
@@ -391,9 +392,11 @@ function amuletOn(ctx: Ctx, amul: Entity): void {
       if (newSex !== origSex)
         say(ctx, heroFemale(ctx.state) ? 'amulet.change.feminine' : 'amulet.change.masculine');
       // (already polymorphed into a single-gender monster: only the base sex changed; or
-      // Unchanging); trycall() is not ported
+      // Unchanging)
       else say(ctx, 'amulet.change.not_yourself');
       say(ctx, 'amulet.disintegrates');
+      // call_it: amulets always have dknown set
+      if (newSex === origSex) trycall(ctx, amul);
       useupAmulet(ctx);
       break;
     }

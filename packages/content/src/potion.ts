@@ -36,6 +36,7 @@ import { upolyd } from './upoly';
 import { setUlycn, ulycn, youUnwere } from './werestate';
 import { A_CHAOTIC, A_LAWFUL } from './aligntyp';
 import { heroEntity, strangeFeeling, useup } from './magic';
+import { trycall } from './trycall';
 import { abase, adjattrib, amax, poisontell, restoreAttr, type Attr } from './attrib';
 import { doEnlightenmentEffect } from './enlightenment';
 import { blessedMonsterDetect, monsterDetect } from './detect';
@@ -1002,8 +1003,8 @@ export function peffectsSpell(ctx: Ctx, book: DefId, blessed: boolean): void {
 /**
  * Drinks one potion of the stack: the effect, then discovery when the type was revealed, then
  * the potion is used up. ref: src/potion.c dopotion(). (The ghost in a milky potion and the
- * djinni in a smoky one come before it: djinni.ts bottleOccupant().) Not ported: `trycall`
- * (naming an unidentified type).
+ * djinni in a smoky one come before it: djinni.ts bottleOccupant().) An unidentified type that
+ * showed nothing asks for a name (trycall()).
  */
 function dopotion(ctx: Ctx, _user: EntityId, itemId: EntityId): void {
   const p = ctx.state.entities[String(itemId)];
@@ -1024,9 +1025,11 @@ function quaffPotion(ctx: Ctx, p: Entity, dknown: boolean): void {
     unknown = true;
     msg(ctx, hasProp(heroEntity(ctx), P.HALLUC) ? 'potion.normal_feeling' : 'potion.peculiar');
   }
-  if (dknown && !wasKnown && !unknown) {
-    discover(ctx, def);
-    moreExperienced(ctx, 0, 10); // ref: src/potion.c dodrink()
+  if (dknown && !wasKnown) {
+    if (!unknown) {
+      discover(ctx, def);
+      moreExperienced(ctx, 0, 10); // ref: src/potion.c dodrink()
+    } else trycall(ctx, p, fromSink);
   }
   useup(ctx, p.id);
 }

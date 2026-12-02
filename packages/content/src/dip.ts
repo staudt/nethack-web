@@ -5,9 +5,9 @@
 // H2Opotion_dip(), mixtype(), dip_potion_explosion(), hold_potion(), poof();
 // src/do_wear.c inaccessible_equipment(); src/shk.c alter_cost()
 //
-// Not ported (DEVIATIONS "Dipping"): poisoning weapons in sickness (no
-// `opoisoned`), naming the old potion type after a unicorn horn or amethyst changed it (docall())
-// and trycall(), livelog.
+// Not ported (DEVIATIONS "Dipping"): poisoning weapons in sickness (no `opoisoned`), livelog.
+// An unidentified potion that showed nothing asks for a name (trycall.ts), as does the old type
+// of a potion a unicorn horn or amethyst changed (C's docall() on a fake object).
 import { deaf } from './deafstate';
 import { bumpConduct } from './conduct';
 import {
@@ -46,6 +46,7 @@ import { isCorrodeable, isRustprone, isWeptool } from './material';
 import { mkobj } from './mkobj';
 import { wakeNearto } from './noise';
 import { discover } from './o_init';
+import { trycall } from './trycall';
 import { doname, xnameOf } from './objnam';
 import { objUnpolyable, polyObj } from './polyobj';
 import { potionbreathe } from './potionhit';
@@ -371,8 +372,11 @@ function holdPotion(ctx: Ctx, potion: Entity, dropKey: string): void {
   );
 }
 
-/** ref: src/potion.c poof(): the potion is used up (trycall() is not ported). */
-const poof = (ctx: Ctx, potion: Entity): void => useup(ctx, potion.id);
+/** ref: src/potion.c poof(): she may name the potion's type, then it is used up. */
+const poof = (ctx: Ctx, potion: Entity): void => {
+  trycall(ctx, potion);
+  useup(ctx, potion.id);
+};
 
 /** ref: include/hack.h Blindfolded_only: the blindfold is the only thing keeping her blind */
 function blindfoldedOnly(ctx: Ctx): boolean {
@@ -658,6 +662,7 @@ function fillLamp(ctx: Ctx, obj: Entity, potion: Entity): number {
  */
 function neutralize(ctx: Ctx, obj: Entity, potion: Entity, mixture: DefId): number {
   const pit = potion.c.item!;
+  const oldDef = potion.def;
   const old = potionDescr(ctx, potion.def);
   const more = pit.quantity > 1;
   const single = more ? ctx.state.entities[String(splitStack(ctx, potion.id, 1))]! : potion;
@@ -674,6 +679,8 @@ function neutralize(ctx: Ctx, obj: Entity, potion: Entity, mixture: DefId): numb
     const that = more ? '_that' : '';
     if (mixture === POT.water && !halluc(ctx)) say(ctx, `dip.clears${that}`, { old });
     else say(ctx, `dip.turns${that}`, { old, color: potionDescr(ctx, mixture) });
+    // the old type, if it was neither known nor called: docall() on a fake object of that type
+    trycall(ctx, { ...single, def: oldDef });
   }
   // remove the potion from her pack and put it back, possibly stacking it
   holdPotion(ctx, single, 'dip.juggle_drop');
@@ -731,7 +738,8 @@ export function potionDip(ctx: Ctx, obj: Entity | 'hands', potion: Entity): numb
       item: xnameOf(ctx.state, ctx.defs, obj),
       color: blind(ctx) ? { key: 'dip.wrinkled' } : hcolor(ctx, isDiluted(pit) ? 'orange' : 'red'),
     });
-    return NORMAL_SPEED; // didn't go poof
+    trycall(ctx, potion); // didn't go poof
+    return NORMAL_SPEED;
   }
 
   if (potion.def === POT.water && obj.def === TOWEL) {

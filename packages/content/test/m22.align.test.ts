@@ -42,7 +42,16 @@ import { priestName, type Epri } from '../src/epri';
 import { mksobj } from '../src/items';
 import { polymon } from '../src/polyself';
 import { setUlycn, ulycn } from '../src/werestate';
-import { engine, itemOf, levelSetup, obj, plainBottles, plainKit, render } from './itemHelpers';
+import {
+  engine,
+  itemOf,
+  levelSetup,
+  obj,
+  plainBottles,
+  plainKit,
+  render,
+  skipCall,
+} from './itemHelpers';
 import { playAs } from './helpers';
 
 const BASE = engine.newGame({ seed: 1 }).state;
@@ -232,7 +241,9 @@ const drink = (s: S, buc: Buc): StepResult => {
   plainBottles(s.state, 'nh:potion_of_water');
   const id = mksobj(s.ctx, obj('nh:potion_of_water'), { init: false, carriedBy: s.state.playerId });
   itemOf(s.state, id).buc = buc;
-  return s.mod('nh:quaff', { item: id });
+  const r = s.mod('nh:quaff', { item: id });
+  skipCall(s.state); // water is not identified by some of its effects
+  return r;
 };
 const quaff = (s: S, buc: Buc): string[] => s.text(drink(s, buc));
 

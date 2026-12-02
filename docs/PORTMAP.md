@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-281 NetHack files, 7303 citations.
+281 NetHack files, 7312 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1540,6 +1540,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `stairway_find_from()`: `packages/content/src/ladder.ts`
 - `teleport_sink()`: `packages/content/src/sink.ts`
 - `temperature_change_msg()`: `packages/content/src/temperature.ts`
+- `trycall()`: `packages/content/src/trycall.ts`
 - `u_on_newpos()`: `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `u_stuck_cannot_go()`: `packages/content/src/actions.ts`
 - `uescaped_shaft()`: `packages/content/src/trap.ts`
@@ -1556,7 +1557,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `coyotename()`: `packages/content/src/lookat.ts`
 - `do_mgivenname()`: `packages/content/src/bonesopt.ts`, `packages/content/src/call.ts`, `packages/content/src/mname.en.ts`
 - `do_oname()`: `packages/content/src/call.ts`
-- `docall_xname()`: `packages/content/src/call.ts`
+- `docall()`: `packages/content/src/call.ts`, `packages/content/src/items.en.ts`, `packages/content/src/trycall.ts`
+- `docall_xname()`: `packages/content/src/call.ts`, `packages/content/src/trycall.ts`
 - `docallcmd()`: `packages/content/src/call.ts`
 - `ghostnames()`: `packages/content/src/generation.ts`
 - `hcolor()`: `packages/content/src/hcolor.ts`
@@ -2738,7 +2740,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/muse.c
 
-- (file): `packages/content/src/muse.en.ts`
+- (file): `packages/content/src/muse.en.ts`, `packages/content/src/muse.ts`
 - `MUSE_()`: `packages/content/src/muse.ts`
 - `cures_sliming()`: `packages/content/src/muse.ts`
 - `cures_stoning()`: `packages/content/src/musestate.ts`
@@ -2876,7 +2878,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `no_man()`: `packages/content/src/objnam_read.ts`
 - `not_fully_identified()`: `packages/content/src/objnam.ts`
 - `obj_is_pname()`: `packages/content/src/objnam.ts`
-- `obj_typename()`: `packages/content/src/objnam.ts`
+- `obj_typename()`: `packages/content/src/itemactions.ts`, `packages/content/src/objnam.ts`
 - `one_off()`: `packages/content/src/objnam_read.ts`
 - `otense()`: `packages/content/src/read.ts`, `packages/content/src/seffect.ts`
 - `paydoname()`: `packages/content/src/objnam.ts`

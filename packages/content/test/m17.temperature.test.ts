@@ -24,7 +24,7 @@ import { mkobj } from '../src/mkobj';
 import { mspeed } from '../src/mstate';
 import { hellishSmokeMesg, levelTemperature, temperatureShift } from '../src/temperature';
 import { T, setTerrain } from '../src/terrain';
-import { render } from './itemHelpers';
+import { render, skipCall } from './itemHelpers';
 
 const probe: { fn: (ctx: Ctx) => void } = { fn: () => undefined };
 const probeMod: Mod = {
@@ -49,7 +49,9 @@ const texts = (events: readonly GameEvent[]): string[] =>
   events.flatMap((e) => (e.type === 'msg' ? [render({ key: e.key, params: e.params ?? {} })] : []));
 const run = (state: GameState, fn: (ctx: Ctx) => void): string[] => {
   probe.fn = fn;
-  return texts(engine.step(state, { type: 'mod', action: 'tp:run' as DefId }).events);
+  const out = texts(engine.step(state, { type: 'mod', action: 'tp:run' as DefId }).events);
+  skipCall(state); // a boiled unknown potion asks for a name
+  return out;
 };
 const temp = (state: GameState, level: Level): number => levelTemperature({ state, defs }, level);
 const go = (state: GameState, dlevel: number, at: 'up' | 'random' = 'random'): string[] =>

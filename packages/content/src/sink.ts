@@ -8,9 +8,9 @@
 // quaff of case 4's random potion as an argument; the drop path (itemactions.ts) and the
 // levitation checks (levitation.ts) sit below this module and get dosinkring() and dosinkfall()
 // at registration (`setSinkRing()`, `setSinkFall()`).
-// Not ported: trycall() (naming an unidentified type, nowhere in the port), so a ring's line
-// names it only to the player; selftouch() and stop_donning() (no multi-turn donning). The ring
-// the sink keeps 1 time in 5 lies buried under it (m30).
+// A ring's line (or a poured potion's) asks her to name its type (trycall.ts). Not ported:
+// selftouch() and stop_donning() (no multi-turn donning). The ring the sink keeps 1 time in 5
+// lies buried under it (m30).
 import { deaf } from './deaf';
 import { youHear } from './hear';
 import {
@@ -50,6 +50,7 @@ import { isWeptool, objResists } from './material';
 import { mkobj, mkobjAt } from './mkobj';
 import { M_SEEN, monstseesu, monstunseesu } from './musestate';
 import { xnameOf } from './objnam';
+import { trycall } from './trycall';
 import { canSpotMon, monNam, rndmonnam } from './perception';
 import { polyself } from './polyself';
 import { potionbreathe } from './potionhit';
@@ -366,8 +367,9 @@ export function dosinkring(ctx: Ctx, obj: Entity): void {
       if (obj.def === 'nh:ring_of_searching')
         say(ctx, 'sink.ring.searching', { item: yname(ctx, obj) });
       else say(ctx, 'sink.ring.slow_digestion');
-      // giveback: (trycall() is not ported)
+      // giveback:
       dropx(ctx, obj);
+      trycall(ctx, obj);
       return;
     case 'nh:ring_of_levitation':
       say(ctx, 'sink.ring.levitation');
@@ -458,8 +460,8 @@ export function dosinkring(ctx: Ctx, obj: Entity): void {
     else if (obj.def === 'nh:ring_of_warning')
       say(ctx, 'sink.ring.glows', { color: hcolor(ctx, 'white') });
   }
-  // ideed: trycall() is not ported
-  if (!ideed && !nosink) youHear(ctx, 'sink.ring_bouncing');
+  if (ideed) trycall(ctx, obj);
+  else if (!nosink) youHear(ctx, 'sink.ring_bouncing');
   if (!ctx.rng.rn2(20) && !nosink) {
     say(ctx, 'sink.backs_up', { item: ctx.defs.itemName(ctx.state, obj) });
     dropx(ctx, obj);
@@ -511,26 +513,34 @@ export function dipsink(ctx: Ctx, obj: Entity | 'hands'): void {
   say(ctx, (obj.c.item?.quantity ?? 1) > 1 ? 'sink.pour_one_of' : 'sink.pour', {
     item: xnameOf(ctx.state, ctx.defs, obj),
   });
-  // (try_call: trycall() is not ported)
+  let tryCall = false;
   switch (obj.def) {
     case 'nh:potion_of_polymorph':
       polymorphSink(ctx);
+      tryCall = true;
       break;
     case POT_OIL:
       say(ctx, blind(ctx) ? 'fountain.nothing_happens' : 'sink.oily_film');
+      tryCall = !blind(ctx);
       break;
     case POT_ACID:
       // acts like a drain cleaner product
+      tryCall = true;
       if (!blind(ctx)) say(ctx, 'sink.less_clogged');
       else if (!deaf(ctx.state)) youHear(ctx, 'sink.sucking_sound');
-      else say(ctx, 'fountain.nothing_happens');
+      else {
+        say(ctx, 'fountain.nothing_happens');
+        tryCall = false;
+      }
       break;
     case 'nh:potion_of_levitation':
       sinkBacksUp(ctx, at.x, at.y);
+      tryCall = true;
       break;
     case 'nh:potion_of_object_detection':
       if (notLootedYet) {
         say(ctx, 'sink.sense_ring');
+        tryCall = true;
         break;
       }
       say(ctx, 'fountain.nothing_happens');
@@ -555,6 +565,7 @@ export function dipsink(ctx: Ctx, obj: Entity | 'hands'): void {
       break;
     }
   }
+  if (tryCall) trycall(ctx, obj);
   if (ctx.state.entities[String(obj.id)]) useup(ctx, obj.id);
 }
 

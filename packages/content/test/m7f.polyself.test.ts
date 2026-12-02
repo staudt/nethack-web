@@ -28,7 +28,7 @@ import { P, hasProp, setIntrinsic, updateWornProps } from '../src/props';
 import { heroFormId, upolyOf } from '../src/upoly';
 import { setUlycn } from '../src/werestate';
 import { addMon } from './helpers';
-import { itemOf, levelSetup, plainKit, render } from './itemHelpers';
+import { itemOf, levelSetup, plainKit, render, skipCall } from './itemHelpers';
 
 const probe: { fn: (ctx: Ctx) => void } = { fn: () => undefined };
 const probeMod: Mod = {
@@ -565,6 +565,7 @@ describe('lycanthropy', () => {
       action: 'nh:quaff' as DefId,
       args: { item: unholy } as never,
     });
+    skipCall(s.state); // unholy water is not identified by its effect here
     expect(form(s)).toBe('nh:werejackal');
     const holy = s.carry('nh:potion_of_water');
     itemOf(s.state, holy).buc = 'blessed';

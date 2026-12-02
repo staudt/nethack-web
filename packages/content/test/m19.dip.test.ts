@@ -28,7 +28,7 @@ import { setU } from '../src/luck';
 import { T, setTerrain } from '../src/terrain';
 import { waterDamageChain } from '../src/water';
 import { cancelItem } from '../src/zap';
-import { itemOf, levelSetup, plainKit, render } from './itemHelpers';
+import { itemOf, levelSetup, plainKit, render, skipCall } from './itemHelpers';
 
 const probe: { fn: (ctx: Ctx) => void } = { fn: () => undefined };
 const probeMod: Mod = {
@@ -71,7 +71,11 @@ function make(seed = 1): S {
   s.step({ type: 'wait' });
   return s;
 }
-const step = (s: S, a: Parameters<typeof eng.step>[1]): StepResult => eng.stepAll(s.state, a);
+const step = (s: S, a: Parameters<typeof eng.step>[1]): StepResult => {
+  const r = eng.stepAll(s.state, a);
+  skipCall(s.state); // a dip that showed nothing asks for the potion's name (m32.trycall.test.ts)
+  return r;
+};
 const answer = (s: S, value: unknown): StepResult =>
   step(s, { type: 'answer', promptId: s.state.pendingPrompt!.prompt.id, value: value as never });
 const promptText = (s: S): string => {

@@ -43,7 +43,7 @@ import { T, setTerrain, terrainIdAt } from '../src/terrain';
 import { maketrap, mintrap, teleds } from '../src/trap';
 import { AMULET_OF_YENDOR } from '../src/uhave';
 import { isWiz } from '../src/wizstate';
-import { render } from './itemHelpers';
+import { render, skipCall } from './itemHelpers';
 
 const probe: { fn: (ctx: Ctx) => void } = { fn: () => undefined };
 const probeMod: Mod = {
@@ -69,7 +69,9 @@ const texts = (events: readonly GameEvent[]): string[] =>
   events.flatMap((e) => (e.type === 'msg' ? [render({ key: e.key, params: e.params ?? {} })] : []));
 const run = (state: GameState, fn: (ctx: Ctx) => void, eng: Engine = engine): string[] => {
   probe.fn = fn;
-  return texts(eng.step(state, { type: 'mod', action: 'pl:run' as DefId }).events);
+  const out = texts(eng.step(state, { type: 'mod', action: 'pl:run' as DefId }).events);
+  skipCall(state); // a monster seen using an unknown type: "Call a ...:"
+  return out;
 };
 const ent = (state: GameState, id: EntityId): Entity => state.entities[String(id)]!;
 
@@ -176,6 +178,7 @@ describe('entering the endgame', () => {
         .events,
     );
     expect(t).toContain('You rise up, through the ceiling!');
+    skipCall(s2); // a cursed gain level stays unknown (unkn++): "Call a ...:"
     expect(s2.gameOver).toBeNull();
     expect(getLevel(s2).def).toBe(EARTH.id);
     // no rising up from the Planes

@@ -7,6 +7,7 @@ import { encumberMsg } from './itemactions';
 import { removeFromInventory } from './items';
 import { billUsedUp } from './shk';
 import { nearCapacity } from './stats';
+import { trycall } from './trycall';
 import { urexp } from './urexp';
 
 export const heroEntity = (ctx: Pick<Ctx, 'state'>): Entity => getPlayer(ctx.state);
@@ -63,8 +64,8 @@ export function isBeginner(ctx: Pick<Ctx, 'state'>): boolean {
 
 /**
  * "You have a strange feeling for a moment, then it passes." for beginners, else the specific
- * message; then the object is used up. ref: src/potion.c strange_feeling() (without the
- * trycall: naming unknown types is not implemented).
+ * message; then she may name the object's type (trycall()) and it is used up.
+ * ref: src/potion.c strange_feeling()
  */
 export function strangeFeeling(
   ctx: Ctx,
@@ -74,7 +75,10 @@ export function strangeFeeling(
 ): void {
   if (isBeginner(ctx) || key === null) ctx.emit({ type: 'msg', key: 'magic.strange_feeling' });
   else ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
-  if (item !== null) useup(ctx, item);
+  if (item === null) return; // e.g., crystal ball finds no traps
+  const obj = ctx.state.entities[String(item)];
+  if (obj) trycall(ctx, obj);
+  useup(ctx, item);
 }
 
 export { color, hcolor, type ColorName } from './hcolor';

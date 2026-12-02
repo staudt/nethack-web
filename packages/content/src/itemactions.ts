@@ -82,6 +82,7 @@ import { artiAlign, discoveredArtifacts } from './artistate';
 import { artifactRowOrNull } from './artilist';
 import { A_NONE } from './aligntyp';
 import { discover, isKnown } from './o_init';
+import { trycall } from './trycall';
 import { setU, ualignBase, ualignCur } from './luck';
 import { inQuest } from './levelflags';
 import { JAPANESE_ITEMS } from './kittab';
@@ -631,6 +632,7 @@ function pickupObject(ctx: Ctx, obj: Entity, data: PickData): PickResult {
         type: 'msg',
         key: pit.quantity === 1 ? 'scroll.scare.dust' : 'scroll.scare.dust_pl',
       });
+      trycall(ctx, partObj);
       ctx.remove(partObj.id); // useupf(obj, obj->quan)
       return 'none';
     }
@@ -1691,7 +1693,59 @@ const takeoff: ActionDef = {
 // discoveries
 
 /** The order classes are listed in. ref: src/invent.c def_inv_order */
-const DISCO_ORDER = ['amulet', 'weapon', 'armor', 'food', 'scroll', 'potion', 'ring'] as const;
+const DISCO_ORDER = [
+  'amulet',
+  'weapon',
+  'armor',
+  'food',
+  'scroll',
+  'spellbook',
+  'potion',
+  'ring',
+  'wand',
+  'tool',
+  'gem',
+] as const;
+
+/** Classes whose called-but-unknown types read "potion called X (bubbly)". ref: obj_typename() */
+const GENERIC_CALLED: readonly string[] = [
+  'potion',
+  'scroll',
+  'spellbook',
+  'ring',
+  'wand',
+  'amulet',
+];
+
+/**
+ * A discovered or called type's name: "potion of healing (bubbly)", "potion called fizzy
+ * (bubbly)", "potion of healing called fizzy (bubbly)", "runed dagger called X".
+ * ref: src/objnam.c obj_typename()
+ */
+function discoTypename(
+  ctx: Ctx,
+  def: ObjectDef,
+  desc: string | undefined,
+  un: string | undefined,
+): Msg {
+  const called = (pre: Msg): Msg =>
+    un === undefined ? pre : { key: 'obj.called', params: { pre, name: un } };
+  if (isKnown(ctx.state, ctx.defs, def)) {
+    const name = called({ key: actualNameKey(ctx.state, def) });
+    return desc === undefined
+      ? { key: 'disco.entry.bare', params: { name } }
+      : { key: 'disco.entry', params: { name, desc: { key: desc } } };
+  }
+  if (GENERIC_CALLED.includes(def.class))
+    return {
+      key: 'disco.entry',
+      params: {
+        name: called({ key: `obj.generic.${def.class}` }),
+        desc: { key: desc ?? def.nameKey },
+      },
+    };
+  return { key: 'disco.entry.bare', params: { name: called({ key: desc ?? def.nameKey }) } };
+}
 
 /**
  * The type's plain name: its real name when known, else its description ("runed dagger"), an
@@ -1735,10 +1789,13 @@ const discoveries: ActionDef = {
   offer: (_ctx, target) =>
     target.kind === 'self' ? selfOffer('nh:discoveries', 'action.nh:discoveries') : [],
   // ref: src/o_init.c dodiscovered(): the discovered artifacts first, then identified types that
-  // have a description ("name (description)"), listed in object-list order, not discovery order.
+  // have a description ("name (description)") and types she called something
+  // (interesting_to_discover()), listed in object-list order, not discovery order.
   perform(ctx) {
     const items: Msg[] = artifactDiscoveries(ctx);
     const samurai = roleIs(ctx.state, 'samurai');
+    const calledNames =
+      (ctx.state.modData['nh'] as { called?: Record<string, string> } | undefined)?.called ?? {};
     for (const cls of DISCO_ORDER) {
       let head = false;
       for (const def of ctx.defs.objects) {
@@ -1750,7 +1807,9 @@ const discoveries: ActionDef = {
         const app = ctx.state.appearances[def.id];
         const desc =
           app !== undefined ? ctx.defs.appearance(app).nameKey : descNameKey(ctx.state, def);
-        const listed = ctx.state.discovered.includes(def.id) && desc !== undefined;
+        const un = calledNames[def.id] || undefined;
+        const listed =
+          (ctx.state.discovered.includes(def.id) && desc !== undefined) || un !== undefined;
         if (!listed && !(japanese && !def.magic)) continue;
         if (!head) {
           items.push({ key: `disco.class.${cls}` });
@@ -1759,7 +1818,7 @@ const discoveries: ActionDef = {
         const name = { key: actualNameKey(ctx.state, def) };
         items.push(
           !japanese
-            ? { key: 'disco.entry', params: { name, desc: { key: desc ?? def.nameKey } } }
+            ? discoTypename(ctx, def, desc, un)
             : {
                 key: desc === undefined ? 'disco.entry.j_bare' : 'disco.entry.j',
                 params: { name, real: { key: `${def.nameKey}.j.real` }, desc: { key: desc ?? '' } },

@@ -15,7 +15,7 @@ import { dmgvalSized } from '../src/combat';
 import { destroyItems, erodeArmor, erodeObj } from '../src/erode';
 import { rknown } from '../src/items';
 import { addMon } from './helpers';
-import { ctxFor, defs, levelSetup, obj, plainKit, render } from './itemHelpers';
+import { ctxFor, defs, levelSetup, obj, plainKit, render, skipCall } from './itemHelpers';
 
 type Setup = ReturnType<typeof levelSetup>;
 
@@ -320,6 +320,7 @@ describe('call sites', () => {
     expect(sp.c.item?.erosion).toBeUndefined();
     expect(sp.c.item?.spe).toBe(1);
     expect(name(s, sp.id)).toBe('uncursed rustproof +1 spear (weapon in right hand)');
+    skipCall(s.state); // confused, the scroll stays unknown: "Call a scroll labeled ...:"
     const cursed = s.carry('nh:scroll_of_enchant_weapon');
     ent(s, cursed).c.item!.buc = 'cursed';
     s.mod('nh:read', { item: cursed });

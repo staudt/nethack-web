@@ -194,6 +194,8 @@ export const itemMessagesEn: Record<string, string> = {
   'call.nothing': "You don't have anything to call.",
   'call.pick': 'What do you want to call?',
   'call.prompt': 'Call {item|an}:',
+  // ref: src/do_name.c docall(): drinksink()'s potion (fromsink)
+  'call.prompt.sink': 'Call a stream of {descr} fluid:',
   'call.what': 'What do you want to name?',
   'call.what.object': 'a particular object in inventory',
   'call.what.type': 'the type of an object in inventory',
@@ -217,5 +219,10 @@ export const itemMessagesEn: Record<string, string> = {
   'disco.class.food': 'Comestibles',
   'disco.class.scroll': 'Scrolls',
   'disco.class.potion': 'Potions',
+  'disco.class.spellbook': 'Spellbooks',
+  'disco.class.wand': 'Wands',
+  'disco.class.tool': 'Tools',
+  'disco.class.gem': 'Gems/Stones',
   'disco.entry': '  {name} ({desc})',
+  'disco.entry.bare': '  {name}',
 };

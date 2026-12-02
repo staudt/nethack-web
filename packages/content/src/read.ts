@@ -75,6 +75,7 @@ import { mapInvisible, monInvisible } from './invis';
 import { sokobanGuilt } from './sokoban';
 import { erosionMatters, hardHelmet, isWeaponOrWeptool } from './material';
 import { discover, isKnown } from './o_init';
+import { trycall } from './trycall';
 import { moreExperienced } from './urexp';
 import { doname, notFullyIdentified, xnameOf } from './objnam';
 import { discoverArtifact } from './artistate';
@@ -883,9 +884,9 @@ const heroScroll = (ctx: Ctx, id: unknown): Entity | null => {
 
 /**
  * Reads a scroll: the message, the effect, discovery and using it up. ref: src/read.c doread()
- * (the part after the checks), seffects(), learnscroll(). Not ported: confusion, blindness, the
- * score for learning a type, `trycall` (naming unidentified types). An identify scroll may leave
- * a prompt pending (`ctx.state.pendingPrompt`), answered through the `nh:read` action.
+ * (the part after the checks), seffects(), learnscroll(), trycall() when the scroll showed
+ * nothing. Not ported: confusion, blindness, the score for learning a type. An identify scroll
+ * may leave a prompt pending (`ctx.state.pendingPrompt`), answered through the `nh:read` action.
  */
 function readScroll(ctx: Ctx, _user: EntityId, itemId: EntityId): void {
   const scroll = ctx.state.entities[String(itemId)];
@@ -1023,6 +1024,7 @@ function readScroll(ctx: Ctx, _user: EntityId, itemId: EntityId): void {
   }
   if (!wasKnown && known) learnscrolltyp(ctx, def); // learnscroll()
   if (used) return;
+  if (!known) trycall(ctx, scroll); // (a no-op once the type is known)
   if (!blank) useup(ctx, itemId);
 }
 

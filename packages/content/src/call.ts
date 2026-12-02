@@ -14,6 +14,7 @@ import {
   inventoryOf,
   type ActionDef,
   type Ctx,
+  type DefId,
   type Entity,
   type EntityId,
   type Json,
@@ -102,9 +103,13 @@ function nameFromPlayer(value: Json): string | null {
     .trim();
 }
 
-/** What the prompt chain carries (null: the type pick, `item`: the type's name). */
+/**
+ * What the prompt chain carries (null: the type pick, `item`: the type's name, `type`: the name
+ * of a type trycall.ts asked about after a use).
+ */
 type CallData =
   | { item: number }
+  | { type: DefId }
   | { step: 'what' }
   | { step: 'obj' }
   | { oname: number }
@@ -555,9 +560,16 @@ export const callAction: ActionDef = {
       if (e) doOname(ctx, e, name);
       return 0;
     }
-    const e = ctx.state.entities[String(data.item)];
-    if (!e) return 0;
-    const defId = e.def;
+    let defId: DefId;
+    if ('type' in data) {
+      // ref: docall() from trycall(): the type was neither known nor called when asked
+      if (!ctx.defs.isObject(data.type)) return 0;
+      defId = data.type;
+    } else {
+      const e = ctx.state.entities[String(data.item)];
+      if (!e) return 0;
+      defId = e.def;
+    }
     const nh = nhData(ctx);
     if (name === '') {
       if (nh.called) delete nh.called[defId];

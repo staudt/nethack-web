@@ -7,8 +7,7 @@
 // (Half_gas_damage). Not ported: a potion hitting a saddled monster's saddle (potionhit()'s
 // `hit_saddle`, 1 in 10: "The jar crashes on the pony's saddle", holy or unholy water changing
 // it), the polymorphed gremlin hero splitting in water vapor (split_mon()
-// is for monsters only), Half_physical_damage, trycall()
-// (naming unknown types), hallucinatory bottle names, Pestilence, vampire shapeshifters,
+// is for monsters only), Half_physical_damage, hallucinatory bottle names, Pestilence, vampire shapeshifters,
 // body parts of polymorphed forms (always "head"
 // and "eyes") and a hit on a long worm's tail (gn.notonhead: always the head).
 import { ucreamed } from './creamed';
@@ -45,6 +44,7 @@ import { M_SEEN, mcureblindness, monstseesu } from './musestate';
 import { newcham } from './newcham';
 import { wakeNearto } from './noise';
 import { discover } from './o_init';
+import { trycall } from './trycall';
 import { xnameOf } from './objnam';
 import { wakeup } from './peaceful';
 import { canSpotMon, monNam } from './perception';
@@ -215,6 +215,7 @@ export function potionhit(ctx: Ctx, target: Entity | 'hero', obj: Entity, how: P
     (!uBreathless(ctx) || uHasEyes(ctx))
   )
     potionbreathe(ctx, obj);
+  else if (canseeAt(ctx, tx, ty)) trycall(ctx, obj); // (dknown is always set here)
   if (ctx.state.gameOver) return;
 
   // an unpaid potion: the hero's own throw is stolen, a monster's comes off the bill
@@ -571,6 +572,7 @@ export function potionbreathe(ctx: Ctx, obj: Entity): void {
   }
   // (dknown is always set here)
   if (kn) discover(ctx, obj.def);
+  else trycall(ctx, obj);
 }
 
 /**
