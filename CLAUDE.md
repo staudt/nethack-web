@@ -64,6 +64,7 @@ Enforced by dependency-cruiser (`pnpm boundaries`). Run it after adding any impo
 - Def ids are namespaced `mod:name` (vanilla uses `nh:`).
 - Adding vanilla monsters or objects: generate the defs with `pnpm convert:monsters` / `convert:objects` and keep `packages/testkit/test/convert.test.ts` green (see `docs/CONVERTER.md`).
 - Iterate entities via `sortedIds()`; never `for...in` in `core` or `content` (lint-banned).
+- Any in-place change of an entity's `pos`, `item.carriedBy` or `item.containedIn` must call `reindex(state, e)` (the step's entity index, `docs/ARCHITECTURE.md`); prefer `placeOnFloor`/`addToInventory`/`rlocTo`.
 - `engine.step(state, action)` mutates state in place; clone first if you need the old one.
 - Messages: emit `{ type: 'msg', key, params }`; English text lives in `packages/content/src/messages.en.ts`.
 - Don't change a public interface in `core` without explaining why.
