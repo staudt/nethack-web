@@ -948,3 +948,23 @@ export {
   type DismountReason,
   type SteedState,
 } from './steedstate';
+// m31: the bones payload (a level carried from one game into another)
+export { addToBuried, buriedOn } from './buriedstate';
+export { attachEggHatchTimeout } from './eggstate';
+export {
+  ageIsRelative,
+  bonesEntities,
+  extractBones,
+  importBones,
+  type BonesData,
+  type BonesTimer,
+} from './bonesfile';
+export {
+  BONES_TABLES,
+  BONES_TIMERS,
+  setBonesStrict,
+  type IdMap,
+  type Remap,
+  type TableRule,
+  type TimerRule,
+} from './bonestab';

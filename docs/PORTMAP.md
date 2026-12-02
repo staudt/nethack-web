@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-279 NetHack files, 7190 citations.
+280 NetHack files, 7209 citations.
 
 ## dat/Arc-fila.lua
 
@@ -915,6 +915,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `MAX_OIL_IN_FLASK()`: `packages/content/src/dilute.ts`
 - `SPE_LIM()`: `packages/content/src/objnam_read.ts`
 - `WrappingAllowed()`: `packages/content/src/mondata.ts`, `packages/content/src/mongear.ts`
+- `age_is_relative()`: `packages/content/src/bonesfile.ts`
 - `ammo_and_launcher()`: `packages/content/src/mthrowu.ts`
 - `greatest_erosion()`: `packages/content/src/material.ts`
 - `ignitable()`: `packages/content/src/light.ts`
@@ -1509,7 +1510,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `engulfer_digests_food()`: `packages/content/src/digestfood.ts`
 - `final_level()`: `packages/content/src/harass.ts`
 - `flooreffects()`: `packages/content/src/align.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`
-- `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/mapseen.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rloco.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/stairs.ts`, `packages/content/src/trap.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
+- `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/mapseen.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rloco.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/stairs.ts`, `packages/content/src/trap.ts`, `packages/content/src/urole.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `heal_legs()`: `packages/content/src/legs.ts`, `packages/content/src/props.ts`
 - `hellish_smoke_mesg()`: `packages/content/src/temperature.ts`
 - `legs_in_no_shape()`: `packages/content/src/legs.ts`
@@ -3212,7 +3213,14 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/restore.c
 
-- `getlev()`: `packages/content/src/dog.ts`
+- `bones_time_adjust()`: `packages/content/src/bonestab.ts`
+- `getlev()`: `packages/content/src/bonesfile.ts`, `packages/content/src/bonestab.ts`, `packages/content/src/dog.ts`
+- `reset_oattached_mids()`: `packages/content/src/bonesfile.ts`
+- `rest_adjust_levelflags()`: `packages/content/src/bonestab.ts`
+- `restdamage()`: `packages/content/src/bonestab.ts`
+- `restmonchn()`: `packages/content/src/bonesfile.ts`, `packages/content/src/bonestab.ts`
+- `restobjchn()`: `packages/content/src/bonesfile.ts`
+- `restshk()`: `packages/content/src/bonestab.ts`
 
 ## src/rip.c
 
@@ -3273,6 +3281,12 @@ whole. A missing function may still be ported under a citation this parser canno
 - `getrumor()`: `packages/content/src/rumors.ts`
 - `outoracle()`: `packages/content/src/chat.en.ts`, `packages/content/src/consult.ts`
 - `outrumor()`: `packages/content/src/chat.en.ts`, `packages/content/src/consult.ts`, `packages/content/src/rumors.ts`
+
+## src/save.c
+
+- `savelev()`: `packages/content/src/bonesfile.ts`, `packages/content/src/bonestab.ts`
+- `savemonchn()`: `packages/content/src/bonestab.ts`
+- `saveobjchn()`: `packages/content/src/bonestab.ts`
 
 ## src/selvar.c
 
@@ -3661,7 +3675,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/timeout.c
 
-- (file): `packages/content/src/eat.en.ts`, `packages/content/src/luck.ts`, `packages/content/src/props.ts`, `packages/content/src/resist.en.ts`, `packages/content/src/slime.en.ts`, `packages/content/src/slimestate.ts`
+- (file): `packages/content/src/bonesfile.ts`, `packages/content/src/eat.en.ts`, `packages/content/src/luck.ts`, `packages/content/src/props.ts`, `packages/content/src/resist.en.ts`, `packages/content/src/slime.en.ts`, `packages/content/src/slimestate.ts`
 - `attach_egg_hatch_timeout()`: `packages/content/src/eggstate.ts`
 - `attach_fig_transform_timeout()`: `packages/content/src/figurinestate.ts`
 - `begin_burn()`: `packages/content/src/burnstate.ts`, `packages/content/src/light.ts`, `packages/testkit/src/invariants.ts`
@@ -3678,6 +3692,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `levitation_dialogue()`: `packages/content/src/levitation.ts`
 - `nh_timeout()`: `packages/content/src/cast.ts`, `packages/content/src/creamed.ts`, `packages/content/src/deaf.ts`, `packages/content/src/fumble.en.ts`, `packages/content/src/fumble.ts`, `packages/content/src/gem.ts`, `packages/content/src/hunger.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/levitation.ts`, `packages/content/src/luck.ts`, `packages/content/src/polyself.ts`, `packages/content/src/props.ts`, `packages/content/src/resist.en.ts`, `packages/content/src/slime.ts`, `packages/content/src/stoning.ts`
 - `obj_split_timers()`: `packages/content/src/burnstate.ts`
+- `relink_timers()`: `packages/content/src/bonestab.ts`
+- `restore_timers()`: `packages/content/src/bonesfile.ts`, `packages/content/src/bonestab.ts`
 - `set_itimeout()`: `packages/content/src/props.ts`
 - `slime_dialogue()`: `packages/content/src/slime.ts`
 - `slimed_to_death()`: `packages/content/src/slime.ts`
@@ -3920,7 +3936,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `invault()`: `packages/content/src/vault.en.ts`, `packages/content/src/vault.ts`
 - `move_gold()`: `packages/content/src/vault.ts`
 - `newegd()`: `packages/content/src/vaultstate.ts`
-- `parkguard()`: `packages/content/src/vault.ts`
+- `parkguard()`: `packages/content/src/bonestab.ts`, `packages/content/src/vault.ts`
 - `paygd()`: `packages/content/src/vault.ts`
 - `restfakecorr()`: `packages/content/src/vault.ts`
 - `uleftvault()`: `packages/content/src/vault.ts`, `packages/content/src/vaultstate.ts`

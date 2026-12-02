@@ -16,7 +16,7 @@ import { xlevToRank } from './botl';
 import { heroFemale } from './gender';
 import { RACES_TAB, type RaceRow } from './racetab';
 import { ROLES_TAB, enermod, type RoleRow } from './roletab';
-import { type RaceKey, type RoleKey, roleIs, urace, urole } from './urole';
+import { type RaceKey, type RoleKey, roleIs, touristNewLevel, urace, urole } from './urole';
 import { P, adjabil, hasProp } from './props';
 import { uState } from './luck';
 import { nearCapacity } from './stats';
@@ -517,9 +517,7 @@ export function registerHero(api: ModApi): void {
   // A Tourist gains experience for each new level she enters (level_difficulty() points); the
   // level is made in `newLevel` right before she arrives (`tourNewLevel` marks it).
   // ref: src/do.c goto_level() `if (new) ... Role_if(PM_TOURIST)`
-  api.on('newLevel', (ctx, level) => {
-    if (roleIs(ctx.state, 'tourist')) nhRecord(ctx.state)['tourNewLevel'] = level.id;
-  });
+  api.on('newLevel', (ctx, level) => touristNewLevel(ctx.state, level.id));
   api.on('levelChange', (ctx, change) => {
     const nh = nhRecord(ctx.state);
     if (nh['tourNewLevel'] === undefined) return;

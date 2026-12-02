@@ -22,6 +22,6 @@ export {
   type InvariantOpts,
   type WallwalkRecord,
 } from './invariants';
-export { boulderPushesSince, boulderSnapshot, soak } from './soak';
+export { boulderPushesSince, boulderSnapshot, setSoakFinalCheck, soak } from './soak';
 export type { BoulderSnapshot, SoakOptions, SoakResult, SoakViolation } from './soak';
 export { branchStartMod, soakKitMod, specialStartMod } from './kitmod';

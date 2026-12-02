@@ -124,6 +124,20 @@ export interface SoakResult {
   hunger: HungerState | null;
 }
 
+let finalCheck: ((state: Readonly<GameState>, registry: Registry) => void) | null = null;
+
+/**
+ * m31: a check every soak runs once on its final state (null: none). Testkit's test setup
+ * extracts the final level as a bones payload in strict mode, so every `modData.nh` key and
+ * timer kind a soak writes must be classified (content's bonestab.ts); testkit's sources cannot
+ * import content.
+ */
+export function setSoakFinalCheck(
+  fn: ((state: Readonly<GameState>, registry: Registry) => void) | null,
+): void {
+  finalCheck = fn;
+}
+
 /** Direction from `from` to `to` when they are in line (orthogonal or diagonal), else null. */
 function lineDir(from: Pos, to: Pos): Dir | null {
   const dx = to.x - from.x;
@@ -774,6 +788,7 @@ export function soak(mods: readonly Mod[], opts: SoakOptions): SoakResult {
     if (log.length % every === 0) check(action);
   }
   if (!violations) check(log[log.length - 1] ?? null);
+  finalCheck?.(state, engine.registry);
 
   const mem = state.memory[state.currentLevel] ?? [];
   const result: SoakResult = {

@@ -65,3 +65,15 @@ export function urace(state: Readonly<GameState>): RaceKey {
 export const roleIs = (state: Readonly<GameState>, k: RoleKey): boolean => urole(state) === k;
 /** ref: include/you.h Race_if() */
 export const raceIs = (state: Readonly<GameState>, k: RaceKey): boolean => urace(state) === k;
+
+/**
+ * A level made for the hero to enter (generated, or a bones level): a Tourist gains experience
+ * on arrival (hero.ts's levelChange hook reads the mark). ref: src/do.c goto_level()
+ * `if (new) ... Role_if(PM_TOURIST)`
+ */
+export function touristNewLevel(state: GameState, level: string): void {
+  if (!roleIs(state, 'tourist')) return;
+  let nh = state.modData['nh'];
+  if (nh === null || typeof nh !== 'object' || Array.isArray(nh)) state.modData['nh'] = nh = {};
+  nh['tourNewLevel'] = level;
+}
