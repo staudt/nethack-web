@@ -1,6 +1,6 @@
 // The hero's perception beyond plain sight, from the registered PerceptionDefs.
 // ref: src/display.c, src/vision.c (Blind, sensemon(), Hallucination)
-import type { DefId, LevelId } from './types/common';
+import type { DefId, LevelId, Msg } from './types/common';
 import type { Entity } from './types/entity';
 import type { CellOverlay, LightSource, Registry, SelfView } from './types/mod';
 import type { GameState } from './types/state';
@@ -58,6 +58,18 @@ export function shownAs(
     if (id !== null && id !== undefined) return id;
   }
   return fallback;
+}
+
+/**
+ * m32: the hero's description of a creature shown as itself, or of herself: the first non-null
+ * `lookAt` answer, else null. ref: src/pager.c look_at_monster(), self_lookat()
+ */
+export function lookAt(registry: Registry, state: Readonly<GameState>, e: Entity): Msg | null {
+  for (const p of registry.perceptions) {
+    const m = p.lookAt?.(state, registry, e);
+    if (m !== null && m !== undefined) return m;
+  }
+  return null;
 }
 
 /**

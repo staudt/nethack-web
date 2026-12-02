@@ -106,14 +106,17 @@ describe('m31 killer names', () => {
     expect(killedBy(named('nh:ghost', null))).toBe('@nh:ghost');
   });
 
-  test('her risen self: "killed by a human zombie of Brunhilde"; another named zombie as before', () => {
+  test('her risen self: "killed by a human zombie of Brunhilde"; another named zombie is "called"', () => {
     const killer = killedBy(named('nh:human_zombie', 'Brunhilde', true));
     expect(render(deathMsg(killer, 'died'))).toBe('killed by a human zombie of Brunhilde');
-    // no EBONES: no "of" (and the port gives no "called")
-    expect(killedBy(named('nh:human_zombie', 'Fred'))).toBe('@nh:human_zombie');
+    // no EBONES: no "of" but "called" (m32)
+    const fredKiller = killedBy(named('nh:human_zombie', 'Fred'));
+    expect(render(deathMsg(fredKiller, 'died'))).toBe('killed by a human zombie called Fred');
     const s = levelSetup();
     const fred = pinned(s, 'nh:human_zombie', 'Fred');
-    expect(doneInByKiller(s.state, { id: fred }, 'nh:human_zombie')).toBe('@nh:human_zombie');
+    expect(doneInByKiller(s.state, { id: fred }, 'nh:human_zombie')).toBe(fredKiller);
+    const nameless = pinned(s, 'nh:human_zombie');
+    expect(doneInByKiller(s.state, { id: nameless }, 'nh:human_zombie')).toBe('@nh:human_zombie');
   });
 });
 

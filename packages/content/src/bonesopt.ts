@@ -149,7 +149,8 @@ export function bonesIncludeName(
 /**
  * done_in_by()'s killer name for the monster `mon` (its kind `def`): a ghost with a name is "the
  * ghost of Brunhilde" (KILLED_BY), a monster with EBONES and a name "a human zombie of
- * Brunhilde" (KILLED_BY_AN); otherwise `@def` as before (the port gives no "called" names).
+ * Brunhilde" (KILLED_BY_AN), any other named monster "a newt called Fred" (m32); otherwise
+ * `@def`.
  * ref: src/end.c done_in_by()
  */
 export function doneInByKiller(
@@ -162,7 +163,9 @@ export function doneInByKiller(
   const name = typeof given === 'string' ? `=${given}` : msgParam(given, true);
   // _the_ ghost of Dudley
   if (def === 'nh:ghost') return `@killer.ghost_of|${name}`;
-  if (ebonesOf(state, mon.id) === null) return `@${def}`;
+  // m32: "a newt called Fred" (" %s %s", has_ebones() ? "of" : "called")
+  if (ebonesOf(state, mon.id) === null)
+    return `@killer.called|${msgParam({ key: 'bones.mon_called', params: { mon: `@${def}`, name } }, false)}`;
   return `@killer.ebones_of|${msgParam({ key: 'bones.mon_of', params: { mon: `@${def}`, name } }, false)}`;
 }
 

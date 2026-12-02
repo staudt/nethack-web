@@ -42,6 +42,14 @@ describe('m31 bones epitaph', () => {
     );
   });
 
+  test('m32: a named monster as the killer: "killed by a newt called Fred"', () => {
+    const called = `@killer.called|${JSON.stringify({
+      key: 'bones.mon_called',
+      params: { mon: '@nh:newt', name: '=Fred' },
+    })}`;
+    expect(reading(called, 'died')).toBe('You read: "Brunhilde, killed by a newt called Fred".');
+  });
+
   test('the familiar level', () => {
     expect(t('bones.familiar.place', { looks: '@bones.familiar.looks' })).toBe(
       'This place looks familiar...',

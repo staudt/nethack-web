@@ -67,10 +67,21 @@ export function engulferOf(state: Readonly<Ctx['state']>): EntityId | null {
  */
 export function ustuck(ctx: Pick<Ctx, 'state'>): EntityId | null {
   const d = data(ctx.state);
+  const id = ustuckOf(ctx.state);
+  if (d && id === null && d.ustuck !== undefined && d.ustuck !== null) d.ustuck = null;
+  return id;
+}
+
+/**
+ * The monster the hero is stuck to, read only (m32: the far look); {@link ustuck} also drops a
+ * stale record.
+ */
+export function ustuckOf(state: Readonly<Ctx['state']>): EntityId | null {
+  const d = data(state as Ctx['state']);
   const id = d?.ustuck ?? null;
   if (!d || id === null) return null;
-  const m = ctx.state.entities[String(id)];
-  const hp = ctx.state.entities[String(ctx.state.playerId)]?.c.pos;
+  const m = state.entities[String(id)];
+  const hp = state.entities[String(state.playerId)]?.c.pos;
   const mp = m?.c.pos;
   if (
     !m?.c.monster ||
@@ -78,10 +89,8 @@ export function ustuck(ctx: Pick<Ctx, 'state'>): EntityId | null {
     !hp ||
     mp.level !== hp.level ||
     Math.max(Math.abs(mp.x - hp.x), Math.abs(mp.y - hp.y)) > 1
-  ) {
-    d.ustuck = null;
+  )
     return null;
-  }
   return id;
 }
 

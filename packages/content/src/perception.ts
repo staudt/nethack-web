@@ -222,6 +222,13 @@ function steedGlyph(state: Readonly<GameState>, defs: Registry): DefId | null {
 }
 
 /**
+ * The random monster a hallucinating hero sees for this creature this turn (the one the map
+ * draws, from the cosmetic mix: no RNG). ref: src/do_name.c rndmonnam()
+ */
+export const halluMonId = (state: Readonly<GameState>, defs: Registry, id: EntityId): DefId =>
+  defs.monsters[mix(state.seed, state.turn, id) % defs.monsters.length]?.id ?? 'nh:newt';
+
+/**
  * The vanilla perception: blindness (no sight), telepathy while blind, hallucination (every
  * creature and floor object looks like a random one, changing each turn) and the Underwater
  * view (sight confined to the water next to her).
@@ -469,7 +476,7 @@ function wearsSaddle(state: Readonly<GameState>, monId: EntityId): boolean {
 }
 
 /** x_monnam()'s "saddled ": it wears a saddle, she is not blind and not hallucinating. */
-function saddleShown(ctx: Pick<Ctx, 'state'>, mon: Entity): boolean {
+export function saddleShown(ctx: Pick<Ctx, 'state'>, mon: Entity): boolean {
   const h = getPlayer(ctx.state);
   return wearsSaddle(ctx.state, mon.id) && !hasProp(h, P.BLINDED) && !hasProp(h, P.HALLUC);
 }

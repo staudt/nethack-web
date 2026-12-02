@@ -27,8 +27,12 @@ export interface Description {
   terrain: DefId | null;
   remembered: boolean;
   visible: boolean;
-  /** Creatures on the cell (visible cells only). */
-  entities: { id: EntityId; def: DefId }[];
+  /**
+   * Creatures on the cell (visible cells only). `name` (m32) is the hero's description of a
+   * creature shown as itself, or of herself, when a `PerceptionDef.lookAt` gives one ("tame
+   * kitten called Tibbles"); without it the ui names the shown `def`.
+   */
+  entities: { id: EntityId; def: DefId; name?: Msg }[];
   /** Objects on the cell, top of the pile first, as shown ids (appearances); visible cells only. */
   objects: { id: EntityId; def: DefId; name: Msg }[];
   /** A trap the hero has seen on the cell (TrapDef id), visible or remembered. */

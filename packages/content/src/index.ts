@@ -14,6 +14,7 @@ import { registerProps } from './props';
 import { registerDeaf } from './deaf';
 import { registerArtiGlow } from './artiglow';
 import { registerPerception } from './perception';
+import { registerLookAt } from './lookat';
 import { registerMState } from './mstate';
 import { registerDog } from './dog';
 import { registerLeash } from './leash';
@@ -196,6 +197,7 @@ export const vanillaMod: Mod = {
     registerDeaf(api); // the DEAF timeout's end and the Deaf status
     registerArtiGlow(api); // after the worn-property cache's refresh
     registerPerception(api);
+    registerLookAt(api);
     registerMState(api);
     registerLeaveShops(api); // before the pets follow, as goto_level()'s check_special_room(TRUE)
     registerObjDelivery(api); // obj_delivery() before losedogs(), as goto_level()

@@ -1238,6 +1238,35 @@ describe('inventory, pickers, multi-select, list', () => {
     await flush();
     expect(logText(m.root).at(-1)).toBe('You see: floor, a dagger, and 2 more objects.');
   });
+
+  test("look text uses a creature's far-look name when core gives one (m32)", async () => {
+    const m = mk();
+    ui = m.ui;
+    m.ui.api.addMessages('en', {
+      ...msgs,
+      'nh:floor': 'floor',
+      'nh:kitten': 'kitten',
+      'nh:newt': 'newt',
+      'look.tame': 'tame {mon}',
+    });
+    m.ui.update(view(), [], null);
+    m.renderer.cell = { x: 6, y: 5 };
+    m.state.desc = {
+      terrain: 'nh:floor',
+      remembered: true,
+      trap: null,
+      visible: true,
+      entities: [
+        { id: 2, def: 'nh:kitten', name: { key: 'look.tame', params: { mon: '@nh:kitten' } } },
+        { id: 3, def: 'nh:newt' },
+      ],
+      objects: [],
+    };
+    (m.root.querySelector('.nh-look-btn') as HTMLElement).click();
+    tap(m.root.querySelector('.nh-map')!);
+    await flush();
+    expect(logText(m.root).at(-1)).toBe('You see: tame kitten, newt, floor.');
+  });
 });
 
 describe('run prefixes', () => {

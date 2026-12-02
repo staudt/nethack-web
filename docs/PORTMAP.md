@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-281 NetHack files, 7286 citations.
+281 NetHack files, 7303 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1549,9 +1549,11 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/do_name.c
 
-- (file): `packages/content/src/dig.en.ts`
+- (file): `packages/content/src/dig.en.ts`, `packages/content/src/lookat.ts`
 - `alreadynamed()`: `packages/content/src/call.ts`, `packages/content/src/mname.en.ts`
 - `christen_monst()`: `packages/content/src/mname.ts`
+- `coynames()`: `packages/content/src/lookat.en.ts`, `packages/content/src/lookat.ts`
+- `coyotename()`: `packages/content/src/lookat.ts`
 - `do_mgivenname()`: `packages/content/src/bonesopt.ts`, `packages/content/src/call.ts`, `packages/content/src/mname.en.ts`
 - `do_oname()`: `packages/content/src/call.ts`
 - `docall_xname()`: `packages/content/src/call.ts`
@@ -2105,6 +2107,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `show_conduct()`: `packages/content/src/conduct.en.ts`, `packages/content/src/doconduct.ts`
 - `sokoban_in_play()`: `packages/content/src/achieve.ts`
 - `status_enlightenment()`: `packages/content/src/enlightenment.en.ts`, `packages/content/src/enlightenment.ts`, `packages/content/src/perception.ts`, `packages/content/src/steed.en.ts`
+- `trap_predicament()`: `packages/content/src/lookat.ts`
 - `ustatusline()`: `packages/content/src/zap.en.ts`, `packages/content/src/zap.ts`
 - `vanqsort_cmp()`: `packages/content/src/vanquished.ts`
 
@@ -2907,11 +2910,15 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/pager.c
 
+- (file): `packages/content/src/lookat.ts`
 - `do_look()`: `packages/ui/src/host.ts`
 - `dohelp()`: `packages/ui/src/help.ts`
 - `doidtrap()`: `packages/content/src/trap.ts`
 - `help_menu_items()`: `packages/ui/src/help.ts`
-- `lookat()`: `packages/content/src/messages.en.ts`, `packages/core/src/query.ts`, `packages/core/src/types/query.ts`, `packages/ui/src/host.ts`
+- `look_at_monster()`: `packages/content/src/lookat.en.ts`, `packages/content/src/lookat.ts`, `packages/core/src/perception.ts`, `packages/core/src/types/mod.ts`
+- `lookat()`: `packages/content/src/lookat.en.ts`, `packages/content/src/lookat.ts`, `packages/content/src/messages.en.ts`, `packages/core/src/query.ts`, `packages/core/src/types/query.ts`, `packages/ui/src/host.ts`
+- `mhidden_description()`: `packages/content/src/lookat.en.ts`, `packages/content/src/lookat.ts`
+- `self_lookat()`: `packages/content/src/lookat.en.ts`, `packages/content/src/lookat.ts`, `packages/core/src/perception.ts`, `packages/core/src/types/mod.ts`
 - `waterbody_name()`: `packages/content/src/liquid.en.ts`, `packages/content/src/liquid.ts`, `packages/content/src/terrain.ts`
 
 ## src/pickup.c
@@ -3235,7 +3242,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `remove_region()`: `packages/content/src/region.ts`
 - `rest_regions()`: `packages/content/src/bonesload.ts`
 - `run_regions()`: `packages/content/src/gascloud.ts`
-- `visible_region_at()`: `packages/core/src/perception.ts`
+- `visible_region_at()`: `packages/content/src/lookat.ts`, `packages/core/src/perception.ts`
 
 ## src/restore.c
 
@@ -3981,6 +3988,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `couldsee()`: `packages/content/src/apparxy.ts`
 - `do_clear_area()`: `packages/content/src/read.ts`
 - `does_block()`: `packages/content/src/boulder.ts`, `packages/content/src/region.ts`, `packages/content/src/terrain.ts`, `packages/core/src/objects.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/vision.ts`
+- `howmonseen()`: `packages/content/src/lookat.ts`
 - `vision_recalc()`: `packages/content/src/perception.ts`, `packages/core/src/engine.ts`, `packages/core/src/perception.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/vision.ts`
 
 ## src/weapon.c

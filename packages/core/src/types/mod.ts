@@ -272,6 +272,17 @@ export interface PerceptionDef {
    * (the Underwater branch), src/display.c under_water(), newsym(), docrt()
    */
   confine?(state: Readonly<GameState>, defs: Registry): readonly Pos[] | null;
+  /**
+   * m32: the hero's description of a creature she sees (C's far look: "tame kitten called
+   * Tibbles, leashed to you"), the hero herself included ("human valkyrie called Brunhilde").
+   * `describe()` asks for each creature it lists that is shown as itself (no `shownAs` answer
+   * changed its def: never a disguise, a hallucinated kind or a warning digit) and always for
+   * the hero, and puts the first non-null answer in `Description.entities[].name`; null (or no
+   * def answering) leaves the name out, and the ui words the shown def as before. Pure: reads
+   * state only (no RNG, no events, no writes), as the other perception hooks.
+   * ref: src/pager.c look_at_monster(), self_lookat()
+   */
+  lookAt?(state: Readonly<GameState>, defs: Registry, e: Entity): Msg | null;
 }
 
 /**

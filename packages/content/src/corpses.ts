@@ -10,6 +10,7 @@ import {
   type ModApi,
   type MonsterDef,
 } from '@nh/core';
+import { oname } from './artistate';
 import { buryAnObj } from './bury';
 import { extractBuried } from './buriedstate';
 import { mswallowerOf } from './engulfstate';
@@ -157,6 +158,8 @@ export interface DeadMon {
   bury?: boolean;
   /** Its gender for the corpse (make_corpse()'s CORPSTAT_FEMALE/CORPSTAT_MALE); none without. */
   gender?: 0 | 1 | 2;
+  /** m32: its given name, which the corpse takes (make_corpse()'s `oname(MGIVENNAME)`). */
+  name?: string;
 }
 
 /** The grown-up dragons whose scales a dead one may leave (`<colour>_dragon_scales`). */
@@ -282,6 +285,16 @@ function golemDrop(
 }
 
 /**
+ * m32: a named monster's corpse keeps its name ("kitten corpse named Tibbles"). Only the corpse:
+ * the port names no golem's leavings (C names the last object a golem leaves).
+ * ref: src/mon.c make_corpse() `if (has_mgivenname(mtmp)) obj = oname(obj, MGIVENNAME(mtmp), ...)`
+ */
+function nameCorpse(ctx: Ctx, id: EntityId, dead: DeadMon): void {
+  const corpse = ctx.state.entities[String(id)];
+  if (corpse && dead.name !== undefined) oname(ctx, corpse, dead.name);
+}
+
+/**
  * Leaves a corpse where the hero killed `def`, if the rules say so, and starts its rot timer.
  * ref: src/mon.c xkilled() ("corpse--none if hero was inside the monster"), make_corpse().
  * Returns the corpse (null when none was left). A zombie maker's kill (`dead.zombify`) gets a
@@ -315,12 +328,14 @@ export function xkilledCorpse(
     const id = mkcorpse(ctx, ctx.defs.monster(undead), { at, gender: dead.gender ?? 2 });
     const it = ctx.state.entities[String(id)]?.c.item;
     if (it) it.age = (it.age ?? 0) - (TAINT_AGE + 1);
+    nameCorpse(ctx, id, dead);
     startCorpseTimeout(ctx, id, false, dead.zombify === true);
     return id;
   }
   if (def.genFlags.includes('nocorpse')) return null; // a straw golem
   corpseExtras(ctx, def, at, dead);
   const id = mkcorpse(ctx, def, { at, gender: dead.gender ?? 2 });
+  nameCorpse(ctx, id, dead);
   startCorpseTimeout(ctx, id, false, dead.zombify === true);
   // ref: make_corpse() default_1: CORPSTAT_BURIED buries it at once (bury_an_obj())
   const corpse = ctx.state.entities[String(id)];

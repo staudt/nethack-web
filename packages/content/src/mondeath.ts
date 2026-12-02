@@ -22,7 +22,8 @@ import {
 import { isPool } from './liquid';
 import { terrainIdAt } from './terrain';
 import { isRider, nonliving } from './mondata';
-import { isQuestArtifact } from './artistate';
+import { isQuestArtifact, oname } from './artistate';
+import { mgivenname } from './mname';
 import { isUniqueRelic } from './uhave';
 import { completelyburns, completelyrots, completelyrusts } from './golem';
 import { canSpotMon, monNam } from './perception';
@@ -187,10 +188,14 @@ export function lifesavedMonster(ctx: Ctx, mon: Entity): boolean {
 function deadMon(ctx: Ctx, mon: Entity): DeadMon {
   const revived = isMrevived(ctx, mon.id);
   // (named only when it can matter: the crumbling horn of a revived unicorn)
+  // m32: a typed name is the corpse's (a name kept as a message, a player monster's or a ghost's,
+  // has no object form)
+  const given = mgivenname(ctx.state, mon.id);
   return {
     revived,
     seen: revived && canseemon(ctx, mon) ? monNam(ctx, mon) : null,
     gender: monObjGender(ctx, mon),
+    ...(typeof given === 'string' && given !== '' ? { name: given } : {}),
   };
 }
 
@@ -335,8 +340,9 @@ export function monsterDied(
  * The statue (or, for a small monster, sometimes a pile of rocks) a monster turning to stone
  * leaves where it stands, with its possessions inside; a boulder it carries falls out. Call it
  * before the monster is removed. Returns the statue's (or the rocks') id.
- * A unique monster's statue is historic. ref: src/mon.c monstone() (the object part; no
- * vampires, life saving, lit objects or names), src/mkobj.c mkcorpstat(STATUE)
+ * A unique monster's statue is historic; a named monster's keeps its name (m32). ref:
+ * src/mon.c monstone() (the object part; no vampires, life saving or lit objects), src/mkobj.c
+ * mkcorpstat(STATUE)
  */
 export function makeStatue(
   ctx: Ctx,
@@ -368,6 +374,10 @@ export function makeStatue(
     }
     // Archeologists should not break unique statues
     if (def.genFlags.includes('uniq')) setHistoric(ctx, statue, true);
+    // m32: a named monster's statue keeps its name (`oname(otmp, MGIVENNAME(mdef))`)
+    const given = mgivenname(ctx.state, mon.id);
+    const st = ctx.state.entities[String(statue)];
+    if (typeof given === 'string' && given !== '' && st) oname(ctx, st, given);
     placeOnFloor(ctx, statue, at.level, at.x, at.y);
     return statue;
   }

@@ -14,6 +14,9 @@ export const bonesMessagesEn: Record<string, string> = {
   'killer.ghost_of': 'the ghost of {what}',
   'killer.ebones_of': '{what}',
   'bones.mon_of': '{mon|an} of {name}',
+  // m32: done_in_by()'s "killed by a newt called Fred"
+  'killer.called': '{what}',
+  'bones.mon_called': '{mon|an} called {name}',
   // ref: src/do.c familiar_level_msg() (looks/seems: blind or not)
   'bones.familiar.deja_vu': 'You have a sense of deja vu.',
   'bones.familiar.been_here': "You feel like you've been here before.",

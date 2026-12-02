@@ -701,7 +701,9 @@ export function createUi(opts: UiOptions): Ui {
     });
 
   const describeLine = (d: Description): string => {
-    const names = d.entities.map((e) => t(e.def));
+    // m32: the far look's words for a creature ("tame kitten called Tibbles") when core gives
+    // them, else its shown kind (ref: src/pager.c lookat())
+    const names = d.entities.map((e) => (e.name ? t(e.name.key, e.name.params) : t(e.def)));
     // an overlay in view (a gas cloud) covers the trap and terrain (ref: src/pager.c lookat())
     if (d.overlay !== undefined) names.push(t(d.overlay));
     else if (d.trap !== null) names.push(t(d.trap)); // a trap the hero has seen; its def id is its key

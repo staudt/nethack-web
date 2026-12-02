@@ -5,6 +5,7 @@ import {
   heroOverlays,
   heroWindow,
   heroXray,
+  lookAt,
   perceivesMonster,
   selfView,
   shownAs,
@@ -75,10 +76,17 @@ export function createQuery(registry: Registry, state: GameState): CoreQuery {
         const p = e?.c.pos;
         if (!e || !p || p.level !== level.id || p.x !== pos.x || p.y !== pos.y) return [];
         if (isItem(registry, e)) return [];
-        if (id === state.playerId)
-          return [{ id: e.id, def: selfView(registry, state)?.g ?? e.def }];
+        // m32: the far look's words for a creature shown as itself (never a disguise) and for
+        // the hero (ref: src/pager.c lookat())
+        if (id === state.playerId) {
+          const name = lookAt(registry, state, e);
+          const def = selfView(registry, state)?.g ?? e.def;
+          return [name ? { id: e.id, def, name } : { id: e.id, def }];
+        }
         if (!showsMonster(registry, state, e, visible, overlay !== undefined, xray)) return [];
-        return [{ id: e.id, def: shownAs(registry, state, e, e.def) }];
+        const def = shownAs(registry, state, e, e.def);
+        const name = def === e.def ? lookAt(registry, state, e) : null;
+        return [name ? { id: e.id, def, name } : { id: e.id, def }];
       });
       // under an overlay nothing is mapped unless a monster shows over it
       const seen = visible && (!overlay || entities.some((e) => e.id !== state.playerId));
