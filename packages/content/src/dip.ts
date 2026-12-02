@@ -5,7 +5,8 @@
 // H2Opotion_dip(), mixtype(), dip_potion_explosion(), hold_potion(), poof();
 // src/do_wear.c inaccessible_equipment(); src/shk.c alter_cost()
 //
-// Not ported (DEVIATIONS "Dipping"): poisoning weapons in sickness (no `opoisoned`), livelog.
+// Poisonable weapons dipped into sickness are poisoned; healing potions wash the coating off.
+// Not ported (DEVIATIONS "Dipping"): livelog.
 // An unidentified potion that showed nothing asks for a name (trycall.ts), as does the old type
 // of a potion a unicorn horn or amethyst changed (C's docall() on a fake object).
 import { deaf } from './deafstate';
@@ -48,6 +49,7 @@ import { wakeNearto } from './noise';
 import { discover } from './o_init';
 import { trycall } from './trycall';
 import { doname, xnameOf } from './objnam';
+import { isPoisonableObj, isPoisoned, permapoisoned, setPoisoned } from './poisonstate';
 import { objUnpolyable, polyObj } from './polyobj';
 import { potionbreathe } from './potionhit';
 import { P, hasExtrinsic, hasIntrinsic, hasProp, timeoutLeft, wornIn } from './props';
@@ -749,7 +751,30 @@ export function potionDip(ctx: Ctx, obj: Entity | 'hands', potion: Entity): numb
     return NORMAL_SPEED;
   }
 
-  // (poisoning weapons in sickness and healing the coating off: no `opoisoned` here)
+  // a poisonable weapon takes a coating of sickness, and the healing potions wash it off
+  if (isPoisonableObj(obj, odef)) {
+    if (potion.def === POT.sickness && !isPoisoned(ctx.state, obj)) {
+      const one = (potion.c.item?.quantity ?? 1) > 1;
+      say(ctx, `dip.coating_forms${one ? '_of' : ''}`, {
+        potion: xnameOf(ctx.state, ctx.defs, potion),
+        item: xnameOf(ctx.state, ctx.defs, obj),
+      });
+      setPoisoned(ctx, obj.id, true);
+      poof(ctx, potion);
+      return NORMAL_SPEED;
+    } else if (
+      isPoisoned(ctx.state, obj) &&
+      !permapoisoned(obj) &&
+      (potion.def === POT.healing ||
+        potion.def === POT.extraHealing ||
+        potion.def === POT.fullHealing)
+    ) {
+      say(ctx, 'dip.coating_wears_off', { item: xnameOf(ctx.state, ctx.defs, obj) });
+      setPoisoned(ctx, obj.id, false);
+      poof(ctx, potion);
+      return NORMAL_SPEED;
+    }
+  }
 
   if (potion.def === POT.acid) {
     if (erodeObj(ctx, obj, null, 'corrode') !== 'nothing') {

@@ -28,6 +28,7 @@ import { burnAwaySlime } from './slimestate';
 import { stopOccupation } from './eat';
 import { heroFemale } from './gender';
 import { poisoned } from './attrib';
+import { isPoisoned } from './poisonstate';
 import { setUstuck, ustuck } from './hackmove';
 import { SICK_NONVOMITABLE, hungerData, makeSick, morehungry, nomulNow } from './hunger';
 import {
@@ -359,11 +360,16 @@ function sleptMonst(ctx: Ctx, mon: Entity): void {
   }
 }
 
-/** ref: src/mhitu.c mpoisons_subj(): how a poison attack was delivered (a message key) */
-function poisonSubj(at: AttackDef['at']): string {
+/**
+ * How a poison attack was delivered (a message key): a weapon attack with a poisoned weapon in
+ * hand is the "weapon". ref: src/mhitu.c mpoisons_subj()
+ */
+export function poisonSubj(ctx: Ctx, magr: Entity, at: AttackDef['at']): string {
   switch (at) {
-    case 'weapon':
-      return '@poison.subj.attack';
+    case 'weapon': {
+      const mwep = isU(ctx, magr) ? whichArmor(ctx, magr.id, 'weapon') : monWep(ctx, magr.id);
+      return isPoisoned(ctx.state, mwep) ? '@poison.subj.weapon' : '@poison.subj.attack';
+    }
     case 'touch':
       return '@poison.subj.contact';
     case 'gaze':
@@ -736,6 +742,9 @@ function adPhys(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: Mhm, 
       }
     }
     if (mhm.damage) rustm(ctx, mdef, mwep);
+    // 1/4 chance of weapon poison applying, as in the uhitm and mhitu cases
+    if (isPoisoned(ctx.state, mwep) && !ctx.rng.rn2(4))
+      mhitmReallyPoison(ctx, magr, atk, mdef, mhm, env);
   } else if (magr.def === 'nh:purple_worm' && mdef.def === 'nh:shrieker') {
     // "we don't want purple worm's bite attack to kill a shrieker because then it won't swallow
     // the corpse; but if the target survives, the subsequent engulf attack should accomplish that"
@@ -982,7 +991,7 @@ function adDrst(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: Mhm, 
   if (isU(ctx, magr)) {
     const negated = uNegated(ctx, mdef, false);
     if (!negated && !ctx.rng.rn2(8)) {
-      say(ctx, 'uhitm.was_poisoned', { subj: poisonSubj(atk.at) });
+      say(ctx, 'uhitm.was_poisoned', { subj: poisonSubj(ctx, magr, atk.at) });
       if (resists(ctx, mdef, 'poison')) {
         say(ctx, 'mhitm.poison_no_effect', { mon: monNam(ctx, mdef) });
       } else if (!ctx.rng.rn2(10)) {
@@ -999,7 +1008,7 @@ function adDrst(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: Mhm, 
       const name = monNam(ctx, magr);
       poisoned(
         ctx,
-        { key: 'mhitu.was_poisoned', params: { mon: name, subj: poisonSubj(atk.at) } },
+        { key: 'mhitu.was_poisoned', params: { mon: name, subj: poisonSubj(ctx, magr, atk.at) } },
         typ,
         name,
         30,
@@ -1009,17 +1018,27 @@ function adDrst(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: Mhm, 
   }
   // `!negated && !rn2(8)` -> mhitm_really_poison()
   const neg = mgcAtkNegatedMon(ctx, magr, mdef, false, env.vis);
-  if (!neg && ctx.rng.rn2(8) === 0) {
-    if (env.vis && canSpotMon(ctx, magr))
-      say(ctx, 'mhitm.was_poisoned', { mon: monNam(ctx, magr) });
-    if (resists(ctx, mdef, 'poison')) {
-      if (env.vis && canSpotMon(ctx, mdef) && canSpotMon(ctx, magr))
-        say(ctx, 'mhitm.poison_no_effect', { mon: monNam(ctx, mdef) });
-    } else {
-      mhm.damage += ctx.rng.rn2(10) + 6; // rn1(10, 6)
-      if (mhm.damage >= (mdef.c.hp?.cur ?? 0) && env.vis && canSpotMon(ctx, mdef))
-        say(ctx, 'mhitm.poison_deadly');
-    }
+  if (!neg && ctx.rng.rn2(8) === 0) mhitmReallyPoison(ctx, magr, atk, mdef, mhm, env);
+}
+
+/** A monster's poison takes on another monster. ref: src/uhitm.c mhitm_really_poison() */
+function mhitmReallyPoison(
+  ctx: Ctx,
+  magr: Entity,
+  atk: AttackDef,
+  mdef: Entity,
+  mhm: Mhm,
+  env: AdEnv,
+): void {
+  if (env.vis && canSpotMon(ctx, magr))
+    say(ctx, 'mhitm.was_poisoned', { mon: monNam(ctx, magr), subj: poisonSubj(ctx, magr, atk.at) });
+  if (resists(ctx, mdef, 'poison')) {
+    if (env.vis && canSpotMon(ctx, mdef) && canSpotMon(ctx, magr))
+      say(ctx, 'mhitm.poison_no_effect', { mon: monNam(ctx, mdef) });
+  } else {
+    mhm.damage += ctx.rng.rn2(10) + 6; // rn1(10, 6)
+    if (mhm.damage >= (mdef.c.hp?.cur ?? 0) && env.vis && canSpotMon(ctx, mdef))
+      say(ctx, 'mhitm.poison_deadly');
   }
 }
 

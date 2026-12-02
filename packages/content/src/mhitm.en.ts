@@ -32,7 +32,7 @@ export const mhitmMessagesEn: Record<string, string> = {
   'mhitm.zapped': '{mon|The} gets zapped!',
   'mhitm.zap_no_shock': "The zap doesn't shock {mon|the}!",
   'mhitm.put_to_sleep': '{mon|The} is put to sleep by {by|the}.',
-  'mhitm.was_poisoned': '{mon|The_s} attack was poisoned!',
+  'mhitm.was_poisoned': '{mon|The_s} {subj} was poisoned!',
   'mhitm.poison_no_effect': "The poison doesn't seem to affect {mon|the}.",
   'mhitm.poison_deadly': 'The poison was deadly...',
   'mhitm.acid_harmless': '{mon|The} is covered in acid, but it seems harmless.',

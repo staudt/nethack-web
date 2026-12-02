@@ -39,9 +39,13 @@ import {
   hitmsgFor,
   mhitmAdtyping,
   newMhm,
+  poisonSubj,
   resetSkipdrin,
   skipsDrin,
 } from './adtyping';
+import { poisoned } from './attrib';
+import { hmonPoison, poisonHitMsgs, type PoisonHit } from './hmon';
+import { isPoisoned, permapoisoned } from './poisonstate';
 import { passiveum } from './passiveum';
 import { touchPetrifies } from './stonestate';
 import { castmu } from './mcastu';
@@ -1206,6 +1210,15 @@ export function knownHitum(
     }
     if (dmg < 1) dmg = 1;
   }
+  // ref: hmon_hitmon_weapon(): Grimtooth poisons when the d20 that hit was 5 or less
+  // ("permapoisoned is non-ammo/missile, limit the poison"); hmon_hitmon_poison() after the
+  // damage bonuses
+  let pois: PoisonHit | null = null;
+  if (weapon && permapoisoned(weapon.item) && (opts.dieroll ?? 21) <= 5) {
+    const d = { n: dmg };
+    pois = hmonPoison(ctx, target, weapon.item, d);
+    dmg = d.n;
+  }
   if (dmg < 1) {
     // make sure that negative damage adjustment can't result in inadvertently boosting the
     // victim's hit points; a shade gets "harmlessly passes through" (every blow here is hand
@@ -1269,12 +1282,15 @@ export function knownHitum(
   if (!hp || hp.cur < 1) {
     // ref: src/uhitm.c hmon_hitmon(): the silver line comes before killed()'s
     if (silverMsg) silverSearsMon(ctx, target, broken ? null : (weapon?.item ?? null));
-    // ref: src/mon.c xkilled(): "You kill/destroy <mon>!" then experience()
-    ctx.emit({
-      type: 'msg',
-      key: nonliving(def) ? 'combat.you_destroy' : 'combat.you_kill',
-      params: { mon: name },
-    });
+    poisonHitMsgs(ctx, target, pois);
+    // ref: src/mon.c xkilled(): "You kill/destroy <mon>!" (not after "The poison was deadly...")
+    // then experience()
+    if (!pois?.killed)
+      ctx.emit({
+        type: 'msg',
+        key: nonliving(def) ? 'combat.you_destroy' : 'combat.you_kill',
+        params: { mon: name },
+      });
     monsterDied(ctx, targetId, true);
     if (ctx.state.entities[String(targetId)]?.c.monster) return true; // life-saved
     gainExperience(ctx, hero.id, experienceFor(def, mon.level, ctx.state));
@@ -1322,6 +1338,16 @@ export function knownHitum(
   // dryit implies wet towel, so the weapon is still intact
   if (dryit && weapon) dryATowel(ctx, weapon.item, -1, true);
   if (silverMsg) silverSearsMon(ctx, target, broken ? null : (weapon?.item ?? null));
+  poisonHitMsgs(ctx, target, pois);
+  if (pois?.killed) {
+    // ref: hmon_hitmon(): `xkilled(mon, XKILL_NOMSG)`
+    monsterDied(ctx, targetId, true);
+    if (ctx.state.entities[String(targetId)]?.c.monster) return true; // life-saved
+    gainExperience(ctx, hero.id, experienceFor(def, mon.level, ctx.state));
+    if (epri && ctx.rng.rn2(2) === 0) ghodHitsu(ctx, epri);
+    if (angerGuards) angryGuards(ctx, deaf(ctx.state)); // angry_guards(!!Deaf)
+    return false;
+  }
   // ref: src/uhitm.c hmon_hitmon(): `else if (u.umconf && hmd.hand_to_hand)` (every blow here
   // is hand-to-hand: thrown and fired objects hit through dothrow.ts)
   if (uspellOf(ctx.state).umconf) {
@@ -1427,7 +1453,7 @@ const say0 = (ctx: Ctx, key: string, params?: Record<string, string>): void =>
  * mhitu_dieroll) may replace the hit message; a hit it took all damage from (Vorpal Blade
  * missing a headless hero wildly) does nothing more.
  * ref: src/mhitu.c hitmu(), hitmsg(), mdamageu(); src/uhitm.c mhitm_ad_phys() "hand to hand
- * weapon" (silver included; no poisoned weapons or puddings)
+ * weapon" (silver and poisoned weapons included; no puddings)
  */
 export function hitmu(
   ctx: Ctx,
@@ -1484,6 +1510,22 @@ export function hitmu(
   if (weaponHit && dmg && isSilver(ctx, mwep) && heroHatesSilver(ctx)) {
     silverSearsYou(ctx);
     exercise(ctx, 'con', false);
+  }
+  // ref: mhitm_ad_phys(): a poisoned weapon (or Grimtooth) poisons her when the d20 that hit was
+  // 5 or less: "The hill orc's weapon was poisoned!", Str or hit points as poisoned ammo
+  if (weaponHit && dmg && isPoisoned(ctx.state, mwep) && dieroll <= 5) {
+    poisoned(
+      ctx,
+      { key: 'mhitu.was_poisoned', params: { mon: name, subj: poisonSubj(ctx, mon, 'weapon') } },
+      'str',
+      `@${mon.def}`,
+      10,
+      false,
+    );
+    if (ctx.state.gameOver) {
+      stopOccupation(ctx);
+      return M_ATTK.HIT;
+    }
   }
   // ref: src/uhitm.c mhitm_adtyping(): the damage type's effect (resistances, sleep, poison, ...)
   const mhm = newMhm(dmg);

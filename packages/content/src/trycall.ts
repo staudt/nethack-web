@@ -24,7 +24,7 @@ function calledOf(state: Readonly<GameState>, def: string): string | undefined {
 }
 
 /**
- * The name as for one plain object of the type: one item, no BUC, not diluted.
+ * The name as for one plain object of the type: one item, no BUC, not diluted, not poisoned.
  * ref: src/do_name.c docall_xname() (the other fixups concern types that are never callable here)
  */
 function docallXname(ctx: Ctx, obj: Entity): Msg {
@@ -33,7 +33,7 @@ function docallXname(ctx: Ctx, obj: Entity): Msg {
   const { erosion: _diluted, ...rest } = it;
   const potion = ctx.defs.object(obj.def).class === 'potion';
   const one = { ...(potion ? rest : it), quantity: 1, buc: 'uncursed' as const };
-  return xnameOf(ctx.state, ctx.defs, { ...obj, c: { ...obj.c, item: one } });
+  return xnameOf(ctx.state, ctx.defs, { ...obj, c: { ...obj.c, item: one } }, { noPoison: true });
 }
 
 /**

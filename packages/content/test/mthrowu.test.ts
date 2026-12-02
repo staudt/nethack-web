@@ -9,6 +9,7 @@ import {
 } from '@nh/core';
 import { describe, expect, test } from 'vitest';
 import { P_EXPERT, makemon, mongets, nhData, selectRwep, thrwmu } from '../src/index';
+import { setPoisoned } from '../src/poisonstate';
 import { addMon, setup } from './helpers';
 import { ctxFor, defs, engine, levelSetup, plainKit, render } from './itemHelpers';
 
@@ -59,6 +60,7 @@ function armed(
     it.buc = 'uncursed';
     it.spe = 0;
     delete it.erosion; // plain gear, so the names do not depend on the seed's erosion rolls
+    setPoisoned(ctx, item, false); // nor on the 1 in 100 poison roll (m32 step 4)
     if (quantity !== undefined) it.quantity = quantity;
   }
   return id;

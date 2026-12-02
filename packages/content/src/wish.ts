@@ -9,6 +9,7 @@ import { POT_OIL, setDiluted } from './dilute';
 import { beginBurn } from './light';
 import { TIN, setTinVariety } from './tins';
 import { setBoxTrapped } from './btrapstate';
+import { isPoisonable, setPoisoned } from './poisonstate';
 import {
   contents,
   getLevel,
@@ -86,8 +87,8 @@ export interface WishOpts {
  * artifact or an artifact name is one object); her quest artifact, or an artifact with chance
  * (n - 2)/n when n artifacts exist with it, is refused outside wizard mode: it stops existing,
  * "For a moment, you feel something in your hands, but it disappears!", and null is returned
- * (the wish is spent). Not ported: partly eaten food, poison (Grimtooth's permanent
- * poison included), grease, novels.
+ * (the wish is spent). "poisoned" poisons a poisonable weapon (Luck >= 0) or makes food old.
+ * Not ported: partly eaten food, grease, novels.
  */
 export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | null {
   const { wizard } = opts;
@@ -297,6 +298,13 @@ export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | n
   if (def.class === 'wand') {
     if (spec.rechrg > 0) it.recharged = spec.rechrg;
     else delete it.recharged;
+  }
+
+  // set poisoned: a poisonable weapon only with Luck >= 0 (else not even the mksobj() roll's
+  // poison); food is tainted by making it as old as possible
+  if (spec.poisoned) {
+    if (isPoisonable(def)) setPoisoned(ctx, id, luck >= 0);
+    else if (def.class === 'food') it.age = 1;
   }
 
   // the lock state of a box

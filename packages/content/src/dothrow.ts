@@ -108,7 +108,15 @@ import { acurrstr, findMac } from './stats';
 import { monNam, revealUnseenAt, someMonNam } from './perception';
 import { luckOf, ualignBase } from './luck';
 import { P, hasProp, heroHas, maybeHalfPhys, ringBonus, wornIn } from './props';
-import { hmonNoDamage, hmonThrownHit, missileMsg, type Shot } from './hmon';
+import {
+  hmonNoDamage,
+  hmonPoison,
+  hmonThrownHit,
+  missileMsg,
+  type PoisonHit,
+  type Shot,
+} from './hmon';
+import { isPoisonable, isPoisoned, permapoisoned } from './poisonstate';
 import { specAbon, specDbon } from './artifact';
 import { artifactHitHook } from './artihook';
 import { EGG } from './eggstate';
@@ -254,8 +262,9 @@ function leaderCatches(ctx: Ctx, mon: Entity, obj: Entity): boolean | null {
  * missile (should_mulch_missile). Rings of increase accuracy and damage count; gauntlets of power (-2) and of
  * fumbling (-3) hinder a bow. An egg hits if Dex > rnd(25) (egghit.ts). A gem (not a rock or
  * gray stone, not slung) thrown at a unicorn is caught (gem_accept(): unicorn.ts), her quest
- * artifact or a relic thrown at her leader by him (leaderCatches()). Not ported: boomerangs and balls, cream pies, taming with food, passive
- * responses, poison (so no Samurai's "You dishonorably use a poisoned weapon!"), knockback. A
+ * artifact or a relic thrown at her leader by him (leaderCatches()). A poisoned missile (or
+ * Grimtooth, d20 at most 5) poisons the monster (hmonPoison()). Not ported: boomerangs and balls,
+ * cream pies, taming with food, passive responses, knockback. A
  * Knight's or Samurai's conduct is checked once the die is rolled (checkCaitiff()), and a Rogue's
  * applied polearm stabs a fleeing or helpless monster in the back (+rnd(level)). A potion that
  * hits breaks on the monster (potionhit()). Silver sears
@@ -553,10 +562,23 @@ export function thitmonst(
     dmg += weaponDamBonus(skillLevel(ctx, odef.weapon.skill), odef);
     dmg += ridingDamBonus(ridingTerm(ctx)); // weapon_dam_bonus()'s riding term
   }
+  // ref: hmon_hitmon_weapon(): a thrown poisoned arrow, dart or the like, or Grimtooth (thrown or
+  // applied) when the d20 was 5 or less; hmon_hitmon_poison() after the damage bonuses
+  let pois: PoisonHit | null = null;
+  if (
+    (!applied && isPoisonable(odef) && isPoisoned(ctx.state, obj)) ||
+    (permapoisoned(obj) && dieroll <= 5)
+  ) {
+    const d = { n: dmg };
+    pois = hmonPoison(ctx, mon, obj, d);
+    dmg = d.n;
+  }
   if (dmg < 1) dmg = 1;
   // (remember the weapon's kind: hmon() might destroy it)
   const chopper = isAxe(odef);
-  hmonThrownHit(ctx, mon, dmg, missile, shot, silverHit ? obj : null, hittxt);
+  // (the hit message names the missile as it is now: no longer "poisoned" once it wore off)
+  const named = pois?.unpoisoned ? xnameOf(ctx.state, ctx.defs, obj) : missile;
+  hmonThrownHit(ctx, mon, dmg, named, shot, silverHit ? obj : null, hittxt, pois);
   // ref: thitmonst(): `if (hmon(...)) { if (mon->wormno) cutworm(mon, bhitpos, chopper); }`
   if (ctx.state.entities[String(monId)]?.c.monster) cutwormAt(ctx, monId, at, chopper);
   exercise(ctx, 'dex', true);

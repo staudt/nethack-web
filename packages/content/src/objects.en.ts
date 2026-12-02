@@ -1509,6 +1509,7 @@ export const objectMessagesEn: Record<string, string> = {
   'obj.menorah_lit': ' ({n} of 7 candle, lit)',
   'obj.menorah_lit_pl': ' ({n} of 7 candles, lit)',
   'obj.partly_used': 'partly used ',
+  'obj.poisoned': 'poisoned {name}',
   'obj.diluted': 'diluted {name}',
   'obj.moist': 'moist {name}',
   'obj.wet': 'wet {name}',

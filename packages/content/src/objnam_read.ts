@@ -60,6 +60,8 @@ export interface WishSpec {
   wetness: 'moist' | 'wet' | null;
   /** "diluted": a potion other than water is diluted (d.isdiluted) */
   diluted: boolean;
+  /** "poisoned": a poisonable weapon is poisoned, food made old (d.ispoisoned) */
+  poisoned: boolean;
   /** "empty" (TIN_EMPTY) or "... of spinach"/"spinach" (TIN_SPINACH): d.contents */
   contents: 'empty' | 'spinach' | null;
   /** The tin variety of "tin of smoked newt meat" (d.tvariety), null for RANDOM_TIN */
@@ -521,7 +523,7 @@ const skipDigits = (s: string): string => s.replace(/^\d+/, '');
 const PROOF = ['rustproof', 'erodeproof', 'corrodeproof', 'fixed', 'fireproof', 'rotproof', 'tempered', 'crackproof']; // prettier-ignore
 /** Words recognized and skipped because the subset has nothing they apply to. */
 const IGNORED = [
-  'poisoned', 'open', 'closed', 'doorless', 'looted', 'disturbed', 'greased',
+  'open', 'closed', 'doorless', 'looted', 'disturbed', 'greased',
   'medium',
 ]; // prettier-ignore
 
@@ -564,6 +566,7 @@ export function readobjnam(
     islit: false,
     wetness: null,
     diluted: false,
+    poisoned: false,
     contents: null,
     tvariety: null,
     mon: null,
@@ -627,6 +630,8 @@ export function readobjnam(
       spec.wetness = bp.startsWith('wet ') ? 'wet' : 'moist';
     } else if (word('diluted')) {
       spec.diluted = true;
+    } else if (word('poisoned')) {
+      spec.poisoned = true;
     } else if (word('empty')) {
       spec.contents = 'empty';
     } else if (word('unlabeled') || word('unlabelled') || word('blank')) {

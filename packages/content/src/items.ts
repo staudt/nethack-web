@@ -1,5 +1,6 @@
 // Object instances: creation, weight, stacking and inventory handling.
 import { isGhostly, setGhostly } from './ghostly';
+import { isPoisonable, poisonFlag, setPoisoned } from './poisonstate';
 import { addinvAchievements } from './achieve';
 import {
   allContents,
@@ -77,6 +78,13 @@ const curse = (it: ItemComponent): void => {
   it.buc = 'cursed';
 };
 
+/** What mksobj_init() leaves for the caller to record once the object has an id. */
+interface InitFlags {
+  otrapped: boolean;
+  tknown: boolean;
+  poisoned?: boolean;
+}
+
 /** The object fields mksobj_init() and mkobj_erosions() look at. */
 export type InitDef = Pick<
   ObjectDef,
@@ -146,8 +154,9 @@ const lacqueredForSamurai = (state: Readonly<GameState>, id: string): boolean =>
 /**
  * Random initialization of an object's BUC, enchantment, quantity and erosion.
  * ref: src/mkobj.c mksobj_init() for every class of the subset, ending with mkobj_erosions()
- * (`erode` false for the hero's starting inventory). Simplified: poisonable weapons roll for
- * poison but are never poisoned; food has no corpse/slime-mold special cases
+ * (`erode` false for the hero's starting inventory). A poisonable weapon is poisoned 1 time in
+ * 100 (`poisoned` in the result: the caller sets the flag once the item has an id). Simplified:
+ * food has no corpse/slime-mold special cases
  * (the corpse is made through mkcorpse(), which supplies the monster; mksobj() rolls the egg's
  * monster and the tin's contents first).
  */
@@ -157,9 +166,9 @@ export function mksobjInit(
   it: ItemComponent,
   artif = false,
   erode = true,
-): { otrapped: boolean; tknown: boolean } | null {
+): InitFlags | null {
   const rng = ctx.rng;
-  let trap: { otrapped: boolean; tknown: boolean } | null = null;
+  let trap: InitFlags | null = null;
   const lvl = heroLevelOf(ctx);
   switch (def.class) {
     case 'weapon': {
@@ -173,8 +182,9 @@ export function mksobjInit(
         it.buc = 'cursed';
         it.spe = -rne(rng, 3, lvl);
       } else blessorcurse(rng, it, 10);
-      // is_poisonable(): the roll is made, but poison is not ported (see DEVIATIONS.md)
-      if (multigen) rng.rn2(100);
+      // ref: mksobj_init(): `if (is_poisonable(otmp) && !rn2(100)) otmp->opoisoned = 1`
+      if (isPoisonable(def) && !rng.rn2(100))
+        trap = { otrapped: false, tknown: false, poisoned: true };
       // ref: mksobj_init(): mk_artifact() with otmp and A_NONE
       if (artif && !rng.rn2(20 + 10 * nartifactExist(ctx.state)))
         mkArtifactConvert(ctx, def.id, it, true);
@@ -457,6 +467,7 @@ export function mksobj(ctx: ItemCtx, def: ObjectDef, opts: MksobjOpts = {}): Ent
   // ref: mksobj() -> set_corpsenm(): a viable egg gets its hatch timer (before it can merge)
   if (egg && !deadSpecies(ctx.state, ctx.defs, it.corpseOf)) attachEggHatchTimeout(ctx, id, 0);
   if (trap?.otrapped) setBoxTrapped(ctx, id, true);
+  if (trap?.poisoned) setPoisoned(ctx, id, true);
   if (trap?.tknown) setBoxTknown(ctx, id, true);
   if (opts.at) return placeOnFloor(ctx, id, opts.at.level, opts.at.x, opts.at.y);
   if (opts.carriedBy !== undefined) return addToInventory(ctx, opts.carriedBy, id);
@@ -621,6 +632,8 @@ export function mergable(
       : a.corpseOf !== undefined)
   )
     return false;
+  // ref: mergable(): `obj->otrapped != otmp->otrapped` (opoisoned shares the bit)
+  if (state && poisonFlag(state, into.id) !== poisonFlag(state, obj.id)) return false;
   // ref: mergable(): `obj->lamplit != otmp->lamplit`
   if ((a.lit ?? false) !== (b.lit ?? false)) return false;
   // allow candle merging only if their ages are close
@@ -1103,8 +1116,9 @@ export function splitStack(ctx: ItemCtx, itemId: EntityId, n: number): EntityId 
   if (rknown(ctx.state, itemId)) setRknown(ctx, id, true);
   // `*otmp = *obj`: the split-off part keeps the gender (spe)
   if (GENDERED_OBJECTS.has(def)) setObjGender(ctx, id, objGender(ctx.state, itemId));
-  // and the bones mark (obj->ghostly)
+  // and the bones mark (obj->ghostly), and the poison (obj->opoisoned)
   if (isGhostly(ctx.state, itemId)) setGhostly(ctx, id);
+  if (poisonFlag(ctx.state, itemId)) setPoisoned(ctx, id, true);
   // obj_split_timers(): a hatching egg's split-off part keeps the timer
   if (def === EGG) splitEggTimer(ctx, itemId, id);
   // obj_split_light_source(): a lit part burns on with its own timer

@@ -14,6 +14,8 @@ import { fleshPetrifies, resistsSton } from './stonestate';
 import { isWiz } from './wizstate';
 import { isUniqueRelic, monHasAmulet, uHave } from './uhave';
 import { isQuestArtifact } from './artistate';
+import { isPoisoned } from './poisonstate';
+import { resists } from './mresist';
 import { isCovetous, isDemon, isRider, wants } from './mondata';
 import {
   getLevel,
@@ -226,13 +228,14 @@ const AFTER_SLIME_MOLD = new Set([
 
 /**
  * How much the monster wants the object, DOGFOOD (best) to TABU. ref: src/dog.c dogfood().
- * Not ported: poisoned weapons, artifacts other than her quest artifact, ghouls, royal jelly,
+ * Not ported: artifacts other than her quest artifact, ghouls, royal jelly,
  * slime, polymorph food, metallivores' other metal.
  */
 export function dogfood(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity, obj: Entity): number {
   const mdef = ctx.defs.monster(mon.def);
   const odef = ctx.defs.object(obj.def);
   const cursed = obj.c.item?.buc === 'cursed';
+  if (isPoisoned(ctx.state, obj) && !resists(ctx, mon, 'poison')) return POISON;
   // `is_quest_artifact(obj) || obj_resists(obj, 0, 95)`: only its sure part (the relics, a
   // Rider's corpse) and her quest artifact; the 5% of other artifacts is not drawn
   if (

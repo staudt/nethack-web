@@ -5,6 +5,9 @@
 import { deaf } from './deaf';
 import { youHear } from './hear';
 import { addUcreamed } from './creamed';
+import { poisoned } from './attrib';
+import { isPoisonableObj, isPoisoned } from './poisonstate';
+import { resists } from './mresist';
 import { isRogueLevel } from './levelflags';
 import { monHatesSilver } from './chamstate';
 import { isSwallowed } from './engulfstate';
@@ -267,8 +270,8 @@ function dropThrow(
  * may kill (the kill is not credited to the hero, unless `opts.onKill` says otherwise: a rolling
  * boulder from a trap she knew). A negative `range` (a rolling boulder) never drops it on a
  * miss. Acid venom burns (not an acid resistant monster), blinding venom blinds (can_blnd()).
- * Silver sears a silver-hater; a potion breaks on it (potionhit()). Not ported: mimics, eggs,
- * poison, aiming bonuses of the archer's level.
+ * Silver sears a silver-hater; a potion breaks on it (potionhit()); a poisoned missile does
+ * rnd(6) more or (1 in 30) kills. Not ported: mimics, eggs, aiming bonuses of the archer's level.
  */
 export function ohitmon(
   ctx: Ctx,
@@ -321,6 +324,19 @@ export function ohitmon(
   if (vis) {
     flush();
     say(ctx, damage <= 4 ? 'throw.hit' : 'throw.hit_hard', { missile, mon: monNam(ctx, mon) });
+  }
+  // a poisoned missile: rnd(6) more, or 1 time in 30 deadly, unless the monster resists
+  if (isPoisoned(ctx.state, obj) && isPoisonableObj(obj, odef)) {
+    if (resists(ctx, mon, 'poison')) {
+      if (vis) say(ctx, 'mhitm.poison_no_effect', { mon: monNam(ctx, mon) });
+    } else if (ctx.rng.rn2(30)) {
+      damage += ctx.rng.rnd(6);
+    } else {
+      if (vis) say(ctx, 'mhitm.poison_deadly');
+      damage = mon.c.hp?.cur ?? damage;
+    }
+  }
+  if (vis) {
     // the extra silver damage is dmgval()'s
     if (odef.material === 'silver' && monHatesSilver(ctx, mon)) silverSearsByMissile(ctx, mon);
     if (acid)
@@ -495,7 +511,19 @@ function mThrow(
         });
         if (dam < 1) dam = 1;
         if (obj.def !== ACID_VENOM) dam = maybeHalfPhys(ctx.state, dam);
+        const lifesaving = hasProp(hero, P.LIFESAVED); // oldumort = u.umortality
         hit = thitu(ctx, hitv, dam, obj, nth);
+        // a poisoned missile poisons her (Str, or hit points); if the hit's damage triggered
+        // life-saving, poison is limited to attribute loss
+        if (
+          hit &&
+          isPoisoned(ctx.state, obj) &&
+          isPoisonableObj(obj, odef) &&
+          !ctx.state.gameOver
+        ) {
+          const saved = lifesaving && !hasProp(hero, P.LIFESAVED);
+          poisoned(ctx, null, 'str', `@${obj.def}`, saved ? 0 : 10, true);
+        }
       }
       mesgGiven = true;
       let blindinc = 0;

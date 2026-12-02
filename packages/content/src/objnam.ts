@@ -3,6 +3,7 @@
 import { BELL_OF_OPENING, CANDELABRUM } from './uhave';
 import { boxTknown, isBoxTrapped } from './btrapstate';
 import { isHistoric } from './statuestate';
+import { isPoisoned } from './poisonstate';
 import { objPmnameKey } from './gender';
 import type {
   ArmorSlot,
@@ -51,13 +52,23 @@ import { artiOf, bareArtifactName, undiscoveredArtifact } from './artistate';
  * unidentified; "diamond", "jade stone" (GemStone()) or "worthless piece of white glass" known.
  * Boots and gloves read "pair of ..." in the catalog's names. Corpses nest the monster as `mon`.
  */
-function xname(state: Readonly<GameState>, defs: Registry, def: ObjectDef, item: Entity): Msg {
+function xname(
+  state: Readonly<GameState>,
+  defs: Registry,
+  def: ObjectDef,
+  item: Entity,
+  noPoison = false,
+): Msg {
   const it = item.c.item;
   // ref: xname() `if (obj_is_pname(obj)) goto nameit;`: a fully identified artifact is its name
   // alone, without a leading "The" (doname() puts "the " before it)
   if (it?.name && objIsPname(state, defs, item))
     return { key: 'obj.pname', params: { name: `=${it.name.replace(/^the /i, '')}` } };
   let name = xnameBase(state, defs, def, item);
+  // ref: xname() WEAPON_CLASS: "poisoned " first (`is_poisonable(obj) && obj->opoisoned`);
+  // doname() moves it before the erosion words, docall_xname() and killer_xname() drop it
+  if (!noPoison && def.class === 'weapon' && isPoisoned(state, item))
+    name = { key: 'obj.poisoned', params: { name } };
   // ref: xname() POTION_CLASS "diluted " (dknown is always set here); TOOL_CLASS a wet towel's
   // "moist "/"wet " (is_wet_towel(): spe > 0)
   if (it && def.class === 'potion' && isDiluted(it))
@@ -270,9 +281,17 @@ function calledName(state: Readonly<GameState>, def: ObjectDef): string | null {
   return un !== undefined && un !== '' ? un : null;
 }
 
-/** The item's name without article, quantity, BUC or suffixes. ref: src/objnam.c xname() */
-export function xnameOf(state: Readonly<GameState>, defs: Registry, item: Entity): Msg {
-  return xname(state, defs, defs.object(item.def), item);
+/**
+ * The item's name without article, quantity, BUC or suffixes. `noPoison`: without "poisoned "
+ * (docall_xname()'s and killer_xname()'s `opoisoned = 0`). ref: src/objnam.c xname()
+ */
+export function xnameOf(
+  state: Readonly<GameState>,
+  defs: Registry,
+  item: Entity,
+  opts: { noPoison?: boolean } = {},
+): Msg {
+  return xname(state, defs, defs.object(item.def), item, opts.noPoison === true);
 }
 
 /**
@@ -281,7 +300,7 @@ export function xnameOf(state: Readonly<GameState>, defs: Registry, item: Entity
  * (count and prefixes end with a space, suffixes start with one). The name has no article; the
  * UI adds it with the `{item|an}` modifier, which must not add one when the text starts with a
  * digit (a counted stack). ref: src/objnam.c doname_base(), with implicit_uncursed on, no
- * poison/grease/prices, and `dknown` always true.
+ * grease/prices, and `dknown` always true.
  */
 export function doname(
   state: Readonly<GameState>,
@@ -304,7 +323,7 @@ export function doname(
     price: '',
   };
 
-  params.name = xname(state, defs, def, item);
+  params.name = xname(state, defs, def, item, true);
   if (it.quantity !== 1) params.count = { key: 'obj.count', params: { n: it.quantity } };
   // ref: doname_base(): `obj_is_pname(obj)` takes "the " ("the +0 Excalibur")
   else if (objIsPname(state, defs, item)) params.count = 'the ';
@@ -404,6 +423,14 @@ export function doname(
   // add_erosion_words() before the enchantment
   if (isWeaponOrWeptool(def) || def.class === 'armor')
     params.erosion = erosionWords(state, defs, item);
+  // ref: doname_base() WEAPON_CLASS: "poisoned " before the erosion words (xname()'s, moved);
+  // not for a fully identified Grimtooth, whose xname() is its name alone
+  if (
+    def.class === 'weapon' &&
+    isPoisoned(state, item) &&
+    !(it.name && objIsPname(state, defs, item))
+  )
+    params.erosion = { key: 'obj.poisoned', params: { name: params.erosion ?? '' } };
 
   if (
     (isWeaponOrWeptool(def) || def.class === 'armor' || CHARGED_RINGS.has(def.id)) &&

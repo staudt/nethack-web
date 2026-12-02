@@ -17,6 +17,7 @@ export const resistMessagesEn: Record<string, string> = {
   'mhitu.frozen_by': 'You are frozen by {mon|the}!',
   'mhitu.was_poisoned': '{mon|The_s} {subj} was poisoned!',
   'poison.subj.attack': 'attack',
+  'poison.subj.weapon': 'weapon',
   'poison.subj.contact': 'contact',
   'poison.subj.gaze': 'gaze',
   'poison.subj.bite': 'bite',

@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-281 NetHack files, 7312 citations.
+281 NetHack files, 7328 citations.
 
 ## dat/Arc-fila.lua
 
@@ -908,7 +908,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/obj.h
 
-- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/dilute.ts`, `packages/content/src/gender.ts`, `packages/content/src/ghostly.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/core/src/types/entity.ts`
+- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/dilute.ts`, `packages/content/src/gender.ts`, `packages/content/src/ghostly.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/content/src/poisonstate.ts`, `packages/core/src/types/entity.ts`
 - `CORPSTAT_HISTORIC()`: `packages/content/src/statuestate.ts`
 - `Is_candle()`: `packages/content/src/burnstate.ts`, `packages/content/src/price.ts`
 - `Is_container()`: `packages/core/src/objects.ts`
@@ -930,6 +930,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `is_launcher()`: `packages/content/src/mthrowu.ts`
 - `is_missile()`: `packages/content/src/mthrowu.ts`
 - `is_pick()`: `packages/content/src/mdig.ts`
+- `is_poisonable()`: `packages/content/src/poisonstate.ts`
 - `is_pole()`: `packages/content/src/skills.ts`
 - `is_weptool()`: `packages/content/src/material.ts`
 - `is_wet_towel()`: `packages/content/src/glib.ts`
@@ -1253,6 +1254,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mk_artifact()`: `packages/content/src/artistate.ts`, `packages/content/src/offer.ts`
 - `nartifact_exist()`: `packages/content/src/artistate.ts`
 - `nothing_special()`: `packages/content/src/invoke.ts`
+- `permapoisoned()`: `packages/content/src/poisonstate.ts`
 - `protects()`: `packages/content/src/artidef.ts`
 - `restrict_name()`: `packages/content/src/artiname.ts`
 - `retouch_equipment()`: `packages/content/src/artitouch.ts`
@@ -3913,9 +3915,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `hmon_hitmon_msg_hit()`: `packages/content/src/combat.ts`, `packages/content/src/hmon.ts`
 - `hmon_hitmon_msg_silver()`: `packages/content/src/hmon.ts`, `packages/content/src/silver.ts`, `packages/content/src/uhitm.en.ts`
 - `hmon_hitmon_pet()`: `packages/content/src/combat.ts`, `packages/content/src/dog.ts`, `packages/content/src/hmon.ts`
+- `hmon_hitmon_poison()`: `packages/content/src/hmon.ts`
 - `hmon_hitmon_splitmon()`: `packages/content/src/combat.ts`
 - `hmon_hitmon_stagger()`: `packages/content/src/combat.ts`
-- `hmon_hitmon_weapon()`: `packages/content/src/combat.ts`
+- `hmon_hitmon_weapon()`: `packages/content/src/combat.ts`, `packages/content/src/dothrow.ts`
 - `hmon_hitmon_weapon_melee()`: `packages/content/src/combat.ts`, `packages/content/src/dothrow.ts`
 - `hmon_hitmon_weapon_ranged()`: `packages/content/src/combat.ts`, `packages/content/src/dothrow.ts`
 - `hmonas()`: `packages/content/src/hmonas.ts`, `packages/content/src/uhitm.en.ts`
@@ -3941,6 +3944,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mhitm_ad_were()`: `packages/content/src/adtyping.ts`
 - `mhitm_adtyping()`: `packages/content/src/adtyping.ts`, `packages/content/src/combat.ts`, `packages/content/src/mhitu.ts`
 - `mhitm_mgc_atk_negated()`: `packages/content/src/adtyping.ts`
+- `mhitm_really_poison()`: `packages/content/src/adtyping.ts`
 - `mhurtle_to_doom()`: `packages/content/src/combat.ts`
 - `missum()`: `packages/content/src/combat.ts`
 - `nohandglow()`: `packages/content/src/combat.ts`

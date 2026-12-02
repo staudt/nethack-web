@@ -519,7 +519,7 @@ export const callAction: ActionDef = {
           id: 'call-name',
           kind: 'text',
           key: 'call.prompt',
-          params: { item: xnameOf(ctx.state, ctx.defs, one) },
+          params: { item: xnameOf(ctx.state, ctx.defs, one, { noPoison: true }) },
           maxLength: PL_PSIZ,
         },
         { item: e.id },

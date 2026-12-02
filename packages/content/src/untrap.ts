@@ -15,6 +15,7 @@
 // to her throws her off.
 // A shop door she blows up is scheduled for repair, free (C: "probably ought to charge
 // for this").
+import { setPoisoned } from './poisonstate';
 import { levelDifficulty } from './levdiff';
 import { hasMagicKey } from './artifact';
 import {
@@ -205,6 +206,8 @@ export function cnvTrapObj(
   buryIt = false,
 ): void {
   const id = mksobj(ctx, ctx.defs.object(otyp), { quantity: cnt, level: levelId });
+  // only dart traps are capable of being poisonous
+  if (otyp !== 'nh:dart') setPoisoned(ctx, id, false);
   placeObject(ctx, id, levelId, t.x, t.y);
   const o = ctx.state.entities[String(id)];
   if (o && buryIt) {

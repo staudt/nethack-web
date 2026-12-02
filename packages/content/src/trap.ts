@@ -98,6 +98,7 @@ import {
 import { askPosition, positionAnswer } from './getpos';
 import { unaware } from './aware';
 import { poisoned } from './attrib';
+import { isPoisoned, setPoisoned } from './poisonstate';
 import { resistsMagm } from './buzz';
 import { defended } from './artidef';
 import { resists } from './mresist';
@@ -600,6 +601,7 @@ export const canseemon = (ctx: Ctx, mon: Entity): boolean => canseemonInvis(ctx,
 /** ref: t_missile(): one arrow, dart or rock, made with mksobj(otyp, TRUE, FALSE) */
 function tMissile(ctx: Ctx, otyp: DefId): Entity {
   const id = mksobj(ctx, ctx.defs.object(otyp), { quantity: 1 });
+  setPoisoned(ctx, id, false); // otmp->opoisoned = 0
   const e = ctx.state.entities[String(id)];
   if (!e) throw new Error('t_missile: no object');
   return e;
@@ -661,16 +663,25 @@ function dartTrapYou(ctx: Ctx, levelId: string, trap: Trap): void {
   seetrap(trap);
   say(ctx, 'trap.dart.shoots');
   const otmp = tMissile(ctx, 'nh:dart');
-  // the dart object cannot carry poison (no opoisoned yet); the roll decides the hit's poison
-  const poisonedDart = ctx.rng.rn2(6) === 0;
+  if (!ctx.rng.rn2(6)) setPoisoned(ctx, otmp.id, true);
   const dam = dmgvalSized(ctx.rng, otmp, ctx.defs.object(otmp.def), false);
   // her steed takes it half the time (thitm() drops or uses up the dart; no poison for it)
   if (riding(ctx.state) && !ctx.rng.rn2(2) && steedintrap(ctx, trap, otmp)) return;
+  const lifesaving = hasProp(getPlayer(ctx.state), P.LIFESAVED); // oldumort = u.umortality
   if (
     thituNamed(ctx, 7, maybeHalfPhys(ctx.state, dam), 'little_dart', '@killer.trap.little_dart')
   ) {
-    if (poisonedDart && !ctx.state.gameOver)
-      poisoned(ctx, { key: 'trap.dart.poisoned' }, 'con', '@killer.trap.little_dart', 10, true);
+    // if damage triggered life-saving, poison is limited to attrib loss
+    const saved = lifesaving && !hasProp(getPlayer(ctx.state), P.LIFESAVED);
+    if (isPoisoned(ctx.state, otmp) && !ctx.state.gameOver)
+      poisoned(
+        ctx,
+        { key: 'trap.dart.poisoned' },
+        'con',
+        '@killer.trap.little_dart',
+        saved ? 0 : 10,
+        true,
+      );
     ctx.remove(otmp.id);
   } else dropAt(ctx, otmp, levelId, trap.x, trap.y);
 }
@@ -1723,7 +1734,7 @@ function missileTrapMon(ctx: Ctx, levelId: string, mon: Entity, trap: Trap): Tra
     killed = thitm(ctx, 8, mon, otmp, 0);
   } else if (trap.def === TRAP.dart) {
     const otmp = tMissile(ctx, 'nh:dart');
-    ctx.rng.rn2(6); // otmp->opoisoned (darts cannot be poisoned yet)
+    if (!ctx.rng.rn2(6)) setPoisoned(ctx, otmp.id, true);
     if (inSight) seetrap(trap);
     killed = thitm(ctx, 7, mon, otmp, 0);
   } else {

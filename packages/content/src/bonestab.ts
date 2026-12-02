@@ -367,6 +367,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   mwandexp: 'entity',
   nowep: 'entity',
   ogender: 'entity',
+  opoisoned: 'entity', // obj->opoisoned (poisonstate.ts)
   otrapped: 'entity',
   saddled: { entity: idValue }, // a worn saddle -> its monster
   spestudied: 'entity',

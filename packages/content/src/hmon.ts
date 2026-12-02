@@ -13,6 +13,13 @@ import { ghodHitsu } from './priest';
 import { silverSearsMon } from './silver';
 import { deaf } from './deafstate';
 import { angryGuards, isWatch } from './watch';
+import { A_LAWFUL } from './aligntyp';
+import { weight } from './items';
+import { adjalign, uState } from './luck';
+import { resists } from './mresist';
+import { xnameOf } from './objnam';
+import { permapoisoned, setPoisoned } from './poisonstate';
+import { roleIs } from './urole';
 
 /** The ordinal of a volley shot, "the 2nd dagger". ref: src/objnam.c mshot_xname() */
 export interface Shot {
@@ -42,6 +49,64 @@ export const missileMsg = (
   } else msg(ctx, key, { ...params, missile });
 };
 
+/** What hmon_hitmon_poison() leaves for the end of the hit (C's hmd fields). */
+export interface PoisonHit {
+  /** "The poison doesn't seem to affect the jackal." (hmd.needpoismsg) */
+  needMsg: boolean;
+  /** "The poison was deadly..." and the monster dies (hmd.poiskilled) */
+  killed: boolean;
+  /** "Your dart is no longer poisoned.", given last (hmd.unpoisonmsg, hmd.saved_oname) */
+  unpoisoned: Msg | null;
+}
+
+/**
+ * The hero hits with a poisoned weapon: a Samurai is dishonored ("You dishonorably use a
+ * poisoned weapon!", alignment -sgn), another lawful one is a coward ("You feel like an evil
+ * coward for using a poisoned weapon.", -1 while her record is above -10); the poison wears off
+ * 1 time in `max(2, 10 - owt / 10)` (never Grimtooth's); a monster that does not resist takes
+ * `rnd(6)` more (added to `dmg.n`) or, 1 time in 10, dies of it.
+ * ref: src/uhitm.c hmon_hitmon_poison()
+ */
+export function hmonPoison(ctx: Ctx, mon: Entity, obj: Entity, dmg: { n: number }): PoisonHit {
+  let nopoison = 10 - Math.trunc(weight(ctx.defs, obj, ctx.state) / 10);
+  if (nopoison < 2) nopoison = 2;
+  const u = uState(ctx.state);
+  if (roleIs(ctx.state, 'samurai')) {
+    msg(ctx, 'uhitm.poison_dishonor');
+    adjalign(ctx, -Math.sign(u.alignType));
+  } else if (u.alignType === A_LAWFUL && u.alignRecord > -10) {
+    msg(ctx, 'uhitm.poison_coward');
+    adjalign(ctx, -1);
+  }
+  const out: PoisonHit = { needMsg: false, killed: false, unpoisoned: null };
+  if (!permapoisoned(obj) && !ctx.rng.rn2(nopoison)) {
+    // remove poison now in case obj ends up in a bones file
+    setPoisoned(ctx, obj.id, false);
+    // defer "obj is no longer poisoned" until after the hit message
+    const pl = (obj.c.item?.quantity ?? 1) !== 1 ? '_pl' : '';
+    out.unpoisoned = {
+      key: `uhitm.no_longer_poisoned${pl}`,
+      params: { item: xnameOf(ctx.state, ctx.defs, obj) },
+    };
+  }
+  if (resists(ctx, mon, 'poison')) out.needMsg = true;
+  else if (ctx.rng.rn2(10)) dmg.n += ctx.rng.rnd(6);
+  else out.killed = true;
+  return out;
+}
+
+/** hmon()'s poison lines after the hit message: no effect, or deadly (the caller kills). */
+export function poisonHitMsgs(ctx: Ctx, mon: Entity, pois: PoisonHit | null): void {
+  if (pois?.needMsg) msg(ctx, 'mhitm.poison_no_effect', { mon: monNam(ctx, mon) });
+  if (pois?.killed) msg(ctx, 'mhitm.poison_deadly');
+}
+
+/** hmon()'s last line: "Your dart is no longer poisoned." */
+export function unpoisonMsg(ctx: Ctx, pois: PoisonHit | null): void {
+  const m = pois?.unpoisoned;
+  if (m) ctx.emit({ type: 'msg', key: m.key, ...(m.params ? { params: m.params } : {}) });
+}
+
 /**
  * The rest of hmon() once a thrown object hit `mon` for `dmg` (at least 1): a pet is abused,
  * the monster loses the hit points and is killed ("You kill the newt!", experience) or told
@@ -60,6 +125,7 @@ export function hmonThrownHit(
   shot: Shot = { i: 1, n: 1 },
   silverObj: Entity | null = null,
   hittxt = false,
+  pois: PoisonHit | null = null,
 ): void {
   const m = mon.c.monster;
   if (!m) return;
@@ -82,24 +148,29 @@ export function hmonThrownHit(
     // already done to max HP
     if (hp.cur > hp.max) hp.cur = hp.max;
   }
-  if (!hp || hp.cur < 1) {
-    // ref: hmon_hitmon_msg_silver(): before killed()'s line
-    if (silverObj) silverSearsMon(ctx, mon, silverObj);
+  const destroyed = !hp || hp.cur < 1;
+  if (!destroyed && !hittxt) {
+    // ref: src/uhitm.c hmon_hitmon_msg_hit(): "The dagger hits the newt" + exclam(dmg)
+    missileMsg(ctx, exclam(dmg) === '!' ? 'throw.hit_hard' : 'throw.hit', shot, missile, {
+      mon: name,
+    });
+  }
+  // ref: hmon_hitmon_msg_silver(): before killed()'s line
+  if (silverObj) silverSearsMon(ctx, mon, silverObj);
+  // ref: hmon_hitmon(): the poison's lines, then the poison's kill (xkilled(mon, XKILL_NOMSG))
+  poisonHitMsgs(ctx, mon, pois);
+  if (destroyed || pois?.killed) {
     // ref: src/mon.c xkilled(): "You kill/destroy <mon>!" then experience()
-    msg(ctx, nonliving(mdef) ? 'combat.you_destroy' : 'combat.you_kill', { mon: name });
+    if (!pois?.killed)
+      msg(ctx, nonliving(mdef) ? 'combat.you_destroy' : 'combat.you_kill', { mon: name });
     monsterDied(ctx, monId, true, false, false, false, true); // gt.thrownobj: no zombify
     // life-saved: no experience
     if (!ctx.state.entities[String(monId)]?.c.monster)
       gainExperience(ctx, heroEntity(ctx).id, experienceFor(mdef, m.level, ctx.state));
   } else {
-    // ref: src/uhitm.c hmon_hitmon_msg_hit(): "The dagger hits the newt" + exclam(dmg)
-    if (!hittxt)
-      missileMsg(ctx, exclam(dmg) === '!' ? 'throw.hit_hard' : 'throw.hit', shot, missile, {
-        mon: name,
-      });
-    if (silverObj) silverSearsMon(ctx, mon, silverObj);
     wakeup(ctx, monId); // angers a peaceful (not a pet)
   }
+  unpoisonMsg(ctx, pois);
   if (epri && ctx.rng.rn2(2) === 0) ghodHitsu(ctx, epri);
   if (angerGuards) angryGuards(ctx, deaf(ctx.state)); // angry_guards(!!Deaf)
 }

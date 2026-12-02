@@ -5,7 +5,7 @@
 //
 // Not ported (DEVIATIONS.md "Armed humanoids, trolls and eaters (m10)"): mon_givit() (monsters'
 // intrinsics are not modelled), growing up, polymorph food and healing corpses (none of those
-// objects or corpses exist), poisoned objects, the hero's ball and chain, the "YUM YUM"
+// objects or corpses exist), the hero's ball and chain, the "YUM YUM"
 // scroll's "Yum!", Rider corpses; an artifact resists being eaten only through obj_resists()
 // (95 in 100), without C's touch_artifact() check for the eater.
 import { youHear } from './hear';
@@ -29,6 +29,8 @@ import { isFrozen, mcansee, setMStunned, unblindMonst } from './mstate';
 import { doname } from './objnam';
 import { canSpotMon, monNam } from './perception';
 import { mpickobj } from './steal';
+import { isPoisoned } from './poisonstate';
+import { resists } from './mresist';
 import { fleshPetrifies, resistsSton, touchPetrifies } from './stonestate';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
@@ -91,7 +93,8 @@ export function meatmetal(ctx: Ctx, mon: Entity): 0 | 1 {
     if (
       (rust && !isRustprone(od)) ||
       otmp.def === 'nh:amulet_of_strangulation' ||
-      otmp.def === 'nh:ring_of_slow_digestion'
+      otmp.def === 'nh:ring_of_slow_digestion' ||
+      (isPoisoned(ctx.state, otmp) && !resists(ctx, mon, 'poison'))
     )
       continue;
     if (!isMetallic(od) || resists5(ctx, otmp)) continue;
@@ -153,6 +156,7 @@ export function meatobj(ctx: Ctx, mon: Entity): 0 | 1 {
       resists5(ctx, otmp) ||
       otmp.def === 'nh:amulet_of_strangulation' ||
       otmp.def === 'nh:ring_of_slow_digestion' ||
+      (isPoisoned(ctx.state, otmp) && !resists(ctx, mon, 'poison')) ||
       (od.class === 'food' && cm && fleshPetrifies(cm) && !resistsSton(ctx, mon))
     ) {
       // engulf

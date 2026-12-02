@@ -21,6 +21,9 @@ import { initPantheon, uInitAlign } from './align';
 import { adjattrib } from './attrstate';
 import { setHeroFemale } from './gender';
 import { setBoxTrapped } from './btrapstate';
+import { A_CHAOTIC } from './aligntyp';
+import { uState } from './luck';
+import { poisonFlag, setPoisoned } from './poisonstate';
 import { POT_OIL } from './dilute';
 import { initialAttributes, newhp, newpw } from './hero';
 import { addToInventory, nhData, rne, setObjKnown, setRknown } from './items';
@@ -201,8 +204,8 @@ function iniInvObjSubstitution(ctx: Ctx, obj: Entity, race: RaceKey): void {
  * erodeproofing, a container's contents and lock), never cursed; weapons and tools take the
  * line's quantity (and end the line); gray stones other than flint are single; the line's
  * enchantment (a magic marker's 19 + rn2(4)), else a charged ring at +0 or less gets rne(3);
- * the line's blessedness. Returns whether the line is done. Poison is not ported (no
- * opoisoned). ref: src/u_init.c ini_inv_adjust_obj()
+ * the line's blessedness; poison stays only for a chaotic hero. Returns whether the line is done.
+ * ref: src/u_init.c ini_inv_adjust_obj()
  */
 function iniInvAdjustObj(ctx: Ctx, trop: TrObj, obj: Entity, st: UInitState): boolean {
   const it = obj.c.item;
@@ -222,6 +225,8 @@ function iniInvAdjustObj(ctx: Ctx, trop: TrObj, obj: Entity, st: UInitState): bo
     if (def.container.box) setBoxTrapped(ctx, obj.id, false);
   }
   if (it.buc === 'cursed') it.buc = 'uncursed';
+  if (poisonFlag(ctx.state, obj.id) && uState(ctx.state).alignType !== A_CHAOTIC)
+    setPoisoned(ctx, obj.id, false);
   if (def.class === 'weapon' || def.class === 'tool') {
     it.quantity = trquan(ctx, trop);
     stop = true;

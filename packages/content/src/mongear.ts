@@ -2,6 +2,7 @@
 // dropping everything on death.
 // ref: src/makemon.c m_initweap(), m_initinv(), mongets(); src/worn.c m_dowear();
 // src/weapon.c select_hwep(), mon_wield_item(); src/mon.c mpickstuff(); src/steal.c relobj()
+import { setPoisoned } from './poisonstate';
 import { monHatesSilver } from './chamstate';
 import { floorEffectsLate } from './floorfx';
 import { egdOf } from './vaultstate';
@@ -242,8 +243,8 @@ function elvenGets(ctx: GearCtx, monId: EntityId, otyp: string): void {
 
 /**
  * A stack of 3..(oquan+2) missiles. ref: src/makemon.c m_initthrow(): `mksobj(otyp, TRUE, FALSE)`
- * (which rolls its own multigen quantity), then `quan = rn1(oquan, 3)`. Not ported: orcish
- * arrows being poisoned (`opoisoned`).
+ * (which rolls its own multigen quantity), then `quan = rn1(oquan, 3)`; orcish arrows are always
+ * poisoned.
  */
 function mInitThrow(ctx: GearCtx, monId: EntityId, otyp: string, oquan: number): void {
   const def = objDef(ctx, otyp);
@@ -254,6 +255,7 @@ function mInitThrow(ctx: GearCtx, monId: EntityId, otyp: string, oquan: number):
   const id = mksobj(ctx, def, {});
   const it = ctx.state.entities[String(id)]?.c.item;
   if (it) it.quantity = ctx.rng.rn2(oquan) + 3;
+  if (otyp === 'nh:orcish_arrow') setPoisoned(ctx, id, true);
   addToInventory(ctx, monId, id);
 }
 

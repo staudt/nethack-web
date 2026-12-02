@@ -7,7 +7,7 @@
 //
 // Artifacts resist 95 times in 100 (objResists()'s artifact chance).
 //
-// Not ported: eggs, leashes, poisoned ammo, mail, the Amulet and other
+// Not ported: eggs, leashes, mail, the Amulet and other
 // invocation items (none exist). The polypile conduct is counted by poly_obj()'s callers
 // (zap.ts bhito(), dip.ts), as C.
 import {
@@ -26,6 +26,7 @@ import {
 import { BOULDER } from './boulder';
 import { POT_OIL, fixupOil } from './dilute';
 import { isBoxTrapped, setBoxTrapped } from './btrapstate';
+import { isPoisonableObj, isPoisoned, setPoisoned } from './poisonstate';
 import { isBypassed } from './bypass';
 import { costlySpot, eshkOf, inhishop, uShops } from './eshk';
 import { mksobj, placeObject, splitStack } from './items';
@@ -167,9 +168,10 @@ export function polyObj(ctx: Ctx, obj: Entity, id: DefId | null): Entity {
       else delete it.erodeproof;
     }
   }
-  // keep chest/box traps if we may
+  // keep chest/box traps and poisoned ammo if we may
   if (isBoxTrapped(ctx.state, obj.id) && nd.container?.box === true)
     setBoxTrapped(ctx, otmp.id, true);
+  if (isPoisoned(ctx.state, obj) && isPoisonableObj(otmp, nd)) setPoisoned(ctx, otmp.id, true);
   // (a crocodile corpse would turn into low boots: no low boots exist)
   // no box contents --KAA
   for (const o of contents(ctx.state, otmp.id)) ctx.remove(o.id);
