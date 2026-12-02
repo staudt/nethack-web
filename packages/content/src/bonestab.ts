@@ -238,6 +238,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   edog: 'game', // pets become wild: savebones() `mtmp->mtame = mtmp->mpeaceful = 0`
   endHow: 'game',
   extinct: 'game',
+  familiar: 'game', // goto_level()'s `familiar`, only from getbones() to the arrival (bonesopt.ts)
   followmsg: 'game',
   fumbleFrom: 'game',
   gehennomEntered: 'game',
@@ -323,6 +324,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   vomiting: 'game',
   weaponSlots: 'game',
   whoosh: 'game',
+  wizBones: 'game', // wizard mode's bones questions (bonesopt.ts)
   wormMigr: 'game',
   xlock: 'game',
 

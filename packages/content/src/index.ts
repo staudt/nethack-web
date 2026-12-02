@@ -316,6 +316,7 @@ export {
   WIZ_THEMERM,
   WIZ_TELEPORT,
   WIZ_BURY,
+  WIZ_BONES,
   parseGenesis,
   OPEN_DUNGEON_LEVELS,
   doMapping,
@@ -973,6 +974,7 @@ export {
 } from './bonestab';
 // m31: making bones (the dead hero's level saved as a bones file)
 export {
+  bonesIncludeName,
   bonesKey,
   canMakeBones,
   cemeteryOf,
@@ -992,6 +994,15 @@ export {
   ugraveArise,
   type GraveArise,
 } from './ugrave';
+export {
+  WIZ_BONES_DEFAULT,
+  doneInByKiller,
+  setEbones,
+  setWizBones,
+  wizBones,
+  type WizBones,
+  type WizBonesKey,
+} from './bonesopt';
 export { graveEmpty } from './grave';
 // m31: finding bones (a level loaded instead of made)
 export { getbones, numBones, resetobjRestore, sanitizeName } from './bonesload';

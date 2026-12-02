@@ -9,16 +9,17 @@
 // and engravings sanitized, and an artifact that already exists in this game (or is her quest
 // artifact) made ordinary while the others now exist ("bones" origin). Shop damage is repaired
 // on arrival by shkdamage.ts's levelChange hook (C's getbones() fix_shop_damage(): the shop
-// level is not yet the current one here).
+// level is not yet the current one here). Wizard mode's "Get bones?" and "Unlink bones?" are
+// toggles answered ahead (bonesopt.ts, `wiz:bones`); a level holding her own bones marks the
+// arrival for "This place seems familiar..." (bonesopt.ts familiarArrival()).
 // ref: src/bones.c getbones(), resetobjs() (restoring), sanitize_name(); src/restore.c getlev()
 // (ghostly), restmonchn() (ghostly), restshk(), restpriest(); src/region.c rest_regions()
 // (ghostly); src/makemon.c propagate(); src/engrave.c sanitize_engravings()
 //
 // Not ported: the fruit chain (no fruit option), trickery() (the key is exact: core's
 // loadBones() hands out only the file of that key), the "Discarding unusable bones" message
-// (core refuses files of another format, version or mod list; the app deletes stale ones), the
-// wizard-mode "Get bones?" and "Unlink bones?" questions (step 6's toggles: here she always gets
-// them and they are always unlinked), set_malign() (the port computes a monster's alignment
+// (core refuses files of another format, version or mod list; the app deletes stale ones),
+// set_malign() (the port computes a monster's alignment
 // value from its peacefulness when it is killed: luck.ts malign()), restpriest()'s and
 // restshk()'s level re-pointing (bonestab.ts's epri and eshk rules move it with the level).
 import {
@@ -35,7 +36,8 @@ import {
   type NewLevelAt,
 } from '@nh/core';
 import { artifactExistsItem, existArtifact, isQuestArtifact } from './artistate';
-import { bonesKey, cemeteryOf } from './bones';
+import { bonesIncludeName, bonesKey, cemeteryOf } from './bones';
+import { setFamiliar, wizBones } from './bonesopt';
 import { importBones, type BonesData } from './bonesfile';
 import { isTable } from './bonestab';
 import { chamOf, restoreCham } from './chamstate';
@@ -224,14 +226,18 @@ const isBonesData = (d: Json): d is Json & BonesData =>
 /**
  * The vanilla `loadLevel` hook: one time in three (always in wizard mode; the draw is made
  * either way), a level that may have bones and has a file of its key from a game with the same
- * mods and map size is loaded instead of made. ref: src/bones.c getbones(); src/mklev.c mklev()
+ * mods and map size is loaded instead of made. In wizard mode the "Get bones?" toggle off leaves
+ * the file alone and "Unlink bones?" off keeps it on the device. ref: src/bones.c getbones(); src/mklev.c mklev()
  */
 export function getbones(ctx: Ctx, at: NewLevelAt, install: (l: Level) => Level): boolean {
   // only once in three times do we find bones (the `bones` option is the device's: m31 Q7)
   if (ctx.rng.rn2(3) && !wizardMode(ctx.state)) return false;
   const key = bonesKey(ctx.state, at.ref); // null: no_bones_level()
   if (key === null) return false;
-  const data = ctx.loadBones(key);
+  // wizard mode: "Get bones?" (no: the file stays) and "Unlink bones?" (no: it is kept)
+  const wiz = wizardMode(ctx.state) ? wizBones(ctx.state) : null;
+  if (wiz && !wiz.get) return false;
+  const data = ctx.loadBones(key, wiz && !wiz.unlink ? { keep: true } : undefined);
   // a file of another map size is unusable (C's is fixed); it is used up all the same
   if (data === null || !isBonesData(data)) return false;
   if (data.level.width !== at.width || data.level.height !== at.height) return false;
@@ -258,5 +264,8 @@ export function getbones(ctx: Ctx, at: NewLevelAt, install: (l: Level) => Level)
   // ref: src/engrave.c sanitize_engravings() (a headstone's epitaph is a message, not text)
   for (const { e } of engravingsOn(ctx, level)) if (!e.msg) e.text = sanitizeText(e.text);
   addNumBones(ctx);
+  // goto_level(): `familiar = bones_include_name(svp.plname)` once the level is made
+  const name = heroName(ctx.state);
+  if (name !== undefined && bonesIncludeName(ctx.state, level.id, name)) setFamiliar(ctx, level.id);
   return true;
 }

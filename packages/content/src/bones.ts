@@ -19,7 +19,8 @@
 // corpse's tie to her ghost), the uniques' and shopkeepers' corpse and statue traits (no
 // `omonst`), the prizes' `nomerge` (the prize ids are the game's and stay behind), mlstmv,
 // finish_paybill() (no inherits(): the shopkeeper never takes her possessions, so `taken` is
-// never set), the wizard-mode "Save bones?" and "Replace it?" questions (step 6's toggles).
+// never set). Wizard mode's "Save bones?" and "Bones file already exists.  Replace it?" are
+// toggles answered ahead (bonesopt.ts, `wiz:bones`).
 import {
   dungeonLayout,
   getLevel,
@@ -41,6 +42,7 @@ import {
   type Pos,
 } from '@nh/core';
 import { extractBones, bonesEntities, type BonesData } from './bonesfile';
+import { setEbones, wizBones } from './bonesopt';
 import { endBurn } from './burnstate';
 import { isWiz } from './wizstate';
 import { isVlad } from './chamstate';
@@ -258,45 +260,19 @@ function addCemetery(ctx: Ctx, level: LevelId, rec: Cemetery): void {
   t[level] = [rec, ...cemeteryOf(ctx.state, level)] as unknown as Json;
 }
 
-// ---------------------------------------------------------------------------------------------
-// EBONES
-
-/** Who the ghost or risen monster was (C's struct ebones; `modData.nh.ebones[id]`). */
-export interface Ebones {
-  role: string;
-  race: string;
-  /** u.ualign: type and record */
-  oldalign: { type: number; record: number };
-  deathlevel: number;
-  luck: number;
-  /** Role_switch: her role's monster */
-  mnum: DefId;
-  female: boolean;
-  demigod: boolean;
-  crowned: boolean;
+/**
+ * Whether the level's cemetery holds a hero named `name` (`who` is "Name-Rol-Rac-Gen-Ali": the
+ * terminal hyphen avoids partial matches). ref: src/bones.c bones_include_name()
+ */
+export function bonesIncludeName(
+  state: Readonly<GameState>,
+  level: LevelId,
+  name: string,
+): boolean {
+  return cemeteryOf(state, level).some((bp) => bp.who.startsWith(`${name}-`));
 }
 
-/** The monster's EBONES, or null. ref: include/mextra.h EBONES(), has_ebones() */
-export function ebonesOf(state: Readonly<GameState>, id: EntityId): Ebones | null {
-  const nh = state.modData['nh'];
-  const t = isObj(nh) ? nh['ebones'] : undefined;
-  const v = isObj(t) ? t[String(id)] : undefined;
-  return isObj(v) ? (v as unknown as Ebones) : null;
-}
-
-function setEbones(ctx: Ctx, id: EntityId, e: Ebones): void {
-  let nh = ctx.state.modData['nh'];
-  if (!isObj(nh)) {
-    nh = {};
-    ctx.state.modData['nh'] = nh;
-  }
-  let t = nh['ebones'];
-  if (!isObj(t)) {
-    t = {};
-    nh['ebones'] = t;
-  }
-  t[String(id)] = e as unknown as Json;
-}
+export { ebonesOf, type Ebones } from './bonesopt';
 
 // ---------------------------------------------------------------------------------------------
 // her belongings
@@ -750,7 +726,9 @@ export function bonesOk(ctx: Ctx, how: EndHow): boolean {
  * really_done()'s bones part after the disclosure: "Your body rises from the dead as a human
  * zombie..." (given even if bones aren't going to be created, so that its presence or absence
  * doesn't tip off the player to new bones or their lack), then the bones file made on a copy of
- * the state. ref: src/end.c really_done(); src/bones.c savebones()
+ * the state; in wizard mode only when "Save bones?" is on, replacing a file of that key when
+ * "Replace it?" is. ref: src/end.c really_done() `!wizard || paranoid_query(ParanoidBones, "Save
+ * bones?")`; src/bones.c savebones() ("Bones file already exists.  Replace it?")
  */
 export function makeBones(ctx: Ctx, how: EndHow, killer: string, ok: boolean): void {
   const arise = ugraveArise(ctx.state);
@@ -759,8 +737,16 @@ export function makeBones(ctx: Ctx, how: EndHow, killer: string, ok: boolean): v
       mon: `@${arise}`,
     });
   if (!ok) return;
+  // wizard mode's "Save bones?" and, for a key that has a file, "Replace it?" (the device
+  // replaces only when told: C's savebones() returns at once for an existing file otherwise)
+  const wiz = wizardMode(ctx.state) ? wizBones(ctx.state) : null;
+  if (wiz && !wiz.save) return;
   const level = getLevel(ctx.state);
   const key = bonesKey(ctx.state, { dungeon: level.dungeon, dlevel: level.dlevel });
   if (key === null) return;
-  ctx.saveBones(key, (c) => savebones(c, how, killer) as unknown as Json);
+  ctx.saveBones(
+    key,
+    (c) => savebones(c, how, killer) as unknown as Json,
+    wiz?.replace === true ? { replace: true } : undefined,
+  );
 }

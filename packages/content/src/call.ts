@@ -7,6 +7,7 @@
 // objtyp_is_callable(), call_ok(); the names show in xname() as "dagger named X" and "potion
 // called X" (objnam.ts).
 import { deaf } from './deafstate';
+import { ebonesOf } from './bonesopt';
 import { bumpConduct } from './conduct';
 import {
   getPlayer,
@@ -387,8 +388,9 @@ function alreadynamed(ctx: Ctx, mon: Entity, name: string): boolean {
 
 /**
  * Names the monster, unless it refuses: uniques ("doesn't like being called names!"), a
- * shopkeeper who can speak ("I'm Izchak, not Fred."), priests, minions, other shopkeepers and
- * ghosts ("will not accept the name"). ref: src/do_name.c do_mgivenname()
+ * shopkeeper who can speak ("I'm Izchak, not Fred."), priests, minions, other shopkeepers,
+ * ghosts and a dead hero's risen self (EBONES) ("will not accept the name").
+ * ref: src/do_name.c do_mgivenname()
  */
 function nameMonster(ctx: Ctx, id: EntityId, name: string): void {
   const mon = ctx.state.entities[String(id)];
@@ -410,7 +412,13 @@ function nameMonster(ctx: Ctx, id: EntityId, name: string): void {
         key: 'mname.shk',
         params: { shk: `=${eshk.shknam.replace(/^[^A-Za-z]/, '')}`, name: `=${name}` },
       });
-  } else if (priest || isMinion(ctx.state, id) || eshk || mon.def === 'nh:ghost') {
+  } else if (
+    priest ||
+    isMinion(ctx.state, id) ||
+    eshk ||
+    mon.def === 'nh:ghost' ||
+    ebonesOf(ctx.state, id) !== null
+  ) {
     if (!alreadynamed(ctx, mon, name))
       ctx.emit({ type: 'msg', key: 'mname.refuse', params: { mon: mnam(), name: `=${name}` } });
   } else christenMonst(ctx, id, name);

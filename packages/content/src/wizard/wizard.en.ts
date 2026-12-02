@@ -15,6 +15,17 @@ export const wizardMessagesEn: Record<string, string> = {
   'action.wiz:born': 'Wizard: monster births and deaths',
   'action.wiz:themerm': 'Wizard: themed room',
   'action.wiz:bury': 'Wizard: bury objects here and adjacent',
+  'action.wiz:bones': 'Wizard: bones questions',
+  // ref: src/end.c really_done(); src/bones.c savebones(), getbones() (asked ahead)
+  'wiz.bones.prompt': 'Answer which bones question the other way?',
+  'wiz.bones.option': '{q} {v}',
+  'wiz.bones.set': '"{q}" will be answered {v}.',
+  'wiz.bones.q.save': 'Save bones?',
+  'wiz.bones.q.replace': 'Bones file already exists.  Replace it?',
+  'wiz.bones.q.get': 'Get bones?',
+  'wiz.bones.q.unlink': 'Unlink bones?',
+  'wiz.bones.yes': 'yes',
+  'wiz.bones.no': 'no',
   // ref: src/dig.c wiz_debug_cmd_bury()
   'wiz.bury.nothing': 'No objects here or adjacent to bury.',
   'wiz.bury.none': 'No objects buried.',

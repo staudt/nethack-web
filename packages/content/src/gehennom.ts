@@ -6,6 +6,7 @@
 // (temperature.ts).
 // ref: src/dungeon.c init_dungeons() init_castle_tune(); src/do.c goto_level(), dodown(),
 // temperature_change_msg(); src/botl.c describe_level()
+import { familiarArrival } from './bonesopt';
 import { youHear } from './hear';
 import { sortedIds, specialLevelAt, type Ctx, type DefId, type ModApi } from '@nh/core';
 import { gehennomEntered, setCastleTune, setGehennomEntered } from './dbstate';
@@ -55,6 +56,9 @@ export function registerGehennom(api: ModApi): void {
     // "in case we've managed to bypass the Valley's stairway down"
     if (!valley) setGehennomEntered(ctx);
   });
+  // ref: src/do.c goto_level(): "This place seems familiar..." after the Gehennom lines and
+  // before the special location arrival events (bonesopt.ts)
+  api.on('levelChange', familiarArrival);
   // ref: src/do.c goto_level(): the special location arrival events (`new`: not VISITED yet):
   // Fort Ludios's alarm on the first arrival and on any later one while Croesus lives ("alarm
   // stops working once Croesus has died"), waking every monster of the level; the Rogue level's

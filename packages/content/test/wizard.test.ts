@@ -36,6 +36,7 @@ import {
   WIZ_BORN,
   WIZ_THEMERM,
   WIZ_BURY,
+  WIZ_BONES,
   WIZ_LEVELCHANGE,
   WIZ_POLYSELF,
   WIZ_TELEPORT,
@@ -87,6 +88,7 @@ describe('the wizard mod', () => {
       WIZ_BORN,
       WIZ_THEMERM,
       WIZ_BURY,
+      WIZ_BONES,
     ]);
   });
 

@@ -1,0 +1,164 @@
+// The small parts of bones that low modules read: wizard mode's four bones questions (kept as
+// toggles in content state, set by the `wiz` mod's `wiz:bones`), EBONES (who a ghost or risen
+// monster was), the killer names done_in_by() gives such monsters ("the ghost of Brunhilde", "a
+// human zombie of Brunhilde") and the "This place seems familiar..." arrival on a level that
+// holds her own bones. A leaf (core, mname, props) so that mhitu.ts, call.ts and gehennom.ts can
+// import it. ref: src/bones.c savebones(), getbones(); src/end.c done_in_by(), really_done();
+// src/do.c familiar_level_msg(); src/do_name.c do_mgivenname()
+import { getPlayer, type Ctx, type DefId, type Entity, type EntityId } from '@nh/core';
+import type { GameState, Json, LevelChange, LevelId } from '@nh/core';
+import { mgivenname, msgParam } from './mname';
+import { P, hasProp } from './props';
+
+type Table = { [k: string]: Json };
+const isObj = (v: unknown): v is Table => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+function nhTable(ctx: Pick<Ctx, 'state'>, key: string): Table {
+  let nh = ctx.state.modData['nh'];
+  if (!isObj(nh)) {
+    nh = {};
+    ctx.state.modData['nh'] = nh;
+  }
+  let t = nh[key];
+  if (!isObj(t)) {
+    t = {};
+    nh[key] = t;
+  }
+  return t;
+}
+
+// ---------------------------------------------------------------------------------------------
+// wizard mode's bones questions
+
+/**
+ * Wizard mode's answers to C's bones questions, asked ahead (C's prompts come mid-generation and
+ * after the end): "Save bones?" at death, "Bones file already exists.  Replace it?", "Get
+ * bones?" when a level is made, "Unlink bones?" once a file is loaded. Read only in wizard mode.
+ */
+export interface WizBones {
+  save: boolean;
+  replace: boolean;
+  get: boolean;
+  unlink: boolean;
+}
+
+export type WizBonesKey = keyof WizBones;
+export const WIZ_BONES_KEYS: readonly WizBonesKey[] = ['save', 'replace', 'get', 'unlink'];
+/** The defaults: yes, no, yes, yes (C's usual answers). */
+export const WIZ_BONES_DEFAULT: Readonly<WizBones> = {
+  save: true,
+  replace: false,
+  get: true,
+  unlink: true,
+};
+
+/** The toggles (`modData.nh.wizBones`: only the changed ones are stored). */
+export function wizBones(state: Readonly<GameState>): WizBones {
+  const nh = state.modData['nh'];
+  const t = isObj(nh) ? nh['wizBones'] : undefined;
+  const out = { ...WIZ_BONES_DEFAULT };
+  if (isObj(t))
+    for (const k of WIZ_BONES_KEYS) if (typeof t[k] === 'boolean') out[k] = t[k] as boolean;
+  return out;
+}
+
+/** Sets one toggle (the `wiz` mod's setter: content never reads `modData.wiz`). */
+export function setWizBones(ctx: Pick<Ctx, 'state'>, key: WizBonesKey, on: boolean): void {
+  const t = nhTable(ctx, 'wizBones');
+  if (on === WIZ_BONES_DEFAULT[key]) delete t[key];
+  else t[key] = on;
+}
+
+// ---------------------------------------------------------------------------------------------
+// EBONES
+
+/** Who the ghost or risen monster was (C's struct ebones; `modData.nh.ebones[id]`). */
+export interface Ebones {
+  role: string;
+  race: string;
+  /** u.ualign: type and record */
+  oldalign: { type: number; record: number };
+  deathlevel: number;
+  luck: number;
+  /** Role_switch: her role's monster */
+  mnum: DefId;
+  female: boolean;
+  demigod: boolean;
+  crowned: boolean;
+}
+
+/** The monster's EBONES, or null. ref: include/mextra.h EBONES(), has_ebones() */
+export function ebonesOf(state: Readonly<GameState>, id: EntityId): Ebones | null {
+  const nh = state.modData['nh'];
+  const t = isObj(nh) ? nh['ebones'] : undefined;
+  const v = isObj(t) ? t[String(id)] : undefined;
+  return isObj(v) ? (v as unknown as Ebones) : null;
+}
+
+/** Gives the monster its EBONES (savebones()). */
+export function setEbones(ctx: Pick<Ctx, 'state'>, id: EntityId, e: Ebones): void {
+  nhTable(ctx, 'ebones')[String(id)] = e as unknown as Json;
+}
+
+// ---------------------------------------------------------------------------------------------
+// the killer's name
+
+/**
+ * done_in_by()'s killer name for the monster `mon` (its kind `def`): a ghost with a name is "the
+ * ghost of Brunhilde" (KILLED_BY), a monster with EBONES and a name "a human zombie of
+ * Brunhilde" (KILLED_BY_AN); otherwise `@def` as before (the port gives no "called" names).
+ * ref: src/end.c done_in_by()
+ */
+export function doneInByKiller(
+  state: Readonly<GameState>,
+  mon: Pick<Entity, 'id'>,
+  def: DefId,
+): string {
+  const given = mgivenname(state, mon.id);
+  if (given === null || given === '') return `@${def}`;
+  const name = typeof given === 'string' ? `=${given}` : msgParam(given, true);
+  // _the_ ghost of Dudley
+  if (def === 'nh:ghost') return `@killer.ghost_of|${name}`;
+  if (ebonesOf(state, mon.id) === null) return `@${def}`;
+  return `@killer.ebones_of|${msgParam({ key: 'bones.mon_of', params: { mon: `@${def}`, name } }, false)}`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// "This place seems familiar..."
+
+/** Marks the level just loaded from bones as holding her own (goto_level()'s `familiar`). */
+export function setFamiliar(ctx: Pick<Ctx, 'state'>, level: LevelId): void {
+  const nh = ctx.state.modData['nh'];
+  if (isObj(nh)) nh['familiar'] = level;
+  else ctx.state.modData['nh'] = { familiar: level };
+}
+
+const FAM_MSGS = ['bones.familiar.deja_vu', 'bones.familiar.been_here', 'bones.familiar.place'];
+const HALU_FAM_MSGS = [
+  'bones.familiar.halu_different',
+  'bones.familiar.halu_twisty',
+  'bones.familiar.halu_conan',
+];
+
+/**
+ * The `levelChange` part of goto_level(): on arriving at a level just made from bones that hold
+ * her name, one of three lines (or none: `rn2(4)`), worded otherwise while hallucinating; none at
+ * new game (C's newgame() makes the first level outside goto_level()).
+ * ref: src/do.c goto_level() `familiar = bones_include_name(svp.plname)`, familiar_level_msg()
+ */
+export function familiarArrival(ctx: Ctx, change: LevelChange): void {
+  const nh = ctx.state.modData['nh'];
+  if (!isObj(nh) || nh['familiar'] === undefined) return;
+  const familiar = nh['familiar'] === change.to;
+  delete nh['familiar'];
+  if (!familiar || change.from === null) return;
+  const hero = getPlayer(ctx.state);
+  const which = ctx.rng.rn2(4);
+  const key = (hasProp(hero, P.HALLUC) ? HALU_FAM_MSGS : FAM_MSGS)[which];
+  if (key === undefined) return; // no message
+  ctx.emit({
+    type: 'msg',
+    key,
+    params: { looks: hasProp(hero, P.BLINDED) ? '@bones.familiar.seems' : '@bones.familiar.looks' },
+  });
+}

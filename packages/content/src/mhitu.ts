@@ -69,6 +69,7 @@ import {
 } from './props';
 import { ureflects } from './reflect';
 import { graveAriseFrom } from './ugrave';
+import { doneInByKiller } from './bonesopt';
 
 export { magicNegation, mgcAtkNegated } from './adtyping';
 
@@ -93,7 +94,8 @@ export function mdamageu(ctx: Ctx, n: number, killer: string, mon?: Entity): voi
   else if (hp.cur < 1) {
     say(ctx, 'combat.you_die');
     if (mon) graveAriseFrom(ctx, mon);
-    done(ctx, killer);
+    // done_in_by()'s names: "the ghost of Brunhilde", "a human zombie of Brunhilde"
+    done(ctx, mon && killer === `@${mon.def}` ? doneInByKiller(ctx.state, mon, mon.def) : killer);
   }
 }
 setAdMdamageu(mdamageu); // adtyping.ts sits below this module

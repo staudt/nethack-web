@@ -159,6 +159,12 @@ function lookup(catalogs: Catalogs, locale: string, key: string): string | undef
 }
 
 /**
+ * How deep params may nest (a guard against runaway nesting). A bones headstone nests six: the
+ * reading, the epitaph, the death, a risen hero's killer phrase, its name, the monster.
+ */
+const MAX_DEPTH = 6;
+
+/**
  * Translate `key`. `{name}` placeholders take params; a string param starting with '@'
  * is itself translated as a key first, and a `{ key, params }` param is translated recursively. `{name|an}` prefixes the
  * English indefinite article (none before a number or "the ...") and `{name|An}` the capitalized one; `{name|the}` / `{name|The}`
@@ -211,19 +217,22 @@ export function translate(
         text =
           json === null
             ? '[bad param]'
-            : depth < 4
+            : depth < MAX_DEPTH
               ? translate(catalogs, locale, json.key, json.params, depth + 1)
               : `[${json.key}]`;
       // '=@key' is a proper name with a translated text (Medusa: type_is_pname())
       else if (proper)
         text =
-          v.startsWith('=@') && depth < 4
+          v.startsWith('=@') && depth < MAX_DEPTH
             ? translate(catalogs, locale, v.slice(2), undefined, depth + 1)
             : v.slice(1);
-      else if (typeof v === 'string' && v.startsWith('@') && depth < 4) {
+      else if (typeof v === 'string' && v.startsWith('@') && depth < MAX_DEPTH) {
         text = translate(catalogs, locale, v.slice(1), undefined, depth + 1);
       } else if (typeof v === 'object') {
-        text = depth < 4 ? translate(catalogs, locale, v.key, v.params, depth + 1) : `[${v.key}]`;
+        text =
+          depth < MAX_DEPTH
+            ? translate(catalogs, locale, v.key, v.params, depth + 1)
+            : `[${v.key}]`;
       } else {
         text = String(v);
       }

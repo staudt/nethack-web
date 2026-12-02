@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-281 NetHack files, 7254 citations.
+281 NetHack files, 7264 citations.
 
 ## dat/Arc-fila.lua
 
@@ -730,9 +730,9 @@ whole. A missing function may still be ported under a citation this parser canno
 ## include/mextra.h
 
 - (file): `packages/content/src/dog.ts`, `packages/content/src/emin.ts`, `packages/content/src/epri.ts`, `packages/content/src/eshk.ts`, `packages/content/src/mname.ts`, `packages/content/src/vaultstate.ts`
-- `EBONES()`: `packages/content/src/bones.ts`
+- `EBONES()`: `packages/content/src/bonesopt.ts`
 - `REPAIR_DELAY()`: `packages/content/src/shopdamage.ts`
-- `has_ebones()`: `packages/content/src/bones.ts`
+- `has_ebones()`: `packages/content/src/bonesopt.ts`
 
 ## include/mhitm.h
 
@@ -1308,16 +1308,17 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/bones.c
 
 - (file): `packages/content/src/bones.ts`
+- `bones_include_name()`: `packages/content/src/bones.ts`
 - `can_make_bones()`: `packages/content/src/bones.ts`
 - `drop_upon_death()`: `packages/content/src/bones.ts`
 - `fixuporacle()`: `packages/content/src/bones.ts`
-- `getbones()`: `packages/content/src/bonesload.ts`, `packages/core/src/types/mod.ts`
+- `getbones()`: `packages/content/src/bonesload.ts`, `packages/content/src/bonesopt.ts`, `packages/content/src/wizard/bones.ts`, `packages/content/src/wizard/wizard.en.ts`, `packages/core/src/types/mod.ts`
 - `give_to_nearby_mon()`: `packages/content/src/bones.ts`
 - `no_bones_level()`: `packages/content/src/bones.ts`
 - `remove_mon_from_bones()`: `packages/content/src/bones.ts`
 - `resetobjs()`: `packages/content/src/bones.ts`, `packages/content/src/bonesload.ts`
 - `sanitize_name()`: `packages/content/src/bonesload.ts`
-- `savebones()`: `packages/content/src/bones.ts`, `packages/core/src/types/mod.ts`
+- `savebones()`: `packages/content/src/bones.ts`, `packages/content/src/bonesopt.ts`, `packages/content/src/wizard/bones.ts`, `packages/content/src/wizard/wizard.en.ts`, `packages/core/src/types/mod.ts`
 
 ## src/botl.c
 
@@ -1519,9 +1520,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dropy()`: `packages/content/src/itemactions.ts`
 - `dropz()`: `packages/content/src/itemactions.ts`, `packages/content/src/items.ts`
 - `engulfer_digests_food()`: `packages/content/src/digestfood.ts`
+- `familiar_level_msg()`: `packages/content/src/bones.en.ts`
 - `final_level()`: `packages/content/src/harass.ts`
 - `flooreffects()`: `packages/content/src/align.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`
-- `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/mapseen.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rloco.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/stairs.ts`, `packages/content/src/trap.ts`, `packages/content/src/urole.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
+- `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/bonesopt.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/mapseen.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rloco.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/stairs.ts`, `packages/content/src/trap.ts`, `packages/content/src/urole.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `heal_legs()`: `packages/content/src/legs.ts`, `packages/content/src/props.ts`
 - `hellish_smoke_mesg()`: `packages/content/src/temperature.ts`
 - `legs_in_no_shape()`: `packages/content/src/legs.ts`
@@ -1867,11 +1869,11 @@ whole. A missing function may still be ported under a citation this parser canno
 - `disclose()`: `packages/content/src/disclose.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/end.en.ts`, `packages/content/src/overview.ts`, `packages/core/src/types/event.ts`, `packages/ui/src/gameover.ts`
 - `done()`: `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/end.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/quit.ts`, `packages/content/src/wizard/die.ts`
 - `done2()`: `packages/content/src/end.en.ts`, `packages/content/src/quit.ts`
-- `done_in_by()`: `packages/content/src/end.ts`, `packages/content/src/mhitu.ts`, `packages/content/src/ugrave.ts`
+- `done_in_by()`: `packages/content/src/bonesopt.ts`, `packages/content/src/end.ts`, `packages/content/src/mhitu.ts`, `packages/content/src/ugrave.ts`
 - `ends()`: `packages/content/src/end.en.ts`
 - `get_valuables()`: `packages/content/src/urexp.ts`
 - `paygd()`: `packages/content/src/vault.ts`
-- `really_done()`: `packages/app/src/main.ts`, `packages/app/src/scores.ts`, `packages/content/src/bones.en.ts`, `packages/content/src/bones.ts`, `packages/content/src/botl.ts`, `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/endstate.ts`, `packages/content/src/ugrave.ts`, `packages/content/src/urexp.ts`, `packages/content/src/vault.ts`, `packages/ui/src/gameover.ts`
+- `really_done()`: `packages/app/src/main.ts`, `packages/app/src/scores.ts`, `packages/content/src/bones.en.ts`, `packages/content/src/bones.ts`, `packages/content/src/bonesopt.ts`, `packages/content/src/botl.ts`, `packages/content/src/disclose.ts`, `packages/content/src/end.en.ts`, `packages/content/src/endstate.ts`, `packages/content/src/ugrave.ts`, `packages/content/src/urexp.ts`, `packages/content/src/vault.ts`, `packages/content/src/wizard/bones.ts`, `packages/content/src/wizard/wizard.en.ts`, `packages/ui/src/gameover.ts`
 - `savelife()`: `packages/content/src/end.ts`, `packages/content/src/engulf.ts`, `packages/content/src/ugrave.ts`
 - `should_query_disclose_option()`: `packages/ui/src/gameover.ts`
 

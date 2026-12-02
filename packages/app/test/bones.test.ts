@@ -29,6 +29,31 @@ describe('m31 bones epitaph', () => {
     );
   });
 
+  test('her ghost and her risen self as killers', () => {
+    expect(reading('@killer.ghost_of|=Brunhilde', 'died')).toBe(
+      'You read: "Brunhilde, killed by the ghost of Brunhilde".',
+    );
+    const risen = `@killer.ebones_of|${JSON.stringify({
+      key: 'bones.mon_of',
+      params: { mon: '@nh:human_zombie', name: '=Brunhilde' },
+    })}`;
+    expect(reading(risen, 'died')).toBe(
+      'You read: "Brunhilde, killed by a human zombie of Brunhilde".',
+    );
+  });
+
+  test('the familiar level', () => {
+    expect(t('bones.familiar.place', { looks: '@bones.familiar.looks' })).toBe(
+      'This place looks familiar...',
+    );
+    expect(t('bones.familiar.halu_conan', { looks: '@bones.familiar.seems' })).toBe(
+      "Gee, this seems like uncle Conan's place...",
+    );
+    expect(t('bones.familiar.deja_vu', { looks: '@bones.familiar.looks' })).toBe(
+      'You have a sense of deja vu.',
+    );
+  });
+
   test('the rising message', () => {
     expect(t('bones.body_rises', { mon: '@nh:human_zombie' })).toBe(
       'Your body rises from the dead as a human zombie...',
