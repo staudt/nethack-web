@@ -204,7 +204,7 @@ export function mixtype(defs: Registry, o1: DefId, o2: DefId, rng: Pick<Rng, 'rn
  * a suit or cloak, a ring under gloves. ref: src/do_wear.c inaccessible_equipment() (any
  * covering, not only a known-cursed one)
  */
-function coveringOf(ctx: Ctx, obj: Entity): Entity[] {
+export function coveringOf(ctx: Ctx, obj: Entity): Entity[] {
   const slot = obj.c.item?.equipped;
   if (!slot || obj.c.item?.carriedBy !== ctx.state.playerId) return [];
   const worn = (s: string): Entity | null => wornIn(ctx.state, ctx.state.playerId, s);
@@ -216,8 +216,11 @@ function coveringOf(ctx: Ctx, obj: Entity): Entity[] {
   return [];
 }
 
-/** "You need to take off your cloak to dip your suit." when it is covered. */
-function inaccessible(ctx: Ctx, obj: Entity): boolean {
+/**
+ * "You need to take off your cloak to dip your suit." (or "to grease") when it is covered.
+ * ref: src/do_wear.c inaccessible_equipment()
+ */
+export function inaccessible(ctx: Ctx, obj: Entity, verb: 'dip' | 'grease' = 'dip'): boolean {
   const cover = coveringOf(ctx, obj);
   if (cover.length === 0) return false;
   const yname = (e: Entity): Msg => ({
@@ -225,6 +228,7 @@ function inaccessible(ctx: Ctx, obj: Entity): boolean {
     params: { whose: shkYour(ctx, e, false), item: xnameOf(ctx.state, ctx.defs, e) },
   });
   say(ctx, cover.length > 1 ? 'dip.take_off2' : 'dip.take_off', {
+    verb: `@dip.verb_${verb}`,
     cover: yname(cover[0]!),
     ...(cover[1] ? { cover2: xnameOf(ctx.state, ctx.defs, cover[1]) } : {}),
     item: yname(obj),
@@ -777,7 +781,7 @@ export function potionDip(ctx: Ctx, obj: Entity | 'hands', potion: Entity): numb
   }
 
   if (potion.def === POT.acid) {
-    if (erodeObj(ctx, obj, null, 'corrode') !== 'nothing') {
+    if (erodeObj(ctx, obj, null, 'corrode', { grease: true }) !== 'nothing') {
       poof(ctx, potion);
       return NORMAL_SPEED;
     }

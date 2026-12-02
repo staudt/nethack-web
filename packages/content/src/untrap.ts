@@ -7,14 +7,14 @@
 // disarm_squeaky_board(), disarm_shooting_trap(), try_lift(), help_monster_out(), disarm_box(),
 // untrap_box(), untrap()
 //
-// Not ported (see DEVIATIONS.md): Sting and fire artifacts on webs (left out of m20), grease for
-// squeaky boards (no can of grease; the potion of oil works since m29 step 5), mimics
+// Not ported (see DEVIATIONS.md): Sting and fire artifacts on webs (left out of m20), mimics
 // (they exist since m13, the untrap checks for them are not ported), cockatrices,
 // polymorphed forms, Fumbling.
 // Riding (m28): " while mounted" and the unskilled rider's reach (try_disarm()), a web sticking
 // to her throws her off.
 // A shop door she blows up is scheduled for repair, free (C: "probably ought to charge
 // for this").
+import { CAN_OF_GREASE } from './greasestate';
 import { setPoisoned } from './poisonstate';
 import { levelDifficulty } from './levdiff';
 import { hasMagicKey } from './artifact';
@@ -77,7 +77,7 @@ import { doname, xnameOf } from './objnam';
 import { monNam } from './perception';
 import { P, hasProp } from './props';
 import { checkSpecialRoom } from './rooms';
-import { helpless, sellobj, sellobjState } from './shk';
+import { checkUnpaid, helpless, sellobj, sellobjState } from './shk';
 import { calcCapacity, invWeight, weightCap } from './stats';
 import { T } from './terrain';
 import { TRAP, dataOf, deltrap, dotrap, maketrap } from './trap';
@@ -448,14 +448,14 @@ function disarmLandmine(ctx: Ctx, level: Level, t: Trap, here: boolean): number 
 }
 
 /**
- * A squeaky board needs a potion of oil (there is no can of grease): "What do you want to untrap
- * with?" lists her potions ("You don't have anything to untrap with." without any); the answer
- * takes the time. ref: src/trap.c disarm_squeaky_board(), unsqueak_ok() (C suggests a known
- * potion of oil and downplays the other potions: all of them are listed here)
+ * A squeaky board needs a can of grease or a potion of oil: "What do you want to untrap with?"
+ * lists her cans of grease and potions ("You don't have anything to untrap with." without any);
+ * the answer takes the time. ref: src/trap.c disarm_squeaky_board(), unsqueak_ok() (C suggests
+ * the can and a known potion of oil and downplays the other potions: all of them are listed here)
  */
 function disarmSqueakyBoard(ctx: Ctx, t: Trap, here: boolean): number {
   const potions = inventoryOf(ctx.state, ctx.state.playerId).filter(
-    (e) => ctx.defs.object(e.def).class === 'potion',
+    (e) => e.def === CAN_OF_GREASE || ctx.defs.object(e.def).class === 'potion',
   );
   if (potions.length === 0) {
     say(ctx, 'untrap.nothing_to_untrap_with');
@@ -476,21 +476,31 @@ function disarmSqueakyBoard(ctx: Ctx, t: Trap, here: boolean): number {
 }
 
 /**
- * The potion chosen for a squeaky board: anything but an unlit, uncursed potion of oil fails
- * (try_disarm()'s forced failure); oil repairs it ("You repair the squeaky board."), is used up
- * and identified, and she gains 1 experience point. ref: src/trap.c disarm_squeaky_board()
+ * The can or potion chosen for a squeaky board: anything but an unlit, uncursed potion of oil or
+ * an uncursed can of grease with grease left fails (try_disarm()'s forced failure); oil or grease
+ * repairs it ("You repair the squeaky board."), the can losing a charge and the oil used up and
+ * identified, and she gains 1 experience point. ref: src/trap.c disarm_squeaky_board()
  */
 function oilSqueakyBoard(ctx: Ctx, potion: Entity, x: number, y: number, here: boolean): number {
   const level = getLevel(ctx.state, heroPos(ctx).level);
   const t = trapAt(level, x, y);
   if (!t || t.def !== TRAP.squeaky) return 0;
   const it = potion.c.item;
-  const badTool = it?.buc === 'cursed' || potion.def !== POT_OIL || it?.lit === true;
+  const badTool =
+    it?.buc === 'cursed' ||
+    ((potion.def !== POT_OIL || it?.lit === true) &&
+      (potion.def !== CAN_OF_GREASE || !(it?.spe ?? 0)));
   const fails = tryDisarm(ctx, level, t, badTool, here);
   if (fails < 2) return fails ? NORMAL_SPEED : 0;
-  // successfully used oil to fix squeaky board
-  useup(ctx, potion.id);
-  discover(ctx, POT_OIL); // makeknown(POT_OIL)
+  // successfully used oil or grease to fix squeaky board
+  if (potion.def === CAN_OF_GREASE && it) {
+    // consume_obj_charge()
+    checkUnpaid(ctx, potion);
+    it.spe -= 1;
+  } else {
+    useup(ctx, potion.id);
+    discover(ctx, POT_OIL); // makeknown(POT_OIL)
+  }
   say(ctx, 'untrap.repair_squeaky'); // no madeby_u
   deltrap(ctx, level.id, t);
   gainExperience(ctx, ctx.state.playerId, 1, 5); // more_experienced(1, 5), newexplevel()

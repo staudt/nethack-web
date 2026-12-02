@@ -8,6 +8,7 @@
 // branches, gv.vis's "X hits Y." in hitmm()) is given by the callers (combat.ts, mhitm.ts);
 // `NO_HITMSG` lists the types whose mhitu branch gives none. Types not handled here yet (later
 // m9 steps) do physical damage, as before.
+import { isGreased, setGreased } from './greasestate';
 import { deaf } from './deaf';
 import { youHear, youFeel } from './hear';
 import { retouchEquipment } from './artitouch';
@@ -592,8 +593,8 @@ const acurr = (ctx: Ctx, a: 'dex' | 'con'): number => getPlayer(ctx.state).c.att
 
 /**
  * Whether slippery clothing protects the hero from a hug or wrap: a greased or oilskin cloak (or
- * suit, or shirt; the helmet against AD_DRIN), 1 time in 3 failing when cursed. Nothing is ever
- * greased here, so only the oilskin cloak does. ref: src/mhitu.c u_slip_free()
+ * suit, or shirt; the helmet against AD_DRIN), 1 time in 3 failing when cursed. The grease wears
+ * off half the time it works. ref: src/mhitu.c u_slip_free()
  */
 export function uSlipFree(ctx: Ctx, magr: Entity, atk: AttackDef): boolean {
   // greased armor does not protect against AT_ENGL+AD_WRAP
@@ -602,28 +603,48 @@ export function uSlipFree(ctx: Ctx, magr: Entity, atk: AttackDef): boolean {
   let obj = whichArmor(ctx, hero, 'cloak') ?? whichArmor(ctx, hero, 'body');
   if (!obj) obj = whichArmor(ctx, hero, 'shirt');
   if (atk.ad === 'drin') obj = whichArmor(ctx, hero, 'helm');
-  // (no `greased` flag on objects)
-  if (
-    obj &&
-    obj.def === 'nh:oilskin_cloak' &&
-    (obj.c.item?.buc !== 'cursed' || ctx.rng.rn2(3) !== 0)
-  ) {
+  if (obj && slippery(ctx, obj) && (obj.c.item?.buc !== 'cursed' || ctx.rng.rn2(3) !== 0)) {
     say(ctx, atk.ad === 'wrap' ? 'mhitu.slips_off' : 'mhitu.cannot_hold', {
       mon: monNam(ctx, magr),
       item: slipperyName(ctx, obj),
     });
+    greaseWearsOff(ctx, obj);
     return true;
   }
   return false;
 }
 
-/** Avoids "slippery slippery cloak" for an undiscovered oilskin cloak: cloak_simple_name(). */
-const slipperyName = (ctx: Ctx, obj: Entity): Msg =>
-  isKnown(ctx.state, ctx.defs, obj.def) ? xnameOf(ctx.state, ctx.defs, obj) : { key: 'kind.cloak' };
+/** A greased object, or an oilskin cloak. */
+const slippery = (ctx: Ctx, obj: Entity): boolean =>
+  isGreased(ctx.state, obj.id) || obj.def === 'nh:oilskin_cloak';
 
 /**
- * Whether the monster's slippery clothing makes the hero's grab slip off (an oilskin cloak, 1
- * time in 3 failing when cursed; nothing is greased here). ref: src/uhitm.c m_slips_free()
+ * "greased cloak", or "slippery" and the name, avoiding "slippery slippery cloak" for an
+ * undiscovered oilskin cloak (cloak_simple_name()).
+ */
+const slipperyName = (ctx: Ctx, obj: Entity): Msg =>
+  isGreased(ctx.state, obj.id)
+    ? { key: 'slip.greased', params: { item: xnameOf(ctx.state, ctx.defs, obj) } }
+    : {
+        key: 'slip.slippery',
+        params: {
+          item: isKnown(ctx.state, ctx.defs, obj.def)
+            ? xnameOf(ctx.state, ctx.defs, obj)
+            : { key: 'kind.cloak' },
+        },
+      };
+
+/** Half the time a greased object that made a grab slip loses its grease: "The grease wears off." */
+function greaseWearsOff(ctx: Ctx, obj: Entity): void {
+  if (!isGreased(ctx.state, obj.id) || ctx.rng.rn2(2)) return;
+  say(ctx, 'slip.wears_off');
+  setGreased(ctx, obj.id, false);
+}
+
+/**
+ * Whether the monster's slippery clothing makes the hero's grab slip off (a greased or oilskin
+ * cloak, 1 time in 3 failing when cursed; the grease wears off half the time it works).
+ * ref: src/uhitm.c m_slips_free()
  */
 function mSlipsFree(ctx: Ctx, mdef: Entity, atk: AttackDef): boolean {
   let obj: Entity | null;
@@ -634,15 +655,12 @@ function mSlipsFree(ctx: Ctx, mdef: Entity, atk: AttackDef): boolean {
     obj = whichArmor(ctx, mdef.id, 'cloak') ?? whichArmor(ctx, mdef.id, 'body');
     if (!obj) obj = whichArmor(ctx, mdef.id, 'shirt');
   }
-  if (
-    obj &&
-    obj.def === 'nh:oilskin_cloak' &&
-    (obj.c.item?.buc !== 'cursed' || ctx.rng.rn2(3) !== 0)
-  ) {
+  if (obj && slippery(ctx, obj) && (obj.c.item?.buc !== 'cursed' || ctx.rng.rn2(3) !== 0)) {
     say(ctx, atk.ad === 'wrap' ? 'uhitm.slip_off' : 'uhitm.cannot_hold', {
       mon: monNam(ctx, mdef),
       item: slipperyName(ctx, obj),
     });
+    greaseWearsOff(ctx, obj);
     return true;
   }
   return false;
@@ -2375,7 +2393,7 @@ const helmName = (ctx: Ctx, obj: Entity): string =>
  * monster (and from a hero in mind flayer form), a headless one is unharmed, a worn helmet blocks
  * 7 times in 8, else its brain is eaten for d10 more damage.
  * ref: src/uhitm.c mhitm_ad_drin() (no long worm tails, no defending artifacts, no
- * Half_physical_damage, no greased helmets: m_slips_free() never holds)
+ * Half_physical_damage)
  */
 const adDrin: Handler = (ctx, magr, _atk, mdef, mhm, env) => {
   if (isU(ctx, magr)) {
@@ -2391,6 +2409,7 @@ const adDrin: Handler = (ctx, magr, _atk, mdef, mhm, env) => {
       }
       return;
     }
+    if (mSlipsFree(ctx, mdef, _atk)) return;
     const helmet = whichArmor(ctx, mdef.id, 'helm');
     if (helmet && ctx.rng.rn2(8)) {
       say(ctx, 'drin.mon_helmet_blocks_u', {

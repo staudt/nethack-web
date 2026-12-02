@@ -4,6 +4,7 @@
 //
 // A dying monster is removed from the game; one its amulet saved is not, so every caller checks
 // the entity afterwards where C checks DEADMONSTER().
+import { endBurn } from './burnstate';
 import { bumpConduct } from './conduct';
 import { restoreWereForm, setMonData } from './werestate';
 import { chamOf, isVampshifter, setCham } from './chamstate';
@@ -341,7 +342,7 @@ export function monsterDied(
  * leaves where it stands, with its possessions inside; a boulder it carries falls out. Call it
  * before the monster is removed. Returns the statue's (or the rocks') id.
  * A unique monster's statue is historic; a named monster's keeps its name (m32). ref:
- * src/mon.c monstone() (the object part; no vampires, life saving or lit objects), src/mkobj.c
+ * src/mon.c monstone() (the object part; no vampires or life saving), src/mkobj.c
  * mkcorpstat(STATUE)
  */
 export function makeStatue(
@@ -368,6 +369,8 @@ export function makeStatue(
       const it = o.c.item;
       if (!it) continue;
       removeFromInventory(ctx, o.id);
+      // a lit object goes out (m32 step 8: a Mines gnome's candle in a Statuary statue)
+      if (it.lit) endBurn(ctx, o, true);
       it.containedIn = statue;
       it.placed = ctx.state.seq++;
       reindex(ctx.state, o);

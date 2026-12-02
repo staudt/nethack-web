@@ -10,6 +10,7 @@ import { beginBurn } from './light';
 import { TIN, setTinVariety } from './tins';
 import { setBoxTrapped } from './btrapstate';
 import { isPoisonable, setPoisoned } from './poisonstate';
+import { setGreased } from './greasestate';
 import {
   contents,
   getLevel,
@@ -89,7 +90,7 @@ export interface WishOpts {
  * (n - 2)/n when n artifacts exist with it, is refused outside wizard mode: it stops existing,
  * "For a moment, you feel something in your hands, but it disappears!", and null is returned
  * (the wish is spent). "poisoned" poisons a poisonable weapon (Luck >= 0) or makes food old.
- * Not ported: partly eaten food, grease, novels.
+ * "greased" greases it. Not ported: partly eaten food, novels.
  */
 export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | null {
   const { wizard } = opts;
@@ -332,6 +333,8 @@ export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | n
     if (isPoisonable(def)) setPoisoned(ctx, id, luck >= 0);
     else if (def.class === 'food') it.age = 1;
   }
+
+  if (spec.greased) setGreased(ctx, id, true);
 
   // the lock state of a box
   if (def.container?.box) {

@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-282 NetHack files, 7410 citations.
+282 NetHack files, 7422 citations.
 
 ## dat/Arc-fila.lua
 
@@ -910,7 +910,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/obj.h
 
-- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/container.ts`, `packages/content/src/dilute.ts`, `packages/content/src/gender.ts`, `packages/content/src/ghostly.ts`, `packages/content/src/globstate.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/content/src/poisonstate.ts`, `packages/core/src/types/entity.ts`
+- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/container.ts`, `packages/content/src/dilute.ts`, `packages/content/src/gender.ts`, `packages/content/src/ghostly.ts`, `packages/content/src/globstate.ts`, `packages/content/src/greasestate.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/content/src/poisonstate.ts`, `packages/core/src/types/entity.ts`
 - `CORPSTAT_HISTORIC()`: `packages/content/src/statuestate.ts`
 - `Is_candle()`: `packages/content/src/burnstate.ts`, `packages/content/src/price.ts`
 - `Is_container()`: `packages/core/src/objects.ts`
@@ -1144,7 +1144,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/apply.c
 
-- (file): `packages/content/src/apply.en.ts`, `packages/content/src/apply.ts`, `packages/content/src/jump.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/tin.en.ts`, `packages/content/src/water.ts`
+- (file): `packages/content/src/apply.en.ts`, `packages/content/src/apply.ts`, `packages/content/src/grease.en.ts`, `packages/content/src/jump.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/tin.en.ts`, `packages/content/src/water.ts`
 - `apply_ok()`: `packages/content/src/apply.ts`
 - `beautiful()`: `packages/content/src/call.ts`, `packages/content/src/glass.en.ts`, `packages/content/src/mirror.ts`
 - `broken_wand_explode()`: `packages/content/src/breakwand.ts`
@@ -1167,6 +1167,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `get_valid_jump_position()`: `packages/content/src/jump.ts`
 - `get_valid_polearm_position()`: `packages/content/src/pole.ts`
 - `getdir()`: `packages/content/src/mirror.ts`
+- `grease_ok()`: `packages/content/src/grease.ts`
 - `is_graystone()`: `packages/content/src/apply.ts`
 - `is_valid_jump_pos()`: `packages/content/src/jump.en.ts`, `packages/content/src/jump.ts`
 - `its_dead()`: `packages/content/src/kittools.en.ts`, `packages/content/src/stethoscope.ts`
@@ -1195,6 +1196,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `use_candle()`: `packages/content/src/light.ts`
 - `use_cream_pie()`: `packages/content/src/creampie.en.ts`, `packages/content/src/creampie.ts`
 - `use_figurine()`: `packages/content/src/figurine.en.ts`, `packages/content/src/figurine.ts`
+- `use_grease()`: `packages/content/src/grease.ts`
 - `use_lamp()`: `packages/content/src/apply.en.ts`, `packages/content/src/light.ts`
 - `use_leash()`: `packages/content/src/kittools.en.ts`, `packages/content/src/leash.ts`
 - `use_leash_core()`: `packages/content/src/kittools.en.ts`, `packages/content/src/leash.ts`
@@ -2085,7 +2087,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/iactions.c
 
-- `itemactions()`: `packages/content/src/twoweapon.ts`
+- `itemactions()`: `packages/content/src/grease.en.ts`, `packages/content/src/twoweapon.ts`
 
 ## src/insight.c
 
@@ -3833,6 +3835,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `float_down()`: `packages/content/src/levitation.ts`, `packages/content/src/trap.en.ts`, `packages/content/src/trap.ts`
 - `float_up()`: `packages/content/src/levitation.ts`, `packages/content/src/trap.en.ts`
 - `floor_trigger()`: `packages/content/src/trap.ts`
+- `grease_protect()`: `packages/content/src/erode.ts`
 - `help_monster_out()`: `packages/content/src/untrap.ts`
 - `hole_destination()`: `packages/content/src/trap.ts`
 - `ignite_items()`: `packages/content/src/light.ts`

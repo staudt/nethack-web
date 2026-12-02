@@ -4,6 +4,7 @@ import { BELL_OF_OPENING, CANDELABRUM } from './uhave';
 import { boxTknown, isBoxTrapped } from './btrapstate';
 import { isHistoric } from './statuestate';
 import { isPoisoned } from './poisonstate';
+import { isGreased } from './greasestate';
 import { globOwt, isGlob } from './globstate';
 import { objPmnameKey } from './gender';
 import type {
@@ -312,7 +313,7 @@ export function xnameOf(
  * (count and prefixes end with a space, suffixes start with one). The name has no article; the
  * UI adds it with the `{item|an}` modifier, which must not add one when the text starts with a
  * digit (a counted stack). ref: src/objnam.c doname_base(), with implicit_uncursed on, no
- * grease/prices, and `dknown` always true.
+ * prices, and `dknown` always true.
  */
 export function doname(
   state: Readonly<GameState>,
@@ -421,6 +422,11 @@ export function doname(
     const left = (it.age ?? 0) + (it.lit && burn ? burn.due - state.turn : 0);
     if (left < 20 * def.cost) params.eaten = { key: 'obj.partly_used' };
   }
+  // ref: doname_base(): "greased " after the lock words, before "partly eaten"/"partly used"
+  if (isGreased(state, item.id))
+    params.eaten = def.container
+      ? { key: 'obj.greased', params: { pre: params.eaten ?? '', rest: '' } }
+      : { key: 'obj.greased', params: { pre: '', rest: params.eaten ?? '' } };
   // ref: doname_base() TOOL_CLASS: " (3 of 7 candles attached)", " (7 of 7 candles, lit)"
   if (def.id === CANDELABRUM)
     params.charges = {

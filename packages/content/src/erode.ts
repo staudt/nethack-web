@@ -1,11 +1,11 @@
 // Erosion (rust, corrosion, burning, rot) and elemental item destruction (burning scrolls,
 // boiling and freezing potions, shocked rings and wands).
-// ref: src/trap.c erode_obj(), acid_damage(); src/uhitm.c erode_armor(), passive_obj();
+// ref: src/trap.c erode_obj(), grease_protect(), acid_damage(); src/uhitm.c erode_armor(), passive_obj();
 // src/mhitm.c rustm(); src/zap.c destroy_items(), maybe_destroy_item(), destroyable(),
 // inventory_resistance_check(); include/objclass.h, src/mkobj.c is_flammable(), is_rottable()
 //
-// Not ported: grease (nothing can be greased yet, so EF_GREASE never protects), shop costs
-// (EF_PAY), recharge() for shocked charged rings, the levitation-ring deferral, artifacts.
+// Grease (EF_GREASE) turns rust, corrosion and cracking aside (grease_protect()). Not ported:
+// shop costs (EF_PAY), recharge() for shocked charged rings, the levitation-ring deferral, artifacts.
 import {
   getPlayer,
   inventoryOf,
@@ -42,6 +42,7 @@ import { updateMonInvis } from './invis';
 import { CHARGED_RINGS } from './objects';
 import { exercise } from './exercise';
 import { GLOB_OF_GREEN_SLIME, globOwt } from './globstate';
+import { isGreased, setGreased } from './greasestate';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -53,10 +54,12 @@ const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
 export type ErodeType = 'burn' | 'rust' | 'rot' | 'corrode' | 'crack';
 /** ref: include/hack.h ER_* */
 export type ErodeResult = 'nothing' | 'greased' | 'damaged' | 'destroyed';
-/** ref: include/hack.h EF_* (EF_GREASE and EF_PAY have no effect: no grease, no shops) */
+/** ref: include/hack.h EF_* (EF_PAY has no effect: no shop costs) */
 export interface ErodeFlags {
   verbose?: boolean;
   destroy?: boolean;
+  /** EF_GREASE: a greased object is protected (not from burning or rot) */
+  grease?: boolean;
   /** `ostr` is a plural phrase ("metal boots"): C's `vtense(ostr, ...)` (else the stack's). */
   ostrPlural?: boolean;
 }
@@ -86,7 +89,7 @@ function subject(ctx: Ctx, victim: Entity | null, vismon: boolean, item: Msg, ca
  * resists one time in four (luck-adjusted); at the maximum level the item is destroyed only
  * with `flags.destroy`.
  * ref: src/trap.c erode_obj(). The floor-object check uses the object's own cell for
- * `bhitpos`. Not ported: grease, shop costs, crystal armor feedback for crysknives.
+ * `bhitpos`. Not ported: shop costs, crystal armor feedback for crysknives.
  */
 export function erodeObj(
   ctx: Ctx,
@@ -137,6 +140,11 @@ export function erodeObj(
   const erosion = isPrimary ? (it.erosion?.e1 ?? 0) : (it.erosion?.e2 ?? 0);
   const name = ostr ?? xnameOf(ctx.state, ctx.defs, obj);
   const pl = (ostr && flags.ostrPlural !== undefined ? flags.ostrPlural : plural(obj)) ? '_pl' : '';
+  // burning and rotting are not stopped by grease (check_grease = FALSE)
+  if (flags.grease && type !== 'burn' && type !== 'rot' && isGreased(ctx.state, obj.id)) {
+    greaseProtect(ctx, obj, name, victim, pl !== '');
+    return 'greased';
+  }
 
   if (!erosionMatters(def)) return 'nothing';
   if (!vulnerable || (it.erodeproof && rknown(ctx.state, obj.id))) {
@@ -205,6 +213,30 @@ export function erodeObj(
 }
 
 /**
+ * "Your cloak is protected by the layer of grease!" (hers or a seen monster's), and half the
+ * time the grease comes off ("The grease dissolves." when she carries it). `ostr` replaces the
+ * item's name. Returns whether the grease came off. ref: src/trap.c grease_protect()
+ */
+export function greaseProtect(
+  ctx: Ctx,
+  obj: Entity,
+  ostr: Msg | null,
+  victim: Entity | null,
+  pl: boolean = plural(obj),
+): boolean {
+  const uvictim = victim !== null && victim.id === ctx.state.playerId;
+  const vismon = victim !== null && !uvictim && canSpotMon(ctx, victim);
+  if (uvictim || vismon)
+    say(ctx, `erode.grease_protect${pl ? '_pl' : ''}`, {
+      subj: subject(ctx, victim, vismon, ostr ?? xnameOf(ctx.state, ctx.defs, obj), true),
+    });
+  if (ctx.rng.rn2(2)) return false;
+  setGreased(ctx, obj.id, false);
+  if (obj.c.item?.carriedBy === ctx.state.playerId) say(ctx, 'erode.grease_dissolves');
+  return true;
+}
+
+/**
  * Erodes a random piece of the victim's armor; the body (cloak, else suit, else shirt) is
  * always a target, other slots only if worn and erodible, so the loop always ends. Returns true
  * when the body was the target, which is burnarmor()'s "body hit" result.
@@ -224,7 +256,8 @@ export function erodeArmor(ctx: Ctx, victimId: EntityId, hurt: ErodeType): boole
     whichArmor(ctx, victimId, slot);
   const tryOne = (target: Entity | null): boolean =>
     target !== null &&
-    erodeObj(ctx, target, xnameOf(ctx.state, ctx.defs, target), hurt) !== 'nothing';
+    erodeObj(ctx, target, xnameOf(ctx.state, ctx.defs, target), hurt, { grease: true }) !==
+      'nothing';
   for (;;) {
     switch (ctx.rng.rn2(5)) {
       case 0:
@@ -233,7 +266,10 @@ export function erodeArmor(ctx: Ctx, victimId: EntityId, hurt: ErodeType): boole
       case 1: {
         const target = worn('cloak') ?? worn('body') ?? worn('shirt');
         if (target)
-          erodeObj(ctx, target, xnameOf(ctx.state, ctx.defs, target), hurt, { verbose: true });
+          erodeObj(ctx, target, xnameOf(ctx.state, ctx.defs, target), hurt, {
+            verbose: true,
+            grease: true,
+          });
         return true;
       }
       case 2:
@@ -259,8 +295,9 @@ export function acidDamage(ctx: Ctx, obj: Entity | null): void {
   if (victim?.id === ctx.state.playerId && inventoryResistanceCheck(ctx, 'acid')) return;
   // SCROLL_CLASS: becomes SCR_BLANK_PAPER, which this port does not have; our callers only pass
   // wielded weapons, so the branch cannot be reached.
-  if (ctx.defs.object(obj.def).class === 'scroll') return;
-  erodeObj(ctx, obj, null, 'corrode', { verbose: true });
+  if (isGreased(ctx.state, obj.id)) greaseProtect(ctx, obj, null, victim);
+  else if (ctx.defs.object(obj.def).class === 'scroll') return;
+  else erodeObj(ctx, obj, null, 'corrode', { verbose: true, grease: true });
 }
 
 /**
@@ -279,7 +316,8 @@ export function rustm(ctx: Ctx, mdef: Entity, obj: Entity | null): void {
     type = 'burn';
     chance = 6;
   }
-  if (type !== null && ctx.rng.rn2(chance) === 0) erodeObj(ctx, obj, null, type, { verbose: true });
+  if (type !== null && ctx.rng.rn2(chance) === 0)
+    erodeObj(ctx, obj, null, type, { verbose: true, grease: true });
 }
 
 /**
@@ -297,13 +335,13 @@ export function passiveObj(ctx: Ctx, monDef: string, obj: Entity, mcan: boolean)
         erodeObj(ctx, obj, null, 'burn');
       break;
     case 'acid':
-      if (ctx.rng.rn2(6) === 0) erodeObj(ctx, obj, null, 'corrode');
+      if (ctx.rng.rn2(6) === 0) erodeObj(ctx, obj, null, 'corrode', { grease: true });
       break;
     case 'rust':
-      if (!mcan) erodeObj(ctx, obj, null, 'rust');
+      if (!mcan) erodeObj(ctx, obj, null, 'rust', { grease: true });
       break;
     case 'corr':
-      if (!mcan) erodeObj(ctx, obj, null, 'corrode');
+      if (!mcan) erodeObj(ctx, obj, null, 'corrode', { grease: true });
       break;
     default:
       break; // AD_ENCH (drain_item()): adtyping.ts drainItem(), called by passive()/passivemm()

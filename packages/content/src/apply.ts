@@ -5,7 +5,7 @@
 // (the pick-axe and the dwarvish mattock, a weapon, and the axes; dig.ts); polearms and lances (pole.ts);
 // applying a wand breaks it (breakwand.ts); the stethoscope (stethoscope.ts), the expensive
 // camera (camera.ts), the mirror (mirror.ts), the crystal ball (crystalball.ts), the leash
-// (leash.ts), the saddle (saddling.ts), the bell and the Bell of Opening (openit() in zap.ts), the gray stones (stone.ts),
+// (leash.ts), the saddle (saddling.ts), the can of grease (grease.ts), the bell and the Bell of Opening (openit() in zap.ts), the gray stones (stone.ts),
 // the beartrap and the land mine (settrap.ts).
 // ref: src/apply.c doapply() (EUCALYPTUS_LEAF, BANANA), use_whistle(), use_magic_whistle(),
 // magic_whistled(), use_bell();
@@ -112,6 +112,8 @@ import { TOWEL } from './glib';
 import { TOUCHSTONE, isGraystone } from './gem';
 import { answerStone, isStoneData, useStone } from './stone';
 import { useTowel } from './towel';
+import { answerGrease, isGreaseData, useGrease } from './grease';
+import { CAN_OF_GREASE } from './greasestate';
 import { isSettingTrap, isTrapObj, useTrap } from './settrap';
 
 export const APPLY_ID: DefId = 'nh:apply';
@@ -166,6 +168,7 @@ export function applicable(ctx: Pick<Ctx, 'defs' | 'state'>, e: Entity): boolean
     e.def === FIGURINE ||
     e.def === TINNING_KIT ||
     e.def === TIN_OPENER ||
+    e.def === CAN_OF_GREASE ||
     e.def === HORN_OF_PLENTY ||
     e.def === MAGIC_MARKER ||
     e.def === STETHOSCOPE ||
@@ -513,7 +516,9 @@ const apply: ActionDef = {
                   ? 'action.nh:apply.set'
                   : e.def === EUCALYPTUS_LEAF
                     ? 'action.nh:apply.leaf'
-                    : 'action.nh:apply',
+                    : e.def === CAN_OF_GREASE
+                      ? 'action.nh:apply.grease'
+                      : 'action.nh:apply',
           },
         ]
       : [];
@@ -552,6 +557,7 @@ const apply: ActionDef = {
     if (obj.def === TINNING_KIT) return useTinningKit(ctx, obj, APPLY_ID);
     if (obj.def === MAGIC_MARKER) return dowrite(ctx, obj, APPLY_ID);
     if (obj.def === TOWEL) return useTowel(ctx, obj);
+    if (obj.def === CAN_OF_GREASE) return useGrease(ctx, obj, APPLY_ID);
     if (obj.def === STETHOSCOPE) return useStethoscope(ctx, obj, APPLY_ID);
     if (obj.def === EXPENSIVE_CAMERA) return useCamera(ctx, obj, APPLY_ID);
     if (obj.def === MIRROR) return useMirror(ctx, obj, APPLY_ID);
@@ -586,29 +592,31 @@ const apply: ActionDef = {
   // horn's direction), the tinning kit's corpse and the tin opener's tin, the marker's paper and
   // what to write on it
   answer: (ctx, value, data) =>
-    isStoneData(data)
-      ? answerStone(ctx, value, data)
-      : isAttachData(data)
-        ? answerAttachCandles(ctx, value, data)
-        : isStethData(data)
-          ? answerStethoscope(ctx, value, data)
-          : isCameraData(data)
-            ? answerCamera(ctx, value, data)
-            : isMirrorData(data)
-              ? answerMirror(ctx, value, data)
-              : isCrystalBallData(data)
-                ? answerCrystalBall(ctx, value, data)
-                : isLeashData(data)
-                  ? answerLeash(ctx, value, data)
-                  : isSaddleData(data)
-                    ? answerSaddle(ctx, value, data)
-                    : isMusicData(data)
-                      ? answerMusic(ctx, value, data, APPLY_ID)
-                      : isTinToolData(data)
-                        ? answerTinTool(ctx, value, data)
-                        : isWriteData(data)
-                          ? answerWrite(ctx, value, data, APPLY_ID)
-                          : answerBreakWand(ctx, value, data),
+    isGreaseData(data)
+      ? answerGrease(ctx, value, data)
+      : isStoneData(data)
+        ? answerStone(ctx, value, data)
+        : isAttachData(data)
+          ? answerAttachCandles(ctx, value, data)
+          : isStethData(data)
+            ? answerStethoscope(ctx, value, data)
+            : isCameraData(data)
+              ? answerCamera(ctx, value, data)
+              : isMirrorData(data)
+                ? answerMirror(ctx, value, data)
+                : isCrystalBallData(data)
+                  ? answerCrystalBall(ctx, value, data)
+                  : isLeashData(data)
+                    ? answerLeash(ctx, value, data)
+                    : isSaddleData(data)
+                      ? answerSaddle(ctx, value, data)
+                      : isMusicData(data)
+                        ? answerMusic(ctx, value, data, APPLY_ID)
+                        : isTinToolData(data)
+                          ? answerTinTool(ctx, value, data)
+                          : isWriteData(data)
+                            ? answerWrite(ctx, value, data, APPLY_ID)
+                            : answerBreakWand(ctx, value, data),
   // a lock tool may start the lock-picking occupation (lock.ts); a pick being wielded is swung
   // on the next move (dig.ts), a polearm being wielded is applied on the next move (pole.ts), a
   // trap object starts being set (settrap.ts)

@@ -4,9 +4,9 @@
 // ref: src/trap.c water_damage(), water_damage_chain(), pot_acid_damage(); src/apply.c
 // splash_lit()
 //
-// A towel gets wetter (glib.ts's wet_a_towel()).
-// Not ported (DEVIATIONS "Dipping"): grease, cans of grease, mail and novels (none of them
-// exist).
+// A towel gets wetter (glib.ts's wet_a_towel()); a can of grease with grease left and a greased
+// object are spared (the grease washes off half the time).
+// Not ported (DEVIATIONS "Dipping"): mail and novels (neither exists).
 import { deaf } from './deafstate';
 import { uinwater } from './uinwater';
 import {
@@ -21,6 +21,7 @@ import {
 } from '@nh/core';
 import { isDiluted, setDiluted } from './dilute';
 import { erodeObj } from './erode';
+import { CAN_OF_GREASE, isGreased, setGreased } from './greasestate';
 import { TOWEL, wetATowel } from './glib';
 import { removeFromInventory } from './items';
 import { LAMP, snuffLit } from './light';
@@ -32,8 +33,8 @@ import { billUsedUp } from './shk';
 import { BLANK_PAPER, blankStudied } from './spell';
 
 /**
- * ref: include/hack.h ER_NOTHING, ER_DAMAGED, ER_DESTROYED, ER_GREASED (no grease: only
- * wash_hands() returns it, for a cure of slippery fingers)
+ * ref: include/hack.h ER_NOTHING, ER_DAMAGED, ER_DESTROYED, ER_GREASED (a greased object, and
+ * wash_hands()'s cure of slippery fingers)
  */
 export type WaterResult = 'nothing' | 'damaged' | 'destroyed' | 'greased';
 
@@ -107,12 +108,25 @@ export function waterDamage(
     def.container?.box === true || obj.def === OILSKIN_SACK || obj.def === 'nh:ice_box';
   const halluc = hasProp(getPlayer(ctx.state), P.HALLUC);
 
+  if (obj.def === CAN_OF_GREASE && it.spe > 0) return 'nothing';
   if (obj.def === TOWEL && it.spe < 7) {
     // a negative change induces a reverse increment, adding abs(change); spe starts 0..6, arg
     // passed to rnd() is 1..7, change is -7..-1, final spe is 1..7 and always greater than its
     // starting value
     wetATowel(ctx, obj, -ctx.rng.rnd(7 - it.spe), true);
     return 'nothing';
+  }
+  if (isGreased(ctx.state, obj.id)) {
+    if (!ctx.rng.rn2(2)) {
+      setGreased(ctx, obj.id, false);
+      if (inInvent) say(ctx, 'water.grease_washes', { item: name });
+      // ungreased potions of acid will always be destroyed by water
+      if (obj.def === POT_ACID) {
+        potAcidDamage(ctx, obj, inInvent, note.acid, inInvent);
+        return 'destroyed';
+      }
+    }
+    return 'greased';
   }
   if (def.container && (!waterproof || (it.buc === 'cursed' && !ctx.rng.rn2(3)))) {
     if (inInvent) {
@@ -186,27 +200,31 @@ export function waterDamage(
     'rust',
     note.ostrPlural !== undefined ? { ostrPlural: note.ostrPlural } : {},
   );
-  return r === 'greased' ? 'nothing' : r; // nothing is ever greased
+  return r;
 }
 
 /**
  * A potion of acid meets water and explodes: "A potion of acid explodes!" ("Some ... explode!",
  * then "Another ..."/"More ..." for the next ones of the same soaking), and it is gone.
- * ref: src/trap.c pot_acid_damage() (no grease, so never "described"; every object is dknown)
+ * After "The grease on your potion washes off." (`described`) it is "The potion explodes!".
+ * ref: src/trap.c pot_acid_damage() (every object is dknown)
  */
 function potAcidDamage(
   ctx: Ctx,
   obj: Entity,
   inInvent: boolean,
   acid: { boom: number } | undefined,
+  described = false,
 ): void {
   const it = obj.c.item;
   if (!it) return;
   const one = it.quantity === 1;
   const exploded = (acid?.boom ?? 0) > 0;
-  say(ctx, `water.acid_${exploded ? (one ? 'another' : 'more') : one ? 'one' : 'some'}`, {
-    item: xnameOf(ctx.state, ctx.defs, obj),
-  });
+  if (described) say(ctx, one ? 'water.acid_described' : 'water.acid_described_pl');
+  else
+    say(ctx, `water.acid_${exploded ? (one ? 'another' : 'more') : one ? 'one' : 'some'}`, {
+      item: xnameOf(ctx.state, ctx.defs, obj),
+    });
   if (acid) acid.boom++;
   // setnotworn(); delobj()
   if (inInvent) removeFromInventory(ctx, obj.id);

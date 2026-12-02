@@ -107,6 +107,7 @@ import { dmgval, dmgvalSized } from './dmgval';
 import { setWoundedLegs } from './legs';
 import { wakeNearto } from './noise';
 import { erodeObj, type ErodeResult } from './erode';
+import { CAN_OF_GREASE, isGreased, setGreased } from './greasestate';
 import { uhimKey } from './gender';
 import { mnextoPos, rlocPos } from './generation';
 import { setUstuck, ustuck } from './hackmove';
@@ -1011,10 +1012,21 @@ function sleepGasYou(ctx: Ctx, trap: Trap): void {
 
 /**
  * Gets an item wet. ref: src/trap.c water_damage() with `force`: the luck check is skipped.
- * Only the erosion branch is ported (scrolls, potions, spellbooks and containers are spared).
+ * Only the grease and erosion branches are ported (scrolls, potions, spellbooks and containers
+ * are spared).
  */
 function waterDamage(ctx: Ctx, obj: Entity | null): ErodeResult {
   if (!obj) return 'nothing';
+  // a can of grease with grease left is spared; a greased object loses the grease half the time
+  if (obj.def === CAN_OF_GREASE && (obj.c.item?.spe ?? 0) > 0) return 'nothing';
+  if (isGreased(ctx.state, obj.id)) {
+    if (!ctx.rng.rn2(2)) {
+      setGreased(ctx, obj.id, false);
+      if (obj.c.item?.carriedBy === ctx.state.playerId)
+        say(ctx, 'water.grease_washes', { item: xnameOf(ctx.state, ctx.defs, obj) });
+    }
+    return 'greased';
+  }
   const def = ctx.defs.object(obj.def);
   if (
     def.class === 'scroll' ||

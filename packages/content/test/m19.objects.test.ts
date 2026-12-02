@@ -99,7 +99,9 @@ describe('the rows', () => {
     after('nh:leash', 'nh:stethoscope');
     after('nh:stethoscope', 'nh:tinning_kit');
     after('nh:tinning_kit', 'nh:tin_opener');
-    after('nh:tin_opener', 'nh:figurine');
+    // the can of grease (m32 step 8)
+    after('nh:tin_opener', 'nh:can_of_grease');
+    after('nh:can_of_grease', 'nh:figurine');
     after('nh:figurine', 'nh:magic_marker');
     const band = [
       'nh:magic_whistle',

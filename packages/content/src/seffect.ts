@@ -8,8 +8,7 @@
 // disintegrate_arm(), destroy_arm(), count_worn_armor(); src/makemon.c create_critters()
 //
 // Not ported (see DEVIATIONS.md "Scrolls"): shop charges for altered
-// objects (costly_alteration()), the steed, the "Maud" name check, the
-// rechargeable tools that do not exist (can of grease: "a feeling of loss"), selftouch() for
+// objects (costly_alteration()), the steed, the "Maud" name check, selftouch() for
 // gloves lost while wielding a cockatrice corpse, artifacts.
 import { youHear } from './hear';
 import { uinwater } from './uinwater';
@@ -969,6 +968,7 @@ function rechargeTool(ctx: Ctx, obj: Entity, isCursed: boolean, isBlessed: boole
       return true;
     case 'nh:horn_of_plenty':
     case 'nh:bag_of_tricks':
+    case 'nh:can_of_grease':
       if (isCursed) stripspe(ctx, obj);
       else if (isBlessed) {
         it.spe += it.spe <= 10 ? ctx.rng.rn2(10) + 6 : ctx.rng.rn2(5) + 6;

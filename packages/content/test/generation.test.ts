@@ -190,9 +190,10 @@ describe('makemon', () => {
 
 describe('population', () => {
   test('average monsters per new level matches one third per room', () => {
+    // 120 seeds (60 until m32 step 8, whose new object row left the 60-seed mean at 0.073 off)
     let rooms = 0;
     let mons = 0;
-    for (let seed = 1; seed <= 60; seed++) {
+    for (let seed = 1; seed <= 120; seed++) {
       const engine = createEngine([vanillaMod]);
       const { state } = engine.newGame({ seed });
       const level = state.levels['dlvl1'];

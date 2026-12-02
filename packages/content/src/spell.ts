@@ -237,7 +237,7 @@ function cursedBook(ctx: Ctx, book: Entity): boolean {
       say(ctx, 'spell.contact_poison');
       const gloves = wornIn(ctx.state, h.id, 'gloves');
       if (gloves) {
-        erodeObj(ctx, gloves, { key: 'kind.gloves' }, 'corrode', { verbose: true });
+        erodeObj(ctx, gloves, { key: 'kind.gloves' }, 'corrode', { verbose: true, grease: true });
         break;
       }
       // poison_strdmg()

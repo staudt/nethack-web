@@ -36,6 +36,7 @@ export const CHARGED_TOOLS: ReadonlySet<string> = new Set([
   'nh:expensive_camera',
   'nh:crystal_ball',
   'nh:tinning_kit',
+  'nh:can_of_grease',
   'nh:magic_marker',
   'nh:magic_flute',
   'nh:frost_horn',
@@ -4029,6 +4030,9 @@ export const OBJECTS: readonly ObjectDef[] = [
   tool('tinning_kit', 15, 100, 30, 'iron', CYAN, false, null),
   // ref: objects.h TOOL("tin opener", NoDes, 1, 0, 0, 0, 35, 4, 30, IRON, HI_METAL, TIN_OPENER)
   tool('tin_opener', 35, 4, 30, 'iron', CYAN, false, null),
+  // applying one greases an object or her fingers (grease.ts)
+  // ref: objects.h TOOL("can of grease", NoDes, 1, 0, 0, 1, 15, 15, 20, IRON, HI_METAL, CAN_OF_GREASE)
+  tool('can_of_grease', 15, 15, 20, 'iron', CYAN, false, null),
   // applying one makes a familiar; a cursed carried one transforms on its own (figurine.ts)
   // ref: objects.h TOOL("figurine", NoDes, 1, 0, 1, 0, 25, 50, 80, MINERAL, HI_MINERAL, FIGURINE)
   tool('figurine', 25, 50, 80, 'mineral', GRAY, true, null),

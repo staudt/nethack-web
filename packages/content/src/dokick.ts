@@ -14,9 +14,9 @@
 // Fountains, graves and iron bars (m26 step 3): kickFountain(), kickGrave() (ref: kick_nondoor());
 // boxes and their contents (ref: really_kick_object(), boxdmg.ts container_impact_dmg()); objects
 // in a pit or web, stuck in rock or a closed door, in water, on ice and on the Planes of Air and
-// Water. Trees (m26 step 6): kickTree() (ref: kick_nondoor() IS_TREE). Also not ported: greased
-// objects, the
-// bulky-armor clumsiness and the bad-Dex ATEMP penalty of wounded legs.
+// Water. Trees (m26 step 6): kickTree() (ref: kick_nondoor() IS_TREE). A greased object slides
+// farther (m32 step 8). Also not ported: the bulky-armor clumsiness and the bad-Dex ATEMP penalty of wounded legs.
+import { isGreased } from './greasestate';
 import { deaf } from './deaf';
 import { youHear } from './hear';
 import { isDrawbridgeWall } from './dbstate';
@@ -734,9 +734,15 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
   } else if (isAirLevel(ctx.state) || isWaterLevel(ctx.state)) {
     // you're in air, since is_pool did not match
     range += ctx.rng.rnd(3);
-  } else if (isIce(ctx, level, x, y)) {
-    range += ctx.rng.rnd(3);
-    slide = true;
+  } else {
+    if (isIce(ctx, level, x, y)) {
+      range += ctx.rng.rnd(3);
+      slide = true;
+    }
+    if (isGreased(ctx.state, pile.id)) {
+      range += ctx.rng.rnd(3);
+      slide = true;
+    }
   }
   // Mjollnir is magically too heavy to kick
   if (isArt(pile, 'nh:mjollnir')) range = 1;

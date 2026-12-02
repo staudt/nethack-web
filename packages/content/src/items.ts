@@ -1,6 +1,7 @@
 // Object instances: creation, weight, stacking and inventory handling.
 import { isGhostly, setGhostly } from './ghostly';
 import { isPoisonable, poisonFlag, setPoisoned } from './poisonstate';
+import { CAN_OF_GREASE, isGreased, setGreased } from './greasestate';
 import { globOwt, isGlob, puddingOf, setGlobOwt, startGlobTimeout } from './globstate';
 import { addinvAchievements } from './achieve';
 import {
@@ -84,6 +85,8 @@ interface InitFlags {
   otrapped: boolean;
   tknown: boolean;
   poisoned?: boolean;
+  /** mkobj_erosions()'s 1 in 1000 grease */
+  greased?: boolean;
   /** A new glob: its weight and shrink timer are set once it exists. */
   glob?: boolean;
 }
@@ -99,15 +102,16 @@ export type InitDef = Pick<
  * ref: src/mkobj.c mkobj_erosions(), may_generate_eroded(). The objects that may not be eroded
  * are those that cannot erode (erosion_matters(), is_damageable()) and the hero's starting
  * inventory (`moves <= 1 && !in_mklev`, passed in by the caller), worm teeth and unicorn horns,
- * and artifacts. Grease is not ported: its 1 in 1000 roll is made.
+ * and artifacts. Returns whether the object comes greased (an extremely small fraction: the caller
+ * sets the flag once the object has an id).
  */
-export function mkobjErosions(rng: Rng, def: InitDef, it: ItemComponent): void {
+export function mkobjErosions(rng: Rng, def: InitDef, it: ItemComponent): boolean {
   const d = def as ObjectDef;
-  if (it.erodeproof || !erosionMatters(d) || !isDamageable(d)) return;
+  if (it.erodeproof || !erosionMatters(d) || !isDamageable(d)) return false;
   // part of a monster's body and produced when it dies
-  if (d.id === 'nh:unicorn_horn' || d.id === 'nh:worm_tooth') return;
+  if (d.id === 'nh:unicorn_horn' || d.id === 'nh:worm_tooth') return false;
   // artifacts cannot be generated eroded
-  if (it.artifact !== undefined) return;
+  if (it.artifact !== undefined) return false;
   if (!rng.rn2(100)) {
     it.erodeproof = true;
   } else {
@@ -123,7 +127,8 @@ export function mkobjErosions(rng: Rng, def: InitDef, it: ItemComponent): void {
     }
     if (e1 || e2) it.erosion = { e1: e1 as 0 | 1 | 2 | 3, e2: e2 as 0 | 1 | 2 | 3 };
   }
-  rng.rn2(1000); // greased: not ported
+  // and an extremely small fraction of the time, erodable items will generate greased
+  return !rng.rn2(1000);
 }
 
 /** ref: KELP_FROND */
@@ -272,6 +277,9 @@ export function mksobjInit(
         def.id === 'nh:magic_marker'
       ) {
         it.spe = rng.rn2(70) + 30; // rn1(70, 30)
+      } else if (def.id === CAN_OF_GREASE) {
+        it.spe = rng.rn2(21) + 5; // rn1(21, 5): 5..25
+        blessorcurse(rng, it, 10);
       } else if (def.id === 'nh:crystal_ball') {
         it.spe = rng.rn2(5) + 3; // rn1(5, 3): 3..7
         blessorcurse(rng, it, 2);
@@ -333,7 +341,8 @@ export function mksobjInit(
     case 'coin':
       break;
   }
-  if (erode) mkobjErosions(rng, def, it);
+  if (erode && mkobjErosions(rng, def, it))
+    trap = { ...(trap ?? { otrapped: false, tknown: false }), greased: true };
   return trap;
 }
 
@@ -479,6 +488,7 @@ export function mksobj(ctx: ItemCtx, def: ObjectDef, opts: MksobjOpts = {}): Ent
   if (egg && !deadSpecies(ctx.state, ctx.defs, it.corpseOf)) attachEggHatchTimeout(ctx, id, 0);
   if (trap?.otrapped) setBoxTrapped(ctx, id, true);
   if (trap?.poisoned) setPoisoned(ctx, id, true);
+  if (trap?.greased) setGreased(ctx, id, true);
   if (trap?.tknown) setBoxTknown(ctx, id, true);
   if (trap?.glob) {
     setGlobOwt(ctx, id, def.weight);
@@ -639,6 +649,8 @@ export function mergable(
   // ref: mergable(): oeroded, oeroded2 and (when erosion matters) oerodeproof must match
   if ((a.erosion?.e1 ?? 0) !== (b.erosion?.e1 ?? 0)) return false;
   if ((a.erosion?.e2 ?? 0) !== (b.erosion?.e2 ?? 0)) return false;
+  // ref: mergable(): `obj->greased != otmp->greased`
+  if (state && isGreased(state, into.id) !== isGreased(state, obj.id)) return false;
   if (erosionMatters(def) && (a.erodeproof ?? false) !== (b.erodeproof ?? false)) return false;
   if (def.class === 'food' && (a.eaten ?? 0) !== (b.eaten ?? 0)) return false;
   if ((def.id === 'nh:corpse' || def.id === EGG || def.id === TIN) && a.corpseOf !== b.corpseOf)
@@ -1154,9 +1166,10 @@ export function splitStack(ctx: ItemCtx, itemId: EntityId, n: number): EntityId 
   if (rknown(ctx.state, itemId)) setRknown(ctx, id, true);
   // `*otmp = *obj`: the split-off part keeps the gender (spe)
   if (GENDERED_OBJECTS.has(def)) setObjGender(ctx, id, objGender(ctx.state, itemId));
-  // and the bones mark (obj->ghostly), and the poison (obj->opoisoned)
+  // and the bones mark (obj->ghostly), the poison (obj->opoisoned) and the grease (obj->greased)
   if (isGhostly(ctx.state, itemId)) setGhostly(ctx, id);
   if (poisonFlag(ctx.state, itemId)) setPoisoned(ctx, id, true);
+  if (isGreased(ctx.state, itemId)) setGreased(ctx, id, true);
   // obj_split_timers(): a hatching egg's split-off part keeps the timer
   if (def === EGG) splitEggTimer(ctx, itemId, id);
   // obj_split_light_source(): a lit part burns on with its own timer

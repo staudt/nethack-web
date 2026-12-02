@@ -3,7 +3,8 @@
 // stats, and their taunts. ref: src/mplayer.c
 //
 // The named player monsters of the endgame are christened "Mike the Champion" (mname.ts).
-// Grease is not ported (the roll is made); a missing object is skipped.
+// A missing object is skipped.
+import { setGreased } from './greasestate';
 import {
   getLevel,
   sortedIds,
@@ -304,7 +305,7 @@ export function mkMplayer(
       delete it.erosion;
       it.spe = special ? rng.rn2(5) + 4 : rng.rn2(4);
       if (!rng.rn2(3)) it.erodeproof = true;
-      else rng.rn2(2); // `otmp->greased = 1`: no grease here
+      else if (!rng.rn2(2)) setGreased(ctx, oid, true);
       // mk_artifact() with otmp and A_NONE will never return Null
       if (special && rng.rn2(2)) mkArtifactConvert(ctx, wdef.id, it, false);
       // usually increase stack size if stackable weapon

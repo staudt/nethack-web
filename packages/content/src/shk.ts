@@ -1729,7 +1729,11 @@ function costPerCharge(ctx: Ctx, shk: EntityId, e: Eshk, obj: Entity, altusage: 
   ) {
     if ((obj.c.item?.spe ?? 0) > 1) tmp = Math.trunc(tmp / 4);
   } else if (def.class === 'spellbook') tmp -= Math.trunc(tmp / 5);
-  else if (obj.def === 'nh:tinning_kit' || obj.def === 'nh:expensive_camera')
+  else if (
+    obj.def === 'nh:can_of_grease' ||
+    obj.def === 'nh:tinning_kit' ||
+    obj.def === 'nh:expensive_camera'
+  )
     tmp = Math.trunc(tmp / 10);
   else if (obj.def === 'nh:potion_of_oil') tmp = Math.trunc(tmp / 5);
   return tmp;

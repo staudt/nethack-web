@@ -1,6 +1,7 @@
 // Throwing objects. ref: src/dothrow.c dothrow(), throw_obj(), throwit(), thitmonst(), tmiss(),
 // hitfloor(), hero_breaks(), breakobj(); src/zap.c bhit() (thrown objects only); src/uhitm.c
 // hmon_hitmon(); shop goods thrown (check_shop_obj(), in shk.ts)
+import { isGreased } from './greasestate';
 import { deaf } from './deafstate';
 import { bumpConduct } from './conduct';
 import { isVampshifter, monHatesSilver } from './chamstate';
@@ -687,14 +688,16 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
   // AutoReturn(): a Valkyrie's wielded Mjollnir comes back (no aklys or boomerang return here)
   const returning = wasWielded && isArt(obj, 'nh:mjollnir') && roleIs(ctx.state, 'valkyrie');
 
-  // a cursed object may slip (or ammo misfire): it goes off in a random direction (or just drops)
-  if (it.buc === 'cursed' && ctx.rng.rn2(7) === 0) {
+  // a cursed or greased object may slip (or ammo misfire): it goes off in a random direction (or
+  // just drops); only one that is greased or meant to be thrown slips
+  const greased = isGreased(ctx.state, obj.id);
+  if ((it.buc === 'cursed' || greased) && ctx.rng.rn2(7) === 0) {
     if (launched) {
       msg(ctx, 'throw.misfires', { item: xnameOf(ctx.state, ctx.defs, obj) });
-    } else if (throwingWeapon(odef)) {
+    } else if (greased || throwingWeapon(odef)) {
       msg(ctx, 'throw.slips', { item: xnameOf(ctx.state, ctx.defs, obj) });
     }
-    if (launched || throwingWeapon(odef)) {
+    if (launched || greased || throwingWeapon(odef)) {
       dx = ctx.rng.rn2(3) - 1;
       dy = ctx.rng.rn2(3) - 1;
       if (!dx && !dy) dz = 1;

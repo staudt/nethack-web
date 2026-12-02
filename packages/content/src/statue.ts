@@ -14,6 +14,7 @@
 // doppelgangers for unique monsters (a unique monster's statue does not come to life: cant_revive()
 // would make a doppelganger), the hero hiding under objects. Another role's quest guardian comes
 // to life as a doppelganger in its shape.
+import { endBurn } from './burnstate';
 import { isQuestGuardian } from './questmon';
 import { newcham } from './newcham';
 import { chamOf, DOPPELGANGER } from './chamstate';
@@ -158,6 +159,8 @@ export function mkTrapStatue(
     const it = o.c.item;
     if (!it) continue;
     removeFromInventory(ctx, o.id); // otmp->owornmask = 0; obj_extract_self()
+    // a Mines gnome's lit candle goes out (C leaves it burning inside the statue)
+    if (it.lit) endBurn(ctx, o, true);
     it.containedIn = statue; // add_to_container()
     it.placed = ctx.state.seq++;
     reindex(ctx.state, o);

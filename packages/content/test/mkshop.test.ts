@@ -130,10 +130,13 @@ describe('random dungeon shops', () => {
         const eligible = !hasStairs(lv, o) && shopDoors(defs, lv, j).length === 1;
         if (eligible) expect(o.hx - o.lx <= 1 || o.hy - o.ly <= 1, 'a narrow room').toBe(true);
       }
-      // lit, walls included
+      // lit, walls included (a shaped room's bounding box also holds solid rock, unlit: a DL3 shaped
+      // armor shop after m32 step 8's new object row)
       expect(r.lit).toBe(true);
       for (let x = r.lx - 1; x <= r.hx + 1; x++)
-        for (let y = r.ly - 1; y <= r.hy + 1; y++) expect(lv.lit[cellIndex(lv, x, y)]).toBe(1);
+        for (let y = r.ly - 1; y <= r.hy + 1; y++)
+          if (!r.cells || lv.palette[lv.cells[cellIndex(lv, x, y)]!] !== 'nh:stone')
+            expect(lv.lit[cellIndex(lv, x, y)]).toBe(1);
       // a big room is no wand or book shop
       if ((r.hx - r.lx + 1) * (r.hy - r.ly + 1) > 20)
         expect(['nh:wand_shop', 'nh:book_shop']).not.toContain(r.type);

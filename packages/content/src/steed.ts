@@ -12,8 +12,9 @@
 // combat.ts joust(); the hazards that throw her off come with steps 5 and 6 (DEVIATIONS "Pets").
 // Not ported: the polearm `unweapon` switch (C's "You begin bashing monsters with your ..." is
 // not ported for anyone), C's
-// `Punished` (no ball and chain), a greased saddle (no grease), the wizard's "Force the mount to
+// `Punished` (no ball and chain), the wizard's "Force the mount to
 // succeed?" question inside #ride (the wizard mod offers `wiz:ride` instead, m28 Q6).
+import { isGreased } from './greasestate';
 import {
   DIRS,
   DIR_LIST,
@@ -225,7 +226,7 @@ function slipKiller(ctx: Ctx, mon: Entity): string {
  * mind."); a trapped steed; a non-Knight's mount costs a point of tameness ("The pony
  * resists!"); under water on a non-swimmer; a creature she cannot ride; levitating without control
  * on a steed that neither flies nor floats; rusty or corroded body armor; then the slip
- * (confused, fumbling, slippery fingers, wounded legs, a cursed saddle, or `u.ulevel + mtame <
+ * (confused, fumbling, slippery fingers, wounded legs, a cursed or greased saddle, or `u.ulevel + mtame <
  * rnd(MAXULEV / 2 + 5)`: "You slip while trying to get on the pony." and rn1(5, 10) damage, or
  * levitating "The pony slips away from you."). `force` (the wizard's) skips the soft checks and
  * the messages. Success wakes the steed, takes it off the map and puts her on its square.
@@ -355,6 +356,7 @@ export function mountSteed(
       hasProp(h, P.GLIB) ||
       hasProp(h, P.WOUNDED_LEGS) ||
       saddle.c.item?.buc === 'cursed' ||
+      isGreased(ctx.state, saddle.id) ||
       ulevel + m.tame < ctx.rng.rnd(Math.trunc(MAXULEV / 2) + 5))
   ) {
     if (levitating(ctx)) {

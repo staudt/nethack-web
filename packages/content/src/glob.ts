@@ -8,7 +8,7 @@
 // pudding_merge_message(); src/do.c flooreffects() (globby); src/invent.c merged() (globby)
 //
 // Not ported: the catch-up for time spent off the level (shrink timers keep running while she is
-// away, plan m32 Q9: DEVIATIONS "Lamps"), `greased` and `orotten` (no such flags yet).
+// away, plan m32 Q9: DEVIATIONS "Lamps"), `orotten` (no such flag yet).
 import {
   cellIndex,
   getPlayer,
@@ -45,6 +45,7 @@ import { billUsedUp, globbyBillFixup } from './shk';
 import { stopOccupation } from './eat';
 import { hungerData } from './uhunger';
 import { xnameOf } from './objnam';
+import { isGreased, setGreased } from './greasestate';
 import { isIce } from './liquid';
 import { buriedLoc, extractBuried } from './buriedstate';
 
@@ -154,7 +155,8 @@ export function puddingMergeMessage(
 
 /**
  * `obj1` absorbs `obj2`: their weights add up (their nutrition left too, when either is partly
- * eaten), the age is the weight-averaged one, unknown curse states stay unknown, and the
+ * eaten), the age is the weight-averaged one, unknown curse states stay unknown, differing grease
+ * is lost, and the
  * survivor's shrink timer is the average of the two; `obj2` is gone. Returns `obj1`.
  * ref: src/mkobj.c obj_absorb()
  */
@@ -164,6 +166,10 @@ export function objAbsorb(ctx: Ctx, obj1: Entity, obj2: Entity): Entity {
   if (!a || !b || obj1.id === obj2.id) return obj1;
   globbyBillFixup(ctx, obj1, obj2);
   if (a.known.buc !== b.known.buc) a.known.buc = b.known.buc = false;
+  if (isGreased(ctx.state, obj1.id) !== isGreased(ctx.state, obj2.id)) {
+    setGreased(ctx, obj1.id, false);
+    setGreased(ctx, obj2.id, false);
+  }
   const w1 = owtOf(ctx, obj1);
   const w2 = owtOf(ctx, obj2);
   const o1wt = a.eaten ? a.eaten : w1;

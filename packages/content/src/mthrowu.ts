@@ -2,6 +2,7 @@
 // throwing (ammo, launchers, breaking).
 // ref: src/mthrowu.c thitu(), drop_throw(), monmulti(), monshoot(), ohitmon(), m_throw(), thrwmu(),
 // linedup(); src/weapon.c select_rwep(); src/dothrow.c should_mulch_missile(), omon_adj()
+import { isGreased } from './greasestate';
 import { deaf } from './deaf';
 import { youHear } from './hear';
 import { addUcreamed } from './creamed';
@@ -425,7 +426,7 @@ function mThrow(
   let y = mpos.y;
   const level = mpos.level;
 
-  if (obj.c.item.buc === 'cursed' && ctx.rng.rn2(7) === 0) {
+  if ((obj.c.item.buc === 'cursed' || isGreased(ctx.state, obj.id)) && ctx.rng.rn2(7) === 0) {
     if (shot.seen) {
       if (isAmmo(odef)) say(ctx, 'mthrow.misfires', { mon: monNam(ctx, mon) });
       else say(ctx, 'mthrow.slips', { mon: monNam(ctx, mon), obj: name });

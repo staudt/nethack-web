@@ -63,6 +63,8 @@ export interface WishSpec {
   diluted: boolean;
   /** "poisoned": a poisonable weapon is poisoned, food made old (d.ispoisoned) */
   poisoned: boolean;
+  /** "greased": the object is greased (d.isgreased) */
+  greased: boolean;
   /** "empty" (TIN_EMPTY) or "... of spinach"/"spinach" (TIN_SPINACH): d.contents */
   contents: 'empty' | 'spinach' | null;
   /** The tin variety of "tin of smoked newt meat" (d.tvariety), null for RANDOM_TIN */
@@ -537,7 +539,7 @@ const skipDigits = (s: string): string => s.replace(/^\d+/, '');
 const PROOF = ['rustproof', 'erodeproof', 'corrodeproof', 'fixed', 'fireproof', 'rotproof', 'tempered', 'crackproof']; // prettier-ignore
 /** Words recognized and skipped because the subset has nothing they apply to. */
 const IGNORED = [
-  'open', 'closed', 'doorless', 'looted', 'disturbed', 'greased',
+  'open', 'closed', 'doorless', 'looted', 'disturbed',
   'medium',
 ]; // prettier-ignore
 
@@ -581,6 +583,7 @@ export function readobjnam(
     wetness: null,
     diluted: false,
     poisoned: false,
+    greased: false,
     contents: null,
     tvariety: null,
     mon: null,
@@ -649,6 +652,8 @@ export function readobjnam(
       spec.diluted = true;
     } else if (word('poisoned')) {
       spec.poisoned = true;
+    } else if (word('greased')) {
+      spec.greased = true;
     } else if (word('empty')) {
       spec.contents = 'empty';
     } else if (word('unlabeled') || word('unlabelled') || word('blank')) {

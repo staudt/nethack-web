@@ -90,7 +90,10 @@ export function passive(
     if (aatyp === 'kick') {
       const uarmf = whichArmor(ctx, hero.id, 'boots');
       if (uarmf && ctx.rng.rn2(6) === 0)
-        erodeObj(ctx, uarmf, xnameOf(ctx.state, ctx.defs, uarmf), type, { verbose: true });
+        erodeObj(ctx, uarmf, xnameOf(ctx.state, ctx.defs, uarmf), type, {
+          verbose: true,
+          grease: true,
+        });
     } else if (OBJ_ATTACKS.has(aatyp)) passiveObj(ctx, mon.def.id, weapon, mon.mcan);
   };
   if (atk.ad === 'fire') {
@@ -102,7 +105,10 @@ export function passive(
       if (aatyp === 'kick') {
         const uarmf = whichArmor(ctx, hero.id, 'boots');
         if (uarmf)
-          erodeObj(ctx, uarmf, xnameOf(ctx.state, ctx.defs, uarmf), type, { verbose: true });
+          erodeObj(ctx, uarmf, xnameOf(ctx.state, ctx.defs, uarmf), type, {
+            verbose: true,
+            grease: true,
+          });
       } else if (OBJ_ATTACKS.has(aatyp)) passiveObj(ctx, mon.def.id, weapon, mon.mcan);
     }
   } else if (atk.ad === 'ench') {

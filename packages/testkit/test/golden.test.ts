@@ -58,7 +58,8 @@ const CHANGED_MESSAGE =
 // it, 5.0's m_balks_at_approaching(); the old hash with settrack()/gettrack() and the balk
 // gated off and the pet's goal as before), and after m32 step 6 (the amulets of guarding and
 // flying, the ice box and the bag of tricks: new object rows move mkobj()'s draws and the
-// amulet shuffle; the old hash with the four rows removed).
+// amulet shuffle; the old hash with the four rows removed), and after m32 step 8 (the can of
+// grease's row moves mkobj()'s tool draws; the old hash with the row removed).
 // Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 

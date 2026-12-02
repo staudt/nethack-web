@@ -66,6 +66,7 @@ import { sinkMessagesEn } from './sink.en';
 import { gascloudMessagesEn } from './gascloud.en';
 import { soundsMessagesEn } from './sounds.en';
 import { stoneMessagesEn } from './stone.en';
+import { greaseMessagesEn } from './grease.en';
 import { overviewMessagesEn } from './overview.en';
 import { mnameMessagesEn } from './mname.en';
 import { attributesMessagesEn } from './attributes.en';
@@ -174,6 +175,7 @@ export const messagesEn: Record<string, string> = {
   ...gascloudMessagesEn,
   ...soundsMessagesEn,
   ...stoneMessagesEn,
+  ...greaseMessagesEn,
   ...overviewMessagesEn,
   ...mnameMessagesEn,
   ...attributesMessagesEn,
