@@ -69,6 +69,7 @@ import { objResists } from './material';
 import { defends, defendsWhenCarried } from './artidef';
 import { uSteed, withSteedAt } from './steedstate';
 import { setUgraveArise } from './ugrave';
+import { GLOB_OF_GREEN_SLIME } from './globstate';
 
 /**
  * Ray damage types, in flash_types[] order. ref: src/zap.c ZT_MAGIC_MISSILE .. ZT_ACID (poison
@@ -808,9 +809,9 @@ export function monSpellHitsSpot(
 }
 
 /**
- * Scrolls and spellbooks at (x,y) burn, each one 1 in 3; with `feedback` "A scroll labeled FOO
+ * Scrolls, spellbooks and globs of green slime at (x,y) burn, each one 1 in 3; with `feedback` "A scroll labeled FOO
  * burns." / "2 scrolls labeled FOO burn."; floor items catch light. Returns how many burnt.
- * ref: src/zap.c burn_floor_objects() (no globs of green slime; no shop charge for the shop
+ * ref: src/zap.c burn_floor_objects() (no shop charge for the shop
  * goods the hero's fire burns)
  */
 export function burnFloorObjects(
@@ -824,7 +825,8 @@ export function burnFloorObjects(
   for (const o of itemsAt(ctx.defs, ctx.state, level, x, y)) {
     const od = ctx.defs.object(o.def);
     const it = o.c.item;
-    if (!it || (od.class !== 'scroll' && od.class !== 'spellbook')) continue;
+    if (!it || (od.class !== 'scroll' && od.class !== 'spellbook' && o.def !== GLOB_OF_GREEN_SLIME))
+      continue;
     if (o.def === 'nh:scroll_of_fire' || o.def === 'nh:spellbook_of_fireball') continue;
     if (objResists(ctx, o, 2, 100)) continue; // obj_resists(obj, 2, 100)
     const scrquan = it.quantity;

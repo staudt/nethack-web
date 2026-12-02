@@ -97,6 +97,8 @@ export const erodeMessagesEn: Record<string, string> = {
   'killer.destroy.scroll_pl': 'burning scrolls',
   'killer.destroy.book': 'a burning book',
   'killer.destroy.book_pl': 'burning books',
+  'killer.destroy.slime_glob': 'an exploding glob of slime',
+  'killer.destroy.slime_glob_pl': 'exploding globs of slime',
   'killer.destroy.wand': 'an exploding wand',
   'killer.destroy.wand_pl': 'exploding wands',
   // ref: src/trap.c water_damage(), src/apply.c splash_lit()

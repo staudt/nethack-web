@@ -68,6 +68,8 @@ import { eshkOf } from './eshk';
 import { clearEmin, isMinion } from './emin';
 import { makeHappyShk } from './shk';
 import { mhis } from './pronoun';
+import { GLOB_OF_GREEN_SLIME } from './globstate';
+import { slimeproof } from './slimestate';
 
 /** ref: include/dog.h dogfood() results, best first */
 export const DOGFOOD = 0;
@@ -291,6 +293,9 @@ export function dogfood(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity, obj: Enti
         if (vegan(fptr)) return herbi ? CADAVER : MANFOOD;
         return carni ? CADAVER : MANFOOD;
       }
+      case GLOB_OF_GREEN_SLIME: // other globs use the default case
+        // turning into slime is preferable to starvation
+        return starving || slimeproof(mdef) ? ACCFOOD : POISON;
       case 'nh:tin':
         return mdef.flags.includes('metallivore') ? ACCFOOD : MANFOOD;
       case 'nh:apple':

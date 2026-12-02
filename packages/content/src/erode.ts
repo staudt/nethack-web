@@ -41,6 +41,7 @@ import { armorOff, isArmorSlot } from './dowear';
 import { updateMonInvis } from './invis';
 import { CHARGED_RINGS } from './objects';
 import { exercise } from './exercise';
+import { GLOB_OF_GREEN_SLIME, globOwt } from './globstate';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -352,7 +353,12 @@ function destroyable(def: ObjectDef, ad: DestroyType): boolean {
   switch (ad) {
     case 'fire':
       if (def.id === 'nh:scroll_of_fire' || def.id === 'nh:spellbook_of_fireball') return false;
-      return def.class === 'potion' || def.class === 'scroll' || def.class === 'spellbook';
+      return (
+        def.id === GLOB_OF_GREEN_SLIME ||
+        def.class === 'potion' ||
+        def.class === 'scroll' ||
+        def.class === 'spellbook'
+      );
     case 'cold':
       return def.class === 'potion' && def.id !== 'nh:potion_of_oil';
     case 'elec':
@@ -412,7 +418,8 @@ function maybeDestroyItem(ctx: Ctx, carrier: Entity, obj: Entity, ad: DestroyTyp
       dmg = ctx.rng.rnd(4);
       break;
     case 'fire':
-      xresist = def.class !== 'potion' && resists(P.FIRE_RES, 'fire');
+      xresist =
+        def.class !== 'potion' && def.id !== GLOB_OF_GREEN_SLIME && resists(P.FIRE_RES, 'fire');
       if (def.id === 'nh:book_of_the_dead') {
         skip = true;
         if (uCarry ? !hasProp(hero, P.BLINDED) : vis)
@@ -432,6 +439,9 @@ function maybeDestroyItem(ctx: Ctx, carrier: Entity, obj: Entity, ad: DestroyTyp
       } else if (def.class === 'spellbook') {
         dindx = 4;
         dmg = 1;
+      } else if (def.id === GLOB_OF_GREEN_SLIME) {
+        dindx = 1; // boil and explode
+        dmg = Math.trunc((globOwt(ctx.state, obj, def.weight) + 19) / 20);
       }
       break;
     case 'elec':
@@ -496,7 +506,7 @@ function maybeDestroyItem(ctx: Ctx, carrier: Entity, obj: Entity, ad: DestroyTyp
     if (!uCarry) return xresist ? 0 : dmg;
     if (xresist) say(ctx, 'destroy.not_hurt');
     else {
-      const name = DSTR[dindx] ?? 'boil';
+      const name = ad === 'fire' && def.class === 'food' ? 'slime_glob' : (DSTR[dindx] ?? 'boil');
       losehp(ctx, dmg, `@killer.destroy.${name}${cnt === 1 ? '' : '_pl'}`);
       exercise(ctx, 'str', false);
     }

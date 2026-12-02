@@ -6,7 +6,7 @@
 // set_cost()
 //
 // Artifacts cost their table price (arti_cost()); a dunce cap, a Tourist below XL 15 and a visible
-// shirt mark prices up. Not ported: globs (get_pricing_units() is the quantity). get_cost()'s
+// shirt mark prices up; globs are sold by weight (pricingUnits()). get_cost()'s
 // "random from game to game" choice for glass reads the game's seed as `ubirthday` and the type's
 // registry position as `otyp`.
 import {
@@ -34,6 +34,7 @@ import {
 } from './eshk';
 import { GLASS_GEMS, GLASS_PRICED_AS, gemOffset } from './gem';
 import { isKnown } from './o_init';
+import { globOwt, isGlob } from './globstate';
 import { saleable } from './shtypes';
 import { artiCost } from './artistate';
 import { roleIs } from './urole';
@@ -217,13 +218,26 @@ function sucker(state: S): 'dunce' | 'tourist' | null {
 }
 
 /**
+ * How many units the object is priced as: its quantity, or for a glob (always quantity 1) its
+ * weight in fresh globs, rounded up ("globs must be sold by weight not by volume").
+ * ref: src/shk.c get_pricing_units()
+ */
+export function pricingUnits(state: S, defs: Registry, obj: Entity): number {
+  const units = obj.c.item?.quantity ?? 1;
+  if (!isGlob(obj.def)) return units;
+  const unitWeight = defs.object(obj.def).weight;
+  const wt = globOwt(state, obj, unitWeight);
+  return unitWeight ? Math.trunc((wt + unitWeight - 1) / unitWeight) : units;
+}
+
+/**
  * What shopkeeper `shkId` pays for all of the object: half its base price (a third for a
  * sucker), and 3/4 of that for an unidentified type when his id is a multiple of 4.
  * ref: src/shk.c set_cost()
  */
 export function setCost(state: S, defs: Registry, obj: Entity, shkId: EntityId): number {
   const unitPrice = getprice(state, defs, obj, true);
-  let tmp = (obj.c.item?.quantity ?? 1) * unitPrice;
+  let tmp = pricingUnits(state, defs, obj) * unitPrice;
   let multiplier = 1;
   let divisor = sucker(state) ? 3 : 2;
   // shopkeeper may notice if the player isn't very knowledgeable - especially when gem prices
@@ -297,7 +311,7 @@ export function containedCost(
     const it = o.c.item;
     if (!it || defs.object(o.def).class === 'coin') continue;
     if (onFloor ? !it.noCharge && !freespot : it.unpaid || !unpaidOnly)
-      price += getCost(state, defs, o, shk) * it.quantity;
+      price += getCost(state, defs, o, shk) * pricingUnits(state, defs, o);
     if (contents(state, o.id).length > 0)
       price = containedCost(state, defs, o, shk, price, unpaidOnly, onFloor, freespot);
   }
@@ -421,7 +435,7 @@ export function shopItemCost(
   const noCharge = onFloor && (!!obj.c.item?.noCharge || freespot);
   let cost = 0;
   if (!onFloor ? !!obj.c.item?.unpaid : !noCharge)
-    cost = (obj.c.item?.quantity ?? 1) * getCost(state, defs, obj, e);
+    cost = pricingUnits(state, defs, obj) * getCost(state, defs, obj, e);
   if (!freespot && contents(state, obj.id).length > 0)
     cost += containedCost(state, defs, obj, e, 0, true, onFloor, freespot);
   return { cost, noCharge };

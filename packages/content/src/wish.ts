@@ -55,6 +55,7 @@ import { P, heroHas } from './props';
 import { singleLevelBranch } from './levelflags';
 import { ZOMBIFY_MON } from './zombify';
 import { setObjGender } from './gender';
+import { globOf, globOwt, isGlob, setGlobOwt } from './globstate';
 
 /** ref: include/hack.h MAXWISHTRY */
 export const MAXWISHTRY = 5;
@@ -125,6 +126,13 @@ export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | n
   if (typ === BELL_OF_OPENING && !wizard) typ = 'nh:bell';
   if (typ === 'nh:book_of_the_dead' && !wizard) typ = 'nh:spellbook_of_blank_paper';
   if (typ === MAGIC_LAMP && !wizard) typ = 'nh:oil_lamp';
+  // if asking for the corpse of a monster which leaves behind a glob, give the glob instead of
+  // rejecting the monster type to create a random corpse
+  let specMon = spec.mon;
+  if (typ === 'nh:corpse' && specMon !== null && globOf(specMon) !== null) {
+    typ = globOf(specMon);
+    specMon = null; // not used for globs
+  }
 
   // create the object, then fine-tune it
   let id: EntityId | null;
@@ -143,17 +151,36 @@ export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | n
   if (!e || !it) return null;
   const def = ctx.defs.object(e.def);
 
+  let cnt = spec.cnt;
+  if (isGlob(def.id)) {
+    // for globs, the weight comes from the size asked for, then times the count: asking for 2
+    // globs or 2 small globs makes 1 small glob weighing 40 instead of 20; 5 medium globs might
+    // make 1 very large glob weighing 600. Size 2 is the weight of 6 fresh globs, 3 of 16, 4 of 26
+    it.quantity = 1; // always 1 for globs
+    let owt = globOwt(ctx.state, e, def.weight);
+    if (spec.gsize > 1) owt += (5 + (spec.gsize - 2) * 10) * owt;
+    // the overall weight limit limits the shrink-away time (C asks a wizard "Override glob
+    // weight limit?"; the port has no prompt there and keeps the limit)
+    if (cnt > 1) {
+      let rn1cnt = ctx.rng.rn2(5) + 2; // rn1(5, 2): 2..6
+      if (rn1cnt > 6 - spec.gsize) rn1cnt = 6 - spec.gsize;
+      if (cnt > rn1cnt) cnt = rn1cnt;
+      owt *= cnt;
+    }
+    setGlobOwt(ctx, id, owt);
+    cnt = 0;
+  }
   // the count: unrestricted in wizard mode for mergeable objects
-  if (spec.cnt > 0 && def.merge) {
+  if (cnt > 0 && def.merge) {
     // the WEAPON_CLASS test excludes gems and gray stones (sling ammo too)
     const missileOrAmmo =
       def.weapon?.role === 'missile' || (def.class === 'weapon' && def.weapon?.role === 'ammo');
     if (
       wizard ||
-      spec.cnt < ctx.rng.rnd(6) ||
-      (spec.cnt <= 20 && (def.id === 'nh:rock' || def.id === 'nh:flint_stone' || missileOrAmmo))
+      cnt < ctx.rng.rnd(6) ||
+      (cnt <= 20 && (def.id === 'nh:rock' || def.id === 'nh:flint_stone' || missileOrAmmo))
     )
-      it.quantity = spec.cnt;
+      it.quantity = cnt;
   }
 
   // a burning lamp, candle or potion of oil
@@ -210,8 +237,7 @@ export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | n
   // the kind forbids it, else the kind's own or a random one (`rn2(2)`: male when nonzero); none
   // without a monster
   if (def.id === STATUE || def.id === 'nh:figurine' || def.id === 'nh:corpse') {
-    const pm =
-      spec.mon !== null && ctx.defs.isMonster(spec.mon) ? ctx.defs.monster(spec.mon) : null;
+    const pm = specMon !== null && ctx.defs.isMonster(specMon) ? ctx.defs.monster(specMon) : null;
     const male = pm?.flags.includes('male') === true;
     const female = pm?.flags.includes('female') === true;
     let g: 0 | 1 | 2 =
@@ -230,8 +256,8 @@ export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | n
   if (spec.historic && def.id === STATUE) setHistoric(ctx, id, true);
 
   // the corpse or statue type
-  if (spec.mon !== null && ctx.defs.isMonster(spec.mon)) {
-    let mon = ctx.defs.monster(spec.mon);
+  if (specMon !== null && ctx.defs.isMonster(specMon)) {
+    let mon = ctx.defs.monster(specMon);
     // werecreatures in beast form are all flagged no-corpse so for corpses and statues, switch
     // to their corresponding human form
     const human = counterWere(mon.id);

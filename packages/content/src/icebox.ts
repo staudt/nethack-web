@@ -7,9 +7,10 @@
 //
 // Not ported: peek_at_iced_corpse_age() (nothing in the port reads the age of an object that is
 // still inside: pets, eating and sacrifice only see floor and carried corpses), the cancelled ice
-// troll's uncancelling (no OMONST), globs (none yet).
+// troll's uncancelling (no OMONST).
 import type { Ctx, DefId, Entity, EntityId } from '@nh/core';
 import { startCorpseTimeout } from './corpses';
+import { isGlob, startGlobTimeout, stopGlobTimer } from './globstate';
 
 export const ICE_BOX: DefId = 'nh:ice_box';
 const CORPSE: DefId = 'nh:corpse';
@@ -42,7 +43,7 @@ export function stopCorpseTimers(ctx: Pick<Ctx, 'state'>, id: EntityId): void {
 
 /**
  * An object goes into an ice box: its age becomes its actual age; a corpse's rot and revive
- * timers stop. ref: src/pickup.c in_container() `if (Icebox && !age_is_relative(obj))`
+ * timers stop, as does a glob's shrinking. ref: src/pickup.c in_container() `if (Icebox && !age_is_relative(obj))`
  */
 export function intoIcebox(ctx: Pick<Ctx, 'state'>, obj: Entity): void {
   const it = obj.c.item;
@@ -50,11 +51,13 @@ export function intoIcebox(ctx: Pick<Ctx, 'state'>, obj: Entity): void {
   it.age = ctx.state.turn - (it.age ?? 0); // actual age
   // stop any corpse timeouts when frozen
   if (obj.def === CORPSE) stopCorpseTimers(ctx, obj.id);
+  // a glob stops shrinking
+  else if (isGlob(obj.def)) stopGlobTimer(ctx, obj.id);
 }
 
 /**
  * An object comes out of an ice box: its age is a turn again (as old as when it went in), and a
- * corpse starts its rot (or revive) timer anew. ref: src/pickup.c removed_from_icebox()
+ * corpse starts its rot (or revive) timer anew, a glob its shrinking. ref: src/pickup.c removed_from_icebox()
  */
 export function removedFromIcebox(
   ctx: Pick<Ctx, 'state' | 'rng' | 'schedule' | 'defs'>,
@@ -67,4 +70,6 @@ export function removedFromIcebox(
   // away; `norevive` is not kept (corpses.ts startCorpseTimeout()): any troll may revive
   // (DEVIATIONS "Containers")
   if (obj.def === CORPSE) startCorpseTimeout(ctx, obj.id);
+  // non-frozen globs gradually shrink away to nothing
+  else if (isGlob(obj.def)) startGlobTimeout(ctx, obj.id, 0);
 }

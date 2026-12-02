@@ -82,6 +82,7 @@ import {
   countUnpaid,
   getCost,
   isUnpaid,
+  pricingUnits,
   setCost,
   topContainer,
   unpaidCost,
@@ -89,6 +90,7 @@ import {
 import { P, hasProp } from './props';
 import { discardDamageOwnedBy } from './shopdamage';
 import { SHTYPES, saleable, shopType } from './shtypes';
+import { isGlob } from './globstate';
 import { emptyShops, setEmptyShops, setURooms, uRooms } from './urooms';
 import { angryGuards, pacifyGuards } from './watch';
 import { roleIs, urole } from './urole';
@@ -524,6 +526,9 @@ function addOneTobill(ctx: Ctx, obj: Entity, dummy: boolean, shk: EntityId): voi
     price: getCost(ctx.state, ctx.defs, obj, e),
     useup: dummy,
   };
+  // ref: add_one_tobill(): for globs, the amount charged for quan 1 depends on owt (the weight
+  // at billing is not remembered: OMID is not kept)
+  if (isGlob(obj.def)) bp.price *= pricingUnits(ctx.state, ctx.defs, obj);
   if (dummy) bp.gone = snapshot(obj, it.quantity);
   e.bill.push(bp);
   it.unpaid = true;
@@ -606,7 +611,10 @@ export function addtobill(
   }
   let ltmp = 0;
   const container = contents(ctx.state, obj.id).length > 0;
-  if (!it.noCharge) ltmp = getCost(ctx.state, ctx.defs, obj, e);
+  if (!it.noCharge) {
+    ltmp = getCost(ctx.state, ctx.defs, obj, e);
+    if (isGlob(obj.def)) ltmp *= pricingUnits(ctx.state, ctx.defs, obj);
+  }
   if (it.noCharge && !container) {
     delete it.noCharge;
     return;
@@ -1394,7 +1402,7 @@ function stolenContainer(
     }
     if (billamt) price += billamt;
     else if (ininv ? it.unpaid : !it.noCharge)
-      price += it.quantity * getCost(ctx.state, ctx.defs, o, e);
+      price += pricingUnits(ctx.state, ctx.defs, o) * getCost(ctx.state, ctx.defs, o, e);
     if (contents(ctx.state, o.id).length > 0) price = stolenContainer(ctx, o, shk, e, price, ininv);
   }
   return price;
@@ -1446,7 +1454,8 @@ export function stolenValue(
   if (ctx.defs.object(obj.def).class === 'coin') gvalue += it.quantity;
   else {
     if (billamt) value += billamt;
-    else if (!it.noCharge) value += it.quantity * getCost(ctx.state, ctx.defs, obj, e);
+    else if (!it.noCharge)
+      value += pricingUnits(ctx.state, ctx.defs, obj) * getCost(ctx.state, ctx.defs, obj, e);
     if (container) {
       const ininv = it.carriedBy === ctx.state.playerId || (it.carriedBy === null && !obj.c.pos);
       value += stolenContainer(ctx, obj, shk, e, 0, ininv);
@@ -2266,7 +2275,7 @@ function shkEmbellish(ctx: Ctx, itm: Entity, cost: number): string {
 /**
  * He tells her the price of everything on her square (not gold): one object in a sentence
  * ("Tallow candle, price 13 zorkmids, a real bargain."), several in a list ("Fine goods for
- * sale:"). ref: src/shk.c price_quote() (no balls, chains or globs)
+ * sale:"). ref: src/shk.c price_quote() (no balls or chains)
  */
 export function priceQuote(ctx: Ctx, first: Entity): void {
   const hp = getPlayer(ctx.state).c.pos;
@@ -2284,6 +2293,8 @@ export function priceQuote(ctx: Ctx, first: Entity): void {
     contentsonly = !cost;
     if (contents(ctx.state, o.id).length > 0)
       cost += containedCost(ctx.state, ctx.defs, o, e, 0, false, true, false);
+    // always quantity 1, varies by weight
+    if (isGlob(o.def)) cost *= pricingUnits(ctx.state, ctx.defs, o);
     const item = doname(ctx.state, ctx.defs, o, { noPrice: true });
     if (!cost) {
       contentsonly = false;
@@ -2324,4 +2335,121 @@ export function priceQuote(ctx: Ctx, first: Entity): void {
       emb: contentsonly ? '@shk.emb.plain' : shkEmbellish(ctx, first, cost),
     },
   });
+}
+
+/**
+ * Glob `absorbed` is about to be absorbed by glob `absorber` (obj_absorb()): their bills are
+ * sorted out. A shop glob absorbed into a shop glob moves its price to the absorber's entry; her
+ * own glob absorbed into a shop glob is a donation (it pays off debt or becomes credit) unless
+ * the absorber is on her bill, which then grows by its worth; a shop glob absorbed into her own
+ * (a no-charge or out-of-shop absorber) is billed as used up ("You owe me 6 zorkmids for my glob
+ * of gray ooze that you just mixed with yours."); her own into her own: nothing.
+ * ref: src/shk.c globby_bill_fixup()
+ */
+export function globbyBillFixup(ctx: Ctx, absorber: Entity, absorbed: Entity): void {
+  const ra = absorber.c.item;
+  const rb = absorbed.c.item;
+  if (!ra || !rb) return;
+  const p = absorber.c.pos;
+  const floorAbsorber = ra.carriedBy === null && ra.containedIn === undefined && !!p;
+  const x = floorAbsorber && p ? p.x : 0;
+  const y = floorAbsorber && p ? p.y : 0;
+  const here = (): number | undefined => {
+    const level = getLevel(ctx.state);
+    return insideShop(level, x, y) ?? undefined;
+  };
+  let shk: EntityId | null = null;
+  if (ra.unpaid) {
+    // look for a shopkeeper who owns this object
+    shk = billOf(ctx, absorber.id)?.shk ?? null;
+  } else if (rb.unpaid) {
+    const free = rb.carriedBy === null && rb.containedIn === undefined && !absorbed.c.pos;
+    if (free && floorAbsorber && costlySpot(ctx, x, y)) {
+      const room = here();
+      shk = room === undefined ? null : shopKeeper(ctx, ctx.state.currentLevel, room);
+    }
+  }
+  // sanity check, in case obj is on bill but not marked 'unpaid'
+  if (shk === null) {
+    const room = uShops(ctx)[0];
+    shk = room === undefined ? null : shopKeeper(ctx, ctx.state.currentLevel, room);
+  }
+  const e = shk === null ? null : eshkOf(ctx, shk);
+  if (shk === null || !e) return;
+  const bpAbsorber = onbill(ctx, absorber.id, shk);
+  const bp = onbill(ctx, absorbed.id, shk);
+  const perUnitCost = setCost(ctx.state, ctx.defs, absorbed, shk);
+  // Scenario 1: shop-owned glob absorbing into shop-owned glob
+  if (bp && (!ra.noCharge || billable(ctx, absorber, e.shoproom, false, shk) !== null)) {
+    // the glob being absorbed has a billing record
+    const amount = bp.price * bp.bquan;
+    dropBillEntry(ctx, shk, bp);
+    delete rb.unpaid; // clear_unpaid_obj()
+    if (bpAbsorber) bpAbsorber.price += amount;
+    return;
+  }
+  // Scenario 2: player-owned glob absorbing into shop-owned glob
+  const name = { key: `${ctx.defs.object(absorbed.def).nameKey}` };
+  if (!bpAbsorber && !bp && !ra.noCharge) {
+    // there are no billing records
+    const amount = pricingUnits(ctx.state, ctx.defs, absorbed) * perUnitCost;
+    if (saleable(ctx, e, absorbed)) {
+      if (e.debit >= amount) {
+        if (e.loan) {
+          // you carry shop's gold
+          if (e.loan > amount) e.loan -= amount;
+          else delete e.loan;
+        }
+        e.debit -= amount;
+        ctx.emit({
+          type: 'msg',
+          key: 'shk.glob_pays_debt',
+          params: { glob: name, partly: e.debit ? '@shk.glob_partially' : '' },
+        });
+      } else {
+        const delta = amount - e.debit;
+        e.credit += delta;
+        if (e.debit) {
+          e.debit = 0;
+          delete e.loan;
+          ctx.emit({ type: 'msg', key: 'shk.debt_paid_off' });
+        }
+        if (e.credit === delta)
+          ctx.emit({
+            type: 'msg',
+            key: 'shk.glob_credit',
+            params: { glob: name, n: delta, zm: zorkmids(delta) },
+          });
+        else
+          ctx.emit({
+            type: 'msg',
+            key: 'shk.glob_credit_added',
+            params: {
+              glob: name,
+              n: delta,
+              zm: zorkmids(delta),
+              total: e.credit,
+              tzm: zorkmids(e.credit),
+            },
+          });
+      }
+    }
+    return;
+  } else if (bpAbsorber) {
+    // absorber has a billing record
+    bpAbsorber.price += perUnitCost * pricingUnits(ctx.state, ctx.defs, absorbed);
+    return;
+  }
+  // Scenario 3: shop-owned glob merging into player-owned glob
+  if (bp && (ra.noCharge || (floorAbsorber && !costlySpot(ctx, x, y)))) {
+    const amount = bp.price * bp.bquan;
+    billDummyObject(ctx, absorbed, false);
+    const angry = !ctx.state.entities[String(shk)]?.c.monster?.peaceful;
+    ctx.emit({
+      type: 'msg',
+      key: angry ? 'shk.glob_mixed_angry' : 'shk.glob_mixed',
+      params: { n: amount, zm: zorkmids(amount), glob: name },
+    });
+  }
+  // Scenario 4: player-owned glob merging into player-owned glob: nothing
 }

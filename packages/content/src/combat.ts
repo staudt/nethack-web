@@ -1162,7 +1162,7 @@ export function knownHitum(
     strBonus = false;
   } else {
     // non-weapons damage by weight, at most 6
-    const owt = weight(ctx.defs, weapon.item);
+    const owt = weight(ctx.defs, weapon.item, ctx.state);
     dmg = Math.trunc((owt + 99) / 100);
     dmg = dmg <= 1 ? 1 : ctx.rng.rnd(dmg);
     if (dmg > 6) dmg = 6;

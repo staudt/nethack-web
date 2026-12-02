@@ -4550,6 +4550,68 @@ export const OBJECTS: readonly ObjectDef[] = [
     delay: 1,
     food: { nutrition: 5 },
   },
+  // ref: objects.h: pudding 'corpses' will turn into these and combine; must be in the same
+  // order as the pudding monsters (glob.ts)
+  // ref: objects.h FOOD("glob of gray ooze", 0, 2, 20, 0, FLESH, 20, CLR_GRAY, GLOB_OF_GRAY_OOZE)
+  {
+    id: 'nh:glob_of_gray_ooze',
+    nameKey: 'nh:glob_of_gray_ooze',
+    class: 'food',
+    glyph: { ch: '%', fg: GRAY },
+    prob: 0,
+    weight: 20,
+    cost: 6,
+    material: 'flesh',
+    merge: true,
+    magic: false,
+    delay: 2,
+    food: { nutrition: 20 },
+  },
+  // ref: objects.h FOOD("glob of brown pudding", 0, 2, 20, 0, FLESH, 20, CLR_BROWN, GLOB_OF_BROWN_PUDDING)
+  {
+    id: 'nh:glob_of_brown_pudding',
+    nameKey: 'nh:glob_of_brown_pudding',
+    class: 'food',
+    glyph: { ch: '%', fg: BROWN },
+    prob: 0,
+    weight: 20,
+    cost: 6,
+    material: 'flesh',
+    merge: true,
+    magic: false,
+    delay: 2,
+    food: { nutrition: 20 },
+  },
+  // ref: objects.h FOOD("glob of green slime", 0, 2, 20, 0, FLESH, 20, CLR_GREEN, GLOB_OF_GREEN_SLIME)
+  {
+    id: 'nh:glob_of_green_slime',
+    nameKey: 'nh:glob_of_green_slime',
+    class: 'food',
+    glyph: { ch: '%', fg: GREEN },
+    prob: 0,
+    weight: 20,
+    cost: 6,
+    material: 'flesh',
+    merge: true,
+    magic: false,
+    delay: 2,
+    food: { nutrition: 20 },
+  },
+  // ref: objects.h FOOD("glob of black pudding", 0, 2, 20, 0, FLESH, 20, CLR_BLACK, GLOB_OF_BLACK_PUDDING)
+  {
+    id: 'nh:glob_of_black_pudding',
+    nameKey: 'nh:glob_of_black_pudding',
+    class: 'food',
+    glyph: { ch: '%', fg: BLACK },
+    prob: 0,
+    weight: 20,
+    cost: 6,
+    material: 'flesh',
+    merge: true,
+    magic: false,
+    delay: 2,
+    food: { nutrition: 20 },
+  },
   // ref: objects.h FOOD("tin", 75, 0, 10, 1, METAL, 0, HI_METAL, TIN): the last food row; its
   // contents are `corpseOf` and its variety `spe` (tins.ts)
   {

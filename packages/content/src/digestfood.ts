@@ -3,8 +3,8 @@
 // grow. Late-bound into itemactions.ts's drop (it sits below stoning.ts and mhitm.ts).
 // ref: src/do.c engulfer_digests_food()
 //
-// Not ported: polymorphing corpses (newcham(): 7f-d; no such monster in the roster yet), globs
-// and green slime (no globs), the nurse's healing (no nurse).
+// A glob of green slime turns it into a green slime (m32). Not ported: polymorphing corpses
+// (polyfood()), the nurse's healing (no nurse).
 import type { Ctx, Entity } from '@nh/core';
 import { digests } from './engulfstate';
 import { setEngulferDigestsFood } from './itemactions';
@@ -12,6 +12,8 @@ import { growUp } from './mhitm';
 import { xnameOf } from './objnam';
 import { minstapetrify } from './stoning';
 import { petrifyingCorpse } from './stonetouch';
+import { GLOB_OF_GREEN_SLIME, isGlob } from './globstate';
+import { newcham } from './newcham';
 
 /** ref: engulfer_digests_food(): "corpse, glob, or meat <item> but not other types of food" */
 const DIGESTED: readonly string[] = [
@@ -28,8 +30,10 @@ const DIGESTED: readonly string[] = [
  * Returns true when it was used up. ref: src/do.c engulfer_digests_food()
  */
 export function engulferDigestsFood(ctx: Ctx, engulfer: Entity, obj: Entity): boolean {
-  if (!digests(ctx.defs.monster(engulfer.def)) || !DIGESTED.includes(obj.def)) return false;
+  if (!digests(ctx.defs.monster(engulfer.def)) || (!DIGESTED.includes(obj.def) && !isGlob(obj.def)))
+    return false;
   const corpse = obj.def === 'nh:corpse';
+  const couldSlime = obj.def === GLOB_OF_GREEN_SLIME;
   const couldPetrify = corpse && petrifyingCorpse(ctx, obj);
   const couldGrow = corpse && obj.c.item?.corpseOf === 'nh:wraith';
   // see or feel the effect
@@ -38,8 +42,10 @@ export function engulferDigestsFood(ctx: Ctx, engulfer: Entity, obj: Entity): bo
     key: (obj.c.item?.quantity ?? 1) !== 1 ? 'drop.digested_pl' : 'drop.digested',
     params: { item: xnameOf(ctx.state, ctx.defs, obj) },
   });
-  if (couldPetrify) minstapetrify(ctx, engulfer, true);
+  if (couldSlime) newcham(ctx, engulfer, ctx.defs.monster('nh:green_slime'), { msg: true });
+  else if (couldPetrify) minstapetrify(ctx, engulfer, true);
   else if (couldGrow) growUp(ctx, engulfer.id, null);
+  // (C stops a glob's shrink timer here; the port's timer finds the glob gone)
   ctx.remove(obj.id); // always used up
   return true;
 }

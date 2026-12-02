@@ -45,6 +45,8 @@ import { setUinwater, uinwater } from './uwater';
 import { waterDamage } from './water';
 import { isRaisedSpan, setDrawbridgeUnder } from './dbstate';
 import { BOULDER } from './boulder';
+import { isGlob } from './globstate';
+import { globFloorEffects } from './glob';
 import { dbonU, monsterIdAt } from './combat';
 import { hmonThrownHit } from './hmon';
 import { losehp } from './hp';
@@ -514,6 +516,8 @@ export function flooreffects(
     }
     return withSpot(ctx, obj, x, y, () => waterDamage(ctx, obj, null, false)) === 'destroyed';
   }
+  // ref: flooreffects() `obj->globby`: globby things like puddings might stick together
+  if (isGlob(obj.def)) return globFloorEffects(ctx, obj, x, y);
   if (
     ctx.defs.object(obj.def).class === 'potion' &&
     levelTemperature(ctx, level) > 0 &&

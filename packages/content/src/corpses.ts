@@ -24,6 +24,8 @@ import { isGolem } from './golem';
 import { luckOf } from './luck';
 import { xnameOf } from './objnam';
 import { ZOMBIFY_MON, zombieForm } from './zombify';
+import { globOf } from './globstate';
+import { makeGlob } from './glob';
 
 /** ref: include/hack.h ROT_AGE: a corpse rots away at this age (turns) */
 export const ROT_AGE = 250;
@@ -317,8 +319,15 @@ export function xkilledCorpse(
   }
   if (graveyardNocorpse(ctx, def, at.level)) return null;
   const undead = UNDEAD_TO_CORPSE[def.id];
-  // G_NOCORPSE stops only make_corpse()'s default case: golems leave their material
-  if (undead === undefined && !isGolem(def) && def.genFlags.includes('nocorpse')) return null;
+  // G_NOCORPSE stops only make_corpse()'s default case: golems leave their material, puddings
+  // their glob
+  if (
+    undead === undefined &&
+    !isGolem(def) &&
+    globOf(def.id) === null &&
+    def.genFlags.includes('nocorpse')
+  )
+    return null;
   if (!corpseChance(ctx, def)) return null;
   if (golemDrop(ctx, def, at)) return null;
   if (undead !== undefined) {
@@ -332,6 +341,9 @@ export function xkilledCorpse(
     startCorpseTimeout(ctx, id, false, dead.zombify === true);
     return id;
   }
+  // ref: make_corpse() PM_GRAY_OOZE..PM_BLACK_PUDDING: "expired puddings will congeal into a
+  // large blob" (glob.ts; not named, never buried)
+  if (globOf(def.id) !== null) return makeGlob(ctx, def.id, at);
   if (def.genFlags.includes('nocorpse')) return null; // a straw golem
   corpseExtras(ctx, def, at, dead);
   const id = mkcorpse(ctx, def, { at, gender: dead.gender ?? 2 });

@@ -369,6 +369,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   nowep: 'entity',
   ogender: 'entity',
   opoisoned: 'entity', // obj->opoisoned (poisonstate.ts)
+  globOwt: 'entity', // a glob's obj->owt (globstate.ts)
   otrapped: 'entity',
   saddled: { entity: idValue }, // a worn saddle -> its monster
   spestudied: 'entity',
@@ -440,6 +441,7 @@ export const BONES_TIMERS: Readonly<Record<string, TimerRule>> = {
   'nh:revive_mon': { ids: ['id'] },
   'nh:rot_corpse': { ids: ['id'] },
   'nh:rot_organic': { ids: ['id'] },
+  'nh:shrink_glob': { ids: ['id'] },
   'nh:zombify_mon': { ids: ['id'] },
 };
 

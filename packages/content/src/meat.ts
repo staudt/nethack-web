@@ -33,6 +33,8 @@ import { mpickobj } from './steal';
 import { isPoisoned } from './poisonstate';
 import { resists } from './mresist';
 import { fleshPetrifies, resistsSton, touchPetrifies } from './stonestate';
+import { GLOB_OF_GREEN_SLIME } from './globstate';
+import { slimeproof } from './slimestate';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -159,7 +161,8 @@ export function meatobj(ctx: Ctx, mon: Entity): 0 | 1 {
       otmp.def === 'nh:amulet_of_strangulation' ||
       otmp.def === 'nh:ring_of_slow_digestion' ||
       (isPoisoned(ctx.state, otmp) && !resists(ctx, mon, 'poison')) ||
-      (od.class === 'food' && cm && fleshPetrifies(cm) && !resistsSton(ctx, mon))
+      (od.class === 'food' && cm && fleshPetrifies(cm) && !resistsSton(ctx, mon)) ||
+      (otmp.def === GLOB_OF_GREEN_SLIME && !slimeproof(ctx.defs.monster(mon.def)))
     ) {
       // engulf
       ++ecount;

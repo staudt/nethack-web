@@ -37,6 +37,9 @@ export const eatMessagesEn: Record<string, string> = {
   'killer.cadaver': 'cadaver',
   'killer.poisonous_corpse': 'poisonous corpse',
   'killer.acidic_corpse': 'acidic corpse',
+  'killer.acidic_glob': 'acidic glob',
+  'killer.poisonous_glob': 'poisonous glob',
+  'killer.rotted_glob': 'rotted glob',
   'killer.choked.snack': 'a quick snack',
 
   // eating. ref: src/eat.c
@@ -96,6 +99,7 @@ export const eatMessagesEn: Record<string, string> = {
   'eat.cannibal': 'You cannibal!  You will regret this!',
   'eat.bad_feeling_inside': 'You have a bad feeling deep inside.',
   'eat.domestic': 'You feel that eating the {mon} was a bad idea.',
+  'eat.not_feel_well': "You don't feel very well.",
   'eat.tainted_note': '(It must have died too long ago to be safe to eat.)',
   'eat.acid': 'You have a very bad case of stomach acid.',
   'eat.poisonous': 'Ecch - that must have been poisonous!',

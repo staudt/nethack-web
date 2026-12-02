@@ -31,6 +31,7 @@ import { EAT_ACTIONS, registerEat } from './eat';
 import { registerHunger } from './hunger';
 import { registerExercise } from './exerchk';
 import { registerCorpses } from './corpses';
+import { registerGlobs } from './glob';
 import { registerBury } from './bury';
 import { registerEggs } from './egg';
 import { registerFigurines } from './figurine';
@@ -238,6 +239,7 @@ export const vanillaMod: Mod = {
     registerGasClouds(api); // run_regions() after nh_timeout(), before regen_hp()
     for (const a of EAT_ACTIONS) api.defineAction(a);
     registerCorpses(api);
+    registerGlobs(api); // the shrink_glob timer, merged()'s globs
     registerBury(api); // the rot of buried objects
     registerEggs(api);
     registerFigurines(api);

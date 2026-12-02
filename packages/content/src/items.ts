@@ -1,6 +1,7 @@
 // Object instances: creation, weight, stacking and inventory handling.
 import { isGhostly, setGhostly } from './ghostly';
 import { isPoisonable, poisonFlag, setPoisoned } from './poisonstate';
+import { globOwt, isGlob, puddingOf, setGlobOwt, startGlobTimeout } from './globstate';
 import { addinvAchievements } from './achieve';
 import {
   allContents,
@@ -83,6 +84,8 @@ interface InitFlags {
   otrapped: boolean;
   tknown: boolean;
   poisoned?: boolean;
+  /** A new glob: its weight and shrink timer are set once it exists. */
+  glob?: boolean;
 }
 
 /** The object fields mksobj_init() and mkobj_erosions() look at. */
@@ -205,7 +208,15 @@ export function mksobjInit(
       it.eaten = 0;
       if (def.id === KELP_FROND) it.quantity = rng.rnd(2);
       else if (def.id === CANDY_BAR) assignCandyWrapper(rng, it);
-      if (
+      if (isGlob(def.id)) {
+        // ref: mksobj_init() Is_pudding(): glob quantity is always 1 and its weight varies when
+        // other globs coalesce with it or it shrinks; the weight (owt = oc_weight), corpsenm and
+        // start_glob_timeout() follow in mksobj() once the object exists
+        it.quantity = 1;
+        const mon = puddingOf(def.id);
+        if (mon) it.corpseOf = mon;
+        trap = { otrapped: false, tknown: false, glob: true };
+      } else if (
         def.id !== 'nh:corpse' &&
         def.id !== 'nh:meat_ring' &&
         def.id !== KELP_FROND &&
@@ -469,6 +480,10 @@ export function mksobj(ctx: ItemCtx, def: ObjectDef, opts: MksobjOpts = {}): Ent
   if (trap?.otrapped) setBoxTrapped(ctx, id, true);
   if (trap?.poisoned) setPoisoned(ctx, id, true);
   if (trap?.tknown) setBoxTknown(ctx, id, true);
+  if (trap?.glob) {
+    setGlobOwt(ctx, id, def.weight);
+    startGlobTimeout(ctx, id, 0);
+  }
   if (opts.at) return placeOnFloor(ctx, id, opts.at.level, opts.at.x, opts.at.y);
   if (opts.carriedBy !== undefined) return addToInventory(ctx, opts.carriedBy, id);
   return id;
@@ -568,6 +583,10 @@ export function weight(defs: Registry, item: Entity, state?: Readonly<GameState>
     for (const o of contents(state, item.id)) wt += weight(defs, o, state);
     return wt;
   }
+  // ref: weight(): glob absorption combines weights while the quantity stays 1; mksobj(),
+  // obj_absorb() and shrink_glob() manage glob->owt and weight() returns it as-is (eating a glob
+  // does not lighten it)
+  if (isGlob(def.id)) return state ? globOwt(state, item, def.weight) : def.weight;
   if (def.id === 'nh:corpse' && it.corpseOf && defs.isMonster(it.corpseOf)) {
     const mon = defs.monster(it.corpseOf);
     const wt = it.quantity * mon.weight;
@@ -612,6 +631,9 @@ export function mergable(
   if (!def.merge) return false;
   if (def.class === 'coin') return true;
   if (a.buc !== b.buc || a.spe !== b.spe) return false;
+  // ref: mergable(): `if (obj->globby) return TRUE;`: the checks beyond don't apply to globs (an
+  // unpaid one is sorted out by globby_bill_fixup())
+  if (isGlob(def.id)) return true;
   if ((a.unpaid ?? false) !== (b.unpaid ?? false)) return false;
   if ((a.noCharge ?? false) !== (b.noCharge ?? false)) return false;
   // ref: mergable(): oeroded, oeroded2 and (when erosion matters) oerodeproof must match
@@ -658,6 +680,16 @@ export function mergable(
 
 export { isCandle } from './burnstate';
 
+type GlobAbsorb = (ctx: ItemCtx, into: Entity, obj: Entity) => void;
+let globAbsorbFn: GlobAbsorb | null = null;
+/**
+ * glob.ts hands down merged()'s glob case: pudding_merge_message() then obj_absorb(), `into`
+ * absorbing `obj` (items.ts must not import glob.ts).
+ */
+export function setGlobMeld(fn: GlobAbsorb): void {
+  globAbsorbFn = fn;
+}
+
 /**
  * Merges `obj` into `into` if they are mergable, removing `obj`; returns whether it did.
  * ref: src/invent.c merged(). The age becomes the quantity-weighted average (so corpses
@@ -670,6 +702,12 @@ export function merged(ctx: ItemCtx, into: Entity, obj: Entity): boolean {
   const a = into.c.item;
   const b = obj.c.item;
   if (!a || !b) return false;
+  // ref: merged(): "handle puddings a bit differently": pudding_merge_message() and obj_absorb()
+  // (glob.ts, bound at registration)
+  if (isGlob(into.def) && globAbsorbFn) {
+    globAbsorbFn(ctx, into, obj);
+    return true;
+  }
   if (b.unpaid) mergeBills(ctx, into.id, obj.id); // obfree(obj, otmp): bill->otmp
   // don't do the age manipulation if lit (the burn would have to stop on both items first)
   if (!b.lit)

@@ -87,6 +87,8 @@ import { addtobill, billUsedUp, costlyAlteration, stolenValue } from './shk';
 import { OPENTIN_ID, TIN, openingTin, setTinCtx, tinCtx } from './tins';
 import { exercise } from './exercise';
 import { CANDY_BAR } from './candy';
+import { globOwt, isGlob } from './globstate';
+import { isSlimed, makeSlimed, slimeproof } from './slimestate';
 
 /** tin.ts's start_tin(): it sits above this module (it eats through cprefx()/cpostfx()). */
 type StartTin = (ctx: Ctx, tin: Entity) => void;
@@ -118,6 +120,8 @@ function foodName(ctx: Ctx, e: Entity): Msg {
 }
 
 const isCorpse = (e: Entity): boolean => e.def === 'nh:corpse';
+/** C's `otmp->otyp == CORPSE || otmp->globby`: eaten through eatcorpse(), cprefx() and cpostfx() */
+const corpseOrGlob = (e: Entity): boolean => isCorpse(e) || isGlob(e.def);
 
 /**
  * Whether the item is carried by the hero or lies on her square. `feeding`: choosing what to eat,
@@ -148,6 +152,8 @@ function objNutrition(ctx: Ctx, e: Entity): number {
   const it = e.c.item;
   if (isCorpse(e) && it?.corpseOf && ctx.defs.isMonster(it.corpseOf))
     return ctx.defs.monster(it.corpseOf).nutrition;
+  // a glob's nutrition is its weight
+  if (isGlob(e.def)) return globOwt(ctx.state, e, ctx.defs.object(e.def).weight);
   return ctx.defs.object(e.def).food?.nutrition ?? 0;
 }
 
@@ -357,7 +363,7 @@ function doneEating(ctx: Ctx, message: boolean): void {
     say(ctx, 'eat.finish', { item: foodName(ctx, piece) });
   }
   const carried = piece.c.item?.carriedBy === ctx.state.playerId;
-  if (isCorpse(piece)) cpostfx(ctx, piece);
+  if (corpseOrGlob(piece)) cpostfx(ctx, piece);
   else fpostfx(ctx, piece);
   useup(ctx, piece);
   resetEat(ctx);
@@ -512,8 +518,11 @@ const TASTES = ['okay', 'stringy', 'gamey', 'fatty', 'tough'] as const;
 /**
  * Checks a corpse that is about to be eaten. Returns 0 (fine), 1 (the hero passed out; the
  * meal is not started) or 2 (the corpse is used up). ref: src/eat.c eatcorpse()
- * Not ported: sliming, globs, `orotten`. Lizards and lichens never
- * rot; a petrifying corpse is never "tainted" (cprefx() turns her to stone).
+ * Globs come here too (their monster is the pudding): they are never tainted (they shrink
+ * away instead), their killers are "acidic glob", "poisonous glob" and "rotted glob", and the
+ * time they take is by their weight. Not ported: `orotten`. Lizards and lichens never
+ * rot; a petrifying corpse is never "tainted" (cprefx() turns her to stone), nor is a green
+ * slime's that would slime her.
  */
 function eatcorpse(ctx: Ctx, e: Entity, v: Victual): number {
   const it = e.c.item;
@@ -521,7 +530,9 @@ function eatcorpse(ctx: Ctx, e: Entity, v: Victual): number {
   const mon = ctx.defs.monster(it.corpseOf);
   let retcode = 0;
   let tp = 0;
+  const glob = isGlob(e.def);
   const stoneable = fleshPetrifies(mon) && !hasProp(hero(ctx), P.STONE_RES);
+  const slimeable = mon.id === GREEN_SLIME && canSlime(ctx);
   if (!vegan(mon)) bumpConduct(ctx, 'unvegan');
   if (!vegetarian(mon)) violatedVegetarian(ctx);
   let rotted = 0;
@@ -532,7 +543,8 @@ function eatcorpse(ctx: Ctx, e: Entity, v: Victual): number {
     else if (it.buc === 'blessed') rotted -= 2;
   }
 
-  if (!stoneable && rotted > 5) {
+  // 5.0: globs don't become tainted, they shrink away
+  if (!glob && !stoneable && !slimeable && rotted > 5) {
     const cannibal = maybeCannibal(ctx, mon, false);
     say(ctx, cannibal ? 'eat.tainted_cannibal' : 'eat.tainted');
     // Sick_resistance does not exist
@@ -547,7 +559,7 @@ function eatcorpse(ctx: Ctx, e: Entity, v: Victual): number {
   } else if (mon.flags.includes('acid') && !hasProp(hero(ctx), P.ACID_RES)) {
     tp++;
     say(ctx, 'eat.acid');
-    losehp(ctx, ctx.rng.rnd(15), '@killer.acidic_corpse');
+    losehp(ctx, ctx.rng.rnd(15), glob ? '@killer.acidic_glob' : '@killer.acidic_corpse');
   } else if (mon.flags.includes('pois') && ctx.rng.rn2(5) !== 0) {
     tp++;
     say(ctx, 'eat.poisonous');
@@ -555,20 +567,21 @@ function eatcorpse(ctx: Ctx, e: Entity, v: Victual): number {
       // poison_strdmg(rnd(4), rnd(15), ...)
       const strloss = ctx.rng.rnd(4);
       const dmg = ctx.rng.rnd(15);
-      losestr(ctx, strloss, '@killer.poisonous_corpse');
-      if (!ctx.state.gameOver) losehp(ctx, dmg, '@killer.poisonous_corpse');
+      const killer = glob ? '@killer.poisonous_glob' : '@killer.poisonous_corpse';
+      losestr(ctx, strloss, killer);
+      if (!ctx.state.gameOver) losehp(ctx, dmg, killer);
     } else say(ctx, 'eat.poison_unaffected');
   } else if (rotted > 3 && ctx.rng.rn2(5) !== 0) {
     // (the original also tests rotted > 5, which the tainted branch above already took)
     // now any corpse left too long will make you mildly ill
     tp++;
     say(ctx, isSick(ctx) ? 'eat.feel_very_sick' : 'eat.feel_sick');
-    losehp(ctx, ctx.rng.rnd(8), '@killer.cadaver');
+    losehp(ctx, ctx.rng.rnd(8), glob ? '@killer.rotted_glob' : '@killer.cadaver');
   }
   if (ctx.state.gameOver) return 2;
 
   // delay is weight dependent
-  v.reqtime = 3 + (mon.weight >> 6);
+  v.reqtime = 3 + ((glob ? globOwt(ctx.state, e, ctx.defs.object(e.def).weight) : mon.weight) >> 6);
 
   if (!tp && !nonrottingCorpse(mon.id) && ctx.rng.rn2(7) === 0) {
     if (rottenfood(ctx, e)) retcode = 1;
@@ -663,7 +676,8 @@ function maybeCannibal(ctx: Ctx, mon: MonsterDef, allowmsg: boolean): boolean {
  * flesh turns her to stone at once unless she resists, a dog or cat was a bad idea, and a
  * lizard's, or an acidic monster's, cures petrification in progress.
  * A Rider's is instantly fatal; with life saving the corpse rises.
- * ref: src/eat.c cprefx() (no green slime)
+ * A green slime's slimes her ("You don't feel very well.").
+ * ref: src/eat.c cprefx()
  */
 function cprefx(ctx: Ctx, corpse: Entity): void {
   const of = corpse.c.item?.corpseOf;
@@ -701,7 +715,22 @@ export function cprefxMon(ctx: Ctx, mon: MonsterDef, useUpTin?: () => void): voi
     const v = victualOf(ctx);
     const piece = v ? ctx.state.entities[String(v.piece)] : undefined;
     if (piece?.def === 'nh:corpse' && reviveCorpseLate(ctx, piece)) hungerData(ctx).victual = null;
-  } else if (mon.flags.includes('acid') && isStoned(ctx.state)) fixPetrification(ctx);
+  } else {
+    // ref: cprefx() PM_GREEN_SLIME (then the default case)
+    if (mon.id === GREEN_SLIME && canSlime(ctx)) {
+      say(ctx, 'eat.not_feel_well');
+      makeSlimed(ctx, 10, null); // delayed_killer(SLIMED, KILLED_BY_AN, "")
+    }
+    if (mon.flags.includes('acid') && isStoned(ctx.state)) fixPetrification(ctx);
+  }
+}
+
+const GREEN_SLIME = 'nh:green_slime';
+
+/** `!Slimed && !Unchanging && !slimeproof(youmonst.data)` */
+function canSlime(ctx: Ctx): boolean {
+  const form = heroForm(ctx);
+  return !isSlimed(ctx.state) && !hasProp(hero(ctx), P.UNCHANGING) && !(form && slimeproof(form));
 }
 
 /** A meal of `mon` chokes her when it bursts her stomach (no food item: "a quick snack"). */
@@ -917,7 +946,7 @@ function startEating(ctx: Ctx, piece: Entity, alreadyPartlyEaten: boolean): void
   if (!v) return;
   v.fullwarn = false;
   v.eating = true;
-  if (isCorpse(piece)) {
+  if (corpseOrGlob(piece)) {
     cprefx(ctx, piece);
     // hero died and was lifesaved
     if (ctx.state.gameOver || !v.eating) return;
@@ -1000,7 +1029,7 @@ function doeat(ctx: Ctx, e: Entity): number {
   hd.victual = v;
   let dontStart = false;
 
-  if (isCorpse(piece)) {
+  if (corpseOrGlob(piece)) {
     const tmp = eatcorpse(ctx, piece, v);
     if (tmp === 2) {
       resetEat(ctx); // used up

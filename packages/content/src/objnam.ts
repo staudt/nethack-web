@@ -4,6 +4,7 @@ import { BELL_OF_OPENING, CANDELABRUM } from './uhave';
 import { boxTknown, isBoxTrapped } from './btrapstate';
 import { isHistoric } from './statuestate';
 import { isPoisoned } from './poisonstate';
+import { globOwt, isGlob } from './globstate';
 import { objPmnameKey } from './gender';
 import type {
   ArmorSlot,
@@ -209,6 +210,16 @@ function xnameBase(state: Readonly<GameState>, defs: Registry, def: ObjectDef, i
     return {
       key: `nh:figurine.of${plural}`,
       params: { mon: `@${objPmnameKey(state, item.id, it.corpseOf)}` },
+    };
+  }
+  // ref: xname() FOOD_CLASS globby: "small", "medium", "large" or "very large" by weight (5.0
+  // added "medium" to replace no prefix)
+  if (isGlob(def.id) && it) {
+    const owt = globOwt(state, item, def.weight);
+    const size = owt <= 100 ? 'small' : owt <= 300 ? 'medium' : owt <= 500 ? 'large' : 'very_large';
+    return {
+      key: 'obj.glob',
+      params: { size: { key: `obj.glob.${size}` }, name: { key: actualn } },
     };
   }
   // ref: xname() FOOD_CLASS: `if (typ == TIN && known) tin_details()` (obj->known)

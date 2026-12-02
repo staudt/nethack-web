@@ -15,6 +15,7 @@ import { GLASS_GEMS, REAL_GEMS } from './gem';
 import { objDescKey } from './o_init';
 import { TIN, TINTXT, tinVarietyTxt } from './tins';
 import { BELL_OF_OPENING } from './uhave';
+import { GLOBS, globOf, isGlob } from './globstate';
 
 /** What to make. */
 export type WishWhat =
@@ -72,6 +73,11 @@ export interface WishSpec {
   historic: boolean;
   /** "zombifying" (d.zombify): a corpse that rises as a zombie (m30) */
   zombify: boolean;
+  /**
+   * A glob's size word (d.gsize): 0 none, 1 "small", 2 "medium", 3 "large", 4 "very large"
+   * (m32).
+   */
+  gsize: number;
   /**
    * The gender asked for (d.mgend): "female"/"male"/"neuter", else the one a gendered monster
    * name gave ("gnome lady corpse"); null: not specified (random).
@@ -304,7 +310,7 @@ function wishymatch(u: string, o: string, retryInverted: boolean): boolean {
 
 /**
  * The types whose name, description (or the part after " of " of either) or called name match.
- * ref: src/objnam.c rnd_otyp_by_namedesc() (no globs); the random pick
+ * ref: src/objnam.c rnd_otyp_by_namedesc(); the random pick
  * among them, by oc_prob + xtra, is made when the object is created.
  */
 function namedesc(
@@ -324,7 +330,9 @@ function namedesc(
   for (const o of names.objects) {
     if (oclass !== null && o.cls !== oclass) continue;
     // for "opening", don't match "bell of opening"
-    const zof = checkOf && o.id !== BELL_OF_OPENING ? ofPart(o.name) : null;
+    // nor, for monster type ooze/pudding/slime, the glob of the same (that ought to match
+    // "corpse/egg/figurine of type" too but won't)
+    const zof = checkOf && o.id !== BELL_OF_OPENING && !isGlob(o.id) ? ofPart(o.name) : null;
     const dof = checkOf && o.descr !== null ? ofPart(o.descr) : null;
     if (
       wishymatch(name, o.name, true) ||
@@ -544,7 +552,7 @@ const NOT_MONSTER = ['samurai sword', 'wizard lock', 'death wand', 'master key',
  * explicit "nothing"/"nil"/"none", or null when nothing fitting exists. An empty string is a
  * random object, as in NetHack.
  * ref: src/objnam.c readobjnam(), readobjnam_preparse(), readobjnam_parse_charges(),
- * readobjnam_postparse1/2/3(). Not ported: fruit, globs, o_ranges of objects
+ * readobjnam_postparse1/2/3(). Not ported: fruit, o_ranges of objects
  * that do not exist and "helmet called x", most of the alternate spellings table, Japanese
  * names, wizard-mode terrain and traps; see DEVIATIONS.md.
  */
@@ -578,6 +586,7 @@ export function readobjnam(
     mon: null,
     historic: false,
     zombify: false,
+    gsize: 0,
     mgend: null,
     name: null,
   };
@@ -587,6 +596,8 @@ export function readobjnam(
   if (bp === '') return spec; // readobjnam_preparse() returns 1: goto any
 
   // ---- readobjnam_preparse(): count, BUC, enchantment and the other prefixes ----
+  // "small glob of <foo>" or "small <foo> glob"
+  const globAfter = (rest: string): boolean => rest.startsWith('glob') || rest.includes(' glob');
   let unlabeled = false;
   let fake = false;
   let saveBp: string | null = null; // "corpse of [a ]": parse the prefixes after it, then back up
@@ -655,6 +666,16 @@ export function readobjnam(
       spec.trapped = 1;
     } else if (word('untrapped')) {
       spec.trapped = 2;
+    } else if (bp.startsWith('small ') && globAfter(bp.slice(6))) {
+      // "small" might be part of a monster name (small mimic) rather than a glob size
+      l = 6;
+      spec.gsize = 1;
+    } else if (word('medium')) {
+      spec.gsize = 2;
+    } else if (bp.startsWith('large ') && globAfter(bp.slice(6))) {
+      // "large" might be part of a monster or object name; "very large" had "very " peeled off
+      l = 6;
+      spec.gsize = very !== 1 ? 3 : 4;
     } else if (word('very')) {
       very = 1;
     } else if (word('thoroughly')) {
@@ -792,6 +813,30 @@ export function readobjnam(
     if (spec.cnt > 1) spec.cnt *= 2;
   } else if (bp.startsWith('set of ')) bp = bp.slice(7);
   else if (bp.startsWith('sets of ')) bp = bp.slice(8);
+
+  // Intercept pudding globs here: they're a valid wish target, but must not be treated like a
+  // corpse. A count magnifies the weight rather than the quantity (always 1 for globs);
+  // "glob", "<foo> glob" and "glob of <foo>"; an unrecognized monster type is one of the first
+  // three at random (C's rn1(PM_BLACK_PUDDING - PM_GRAY_OOZE, PM_GRAY_OOZE)), a monster type
+  // that leaves no glob fails the wish
+  const globOfAt = bp.search(/globs? of /);
+  if (
+    bp === 'glob' ||
+    bp.endsWith(' glob') ||
+    bp === 'globs' ||
+    bp.endsWith(' globs') ||
+    globOfAt >= 0
+  ) {
+    const m = nameToMonplus(
+      names.monsters,
+      globOfAt >= 0 ? bp.slice(bp.indexOf(' of ', globOfAt) + 4) : bp,
+    );
+    // normally done when makesingular() changes the string
+    if (spec.cnt < 2 && bp.includes('globs')) spec.cnt = 2;
+    if (!m) return typfnd({ kind: 'types', types: GLOBS.slice(0, 3), xtra: 1 });
+    const g = globOf(m.mon);
+    return g ? fixed(g) : null;
+  }
 
   // the corpse type after "of" (corpse of a newt, tin of newt meat), not for wands, spellbooks
   // and the like

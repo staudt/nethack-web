@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-282 NetHack files, 7370 citations.
+282 NetHack files, 7410 citations.
 
 ## dat/Arc-fila.lua
 
@@ -897,6 +897,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `PM_CROESUS()`: `packages/content/src/gehennom.ts`
 - `PM_ELVEN_MONARCH()`: `packages/content/src/mongear.ts`
 - `PM_GHOST()`: `packages/content/src/priest.ts`
+- `PM_GRAY_OOZE()`: `packages/content/src/globstate.ts`
 - `PM_GUARD()`: `packages/content/src/vault.ts`
 - `PM_HIGH_CLERIC()`: `packages/content/src/priest.ts`
 - `PM_KNIGHT()`: `packages/content/src/medusa.ts`
@@ -909,11 +910,12 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/obj.h
 
-- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/container.ts`, `packages/content/src/dilute.ts`, `packages/content/src/gender.ts`, `packages/content/src/ghostly.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/content/src/poisonstate.ts`, `packages/core/src/types/entity.ts`
+- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/container.ts`, `packages/content/src/dilute.ts`, `packages/content/src/gender.ts`, `packages/content/src/ghostly.ts`, `packages/content/src/globstate.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/content/src/poisonstate.ts`, `packages/core/src/types/entity.ts`
 - `CORPSTAT_HISTORIC()`: `packages/content/src/statuestate.ts`
 - `Is_candle()`: `packages/content/src/burnstate.ts`, `packages/content/src/price.ts`
 - `Is_container()`: `packages/core/src/objects.ts`
 - `Is_mbag()`: `packages/content/src/container.ts`
+- `Is_pudding()`: `packages/content/src/globstate.ts`
 - `MAX_ERODE()`: `packages/core/src/types/entity.ts`
 - `MAX_OIL_IN_FLASK()`: `packages/content/src/dilute.ts`
 - `SPE_LIM()`: `packages/content/src/objnam_read.ts`
@@ -971,6 +973,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `FAKE_AMULET_OF_YENDOR()`: `packages/content/src/disclose.ts`, `packages/content/src/dothrow.ts`, `packages/content/src/nasty.ts`, `packages/content/src/quest.ts`, `packages/content/src/steal.ts`
 - `FOOD()`: `packages/content/src/objects.ts`
 - `GEM()`: `packages/content/src/objects.ts`
+- `GLOB_OF_GRAY_OOZE()`: `packages/content/src/globstate.ts`
 - `GLOVES()`: `packages/content/src/objects.ts`
 - `HELM()`: `packages/content/src/objects.ts`
 - `KICKING_BOOTS()`: `packages/content/src/dokick.ts`
@@ -1529,7 +1532,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `engulfer_digests_food()`: `packages/content/src/digestfood.ts`
 - `familiar_level_msg()`: `packages/content/src/bones.en.ts`, `packages/content/src/bonesopt.ts`
 - `final_level()`: `packages/content/src/harass.ts`
-- `flooreffects()`: `packages/content/src/align.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`
+- `flooreffects()`: `packages/content/src/align.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`, `packages/content/src/glob.ts`
 - `goto_level()`: `packages/content/src/actions.ts`, `packages/content/src/bonesopt.ts`, `packages/content/src/doconduct.ts`, `packages/content/src/endgame.ts`, `packages/content/src/endstate.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/gehennom.ts`, `packages/content/src/genocide.ts`, `packages/content/src/harass.ts`, `packages/content/src/hero.ts`, `packages/content/src/knox.en.ts`, `packages/content/src/ladder.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/lock.ts`, `packages/content/src/luck.ts`, `packages/content/src/mapseen.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mysteryforce.ts`, `packages/content/src/quest.ts`, `packages/content/src/questgate.ts`, `packages/content/src/rloco.ts`, `packages/content/src/rogue.en.ts`, `packages/content/src/rogue.ts`, `packages/content/src/rooms.ts`, `packages/content/src/shkdamage.ts`, `packages/content/src/stairs.ts`, `packages/content/src/trap.ts`, `packages/content/src/urole.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `heal_legs()`: `packages/content/src/legs.ts`, `packages/content/src/props.ts`
 - `hellish_smoke_mesg()`: `packages/content/src/temperature.ts`
@@ -1831,6 +1834,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `eaten_stat()`: `packages/content/src/dog.ts`, `packages/content/src/items.ts`, `packages/content/src/offer.ts`
 - `eatfood()`: `packages/content/src/eat.ts`
 - `eating_conducts()`: `packages/content/src/luck.ts`
+- `eating_glob()`: `packages/content/src/glob.ts`
 - `eye_of_newt_buzz()`: `packages/content/src/givit.ts`
 - `fix_petrification()`: `packages/content/src/stonestate.ts`
 - `floorfood()`: `packages/content/src/tin.en.ts`, `packages/content/src/tin.ts`
@@ -2472,6 +2476,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `hornoplenty()`: `packages/content/src/horn.ts`, `packages/content/src/tin.en.ts`
 - `is_flammable()`: `packages/content/src/material.ts`
 - `is_rottable()`: `packages/content/src/material.ts`
+- `item_on_ice()`: `packages/content/src/glob.ts`
 - `may_generate_eroded()`: `packages/content/src/items.ts`
 - `maybe_reset_pick()`: `packages/content/src/lock.ts`
 - `mk_tt_object()`: `packages/content/src/zoo.ts`
@@ -2483,19 +2488,26 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mkobj_erosions()`: `packages/content/src/items.ts`
 - `mkobjprobs()`: `packages/content/src/mkobj.ts`
 - `mksobj()`: `packages/content/src/gender.ts`, `packages/content/src/items.ts`, `packages/content/src/mkobj.ts`
-- `mksobj_init()`: `packages/content/src/btrapstate.ts`, `packages/content/src/items.ts`, `packages/content/src/mkobj.ts`
+- `mksobj_init()`: `packages/content/src/btrapstate.ts`, `packages/content/src/globstate.ts`, `packages/content/src/items.ts`, `packages/content/src/mkobj.ts`
 - `next_ident()`: `packages/content/src/shk.ts`
 - `obfree()`: `packages/content/src/lock.ts`
+- `obj_absorb()`: `packages/content/src/glob.ts`
 - `obj_extract_self()`: `packages/content/src/buriedstate.ts`, `packages/core/src/objects.ts`
+- `obj_meld()`: `packages/content/src/glob.ts`
+- `obj_nexto_xy()`: `packages/content/src/glob.ts`
 - `place_object()`: `packages/content/src/items.ts`, `packages/core/src/objects.ts`, `packages/core/src/types/mod.ts`
+- `pudding_merge_message()`: `packages/content/src/glob.en.ts`, `packages/content/src/glob.ts`
 - `rider_revival_time()`: `packages/content/src/corpses.ts`
 - `rnd_treefruit_at()`: `packages/content/src/mkobj.ts`
 - `rndmonnum()`: `packages/content/src/mkobj.ts`
 - `rndmonnum_adj()`: `packages/content/src/mkobj.ts`
 - `set_corpsenm()`: `packages/content/src/corpses.ts`, `packages/content/src/eggstate.ts`, `packages/content/src/orctown.ts`
 - `shop_obj_sanity()`: `packages/testkit/src/invariants.ts`
+- `shrink_glob()`: `packages/content/src/glob.en.ts`, `packages/content/src/glob.ts`
+- `shrinking_glob_gone()`: `packages/content/src/glob.ts`
 - `stackobj()`: `packages/content/src/items.ts`
 - `start_corpse_timeout()`: `packages/content/src/corpses.ts`
+- `start_glob_timeout()`: `packages/content/src/globstate.ts`
 - `treefruits()`: `packages/content/src/mkobj.ts`
 - `uncurse()`: `packages/content/src/figurinestate.ts`
 - `weight()`: `packages/content/src/items.ts`
@@ -2565,7 +2577,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `m_move_aggress()`: `packages/content/src/monmove.ts`
 - `m_respond()`: `packages/content/src/mrespond.ts`
 - `m_respond_shrieker()`: `packages/content/src/mrespond.ts`
-- `make_corpse()`: `packages/content/src/corpses.ts`, `packages/content/src/gender.ts`
+- `make_corpse()`: `packages/content/src/corpses.ts`, `packages/content/src/gender.ts`, `packages/content/src/glob.ts`, `packages/content/src/globstate.ts`
 - `max_mon_load()`: `packages/content/src/mongear.ts`
 - `maybe_mnexto()`: `packages/content/src/dokick.ts`, `packages/testkit/src/invariants.ts`
 - `maybe_unhide_at()`: `packages/content/src/hide.ts`
@@ -3397,8 +3409,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `gem_learned()`: `packages/content/src/stone.ts`
 - `get_cost()`: `packages/content/src/price.ts`
 - `get_cost_of_shop_item()`: `packages/content/src/price.ts`
+- `get_pricing_units()`: `packages/content/src/price.ts`
 - `getcad()`: `packages/content/src/shk.en.ts`, `packages/content/src/shkpay.ts`
 - `getprice()`: `packages/content/src/price.ts`
+- `globby_bill_fixup()`: `packages/content/src/shk.ts`
 - `home_shk()`: `packages/content/src/shk.ts`
 - `hot_pursuit()`: `packages/content/src/shk.ts`
 - `icost()`: `packages/content/src/price.ts`
@@ -3724,6 +3738,7 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/timeout.c
 
 - (file): `packages/content/src/bonesfile.ts`, `packages/content/src/eat.en.ts`, `packages/content/src/luck.ts`, `packages/content/src/props.ts`, `packages/content/src/resist.en.ts`, `packages/content/src/slime.en.ts`, `packages/content/src/slimestate.ts`
+- `SHRINK_GLOB()`: `packages/content/src/globstate.ts`
 - `attach_egg_hatch_timeout()`: `packages/content/src/eggstate.ts`
 - `attach_fig_transform_timeout()`: `packages/content/src/figurinestate.ts`
 - `begin_burn()`: `packages/content/src/burnstate.ts`, `packages/content/src/light.ts`, `packages/testkit/src/invariants.ts`
@@ -3750,7 +3765,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `spot_time_left()`: `packages/content/src/icestate.ts`
 - `stoned_dialogue()`: `packages/content/src/stoning.ts`
 - `stoned_texts()`: `packages/content/src/stoning.en.ts`
-- `stop_timer()`: `packages/content/src/eggstate.ts`, `packages/content/src/figurinestate.ts`, `packages/content/src/icebox.ts`
+- `stop_timer()`: `packages/content/src/eggstate.ts`, `packages/content/src/figurinestate.ts`, `packages/content/src/globstate.ts`, `packages/content/src/icebox.ts`
 - `timeout_funcs()`: `packages/content/src/bury.ts`, `packages/content/src/zombify.ts`
 - `vomiting_dialogue()`: `packages/content/src/hunger.ts`
 

@@ -158,6 +158,14 @@ export const shkMessagesEn: Readonly<Record<string, string>> = {
   'shk.owe_gold': 'You owe {shk|the} {n} {zm}.',
   'shk.debt_partially_paid': 'Your debt is partially paid off.',
   'shk.debt_paid_off': 'Your debt is paid off.',
+  // globby_bill_fixup()
+  'shk.glob_pays_debt': 'The donated {glob} {partly}pays off your debt.',
+  'shk.glob_partially': 'partially ',
+  'shk.glob_credit': 'The {glob} established {n} {zm} credit.',
+  'shk.glob_credit_added': 'The {glob} added {n} {zm} to your credit; total is now {total} {tzm}.',
+  'shk.glob_mixed': '"You owe me {n} {zm} for my {glob} that you just mixed with yours."',
+  'shk.glob_mixed_angry':
+    '"You owe me {n} {zm} for my {glob} that you had the audacity to mix with your stinking batch!"',
   'shk.credit_established': 'You have established {n} {zm} credit.',
   'shk.credit_reestablished': 'You have re-established {n} {zm} credit.',
   'shk.credit_added': '{n} {zm} added to your credit; total is now {total} {tzm}.',

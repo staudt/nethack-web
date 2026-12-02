@@ -58,6 +58,7 @@ import { P, setIntrinsic, setItimeout } from '../src/props';
 import { tamedog } from '../src/dog';
 import { wakeup } from '../src/peaceful';
 import { makeAngryShk, shkArrivals } from '../src/shk';
+import { setGlobOwt } from '../src/globstate';
 import { setGenocided } from '../src/vanquished';
 import { mappearance } from '../src/mimicstate';
 import { monFemale, setMonFemale } from '../src/gender';
@@ -1147,6 +1148,26 @@ describe('prices', () => {
     });
     expect(t.e.bill.find((b) => b.useup)).toMatchObject({ bquan: 1, price: 45 });
     expect(r0.c.item).toMatchObject({ quantity: 1, unpaid: true });
+  });
+
+  test('globs are sold by weight; a picked-up shop glob melds into her unpaid one, one bill line (m32)', () => {
+    const t = bare(15, 'nh:food_shop');
+    const small = t.make('nh:glob_of_gray_ooze');
+    const unit = getCost(t.s.state, defs, small, t.e);
+    expect(t.name(small)).toBe(`small glob of gray ooze (for sale, ${unit} zorkmids)`);
+    t.pickup();
+    expect(t.e.bill).toEqual([{ oid: small.id, bquan: 1, price: unit, useup: false }]);
+    // a glob of 40 is two fresh globs' worth (get_pricing_units(): 21..40 is 2)
+    const big = t.make('nh:glob_of_gray_ooze');
+    setGlobOwt(ctxOf(t.s), big.id, 40);
+    expect(t.name(big)).toBe(`small glob of gray ooze (for sale, ${2 * unit} zorkmids)`);
+    const r = t.pickup();
+    expect(t.lines(r)).toContain('The globs of gray ooze coalesce inside your pack.');
+    // the absorbed glob's line moved into the absorber's (globby_bill_fixup() scenario 1)
+    expect(t.inv().filter((o) => o.def === 'nh:glob_of_gray_ooze')).toHaveLength(1);
+    expect(t.s.state.entities[String(big.id)]).toBeUndefined();
+    expect(t.e.bill).toEqual([{ oid: small.id, bquan: 1, price: 3 * unit, useup: false }]);
+    expect(t.name(small)).toBe(`small glob of gray ooze (unpaid, ${3 * unit} zorkmids)`);
   });
 
   test('biting food on the shop floor bills it; the rest of it is no charge', () => {
