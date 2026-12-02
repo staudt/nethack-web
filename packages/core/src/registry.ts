@@ -62,6 +62,7 @@ const HOOK_NAMES: readonly HookName[] = [
   'endOfTurn',
   'newGame',
   'newLevel',
+  'loadLevel',
   'levelChange',
   'beforeGameOver',
 ];

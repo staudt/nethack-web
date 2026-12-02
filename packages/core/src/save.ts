@@ -20,6 +20,10 @@ export function serializeSave(state: GameState, replay: Replay): string {
 const modList = (mods: readonly ModRef[]): string =>
   mods.map((m) => `${m.id}@${m.version}`).join(', ') || '(none)';
 
+/** The same mods (id and version) in the same order, as a save and its game must have. */
+export const sameMods = (a: readonly ModRef[], b: readonly ModRef[]): boolean =>
+  modList(a) === modList(b);
+
 /** Parses a save and checks that it was made with exactly the loaded game mods. */
 export function parseSave(text: string, registry: Registry): { state: GameState; replay: Replay } {
   let file: Partial<SaveFile>;

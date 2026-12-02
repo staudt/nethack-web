@@ -1,12 +1,13 @@
 import { characterChoices, welcomeParams } from './character';
 import { createEngine, type Engine, type EngineOptions } from './engine';
 import { stateHash } from './hash';
+import type { BonesFile, BonesIO } from './types/bones';
 import type { Json } from './types/common';
 import type { GameEvent } from './types/event';
 import type { Mod } from './types/mod';
 import type { Prompt } from './types/prompt';
 import type { FromCore, Replay, ToCore } from './types/protocol';
-import type { GameState } from './types/state';
+import type { GameState, StepResult } from './types/state';
 import type { ViewSnapshot } from './types/view';
 import { applyUpdate, buildSnapshot, diffSnapshot } from './view';
 
@@ -22,9 +23,48 @@ export function createHost(
   post: (m: FromCore) => void,
   opts?: EngineOptions,
 ): Host {
-  const engine: Engine = createEngine(mods, opts);
+  /**
+   * m31: the device's bones files for this game (`new`/`load`'s `bones`), by key, the first of a
+   * key kept. The engine's source hands each out once: a file read is gone from the pool.
+   */
+  let pool: Record<string, BonesFile> = {};
+  const engine: Engine = createEngine(mods, {
+    ...opts,
+    bones: {
+      get(key) {
+        if (!Object.hasOwn(pool, key)) return null;
+        const file = pool[key] ?? null;
+        delete pool[key];
+        return file;
+      },
+    },
+  });
   let game: { state: GameState; replay: Replay } | null = null;
   let mirror: ViewSnapshot | null = null;
+
+  const setPool = (files: readonly BonesFile[] | undefined): void => {
+    pool = {};
+    for (const f of files ?? [])
+      if (typeof f?.key === 'string' && !Object.hasOwn(pool, f.key)) pool[f.key] = f;
+  };
+
+  /**
+   * m31: copies the files a step (or a new game) read into the replay, and tells the app which
+   * files it made and which it used (after the step's `view`).
+   */
+  const bonesOut = (replay: Replay, io: BonesIO | undefined): void => {
+    if (!io) return;
+    if (io.read.length > 0)
+      replay.bones = [
+        ...(replay.bones ?? []),
+        ...io.read.map((r) => JSON.parse(JSON.stringify(r.file)) as BonesFile),
+      ];
+    post({
+      t: 'bones',
+      made: io.made,
+      used: io.read.filter((r) => !r.keep).map((r) => r.file.key),
+    });
+  };
 
   const requireGame = (): { state: GameState; replay: Replay } => {
     if (!game) throw new Error('No game in progress');
@@ -61,7 +101,8 @@ export function createHost(
   const dispatch = (msg: ToCore): void => {
     switch (msg.t) {
       case 'new': {
-        const { state, events } = engine.newGame({
+        setPool(msg.bones);
+        const { state, events, bones } = engine.newGame({
           seed: msg.seed,
           width: msg.width,
           height: msg.height,
@@ -82,10 +123,12 @@ export function createHost(
           },
         };
         sendFull(state, events);
+        bonesOut(game.replay, bones);
         return;
       }
       case 'load': {
         const loaded = engine.load(msg.save);
+        setPool(msg.bones);
         game = loaded;
         const player = loaded.state.entities[String(loaded.state.playerId)]?.c.player;
         if (!player) throw new Error('Saved game has no player');
@@ -115,9 +158,10 @@ export function createHost(
           sendDelta(g.state, [], pending, g.state.occupation !== null);
           return;
         }
-        const { events, prompt, continuing } = engine.step(g.state, msg.action);
+        const r: StepResult = engine.step(g.state, msg.action);
         g.replay.actions.push(JSON.parse(JSON.stringify(msg.action)) as typeof msg.action);
-        sendDelta(g.state, events, prompt, continuing);
+        sendDelta(g.state, r.events, r.prompt, r.continuing);
+        bonesOut(g.replay, r.bones);
         return;
       }
       case 'query': {

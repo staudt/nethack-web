@@ -612,6 +612,7 @@ interface Hooks {
   endOfTurn(ctx: Ctx): void;
   newGame(ctx: Ctx, hero: EntityId): void; // once, before the first level exists
   newLevel(ctx: Ctx, level: Level): void; // when a level is first generated
+  loadLevel(ctx: Ctx, at: NewLevelAt, install: (level: Level) => Level): boolean; // m31: before a level is generated; true = this hook installed it (bones), see Worker protocol
   levelChange(ctx: Ctx, c: { from: LevelId | null; fromPos: Pos | null; to: LevelId }): void; // the hero arrived: at new game (from null, after placement) and after goToLevel (pets follow here)
   beforeGameOver(ctx: Ctx, over: GameOver): 'continue' | 'cancel'; // in ctx.endGame(), before the game ends; 'cancel' keeps it going (wizard mode's "Die?")
 }
@@ -637,6 +638,8 @@ interface Ctx {
   ask(prompt: Prompt, handler: DefId, data: Json): void;
   interrupt(): void; // stop a multi-turn action
   endGame(over: GameOver): void; // runs the beforeGameOver hooks first; the caller checks state.gameOver afterwards
+  loadBones(key: string, opts?: { keep?: boolean }): Json | null; // m31: a usable bones file's payload, recorded; see Worker protocol
+  saveBones(key: string, build: (ctx: Ctx) => Json | null, opts?: { replace?: boolean }): void; // m31: build on a throwaway copy of the state
 }
 ```
 
@@ -793,9 +796,9 @@ Client mods run in the UI and are never saved. The default keymap is itself a cl
 
 ```ts
 type ToCore =
-  | { t: 'new'; seed: number; width: number; height: number; character?: Partial<Character> }
+  | { t: 'new'; seed: number; width: number; height: number; character?: Partial<Character>; bones?: BonesFile[] }
   | { t: 'choices'; id: number } // the character menus' data; answered with or without a game
-  | { t: 'load'; save: string }
+  | { t: 'load'; save: string; bones?: BonesFile[] }
   | { t: 'act'; action: PlayerAction }
   | { t: 'query'; id: number; q: keyof CoreQuery; args: Json[] }
   | { t: 'save' }
@@ -806,6 +809,7 @@ type FromCore =
   | { t: 'saved'; save: string }
   | { t: 'hash'; hash: string }
   | { t: 'choices'; id: number; roles: RoleChoice[]; races: RaceChoice[] } // CharacterChoices
+  | { t: 'bones'; made: { file: BonesFile; replace: boolean }[]; used: string[] } // m31: after the view
   | { t: 'error'; message: string };
 
 interface Replay {
@@ -815,11 +819,14 @@ interface Replay {
   mods: ModRef[];
   character: Character; // always concrete: what the new game resolved
   actions: PlayerAction[];
+  bones?: BonesFile[]; // m31: the bones files the game read, in order
 }
 // Save text = JSON.stringify({ format: 'nh-ts', version: 12, mods, state, replay }); a save of an older version is refused (see below)
 ```
 
 After `new` or `load`, the host sends a full snapshot. After each `act`, it sends a delta. Every action, including each `continue`, is appended to the replay, and replaying `{ seed, width, height, mods, character, actions }` must reproduce `stateHash`.
+
+**Bones (m31 step 1, plan Q2).** A bones file is a dead hero's level kept on the device and found by later games (C's `savebones()`/`getbones()`). Core knows only its envelope, `BonesFile { format: 'nh-ts-bones', version, mods, key, turn, data }`: `version` is the `SAVE_VERSION` it was made under, `mods` the making game's exact mod list, `key` the mod's level key (vanilla: C's bonesid, "D0.5"), `turn` the death turn, `data` the mod's payload (vanilla: the level slice, content's). The channel: `EngineOptions.bones` is a `BonesSource` (`get(key)`, each file handed out once); `ctx.loadBones(key, { keep })` returns a copy of the payload only for a usable file (the format, this `SAVE_VERSION`, the same `id@version` list as the game, the key) and records it in the step's `StepResult.bones.read`; `ctx.saveBones(key, build, { replace })` deep-copies the state and runs `build` on a Ctx over the copy (its own copy of the RNG, its events dropped; `ask`, `endGame`, `goToLevel`, `loadBones` and `saveBones` throw), and a non-null result becomes a file in `StepResult.bones.made`. `Hooks.loadLevel(ctx, at, install)` runs before a level is generated, at new game and on first visits, before any generation draw (C's `mklev()` calls `getbones()` before `makelevel()`): a hook that supplies the level calls `install(level)` once (core rewrites its `id`, `dungeon`, `dlevel`, `depth` and branch target to `at`, the new game's layout; stores it with blank memory; a level of another size throws), places its entities and returns true; core then neither generates the level nor runs the `newLevel` hooks for it. The worker host keeps the pool `new` and `load` send (`bones`, by key), copies every file a step read into `Replay.bones`, and after that step's `view` posts `{ t: 'bones', made, used }` (`used`: the keys read and not kept), for the app to store and delete; the testkit's `runReplay()` serves `Replay.bones` as the source (`bonesSource()`), and `recordGame()`, `runScenario()` and `soak()` take an optional one. **The determinism rule:** a game's state depends on device files only through files its replay carries, so a replay reproduces without the device; without a source (tests, soaks, the golden run) no game finds bones. Why core: a level found in a file must replace generation inside the engine's level making, which no hook could do; the files must reach the replay, which only the host writes; and savebones() mutates a whole level, which on the live state would change the dying game's end screen (C does it after computing the rip values) — the copy keeps the dying game's state, RNG and events untouched. All of it is optional and additive: no save version bump (`Replay.bones` is optional). A save of a game that found bones carries the file twice (the installed level and the replay entry).
 
 **A pending prompt is never lost (run 13 fix).** Every `view` message carries the prompt still waiting for an answer, the full one after `load` too (a game autosaved while "Die?" was up asks it again). An `act` that is not the pending prompt's answer (any other action, or an answer with another id) is not an error and is not stepped or recorded: the host replies with an empty delta, no events and the prompt again (it insists, like C's `yn_function()` asking until it gets an answer). Why here and not in the engine: `engine.step()` keeps throwing for it (its contract and the replay stay exact; turning a stray action into a default answer would decide a question the player never saw, such as "Die?"), while the worker host is what a UI talks to, so a UI that lost the question (or a key that arrived while it was off screen) gets it back instead of a "must be answered first" error on every input. The UI's side: a prompt counts as shown only while its sheet or cursor is on screen; the sheet closes before its answer is sent, so the next prompt is shown even when it has the same id (wizard mode's "no" to "Die?" can be followed, in the same step, by another "Die?" while she is helpless, as in C).
 

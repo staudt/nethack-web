@@ -13,6 +13,7 @@ import {
   newMemory,
   updateMemory,
   type AttributesComponent,
+  type BonesSource,
   type Character,
   type CoreQuery,
   type Buc,
@@ -186,6 +187,8 @@ export interface ScenarioOptions {
   legend?: Partial<AsciiLegend>;
   /** The hero's role, race, gender and alignment in every game (default: the default character). */
   character?: Partial<Character>;
+  /** m31: where the games find bones files (default: none, so they never find any). */
+  bones?: BonesSource;
 }
 
 const SCENARIO_SEED = 1;
@@ -245,7 +248,7 @@ export function runScenario(
 ): ScenarioResult {
   const legend: AsciiLegend = { ...DEFAULT_LEGEND };
   for (const [k, v] of Object.entries(opts.legend ?? {})) if (v !== undefined) legend[k] = v;
-  const engine = createEngine(mods);
+  const engine = createEngine(mods, opts.bones ? { bones: opts.bones } : {});
   const character = opts.character !== undefined ? { character: opts.character } : {};
   let state = engine.newGame({ seed: SCENARIO_SEED, ...character }).state;
   let events: GameEvent[] = [];

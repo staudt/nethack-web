@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-278 NetHack files, 7185 citations.
+279 NetHack files, 7190 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1302,6 +1302,11 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - `litter()`: `packages/content/src/shkdamage.ts`
 
+## src/bones.c
+
+- `getbones()`: `packages/core/src/types/mod.ts`
+- `savebones()`: `packages/core/src/types/mod.ts`
+
 ## src/botl.c
 
 - (file): `packages/content/src/deaf.ts`, `packages/content/src/polyself.ts`, `packages/content/src/props.ts`, `packages/content/src/stats.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/view.ts`
@@ -1729,7 +1734,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `correct_branch_type()`: `packages/core/src/dungeon.ts`
 - `count_feat_lastseentyp()`: `packages/content/src/mapseen.ts`
 - `deepest_lev_reached()`: `packages/content/src/levdiff.ts`, `packages/content/src/urexp.ts`
-- `depth()`: `packages/core/src/dungeon.ts`, `packages/core/src/types/level.ts`
+- `depth()`: `packages/core/src/dungeon.ts`, `packages/core/src/types/level.ts`, `packages/core/src/types/mod.ts`
 - `donamelevel()`: `packages/content/src/overview.ts`
 - `dooverview()`: `packages/content/src/overview.ts`
 - `dungeon_branch()`: `packages/content/src/levelflags.ts`
@@ -2335,7 +2340,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mkinvk_check_wall()`: `packages/content/src/invokearea.ts`
 - `mkinvokearea()`: `packages/content/src/invokearea.ts`
 - `mkinvpos()`: `packages/content/src/invokearea.ts`
-- `mklev()`: `packages/content/src/graveyard.ts`, `packages/content/src/zoo.ts`
+- `mklev()`: `packages/content/src/graveyard.ts`, `packages/content/src/zoo.ts`, `packages/core/src/engine.ts`, `packages/core/src/types/mod.ts`
 - `mksink()`: `packages/content/src/mklev.ts`
 - `mkstairs()`: `packages/content/src/rogue.ts`, `packages/content/src/sp_lev.ts`
 - `mktrap()`: `packages/content/src/mklev.ts`, `packages/core/src/traps.ts`

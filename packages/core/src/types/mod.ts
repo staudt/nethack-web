@@ -1142,6 +1142,33 @@ export interface Ctx {
   /** Stops a multi-turn action after the current step. */
   interrupt(): void;
   endGame(over: GameOver): void;
+  /**
+   * m31: the payload of bones file `key` when the engine's bones source has one this game can
+   * use (the bones format, this `SAVE_VERSION` and exactly this game's mod list), else null. The
+   * file is recorded in the step's `StepResult.bones.read` (the host copies it into the replay,
+   * so the replay reproduces without the device); `keep` asks the host not to delete it from the
+   * device. The payload is a copy: the hook owns it. ref: src/bones.c getbones()
+   */
+  loadBones(key: string, opts?: { keep?: boolean }): Json | null;
+  /**
+   * m31: runs `build` on a throwaway deep copy of the state, through a Ctx of its own (its own
+   * copy of the RNG; its events dropped; `ask`, `endGame`, `goToLevel`, `loadBones` and
+   * `saveBones` throw); a non-null result becomes bones file `key` (this game's mod list,
+   * `SAVE_VERSION`, the current turn) in the step's `StepResult.bones.made`. The live state and
+   * RNG never see `build`. `replace` lets the host overwrite a file of that key.
+   * ref: src/bones.c savebones()
+   */
+  saveBones(key: string, build: (ctx: Ctx) => Json | null, opts?: { replace?: boolean }): void;
+}
+
+/** m31: the level a `loadLevel` hook may supply: where it goes in this game's layout. */
+export interface NewLevelAt {
+  id: LevelId;
+  ref: LevelRef;
+  /** Absolute depth (ref: src/dungeon.c depth()). */
+  depth: number;
+  width: number;
+  height: number;
 }
 
 /**
@@ -1161,6 +1188,16 @@ export interface Hooks {
   /** Once, after the hero entity exists and before the first level is generated. */
   newGame(ctx: Ctx, hero: EntityId): void;
   newLevel(ctx: Ctx, level: Level): void;
+  /**
+   * m31: before a level is generated (at new game and on first visits), before any generation
+   * draw (ref: src/mklev.c mklev(): getbones() before makelevel()). A hook that supplies the level
+   * calls `install(level)` once (core rewrites its `id`, `dungeon`, `dlevel`, `depth` and branch
+   * target to `at`, stores it with blank memory and returns it; a level of another size throws),
+   * places its entities and returns true: the first true wins, and core neither generates the
+   * level nor runs the `newLevel` hooks for it. A hook that returns false must not install.
+   * `state.currentLevel` is still the level the hero is leaving ('' at new game).
+   */
+  loadLevel(ctx: Ctx, at: NewLevelAt, install: (level: Level) => Level): boolean;
   /**
    * After the hero arrives on a level: once at the start of a new game (`from` null, after she
    * is placed on the up stairs; ref: src/allmain.c newgame() makedog()), and after each

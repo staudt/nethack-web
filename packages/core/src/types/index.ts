@@ -12,3 +12,5 @@ export type * from './mod';
 export type * from './view';
 export type * from './client';
 export type * from './protocol';
+export type * from './bones';
+export { BONES_FORMAT } from './bones';

@@ -4,6 +4,7 @@ import type { Level } from './level';
 import type { GameEvent } from './event';
 import type { Prompt } from './prompt';
 import type { PlayerAction } from './action';
+import type { BonesIO } from './bones';
 
 export interface Timer {
   at: number;
@@ -117,4 +118,6 @@ export interface StepResult {
   prompt: Prompt | null;
   /** True while `state.occupation` is set: send `{ type: 'continue' }` for the next move. */
   continuing: boolean;
+  /** m31: the bones files this step (or new game) read and made; absent when none. */
+  bones?: BonesIO;
 }

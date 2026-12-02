@@ -24,6 +24,7 @@ import {
   type Prompt,
   type Registry,
   type Rng,
+  type BonesSource,
   type Character,
 } from '@nh/core';
 import {
@@ -52,6 +53,8 @@ export interface SoakOptions {
    * `noteWallwalkers()`.
    */
   wallwalk?: WallwalkRecord;
+  /** m31: where the game finds bones files (default: none, so it never finds any). */
+  bones?: BonesSource;
 }
 
 export interface SoakViolation {
@@ -186,7 +189,7 @@ const isMod = (a: PlayerAction, id: string): boolean => a.type === 'mod' && a.ac
  * answered generically by kind. Checks invariants as it goes.
  */
 export function soak(mods: readonly Mod[], opts: SoakOptions): SoakResult {
-  const engine = createEngine(mods);
+  const engine = createEngine(mods, opts.bones ? { bones: opts.bones } : {});
   const { state } = engine.newGame({
     seed: opts.seed,
     ...(opts.width !== undefined ? { width: opts.width } : {}),

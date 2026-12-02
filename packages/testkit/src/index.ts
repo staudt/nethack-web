@@ -10,7 +10,7 @@ export type {
   ScenarioOptions,
   ScenarioResult,
 } from './scenario';
-export { runReplay, recordGame } from './replay';
+export { runReplay, recordGame, bonesSource } from './replay';
 export type { ReplayResult } from './replay';
 export {
   ARTIFACT_BASES,

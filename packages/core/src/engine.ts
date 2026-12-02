@@ -20,16 +20,25 @@ import { allContents, sightBlockers, topObjects } from './objects';
 import { createQuery } from './query';
 import { loadMods, requireTerrains } from './registry';
 import { createRng, newRngStates } from './rng';
-import { parseSave, serializeSave } from './save';
+import { parseSave, sameMods, serializeSave, SAVE_VERSION } from './save';
 import { getLevel, getPlayer, playerPos } from './state';
 import { advanceTime } from './turn';
 import type { PlayerAction } from './types/action';
+import { BONES_FORMAT, type BonesFile, type BonesIO, type BonesSource } from './types/bones';
 import type { DefId, Json, Pos } from './types/common';
 import { NORMAL_SPEED } from './types/entity';
 import type { Character } from './types/entity';
 import type { GameEvent } from './types/event';
 import type { Level, LevelRef } from './types/level';
-import type { ActionDef, Ctx, LevelRect, Mod, Registry, TeleRegionDef } from './types/mod';
+import type {
+  ActionDef,
+  Ctx,
+  LevelRect,
+  Mod,
+  NewLevelAt,
+  Registry,
+  TeleRegionDef,
+} from './types/mod';
 import type { Replay } from './types/protocol';
 import type { Rng } from './types/rng';
 import type { CoreQuery } from './types/query';
@@ -87,6 +96,11 @@ export interface Engine {
 export interface EngineOptions {
   /** Terrain ids the level generator uses. Defaults to the vanilla `nh:` set. */
   terrain?: LevelTerrain;
+  /**
+   * m31: where `ctx.loadBones()` finds bones files (the host's pool from the device, or a
+   * replay's `bones`). Without one no game ever finds bones (tests, soaks, the golden run).
+   */
+  bones?: BonesSource;
 }
 
 export class UnknownActionError extends Error {
@@ -113,9 +127,28 @@ function checkPosition(level: Level, value: Json): void {
   if (!ok) throw new Error(`A position answer must be null or {x, y} on the level`);
 }
 
+/** A JSON deep copy (bones files and the state copy `saveBones()` builds on are JSON-plain). */
+const jsonCopy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+/** A bones file this game can load as `key`: the format, this save version, the same mods. */
+function usableBones(file: BonesFile | null, key: string, state: GameState): file is BonesFile {
+  return (
+    typeof file === 'object' &&
+    file !== null &&
+    file.format === BONES_FORMAT &&
+    file.version === SAVE_VERSION &&
+    file.key === key &&
+    typeof file.turn === 'number' &&
+    file.data !== undefined &&
+    Array.isArray(file.mods) &&
+    sameMods(file.mods, state.mods)
+  );
+}
+
 export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): Engine {
   const registry = loadMods(mods);
   const terrain = opts.terrain ?? VANILLA_TERRAIN;
+  const bonesSource = opts.bones ?? null;
   requireTerrains(registry, Object.values(terrain), 'levelgen');
 
   /**
@@ -230,7 +263,61 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
     return null;
   };
 
-  const makeCtx = (state: GameState, events: GameEvent[]): Ctx & { interrupted: boolean } => {
+  /**
+   * m31: the `loadLevel` hooks for the level `ref` about to be made (ref: src/mklev.c mklev():
+   * getbones() before makelevel()): the level a hook installed, or null to generate it.
+   */
+  const supplyLevel = (
+    state: GameState,
+    ctx: Ctx,
+    ref: LevelRef,
+    width: number,
+    height: number,
+  ): Level | null => {
+    const hooks = registry.hooks('loadLevel');
+    if (hooks.length === 0) return null;
+    const at: NewLevelAt = {
+      id: levelIdFor(state, ref),
+      ref: { dungeon: ref.dungeon, dlevel: ref.dlevel },
+      depth: depthOf(state, ref),
+      width,
+      height,
+    };
+    const branch = levelStairs(state, ref).branch;
+    const box: { level: Level | null } = { level: null };
+    const install = (level: Level): Level => {
+      if (box.level) throw new Error(`Level '${at.id}' was already installed`);
+      if (level.width !== width || level.height !== height)
+        throw new RangeError(
+          `A ${level.width}x${level.height} level cannot be installed as '${at.id}' (${width}x${height})`,
+        );
+      // the new game's layout: its id, place and depth, and where its branch stairs lead
+      level.id = at.id;
+      level.dungeon = ref.dungeon;
+      level.dlevel = ref.dlevel;
+      level.depth = at.depth;
+      if (level.branch && branch) level.branch = { ...level.branch, to: { ...branch.to } };
+      state.levels[at.id] = level;
+      state.memory[at.id] = newMemory(level);
+      box.level = level;
+      return level;
+    };
+    for (const h of hooks) {
+      const took = h.fn(ctx, { ...at, ref: { ...at.ref } }, install);
+      if (took && !box.level)
+        throw new Error(`A loadLevel hook of '${h.mod}' returned true without installing a level`);
+      if (took) return box.level;
+      if (box.level)
+        throw new Error(`A loadLevel hook of '${h.mod}' installed '${at.id}' but returned false`);
+    }
+    return null;
+  };
+
+  const makeCtx = (
+    state: GameState,
+    events: GameEvent[],
+    io: BonesIO,
+  ): Ctx & { interrupted: boolean } => {
     const ctx: Ctx & { interrupted: boolean } = {
       state,
       rng: createRng(state.rng.core),
@@ -258,6 +345,39 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
         for (const inner of allContents(state, id)) delete state.entities[String(inner)];
         delete state.entities[String(id)];
       },
+      loadBones(key, o) {
+        const file = bonesSource?.get(key) ?? null;
+        if (!usableBones(file, key, state)) return null;
+        const copy = jsonCopy(file);
+        io.read.push({ file: copy, keep: o?.keep === true });
+        return jsonCopy(copy.data);
+      },
+      saveBones(key, build, o) {
+        // savebones() on a throwaway copy: the dying game's state, RNG and events never see it
+        const copy = jsonCopy(state);
+        const inner = makeCtx(copy, [], { read: [], made: [] });
+        const refuse = (what: string) => (): never => {
+          throw new Error(`saveBones() must not ${what}`);
+        };
+        inner.ask = refuse('ask prompts');
+        inner.endGame = refuse('end the game');
+        inner.goToLevel = refuse('change level');
+        inner.loadBones = refuse('load bones');
+        inner.saveBones = refuse('save bones');
+        const data = withIdCache(() => build(inner));
+        if (data === null) return;
+        io.made.push({
+          file: {
+            format: BONES_FORMAT,
+            version: SAVE_VERSION,
+            mods: state.mods.map((m) => ({ id: m.id, version: m.version })),
+            key,
+            turn: state.turn,
+            data: jsonCopy(data),
+          },
+          replace: o?.replace === true,
+        });
+      },
       goToLevel(to, where) {
         const layout = dungeonLayout(state, to.dungeon);
         if (
@@ -271,10 +391,14 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
         const fromPos = playerPos(state);
         let level = state.levels[id];
         if (!level) {
-          level = makeLevel(state, ctx.rng, to, current.width, current.height);
-          state.levels[id] = level;
-          state.memory[id] = newMemory(level);
-          for (const h of registry.hooks('newLevel')) h.fn(ctx, level);
+          // m31: a mod may supply the level (bones) instead of generating it
+          level = supplyLevel(state, ctx, to, current.width, current.height) ?? undefined;
+          if (!level) {
+            level = makeLevel(state, ctx.rng, to, current.width, current.height);
+            state.levels[id] = level;
+            state.memory[id] = newMemory(level);
+            for (const h of registry.hooks('newLevel')) h.fn(ctx, level);
+          }
         }
         // ref: src/do.c goto_level(): `up = depth(newlevel) < depth(&u.uz)`; without stairs
         // (falling, level teleport) or a branch's stairs, u_on_rndspot(up) (u_on_sstairs())
@@ -494,11 +618,12 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
     actor.energy -= cost;
   };
 
-  const result = (state: GameState, events: GameEvent[]): StepResult => ({
+  const result = (state: GameState, events: GameEvent[], io: BonesIO): StepResult => ({
     state,
     events,
     prompt: state.pendingPrompt?.prompt ?? null,
     continuing: state.occupation !== null,
+    ...(io.read.length > 0 || io.made.length > 0 ? { bones: io } : {}),
   });
 
   function newGame({
@@ -537,7 +662,8 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
       occupation: null,
     };
     const events: GameEvent[] = [];
-    const ctx = makeCtx(state, events);
+    const io: BonesIO = { read: [], made: [] };
+    const ctx = makeCtx(state, events, io);
     // ref: src/allmain.c newgame(): u_init() before mklev() so generation can use the hero's level
     const id = state.nextEntityId++;
     state.playerId = id;
@@ -554,24 +680,29 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
     state.dungeons = rollDungeons(ctx.rng, registry.dungeons);
     for (const h of registry.hooks('newGame')) h.fn(ctx, id);
     const top = { dungeon: rootDungeon(state).id, dlevel: 1 };
-    const level = makeLevel(state, ctx.rng, top, width, height);
+    // m31: a mod may supply the first level too (bones on DL1)
+    const loaded = supplyLevel(state, ctx, top, width, height);
+    const level = loaded ?? makeLevel(state, ctx.rng, top, width, height);
     state.currentLevel = level.id;
-    state.levels[level.id] = level;
-    state.memory[level.id] = newMemory(level);
-    for (const h of registry.hooks('newLevel')) h.fn(ctx, level);
+    if (!loaded) {
+      state.levels[level.id] = level;
+      state.memory[level.id] = newMemory(level);
+      for (const h of registry.hooks('newLevel')) h.fn(ctx, level);
+    }
     // ref: src/allmain.c newgame() u_on_upstairs(), then makedog() and the like
     placeHero(state, level, level.up ?? level.branch?.pos ?? null);
     for (const h of registry.hooks('levelChange'))
       h.fn(ctx, { from: null, fromPos: null, to: level.id });
     refreshVision(state);
     events.unshift({ type: 'msg', key: 'welcome', params: welcomeParams(registry, player) });
-    return result(state, events);
+    return result(state, events, io);
   }
 
   function step(state: GameState, action: PlayerAction): StepResult {
     if (state.gameOver) throw new Error('The game is over');
     const events: GameEvent[] = [];
-    const ctx = makeCtx(state, events);
+    const io: BonesIO = { read: [], made: [] };
+    const ctx = makeCtx(state, events, io);
 
     const pending = state.pendingPrompt;
     if (pending || action.type === 'answer') {
@@ -590,14 +721,14 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
       refreshVision(state);
       if (cost === 0 || ctx.interrupted || state.gameOver || state.pendingPrompt)
         state.occupation = null;
-      return result(state, events);
+      return result(state, events, io);
     }
 
     // A multi-turn action runs one move per step: `continue` performs its next move, any
     // other action cancels it first (ref: NetHack interrupting an occupation).
     let act: PlayerAction = action;
     if (action.type === 'continue') {
-      if (!state.occupation) return result(state, events);
+      if (!state.occupation) return result(state, events, io);
       act = state.occupation.action;
     } else {
       state.occupation = null;
@@ -607,7 +738,7 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
       state.occupation = { action: JSON.parse(JSON.stringify(act)) as PlayerAction, data: null };
     if (registry.hooks('beforeAction').some((h) => h.fn(ctx, act) === 'cancel')) {
       state.occupation = null;
-      return result(state, events);
+      return result(state, events, io);
     }
     const cost = def.perform(ctx, act);
     spend(state, def, cost);
@@ -623,7 +754,7 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
       !state.pendingPrompt &&
       (def.continues?.(ctx, act) ?? false);
     if (!keep) state.occupation = null;
-    return result(state, events);
+    return result(state, events, io);
   }
 
   const engine: Engine = {
@@ -635,11 +766,19 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
     stepAll(state, action) {
       let r = engine.step(state, action);
       const events = [...r.events];
+      const io: BonesIO = { read: [...(r.bones?.read ?? [])], made: [...(r.bones?.made ?? [])] };
       for (let i = 0; r.continuing && i < MAX_REPEAT; i++) {
         r = engine.step(state, { type: 'continue' });
         events.push(...r.events);
+        io.read.push(...(r.bones?.read ?? []));
+        io.made.push(...(r.bones?.made ?? []));
       }
-      return { ...r, events };
+      const { bones: _last, ...rest } = r;
+      return {
+        ...rest,
+        events,
+        ...(io.read.length > 0 || io.made.length > 0 ? { bones: io } : {}),
+      };
     },
 
     query: (state) => createQuery(registry, state),

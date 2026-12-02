@@ -122,6 +122,8 @@ export function createQuery(registry: Registry, state: GameState): CoreQuery {
         ask: forbidden('ask prompts'),
         interrupt: forbidden('interrupt'),
         endGame: forbidden('end the game'),
+        loadBones: forbidden('load bones'),
+        saveBones: forbidden('save bones'),
       };
       if (state.gameOver || state.pendingPrompt) return [];
       if (t.kind === 'item' && state.entities[String(t.id)]?.c.item?.carriedBy !== state.playerId)

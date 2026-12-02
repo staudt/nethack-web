@@ -1,7 +1,8 @@
 import { vanillaMod } from '@nh/content';
 import { describe, expect, test } from 'vitest';
 import { randomActions } from './helpers/actions';
-import { recordGame, runReplay } from '../src/index';
+import { BONES_FORMAT, SAVE_VERSION, type BonesFile } from '@nh/core';
+import { bonesSource, recordGame, runReplay } from '../src/index';
 
 describe('replay', () => {
   // A seed whose hero survives this random walk (the walk doesn't fight back or answer prompts,
@@ -54,5 +55,35 @@ describe('replay', () => {
     expect(() => runReplay([vanillaMod], rec)).toThrow(/mod mismatch/);
     rec.mods = [];
     expect(() => runReplay([vanillaMod], rec)).toThrow(/mod mismatch/);
+  });
+});
+
+describe('bonesSource (m31)', () => {
+  const file = (key: string, n: number): BonesFile => ({
+    format: BONES_FORMAT,
+    version: SAVE_VERSION,
+    mods: [],
+    key,
+    turn: n,
+    data: n,
+  });
+
+  test('hands out each file once, the first of a key first, as copies', () => {
+    const files = [file('D0.5', 1), file('D0.6', 2), file('D0.5', 3)];
+    const src = bonesSource(files);
+    expect(src.get('D0.7')).toBeNull();
+    const first = src.get('D0.5');
+    expect(first?.turn).toBe(1);
+    expect(first).not.toBe(files[0]);
+    expect(src.get('D0.5')?.turn).toBe(3);
+    expect(src.get('D0.5')).toBeNull();
+    expect(src.get('D0.6')?.turn).toBe(2);
+  });
+
+  test('a game recorded without a source reads none; its replay has no bones', () => {
+    const rec = recordGame([vanillaMod], { seed: 6, width: 80, height: 21 }, []);
+    expect(rec.bones).toBeUndefined();
+    expect(rec.made).toEqual([]);
+    expect(runReplay([vanillaMod], rec).hash).toBe(rec.hash);
   });
 });
