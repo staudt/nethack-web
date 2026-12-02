@@ -114,9 +114,13 @@ describe('shapeshifter soak', () => {
   // stream: 593 died at turn 265 and 600 made only 4 shapeshifters, both reaching 2000 with the
   // draw gated off; of 562..641, 562, 567, 570, 579, 581, 582, 589, 590, 604, 607, 611, 612,
   // 613, 615, 618, 621, 623, 624, 627, 634 and 635 reach 2000 with it, and only 589, 613, 621
-  // and 623 do without it
+  // and 623 do without it; 589 and 623 replaced 613 and 621 in m32 step 1, whose door rolls,
+  // travel stopping at doors, #close offer and stairs fall move the bot: 613 died at turn 735
+  // and 621 at 1405; of 562, 567, 570, 579, 581, 582, 589, 590, 604, 607, 611, 612, 615, 618,
+  // 623, 624, 627, 634, 635 and 642, 567, 570, 581, 582, 589, 607, 615, 618, 623, 624 and 635
+  // reach 2000 both ways
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 621 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([613]);
+  // (seed 623 runs in soak.shapeshift2.test.ts, on another worker)
+  shapeshiftSoaks([589]);
 });

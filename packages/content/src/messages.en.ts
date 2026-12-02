@@ -31,6 +31,7 @@ import { zapMessagesEn } from './zap.en';
 import { applyMessagesEn } from './apply.en';
 import { glassMessagesEn } from './glass.en';
 import { lockMessagesEn } from './lock.en';
+import { doorMessagesEn } from './door.en';
 import { knoxMessagesEn } from './knox.en';
 import { questMessagesEn } from './quest.en';
 import { questPgrMessagesEn } from './questpgr.en';
@@ -137,6 +138,7 @@ export const messagesEn: Record<string, string> = {
   ...glassMessagesEn,
   ...wizardMessagesEn,
   ...lockMessagesEn,
+  ...doorMessagesEn,
   ...rogueMessagesEn,
   ...knoxMessagesEn,
   ...questMessagesEn,

@@ -33,7 +33,7 @@ import {
 } from '@nh/core';
 import { isPool, mInAir, monLiquidOk } from './liquid';
 import { mApType, seemimic } from './mimicstate';
-import { stumbleOnDoorMimic, stumbleOntoMimic } from './mimic';
+import { stumbleOntoMimic } from './mimic';
 import { heroAttack, monsterIdAt } from './combat';
 import { escapeFromStickyMon, impairedDir, ustuck } from './hackmove';
 import { airTurbulence, maybeAdjustHeroBubble, waterTurbulence } from './bubbles';
@@ -57,7 +57,9 @@ import { wormCross } from './worm';
 import { mAt } from './wormstate';
 import { epriOf } from './epri';
 import { eshkOf } from './eshk';
-import { P, hasProp, protFromShapeChangers, wornIn } from './props';
+import { P, hasProp, maybeHalfPhys, protFromShapeChangers, wornIn } from './props';
+import { losehp } from './hp';
+import { selftouch } from './stonetouch';
 import { T, isSdoorId, setTerrain, surfaceKey, terrainIdAt } from './terrain';
 import { cvtSdoorToDoor, isWaterLevel } from './levelflags';
 import { questDescentBlocked } from './questgate';
@@ -103,9 +105,7 @@ import { enterEndgame } from './endgame';
 import { recbranchMapseen } from './mapseen';
 import { escapeDungeon } from './endstate';
 import { mysteriousForce } from './mysteryforce';
-import { doorTrapped } from './btrapstate';
-import { bTrapped, blowDoor } from './btrapped';
-import { SHOP_DOOR_COST } from './shopdamage';
+import { closedDoorMove, doopenIndir } from './door';
 import { fightWeb } from './web';
 import { nohands, verysmall } from './mondata';
 import { heroForm, uPassesWalls, uThrowsRocks } from './upoly';
@@ -136,37 +136,6 @@ function dirTo(from: Pos, to: Pos): Dir | null {
   const dy = to.y - from.y;
   if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1) return null;
   return DIR_LIST.find((d) => DIRS[d].x === dx && DIRS[d].y === dy) ?? null;
-}
-
-/**
- * Turns the closed door at `at` into the open door matching its wall orientation: a door in a
- * vertical wall has rock/wall to its north and south.
- * ref: src/lock.c doopen_indir(), src/monmove.c postmov() (D_ISOPEN)
- */
-export function openDoorAt(ctx: Ctx, level: Level, at: Pos): void {
-  const passableAt = (x: number, y: number): boolean => {
-    if (!inBounds(level, x, y)) return false;
-    const id = level.palette[level.cells[cellIndex(level, x, y)] ?? 0];
-    return id !== undefined && ctx.defs.terrain(id).passable;
-  };
-  const vertical = !passableAt(at.x, at.y - 1) && !passableAt(at.x, at.y + 1);
-  setTerrain(level, at.x, at.y, vertical ? T.door_open_v : T.door_open_h);
-}
-
-/**
- * The hero opens the closed door at `at`: "The door opens.", and a trapped one blows up
- * ("KABOOM!!  The door was booby-trapped!") leaving an empty doorway.
- * ref: src/lock.c doopen_indir() (the door always opens: see DEVIATIONS, Doors)
- */
-function openDoor(ctx: Ctx, level: Level, at: Pos): void {
-  const trapped = doorTrapped(ctx, level.id, at.x, at.y);
-  openDoorAt(ctx, level, at);
-  ctx.emit({ type: 'doorOpened', pos: at });
-  ctx.emit({ type: 'msg', key: 'door.opens' });
-  if (trapped) {
-    blowDoor(ctx, level, at.x, at.y, SHOP_DOOR_COST);
-    bTrapped(ctx, 'door', true); // FINGER
-  }
 }
 
 /**
@@ -902,19 +871,18 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region', nopick = false)
     return smudged(ctx, level, from, to, swapWithPet(ctx, vmon, from, to, dir));
   if (check.ok) return smudged(ctx, level, from, to, stepTo(ctx, level, from, to));
   if (underwaterObstacle(ctx, level, to, check.reason)) return 0;
+  // ref: test_move(): closed_door() is tested before the diagonal rule, so a closed door is
+  // opened (or bumped) diagonally too
+  if (check.reason === 'diagonalDoor') {
+    const tid = terrainIdAt(level, to.x, to.y);
+    const door = tid === undefined ? undefined : ctx.defs.terrain(tid).door;
+    if (door === 'closed' || door === 'locked') return closedDoorMove(ctx, from, to);
+  }
   switch (check.reason) {
-    case 'closedDoor': {
-      // ref: src/hack.c test_move() flags.autoopen -> src/lock.c doopen_indir()
-      if (noHandsToOpen(ctx)) return 0;
-      openDoor(ctx, level, to);
-      return NORMAL_SPEED;
-    }
-    case 'lockedDoor': {
-      // ref: src/hack.c test_move() closed_door(): locked, so no time passes
-      if (noHandsToOpen(ctx)) return 0;
-      ctx.emit({ type: 'msg', key: 'door.locked' });
-      return 0;
-    }
+    case 'closedDoor':
+    case 'lockedDoor':
+      // ref: src/hack.c test_move() closed_door(): flags.autoopen -> src/lock.c doopen_indir()
+      return closedDoorMove(ctx, from, to);
     case 'blocked':
     case 'diagonalDoor': {
       // ref: src/hack.c domove() context.move = 0; nothing is printed without mention_walls
@@ -1075,21 +1043,10 @@ function fallingMonster(ctx: Ctx): void {
 }
 
 /**
- * Open an adjacent door the hero knows as closed, in any of the eight directions. A locked one
- * says so and takes no time; opening never sticks (see DEVIATIONS: Doors).
+ * Open an adjacent door the hero knows as closed, in any of the eight directions: the roll may
+ * fail ("The door resists!"); a locked one offers her unlocking tool.
  * ref: src/lock.c doopen(), doopen_indir()
  */
-/**
- * "You can't open anything -- you have no hands!" for a polymorphed form without hands (no
- * time). ref: src/lock.c doopen_indir()
- */
-function noHandsToOpen(ctx: Ctx): boolean {
-  const form = heroForm(ctx);
-  if (!form || !nohands(form)) return false;
-  ctx.emit({ type: 'msg', key: 'door.nohands' });
-  return true;
-}
-
 const open: ActionDef = {
   id: 'nh:open',
   labelKey: 'action.open',
@@ -1116,39 +1073,8 @@ const open: ActionDef = {
     const raw = action.type === 'mod' ? (action.args as { dir?: unknown } | undefined)?.dir : null;
     const dir = DIR_LIST.find((d) => d === raw);
     if (!dir) return 0;
-    if (noHandsToOpen(ctx)) return 0;
-    // ref: src/lock.c doopen_indir(): "You can't reach over the edge of the pit.", no time
-    if (uInPit(ctx)) {
-      ctx.emit({ type: 'msg', key: 'trap.pit.cant_reach' });
-      return 0;
-    }
     const from = playerAt(ctx);
-    const to = { x: from.x + DIRS[dir].x, y: from.y + DIRS[dir].y };
-    const level = getLevel(ctx.state);
-    // "That closed door actually is a giant mimic!"
-    const mid = inBounds(level, to.x, to.y) ? monsterIdAt(ctx, to, level.id) : null;
-    if (stumbleOnDoorMimic(ctx, mid === null ? null : ctx.state.entities[String(mid)]))
-      return NORMAL_SPEED;
-    const id = inBounds(level, to.x, to.y)
-      ? level.palette[level.cells[cellIndex(level, to.x, to.y)] ?? 0]
-      : undefined;
-    const door = id === undefined ? undefined : ctx.defs.terrain(id).door;
-    if (door === 'locked') {
-      ctx.emit({ type: 'msg', key: 'door.locked' });
-      return 0;
-    }
-    if (door !== 'closed') {
-      const key =
-        door === undefined
-          ? 'door.none'
-          : door === 'doorway'
-            ? 'door.no_door'
-            : 'door.already_open';
-      ctx.emit({ type: 'msg', key });
-      return 0;
-    }
-    openDoor(ctx, level, to);
-    return NORMAL_SPEED;
+    return doopenIndir(ctx, { x: from.x + DIRS[dir].x, y: from.y + DIRS[dir].y });
   },
 };
 
@@ -1398,17 +1324,29 @@ function goDownStairs(ctx: Ctx): number {
 }
 
 /**
- * Going down the stairs (or a ladder) burdened or fumbling, a rider who does not fly falls: "You
- * fall down the stairs." and off her steed (the fall's own damage, not the tumble's `rnd(3)`).
- * ref: src/do.c goto_level() (at_stairs, down: only the steed's case; on foot the fall is not
- * ported, DEVIATIONS "Fumbling"; no Punished)
+ * Arriving down the stairs (or a ladder): flying, "You fly down the stairs." ("along the
+ * ladder"); burdened or fumbling, "You fall down the stairs.": a rider falls off her steed (the
+ * fall's own damage), else `rnd(3)` ("tumbling down a flight of stairs", "falling off a ladder"),
+ * then a wielded cockatrice corpse is touched ("Falling, you touch ...").
+ * ref: src/do.c goto_level() (at_stairs, down; no Punished, no ordinary descent line)
  */
 function stairsFall(ctx: Ctx, ladder: boolean): void {
-  if (!riding(ctx.state) || flying(ctx)) return;
+  if (flying(ctx)) {
+    ctx.emit({ type: 'msg', key: ladder ? 'stairs.fly_down_ladder' : 'stairs.fly_down' });
+    return;
+  }
   const h = getPlayer(ctx.state);
   if (nearCapacity(ctx.state, ctx.defs, h.id) === 0 && !hasProp(h, P.FUMBLING)) return;
   ctx.emit({ type: 'msg', key: ladder ? 'stairs.fall_ladder' : 'stairs.fall' });
-  dismountSteed(ctx, 'fell'); // falling off steed has its own losehp() call
+  if (riding(ctx.state))
+    dismountSteed(ctx, 'fell'); // falling off steed has its own losehp() call
+  else
+    losehp(
+      ctx,
+      maybeHalfPhys(ctx.state, ctx.rng.rnd(3)),
+      ladder ? '@killer.ladder_fall' : '@killer.stairs_tumble',
+    );
+  if (!ctx.state.gameOver) selftouch(ctx, 'stone.falling_you');
 }
 
 // ref: src/do.c doup()

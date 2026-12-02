@@ -1,6 +1,7 @@
 import { meltIce, registerIce } from './ice';
 import type { Mod } from '@nh/core';
 import { ACTIONS } from './actions';
+import { DOOR_ACTIONS } from './door';
 import { BRAINS } from './brains';
 import { MONSTERS } from './monsters';
 import { OBJECTS, APPEARANCES } from './objects';
@@ -148,6 +149,7 @@ export const vanillaMod: Mod = {
     for (const r of RACES) api.defineRace(r);
     for (const r of ROLES) api.defineRole(r);
     for (const a of ACTIONS) api.defineAction(a);
+    for (const a of DOOR_ACTIONS) api.defineAction(a);
     for (const a of TRAVEL_ACTIONS) api.defineAction(a);
     for (const a of RUN_ACTIONS) api.defineAction(a);
     for (const a of ITEM_ACTIONS) api.defineAction(a);

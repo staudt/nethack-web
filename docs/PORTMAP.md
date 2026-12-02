@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-281 NetHack files, 7272 citations.
+281 NetHack files, 7286 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1979,7 +1979,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/hack.c
 
-- (file): `packages/content/src/dog.en.ts`, `packages/content/src/drown.ts`, `packages/content/src/eshk.ts`, `packages/content/src/run.ts`, `packages/content/src/shk.en.ts`, `packages/content/src/steed.ts`, `packages/content/src/zoo.ts`, `packages/testkit/src/invariants.ts`
+- (file): `packages/content/src/dog.en.ts`, `packages/content/src/door.ts`, `packages/content/src/drown.ts`, `packages/content/src/eshk.ts`, `packages/content/src/run.ts`, `packages/content/src/shk.en.ts`, `packages/content/src/steed.ts`, `packages/content/src/zoo.ts`, `packages/testkit/src/invariants.ts`
 - `Known_wwalking()`: `packages/content/src/uwater.ts`
 - `accessible()`: `packages/content/src/muse.ts`
 - `air_turbulence()`: `packages/content/src/bubbles.ts`, `packages/content/src/messages.en.ts`
@@ -2022,6 +2022,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `may_dig()`: `packages/content/src/mdig.ts`
 - `may_passwall()`: `packages/content/src/mdig.ts`
 - `maybe_smudge_engr()`: `packages/content/src/engr.ts`
+- `maybe_wail()`: `packages/content/src/door.en.ts`, `packages/content/src/wail.ts`
 - `money_cnt()`: `packages/content/src/detectobj.ts`, `packages/content/src/dosit.ts`, `packages/content/src/stats.ts`
 - `monster_nearby()`: `packages/content/src/eat.ts`
 - `monstinroom()`: `packages/content/src/zoo.ts`
@@ -2042,7 +2043,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `spoteffects()`: `packages/content/src/actions.ts`, `packages/content/src/levitation.ts`, `packages/content/src/trap.ts`
 - `squeezeablylightinvent()`: `packages/content/src/moverock.ts`
 - `swim_move_danger()`: `packages/content/src/actions.ts`, `packages/content/src/drown.ts`
-- `test_move()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.en.ts`, `packages/content/src/moverock.ts`, `packages/content/src/run.ts`, `packages/content/src/travel.ts`, `packages/content/src/worm.en.ts`, `packages/core/src/movement.ts`, `packages/core/src/path.ts`
+- `test_move()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.en.ts`, `packages/content/src/door.en.ts`, `packages/content/src/door.ts`, `packages/content/src/moverock.ts`, `packages/content/src/run.ts`, `packages/content/src/travel.ts`, `packages/content/src/worm.en.ts`, `packages/core/src/movement.ts`, `packages/core/src/path.ts`
 - `trapmove()`: `packages/content/src/actions.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trap.ts`
 - `u_maybe_impaired()`: `packages/content/src/hackmove.ts`
 - `u_simple_floortyp()`: `packages/content/src/drown.ts`
@@ -2165,19 +2166,20 @@ whole. A missing function may still be ported under a citation this parser canno
 - `boxlock()`: `packages/content/src/zap.en.ts`, `packages/content/src/zap.ts`
 - `breakchestlock()`: `packages/content/src/force.ts`
 - `chest_shatter_msg()`: `packages/content/src/force.ts`, `packages/content/src/potionhit.ts`
+- `doclose()`: `packages/content/src/door.en.ts`, `packages/content/src/door.ts`
 - `doforce()`: `packages/content/src/force.ts`
 - `doopen()`: `packages/content/src/actions.ts`
-- `doopen_indir()`: `packages/content/src/actions.ts`
+- `doopen_indir()`: `packages/content/src/actions.ts`, `packages/content/src/door.en.ts`, `packages/content/src/door.ts`, `packages/content/src/lock.ts`
 - `doorlock()`: `packages/content/src/rogue.en.ts`, `packages/content/src/zap.en.ts`, `packages/content/src/zap.ts`
 - `forcelock()`: `packages/content/src/force.ts`
 - `lock_action()`: `packages/content/src/lock.en.ts`, `packages/content/src/lock.ts`, `packages/content/src/lockstate.ts`
 - `maybe_reset_pick()`: `packages/content/src/lock.ts`
-- `obstructed()`: `packages/content/src/zap.ts`
+- `obstructed()`: `packages/content/src/door.en.ts`, `packages/content/src/door.ts`, `packages/content/src/zap.ts`
 - `pick_lock()`: `packages/content/src/lock.en.ts`, `packages/content/src/lock.ts`
 - `picking_lock()`: `packages/content/src/lockstate.ts`
 - `picklock()`: `packages/content/src/lock.en.ts`, `packages/content/src/lock.ts`
 - `reset_pick()`: `packages/content/src/lock.ts`
-- `stumble_on_door_mimic()`: `packages/content/src/mimic.ts`
+- `stumble_on_door_mimic()`: `packages/content/src/door.ts`, `packages/content/src/mimic.ts`
 - `u_have_forceable_weapon()`: `packages/content/src/force.ts`
 
 ## src/makemon.c
@@ -2690,7 +2692,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `monhaskey()`: `packages/content/src/monmove.ts`
 - `monnear()`: `packages/content/src/muse.ts`
 - `onscary()`: `packages/content/src/music.ts`, `packages/content/src/scary.ts`
-- `postmov()`: `packages/content/src/actions.ts`, `packages/content/src/dogmove.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/monmove.ts`, `packages/content/src/shapeshift.ts`
+- `postmov()`: `packages/content/src/dogmove.ts`, `packages/content/src/door.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/monmove.ts`, `packages/content/src/shapeshift.ts`
 - `release_hero()`: `packages/content/src/engulf.ts`
 - `set_apparxy()`: `packages/content/src/apparxy.ts`
 - `soko_allow_web()`: `packages/content/src/web.ts`
@@ -2919,6 +2921,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `boh_loss()`: `packages/content/src/container.ts`
 - `carry_count()`: `packages/content/src/itemactions.ts`
 - `check_here()`: `packages/content/src/itemactions.ts`
+- `container_at()`: `packages/content/src/door.ts`
 - `do_boh_explosion()`: `packages/content/src/container.ts`
 - `do_loot_cont()`: `packages/content/src/container.ts`, `packages/content/src/lock.ts`, `packages/content/src/pickup.en.ts`
 - `doloot_core()`: `packages/content/src/container.ts`, `packages/content/src/pickup.en.ts`, `packages/content/src/saddling.ts`
@@ -3812,6 +3815,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `reward_untrap()`: `packages/content/src/untrap.ts`
 - `rnd_nextto_goodpos()`: `packages/content/src/drown.ts`, `packages/content/src/worm.ts`
 - `seetrap()`: `packages/content/src/trap.ts`
+- `selftouch()`: `packages/content/src/stonetouch.ts`, `packages/content/src/stoning.en.ts`
 - `set_utrap()`: `packages/content/src/trapstate.ts`
 - `sink_into_lava()`: `packages/content/src/drown.ts`
 - `sokoban_guilt()`: `packages/content/src/sokoban.ts`

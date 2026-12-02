@@ -33,6 +33,9 @@ export const stoningMessagesEn: Record<string, string> = {
   // cockatrice corpses
   'stone.hit_with': 'You hit {mon|the} with {item|the}.',
   'stone.fatal_mistake': 'Touching {item|an} is a fatal mistake.',
+  // ref: src/trap.c selftouch()
+  'stone.self_touch': '{who} touch the {mon} corpse.',
+  'stone.falling_you': 'Falling, you',
   'stone.wield_bare': 'You wield {item|the} in your bare hands.',
   'stone.throw_bare': 'You throw {item|the} with your bare hands.',
   'stone.kick_bare': 'You kick {item|the} with your bare feet.',

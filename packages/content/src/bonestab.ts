@@ -322,6 +322,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   vanquished: 'game',
   victual: 'game', // C's context.victual (restored only when not ghostly)
   vomiting: 'game',
+  wailmsg: 'game', // maybe_wail()'s last turn (wail.ts)
   weaponSlots: 'game',
   whoosh: 'game',
   wizBones: 'game', // wizard mode's bones questions (bonesopt.ts)

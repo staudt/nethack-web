@@ -1,4 +1,5 @@
 import { isSafemon } from './actions';
+import { doorBump } from './door';
 import {
   DIRS,
   DIR_LIST,
@@ -231,9 +232,13 @@ function runStep(ctx: Ctx, args: RunArgs): StepResult {
   const check = checkStep(level, cellRules(level, ctx.defs), here, dir);
   if (!attacking && check.ok && boulderStops(ctx, run, to)) return none;
   if (!attacking && !check.ok) {
-    // ref: src/hack.c test_move(): no auto-open while running; orthogonally it says so.
-    if (check.reason === 'closedDoor' && (s.dx === 0 || s.dy === 0))
-      ctx.emit({ type: 'msg', key: 'door.closed' });
+    // ref: src/hack.c test_move(): no auto-open while running; orthogonally she bumps into the
+    // door (blind, stunned, fumbling or clumsy: a move) or is told "That door is closed."
+    const door = check.reason === 'bounds' ? undefined : terrainAt(ctx, to.x, to.y).door;
+    if (door === 'closed' || door === 'locked') {
+      const cost = doorBump(ctx, here, to);
+      return { cost, interrupted: cost > 0 };
+    }
     return none;
   }
   const move = ctx.defs.actions.find((a) => a.handles === 'move');

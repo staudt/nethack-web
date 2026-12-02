@@ -32,14 +32,13 @@ import {
   type PromptOption,
   type TerrainDef,
 } from '@nh/core';
-import { setTerrain } from './actions';
 import { anyQuestArtifact, isQuestArtifact } from './artistate';
 import { monsterNearby } from './eat';
 import { pruneObjKnown, setLknown } from './items';
 import { xnameOf } from './objnam';
 import { canSpotMon, monNam } from './perception';
 import { P, heroHas } from './props';
-import { T } from './terrain';
+import { T, setTerrain } from './terrain';
 import { HERE } from './priority';
 import { KEY, PICKLOCK_ID, lockAction, lockData, xlockOf, type Xlock } from './lockstate';
 import { doorTrapped, isBoxTrapped, pruneBoxTraps, pruneDoorTraps } from './btrapstate';
@@ -355,8 +354,11 @@ function pickHere(ctx: Ctx, pick: Entity, only?: EntityId): number {
   return askBox(ctx, pick, { stage: 'box', pick: pick.id, boxes: boxes.map((b) => b.id) });
 }
 
-/** An adjacent door. ref: pick_lock() "not the hero's location; pick the lock in an adjacent door" */
-function pickDoor(ctx: Ctx, pick: Entity, dir: Dir): number {
+/**
+ * An adjacent door. `auto`: autounlock's question names the tool ("Unlock it with your skeleton
+ * key?"). ref: pick_lock() "not the hero's location; pick the lock in an adjacent door"
+ */
+function pickDoor(ctx: Ctx, pick: Entity, dir: Dir, auto = false): number {
   const p = heroPos(ctx);
   const d = DIRS[dir];
   const x = p.x + d.x;
@@ -393,7 +395,8 @@ function pickDoor(ctx: Ctx, pick: Entity, dir: Dir): number {
     {
       id: 'lock-door',
       kind: 'yn',
-      key: t.door === 'locked' ? 'lock.unlock_it' : 'lock.lock_it',
+      key: t.door !== 'locked' ? 'lock.lock_it' : auto ? 'lock.unlock_with' : 'lock.unlock_it',
+      ...(auto ? { params: { pick: xnameOf(ctx.state, ctx.defs, pick) } } : {}),
       cancellable: true,
     },
     LOCK_ID,
@@ -432,6 +435,16 @@ export function autounlock(ctx: Ctx, pick: Entity, box: Entity): number {
     { stage: 'auto', pick: pick.id, boxes: [box.id] } as unknown as Json,
   );
   return NOTHING;
+}
+
+/**
+ * Walking into or opening a locked door with an unlocking tool at hand: "Unlock it with your
+ * skeleton key?" (a resumed attempt goes on instead).
+ * ref: src/lock.c doopen_indir() -> pick_lock(unlocktool, cc.x, cc.y, NULL) (autounlock
+ * apply-key)
+ */
+export function autounlockDoor(ctx: Ctx, pick: Entity, dir: Dir): number {
+  return tryResume(ctx, pick) ?? pickDoor(ctx, pick, dir, true);
 }
 
 /** The answers to the lock prompts (direction, box and door questions). */

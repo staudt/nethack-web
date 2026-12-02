@@ -32,7 +32,7 @@ import {
   inventoryOf,
   itemsAt,
 } from '@nh/core';
-import { openDoorAt } from './actions';
+import { openDoorAt } from './door';
 import { beeEatJelly } from './beejelly';
 import { doorTrapped, setDoorTrapped } from './btrapstate';
 import { hasMagicKey } from './artifact';

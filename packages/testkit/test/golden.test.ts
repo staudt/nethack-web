@@ -51,7 +51,10 @@ const CHANGED_MESSAGE =
 // corpses' genders, sp_lev's find_montype() draw, the 1 in 10 flip of a changing form; the old
 // hash with all of them off). It still plays all 400 after m31 step 4 (getbones()'s rn2(3) for
 // every level made, DL1 at new game first; the old hash with that draw gated off; of bot seeds
-// 1..20 all but 19 play 400 turns).
+// 1..20 all but 19 play 400 turns). It still plays all 400 after m32 step 1 (the door rolls when
+// opening, walking into or closing a door, travel no longer opening doors, the #close offer on
+// herself, the burdened fall down the stairs and maybe_wail(); the old hash with all of them
+// gated off).
 // Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 

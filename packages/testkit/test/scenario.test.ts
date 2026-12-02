@@ -39,6 +39,8 @@ scenario('bumping a wall costs no turn and emits blocked', (s) => {
 
 scenario('a closed door auto-opens (vertical wall)', (s) => {
   s.level([' | ', '@+.', ' | ']); // door in a vertical wall
+  // Str, Dex and Con 25: `rnl(20) < (Str + Dex + Con) / 3` always holds (m32 step 1)
+  s.setHero({ attributes: { str: 125, dex: 25, con: 25 } });
   s.expectPos({ x: 0, y: 1 });
   s.act({ type: 'move', dir: 'e' });
   s.expectEvent({ type: 'doorOpened', pos: { x: 1, y: 1 } });
@@ -50,6 +52,7 @@ scenario('a closed door auto-opens (vertical wall)', (s) => {
 scenario('a closed door auto-opens (horizontal wall)', (s) => {
   s.seed(2); // seed 1 spawns a newt in the doorway (since m12 step 6)
   s.level([' @ ', '-+-', ' . ']);
+  s.setHero({ attributes: { str: 125, dex: 25, con: 25 } }); // the door opens (m32 step 1)
   s.act({ type: 'move', dir: 's' });
   s.expectEvent({ type: 'doorOpened' });
   s.expectTerrain({ x: 1, y: 1 }, T.door_open_h);

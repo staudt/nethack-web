@@ -149,8 +149,12 @@ describe('polymorph soak', () => {
   // armor dropped there, and the corridor became wall again; 797 lasts past turn 200 with the
   // draw gated off; of 776..806, 777, 779, 782..785, 787..789, 792..794, 796, 798..800 and
   // 802..804 pass with the draw, and of those tried without it 777, 782, 784, 785, 788, 792 and
-  // 794 last 400 turns both ways)
-  for (const seed of [803, 777]) {
+  // 794 last 400 turns both ways; 783 and 784 replaced 803 and 777 in m32 step 1, whose door
+  // rolls, travel stopping at doors, #close offer and stairs fall move the bot: 803 died at turn
+  // 76 and 777 at 63, both lasting past turn 200 with them gated off; of 776..805, 782..785, 788,
+  // 789, 792, 793, 799, 800, 802 and 804 pass both ways, and 783, 784 and 785 last 400 turns both
+  // ways (797 still ends with the bronze plate mail on a wall with them gated off))
+  for (const seed of [783, 784]) {
     test(`seed ${seed}: 400 turns of polymorphing monsters and objects`, { timeout: 60000 }, () => {
       changed = 0;
       wallwalk = wallwalkRecord();

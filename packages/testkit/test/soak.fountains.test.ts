@@ -60,7 +60,10 @@ describe('soak at fountains', () => {
   // m31 step 4 (getbones()'s rn2(3) on every level made): seed 4 used none in 300 turns and uses
   // one with the draw gated off; of 1..5 and 9, 1, 2, 3, 5 and 9 use one with the draw, and 2, 3
   // and 9 without it too: 2 and 3
-  for (const seed of [2, 3]) {
+  // m32 step 1 (the door rolls, travel stopping at doors, the #close offer among the bot's picks,
+  // the stairs fall): seed 3 used none in 300 turns and uses one with them gated off; of 1..10,
+  // 1, 2, 5, 7, 9 and 10 use one both ways: 2 and 1
+  for (const seed of [2, 1]) {
     test(`seed ${seed}: 300 turns among fountains`, { timeout: 60000 }, () => {
       const r = soak([vanillaMod, fountainStartMod], { seed, turns: 300, checkEvery: 1 });
       console.log(

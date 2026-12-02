@@ -3,11 +3,14 @@ import { getPlayer, type Ctx } from '@nh/core';
 import { done, type How } from './end';
 import { adjattrib } from './attrstate';
 import { rehumanize, upolyd } from './upoly';
+import { P, hasProp } from './props';
+import { maybeWail } from './wail';
 
 /**
  * Loses hit points, dying if they run out. While polymorphed `c.hp` is the form's (u.mh): it
  * running out returns her to her own form instead (rehumanize(), which kills her when Unchanging).
- * ref: src/hack.c losehp() (no maybe_wail())
+ * Below a tenth of her maximum she may be warned (maybe_wail(); polymorphed, only when
+ * Unchanging). ref: src/hack.c losehp()
  */
 export function losehp(ctx: Ctx, n: number, killer: string): void {
   const h = getPlayer(ctx.state);
@@ -18,12 +21,14 @@ export function losehp(ctx: Ctx, n: number, killer: string): void {
     if (hp.max < hp.cur) hp.max = hp.cur;
     ctx.interrupt(); // end_running()
     if (hp.cur < 1) rehumanize(ctx);
+    else if (n > 0 && hp.cur * 10 < hp.max && hasProp(h, P.UNCHANGING)) maybeWail(ctx);
     return;
   }
   hp.cur -= n;
   if (hp.cur > hp.max) hp.max = hp.cur;
   ctx.interrupt(); // end_running()
   if (hp.cur < 1) die(ctx, killer);
+  else if (n > 0 && hp.cur * 10 < hp.max) maybeWail(ctx);
 }
 
 /** "You die..." then done(), which a worn amulet of life saving may stop. */

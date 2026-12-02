@@ -382,6 +382,8 @@ describe('trapped doors', () => {
     // (seed 2: a blast of more than 1 point, which her regeneration would hide this turn)
     const m = make(HALL, 2);
     trappedDoor(m);
+    // Str, Dex and Con 25: the door opens at the first try (m32 step 1's roll)
+    Object.assign(getPlayer(m.state).c.attributes!, { str: 125, dex: 25, con: 25 });
     const before = hp(m);
     const t = texts(mod(m, 'nh:open', { dir: 'e' }));
     expect(t.slice(0, 2)).toEqual(['The door opens.', kaboom]);

@@ -94,6 +94,11 @@ const terrainAt = (s: GameState, x: number, y: number): string => {
   return l.palette[l.cells[y * l.width + x] ?? 0] ?? '?';
 };
 
+/** Str 25, Dex 25, Con 25: `rnl(20) < (Str + Dex + Con) / 3` always holds, so the door opens. */
+function strong(state: GameState): void {
+  Object.assign(getPlayer(state).c.attributes ?? {}, { str: 125, dex: 25, con: 25 });
+}
+
 describe('nh:move', () => {
   test('moves, emits moved, advances the turn', () => {
     const { state, step } = setup(['...', '.@.', '...']);
@@ -154,6 +159,7 @@ describe('nh:move', () => {
     const { state, step } = setup(['.|.', '@+.', '.|.']);
     // no random monster in the doorway (iflags.debug_mongen)
     (state.modData['nh'] as Record<string, unknown>)['debugMongen'] = true;
+    strong(state); // (m32 step 1: opening rolls)
     // door at (1,1) with walls N and S
     const turn = state.turn;
     const ev = step({ type: 'move', dir: 'e' });
@@ -184,6 +190,7 @@ describe('nh:move', () => {
 
   test('closed door in a horizontal wall opens as door_open_h', () => {
     const { state, step } = setup(['.@.', '-+-', '...']);
+    strong(state);
     step({ type: 'move', dir: 's' });
     expect(terrainAt(state, 1, 1)).toBe(T.door_open_h);
     expect(posOf(state)).toEqual({ x: 1, y: 0 });
@@ -191,12 +198,14 @@ describe('nh:move', () => {
 
   test('door at the level edge counts out of bounds as not passable', () => {
     const { state, step } = setup(['@+']);
+    strong(state);
     step({ type: 'move', dir: 'e' });
     expect(terrainAt(state, 1, 0)).toBe(T.door_open_v);
   });
 
   test('palette is appended to, never reordered', () => {
     const { state, step } = setup(['.|.', '@+.', '.|.']);
+    strong(state);
     const before = [...getLevel(state).palette];
     step({ type: 'move', dir: 'e' });
     expect(getLevel(state).palette.slice(0, before.length)).toEqual(before);
@@ -205,6 +214,7 @@ describe('nh:move', () => {
 
   test('opening reuses an existing palette entry', () => {
     const { state, step } = setup(['.|.', '@+o', '.|.']);
+    strong(state);
     const len = getLevel(state).palette.length;
     step({ type: 'move', dir: 'e' });
     expect(getLevel(state).palette).toHaveLength(len);

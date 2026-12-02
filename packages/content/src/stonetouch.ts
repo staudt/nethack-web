@@ -88,3 +88,21 @@ export function bareCorpseTouch(ctx: Ctx, obj: Entity, how: 'throw' | 'kick'): b
   );
   return true;
 }
+
+/**
+ * Falling (or the like) while wielding a cockatrice corpse: "Falling, you touch the cockatrice
+ * corpse." and she turns to stone; life-saved without gloves, the corpse is no longer wielded.
+ * `arg` is the key of the sentence's start ("Falling, you"). ref: src/trap.c selftouch() (no
+ * two-weapon corpse: the port never dual-wields one)
+ */
+export function selftouch(ctx: Ctx, arg: string): void {
+  const uwep = whichArmor(ctx, ctx.state.playerId, 'weapon');
+  if (!uwep || !petrifyingCorpse(ctx, uwep) || hasProp(hero(ctx), P.STONE_RES)) return;
+  const pm = uwep.c.item?.corpseOf ?? '';
+  say(ctx, 'stone.self_touch', { who: { key: arg }, mon: `@${pm}` });
+  instapetrify(ctx, `@killer.ston.corpse.${pm}`);
+  // life-saved; unwield the corpse if we can't handle it
+  const it = uwep.c.item;
+  if (it && !whichArmor(ctx, ctx.state.playerId, 'gloves') && !hasProp(hero(ctx), P.STONE_RES))
+    it.equipped = null; // uwepgone()
+}

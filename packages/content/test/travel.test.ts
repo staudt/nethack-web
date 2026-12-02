@@ -120,11 +120,20 @@ describe('nh:travel', () => {
     expect(state.turn).toBe(turn + 9);
   });
 
-  test('opens a closed door on the way and continues', () => {
+  // (m32 step 1: travel is C's `context.run` 8, so it does not open doors: test_move())
+  test('stops at a closed door on the way: "That door is closed."; once opened it goes on', () => {
     const { state, step } = setup(['.|...', '@+...', '.|...']);
+    Object.assign(getPlayer(state).c.attributes ?? {}, { str: 125, dex: 25, con: 25 });
     const turn = state.turn;
     const ev = step(go(4, 1));
-    expect(ev).toContainEqual({ type: 'doorOpened', pos: { x: 1, y: 1 } });
+    expect(ev).toContainEqual({ type: 'msg', key: 'door.closed' });
+    expect(ev.some((e) => e.type === 'doorOpened')).toBe(false);
+    expect(posOf(state)).toEqual({ x: 0, y: 1 });
+    expect(state.turn).toBe(turn);
+    expect(state.occupation).toBeNull();
+    // Str, Dex and Con 25: it opens at the first try
+    step({ type: 'mod', action: 'nh:open', args: { dir: 'e' } });
+    step(go(4, 1));
     expect(posOf(state)).toEqual({ x: 4, y: 1 });
     expect(state.turn).toBe(turn + 5); // 1 to open + 4 steps
   });
