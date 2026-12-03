@@ -1,7 +1,6 @@
 // Object materials and erosion levels: the material tests, greatest_erosion and ARM_BONUS.
 // ref: include/objclass.h, include/obj.h, include/hack.h ARM_BONUS(), src/mkobj.c
 // is_flammable(), is_rottable(), src/objnam.c erosion_matters()
-import { youHear } from './hear';
 import { isUniqueRelic } from './uhave';
 import { isRider } from './mondata';
 import type { Ctx, Entity, ObjectDef } from '@nh/core';
@@ -133,45 +132,52 @@ export function objResists(
 export const MELON = 'nh:melon';
 
 /**
- * Whether the object breaks when it hits something hard: potions, eggs, glass (not gems), cream
- * pies and melons; 1% resist. Cameras are not checked (venom is handled by its callers).
+ * Whether the object breaks when it hits something hard (thrown, kicked, dropped from height):
+ * glass but gems and artifacts, potions, the expensive camera, eggs, cream pies, melons and
+ * venom. Everything resists 1 time in 100 (artifacts 99), glass armor (crystal plate mail, the
+ * helm of brilliance) 90: it cracks rather than breaks (breakobj()).
  * ref: src/dothrow.c breaktest()
  */
 export function breaktest(ctx: Pick<Ctx, 'rng' | 'defs'>, e: Entity): boolean {
   const od = ctx.defs.object(e.def);
-  if (objResists(ctx, e, 1, 99)) return false; // obj_resists(obj, 1, 99)
-  return (
-    od.class === 'potion' ||
-    od.id === 'nh:egg' ||
-    od.id === 'nh:cream_pie' ||
-    od.id === MELON ||
-    (od.material === 'glass' && od.class !== 'gem')
-  );
+  // this may need to be changed if actual glass armor gets added someday; for now, it affects
+  // crystal plate mail and helm of brilliance; either of them will have to be cracked 4 times
+  // before breaking
+  const nonbreakchance = od.class === 'armor' && od.material === 'glass' ? 90 : 1;
+  if (objResists(ctx, e, nonbreakchance, 99)) return false;
+  if (od.material === 'glass' && e.c.item?.artifact === undefined && od.class !== 'gem')
+    return true;
+  return od.class === 'potion' || BREAKABLE.includes(od.id);
+}
+
+/** breaktest()'s object types: the camera, eggs, cream pies, melons and the two venoms. */
+const BREAKABLE: readonly string[] = [
+  'nh:expensive_camera',
+  'nh:egg',
+  'nh:cream_pie',
+  MELON,
+  'nh:splash_of_acid_venom',
+  'nh:splash_of_blinding_venom',
+];
+
+type BreaksFn = (ctx: Ctx, obj: Entity, x: number, y: number) => boolean;
+type CameraFn = (ctx: Ctx, obj: Entity, x: number, y: number) => void;
+let breaksFn: BreaksFn | null = null;
+let cameraFn: CameraFn | null = null;
+
+/** breakobj.ts hands down breaks() and release_camera_demon() for the modules below it. */
+export function setBreakFns(fns: { breaks: BreaksFn; releaseCameraDemon: CameraFn }): void {
+  breaksFn = fns.breaks;
+  cameraFn = fns.releaseCameraDemon;
 }
 
 /**
- * The breakage line: "Splat!" for an egg or a melon, "What a mess!" for a cream pie in view, else
- * "The potion shatters!" (or "You hear something shatter!" out of view).
- * ref: src/dothrow.c breakmsg()
+ * breaks(): the object breaks at (x, y) for a reason other than the hero; true when it broke
+ * (scatter.ts). ref: src/dothrow.c breaks()
  */
-export function breakmsg(
-  ctx: Pick<Ctx, 'state' | 'defs' | 'emit'>,
-  e: Entity,
-  inView: boolean,
-): void {
-  if (e.def === 'nh:egg' || e.def === MELON) {
-    ctx.emit({ type: 'msg', key: 'egg.splat' });
-    return;
-  }
-  if (e.def === 'nh:cream_pie') {
-    if (inView) ctx.emit({ type: 'msg', key: 'throw.what_a_mess' });
-    return;
-  }
-  if (inView)
-    ctx.emit({
-      type: 'msg',
-      key: (e.c.item?.quantity ?? 1) !== 1 ? 'kick.shatter' : 'kick.shatters',
-      params: { item: ctx.defs.itemName(ctx.state, e) },
-    });
-  else youHear(ctx, 'zap.hear_shatter');
-}
+export const breaksLate = (ctx: Ctx, obj: Entity, x: number, y: number): boolean =>
+  breaksFn?.(ctx, obj, x, y) ?? false;
+
+/** release_camera_demon() (combat.ts's melee camera). ref: src/dothrow.c release_camera_demon() */
+export const releaseCameraDemonLate = (ctx: Ctx, obj: Entity, x: number, y: number): void =>
+  cameraFn?.(ctx, obj, x, y);

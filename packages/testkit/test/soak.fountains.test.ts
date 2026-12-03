@@ -70,7 +70,10 @@ describe('soak at fountains', () => {
   // m35 step 1 (the six missing objects' rows, the scroll shuffle's extra draw, golem drops):
   // seed 4 used none in 300 turns and uses one with them gated off; of 1..10 all but 4 use one
   // with them, and 1, 3, 5 and 6 without them too: 2 and 3
-  for (const seed of [2, 3]) {
+  // m36 step 1 (breaktest()'s draw on every thrown object's landing): seed 2 used none in 300
+  // turns and uses one with the old throw-site filter; of 1 and 4..12 all use one both ways: 3
+  // and 4
+  for (const seed of [3, 4]) {
     test(`seed ${seed}: 300 turns among fountains`, { timeout: 60000 }, () => {
       const r = soak([vanillaMod, fountainStartMod], { seed, turns: 300, checkEvery: 1 });
       console.log(

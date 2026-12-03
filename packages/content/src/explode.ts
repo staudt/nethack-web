@@ -92,6 +92,11 @@ export interface ExplSource {
   /** With `spell`: C's WAND_CLASS (the fireball cast at herself): resisted as a wand's. */
   wandClass?: true;
   trap?: true;
+  /**
+   * A pyrolisk egg breaking (C's `explode(x, y, -11, d(3, 6), 0, EXPL_FIERY)`): a fireball of
+   * type -11, nobody's fault (use with `by: 'other'`), "killed by a fireball".
+   */
+  egg?: true;
   mon?: DefId;
   ad?: 'phys' | 'fire' | 'cold' | 'elec';
   by: 'hero' | 'other';
@@ -218,7 +223,7 @@ export function explode(
       : 12
     : wand
       ? (WAND_ZAPTYPE[src.wand ?? ''] ?? 0)
-      : scroll || oil
+      : scroll || oil || src.egg
         ? 11
         : 0;
   let damu = dam;
@@ -406,13 +411,15 @@ export function explode(
           : `@killer.explode.mon.${(src.mon ?? '').replace(/^.*:/, '')}`
         : scroll
           ? '@killer.explode.tower_of_flame'
-          : oil
-            ? uhimKey(ctx.state, '!@killer.explode.own.oil')
-            : wand || src.spell
-              ? uhimKey(ctx.state, `!@killer.explode.own.${adtyp === 'disn' ? 'death' : adtyp}`)
-              : generic
-                ? uhimKey(ctx.state, '!@killer.explode.trap_unseen')
-                : uhimKey(ctx.state, '!@killer.explode.trap');
+          : src.egg
+            ? '@killer.explode.fireball'
+            : oil
+              ? uhimKey(ctx.state, '!@killer.explode.own.oil')
+              : wand || src.spell
+                ? uhimKey(ctx.state, `!@killer.explode.own.${adtyp === 'disn' ? 'death' : adtyp}`)
+                : generic
+                  ? uhimKey(ctx.state, '!@killer.explode.trap_unseen')
+                  : uhimKey(ctx.state, '!@killer.explode.trap');
       done(ctx, killer);
       if (ctx.state.gameOver) return;
     }

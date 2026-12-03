@@ -1,7 +1,7 @@
 // Melee combat: the hero attacking monsters and monsters attacking the hero.
 import { youHear, youFeel } from './hear';
 import { bumpConduct, conductOf, setConduct } from './conduct';
-import { isWeptool } from './material';
+import { breaktest, isWeptool, releaseCameraDemonLate } from './material';
 import { levelDifficulty } from './levdiff';
 import { isVampshifter, monHatesSilver } from './chamstate';
 import { isPool } from './liquid';
@@ -85,7 +85,7 @@ import { objResists } from './material';
 import { useup } from './magic';
 import { monNam } from './perception';
 import { hurtPet } from './dog';
-import { adjalign, luckOf, uState } from './luck';
+import { adjalign, changeLuck, luckOf, uState } from './luck';
 import { ustuck } from './hackmove';
 import { canSpotMon, telepathSenses } from './perception';
 import {
@@ -1176,13 +1176,40 @@ export function knownHitum(
       undefined,
       weapon.def.class === 'ball' ? ballOwt(ctx.state, weapon.item, weapon.def.weight) : undefined,
     );
+  } else if (weapon.item.def === 'nh:mirror') {
+    // hmon_hitmon_misc_obj() MIRROR: "You break your mirror.  That's bad luck!" (no damage bonus)
+    if (breaktest(ctx, weapon.item)) {
+      ctx.emit({
+        type: 'msg',
+        key: 'break.mirror_melee',
+        params: { item: xnameOf(ctx.state, ctx.defs, weapon.item) },
+      });
+      changeLuck(ctx, -2);
+      useup(ctx, weapon.item.id);
+      broken = true;
+      strBonus = false;
+      hittxt = true;
+    }
+    dmg = 1;
+  } else if (weapon.item.def === 'nh:expensive_camera') {
+    // hmon_hitmon_misc_obj() EXPENSIVE_CAMERA: destroyed (its demon may come out), and hmon()
+    // returns with the monster unhurt
+    ctx.emit({
+      type: 'msg',
+      key: 'break.camera_melee',
+      params: { item: xnameOf(ctx.state, ctx.defs, weapon.item) },
+    });
+    const hp0 = hero.c.pos;
+    if (hp0) releaseCameraDemonLate(ctx, weapon.item, hp0.x, hp0.y);
+    useup(ctx, weapon.item.id);
+    return true;
   } else if (weapon.item.def === EGG) {
     // hmon_hitmon_misc_obj() EGG: nominal physical damage, no bonus, the message always given;
-    // a cockatrice egg stones the monster and hmon() returns
+    // a cockatrice egg stones the monster and a pyrolisk egg explodes, and hmon() returns
     dmg = 1;
     strBonus = false;
     hittxt = true;
-    if (hitWithEgg(ctx, target, weapon.item, false) === 'stoned')
+    if (hitWithEgg(ctx, target, weapon.item, false) !== 'hit')
       return ctx.state.entities[String(targetId)]?.c.monster !== undefined;
   } else if (weapon.item.def === 'nh:corpse') {
     // hmon_hitmon_misc_obj() CORPSE: a cockatrice corpse turns the monster to stone

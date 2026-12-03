@@ -44,7 +44,7 @@ import { die, losehp, losestr } from './hp';
 import { gainExperience } from './hero';
 import { done } from './end';
 import { fixPetrification, fleshPetrifies, isStoned, makeStoned } from './stonestate';
-import { EGG, staleEgg } from './eggstate';
+import { EGG, PYROLISK, eggExplodeLate, killEgg, staleEgg } from './eggstate';
 import {
   P,
   hasProp,
@@ -760,7 +760,14 @@ function fprefx(ctx: Ctx, e: Entity, v: Victual): boolean {
   const item = foodName(ctx, e);
   switch (e.def) {
     case EGG:
-      // (no pyrolisk egg explosion: DEVIATIONS.md)
+      if (it?.corpseOf === PYROLISK) {
+        // it explodes in her face: used up, and eating fails
+        const p = h.c.pos;
+        killEgg(ctx, e.id);
+        useup(ctx, e);
+        if (p) eggExplodeLate(ctx, p.x, p.y);
+        return false;
+      }
       if (it && staleEgg(ctx.state, it)) {
         say(ctx, 'egg.rotten'); // perhaps others like it
         // increasing existing nausea means that it will take longer before eventual vomit

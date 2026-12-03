@@ -24,8 +24,6 @@ import { isDrawbridgeWall } from './dbstate';
 import { flooreffects } from './flooreffects';
 import { shipObject } from './shipobj';
 import { mApType, seemimic } from './mimicstate';
-import { EGG } from './eggstate';
-import { breakEggs } from './egghit';
 import { bareCorpseTouch } from './stonetouch';
 import { activateStatueTrap } from './statue';
 import { TRAP, dungeonBottom, fallThroughFloor, findTrap, mintrap } from './trap';
@@ -120,7 +118,7 @@ import { needsAttackConfirm, askReallyAttack, setmangry, wakeup } from './peacef
 import { passive, type PassiveTarget } from './uhitm_passive';
 import { isCancelled, isFrozen, isMConfused, isMStunned, mcansee } from './mstate';
 import { P, hasProp, heroHas, maybeHalfPhys, ringBonus } from './props';
-import { breakmsg, breaktest } from './material';
+import { heroBreaks } from './breakobj';
 import { acurrstr, invWeight, nearCapacity, weightCap } from './stats';
 import {
   T,
@@ -144,7 +142,6 @@ import {
   costlyGold,
   donateGold,
   findObjowner,
-  heroBreaksFloorObj,
   stolenValue,
   subfrombill,
 } from './shk';
@@ -160,7 +157,7 @@ import { abuseDog } from './dog';
 import { watchmanDoorDamage, watchmanThiefArrest } from './watch';
 
 import { monflee, stopFleeing } from './monflee';
-import { adjalign, changeLuck, luckOf, uState } from './luck';
+import { adjalign, luckOf, uState } from './luck';
 import { heroForm, heroFormId } from './upoly';
 import { delEngrAt, uWipeEngr } from './engr';
 import { isShade, shadeMiss } from './shade';
@@ -844,22 +841,8 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
     // else let it fall through to the next cases...
   }
 
-  // ref: hero_breaks(): fragile objects should not be kicked (breaktest(), with its 1% resistance:
-  // potions, eggs, cream pies, melons and glass but gems); breakmsg(), then breakobj() (a shop's
-  // goods are charged for, and kicked from outside the shop anger him)
-  if (breaktest(ctx, pile)) {
-    breakmsg(ctx, pile, !hasProp(hero(ctx), P.BLINDED));
-    if (pile.def === EGG) {
-      heroBreaksFloorObj(ctx, pile, x, y);
-      breakEggs(ctx, pile, true);
-      return true;
-    }
-    // breakobj(): a mirror she breaks costs 2 Luck
-    if (pile.def === 'nh:mirror') changeLuck(ctx, -2);
-    heroBreaksFloorObj(ctx, pile, x, y);
-    ctx.remove(pile.id);
-    return true;
-  }
+  // fragile objects should not be kicked. ref: hero_breaks(kickedobj, ox, oy, 0)
+  if (heroBreaks(ctx, pile, x, y)) return true;
 
   // too heavy to move
   if (range < 2) {

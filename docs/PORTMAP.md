@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-284 NetHack files, 7830 citations.
+284 NetHack files, 7839 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1791,12 +1791,12 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/dothrow.c
 
-- (file): `packages/content/src/dothrow.ts`, `packages/content/src/fire.ts`, `packages/content/src/jump.en.ts`, `packages/content/src/mhurtle.ts`, `packages/content/src/scatter.ts`
+- (file): `packages/content/src/dothrow.ts`, `packages/content/src/fire.ts`, `packages/content/src/jump.en.ts`, `packages/content/src/mhurtle.ts`
 - `AutoReturn()`: `packages/content/src/fire.ts`
 - `autoquiver()`: `packages/content/src/fire.ts`
-- `breakmsg()`: `packages/content/src/egg.en.ts`, `packages/content/src/material.ts`
-- `breakobj()`: `packages/content/src/egghit.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`, `packages/content/src/muse.en.ts`, `packages/content/src/potionhit.ts`, `packages/content/src/shipobj.ts`, `packages/content/src/shk.ts`
-- `breaks()`: `packages/content/src/shipobj.ts`
+- `breakmsg()`: `packages/content/src/breakobj.en.ts`, `packages/content/src/breakobj.ts`, `packages/content/src/egg.en.ts`
+- `breakobj()`: `packages/content/src/breakobj.ts`, `packages/content/src/egghit.ts`, `packages/content/src/eggstate.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`, `packages/content/src/muse.en.ts`, `packages/content/src/potionhit.ts`, `packages/content/src/shk.ts`
+- `breaks()`: `packages/content/src/breakobj.ts`, `packages/content/src/material.ts`
 - `breaktest()`: `packages/content/src/material.ts`
 - `check_shop_obj()`: `packages/content/src/shk.ts`
 - `dofire()`: `packages/content/src/fire.ts`
@@ -1804,7 +1804,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `endmultishot()`: `packages/content/src/dothrow.ts`
 - `find_launcher()`: `packages/content/src/fire.ts`
 - `gem_accept()`: `packages/content/src/unicorn.ts`
-- `hero_breaks()`: `packages/content/src/dokick.ts`, `packages/content/src/dothrow.ts`
+- `hero_breaks()`: `packages/content/src/breakobj.ts`, `packages/content/src/dokick.ts`
 - `hitfloor()`: `packages/content/src/dothrow.ts`
 - `hurtle()`: `packages/content/src/hurtle.en.ts`, `packages/content/src/hurtle.ts`
 - `hurtle_jump()`: `packages/content/src/hurtle.ts`
@@ -1814,6 +1814,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `multishot_class_bonus()`: `packages/content/src/dothrow.ts`
 - `ok_to_throw()`: `packages/content/src/dothrow.ts`, `packages/content/src/fire.ts`
 - `omon_adj()`: `packages/content/src/mthrowu.ts`
+- `release_camera_demon()`: `packages/content/src/breakobj.en.ts`, `packages/content/src/breakobj.ts`, `packages/content/src/material.ts`
 - `return_throw_to_inv()`: `packages/content/src/dothrow.ts`
 - `should_mulch_missile()`: `packages/content/src/mthrowu.ts`
 - `thitmonst()`: `packages/content/src/dothrow.ts`, `packages/content/src/unicorn.ts`
@@ -1935,7 +1936,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `food_disappears()`: `packages/content/src/corpses.ts`, `packages/content/src/revive.ts`
 - `food_xname()`: `packages/content/src/eat.ts`
 - `fpostfx()`: `packages/content/src/eat.ts`
-- `fprefx()`: `packages/content/src/eat.ts`, `packages/content/src/egg.en.ts`
+- `fprefx()`: `packages/content/src/eat.ts`, `packages/content/src/egg.en.ts`, `packages/content/src/eggstate.ts`
 - `garlic_breath()`: `packages/content/src/eat.ts`
 - `gethungry()`: `packages/content/src/hunger.ts`, `packages/content/src/props.ts`
 - `givit()`: `packages/content/src/givit.ts`, `packages/content/src/resist.en.ts`
@@ -4106,7 +4107,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `hmon_hitmon_barehands()`: `packages/content/src/combat.ts`
 - `hmon_hitmon_dmg_recalc()`: `packages/content/src/combat.ts`, `packages/content/src/dothrow.ts`, `packages/content/src/flooreffects.ts`
 - `hmon_hitmon_jousting()`: `packages/content/src/combat.ts`
-- `hmon_hitmon_misc_obj()`: `packages/content/src/dothrow.ts`, `packages/content/src/egg.en.ts`, `packages/content/src/egghit.ts`, `packages/content/src/flooreffects.ts`
+- `hmon_hitmon_misc_obj()`: `packages/content/src/dothrow.ts`, `packages/content/src/egg.en.ts`, `packages/content/src/egghit.ts`, `packages/content/src/eggstate.ts`, `packages/content/src/flooreffects.ts`
 - `hmon_hitmon_msg_hit()`: `packages/content/src/combat.ts`, `packages/content/src/hmon.ts`
 - `hmon_hitmon_msg_silver()`: `packages/content/src/hmon.ts`, `packages/content/src/silver.ts`, `packages/content/src/uhitm.en.ts`
 - `hmon_hitmon_pet()`: `packages/content/src/combat.ts`, `packages/content/src/dog.ts`, `packages/content/src/hmon.ts`

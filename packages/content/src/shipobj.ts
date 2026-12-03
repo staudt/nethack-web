@@ -11,9 +11,7 @@
 // objmigrate.ts (index.ts registers it).
 // Not ported: scatter() on delivery (C's `noscatter = (where & MIGR_WITH_HERO) != 0` is true for
 // every destination code but MIGR_RANDOM, whose objects go through rloco(): nothing is ever
-// scattered), MIGR_NOBREAK (only the wizkit sets it), the camera's demon and cracking glass
-// armor in breaks() (glass armor breaks whole; the port's breaktest() has no camera), sound
-// effects.
+// scattered), MIGR_NOBREAK (only the wizkit sets it), sound effects.
 import {
   cellIndex,
   dungeonLayout,
@@ -40,12 +38,11 @@ import { placeObject, stackobj } from './items';
 import { findHell, inEndgame, isQstart, isStronghold } from './levelflags';
 import { isPool } from './liquid';
 import { changeLuck } from './luck';
-import { breakmsg, breaktest } from './material';
+import { breaktest } from './material';
+import { breaks } from './breakobj';
 import { xnameOf, zorkmids } from './objnam';
 import { endMigration, migrateObj, migratingObjs, setShipObject, type ObjVia } from './objmigrate';
 import { plname } from './plname';
-import { breakPotionVapors } from './potionhit';
-import { P, hasProp } from './props';
 import { okToQuest } from './questgate';
 import { rloco } from './rloco';
 import { hotPursuit, pickedContainer, shkname, stolenValue } from './shk';
@@ -333,24 +330,6 @@ export function impactDrop(
       say(ctx, 'ship.owe', { shk: shkname(ctx, e), n: amt, zm: zorkmids(amt) });
     }
   }
-}
-
-/**
- * The object breaks landing at x,y: "The potion shatters!" ("You hear something shatter!"),
- * "Splat!"; a potion's vapors reach her next to it. True when it broke.
- * ref: src/dothrow.c breaks(), breakobj() (not hero-caused)
- */
-function breaks(ctx: Ctx, obj: Entity, x: number, y: number): boolean {
-  const inView = !hasProp(getPlayer(ctx.state), P.BLINDED) && cansee(ctx, x, y);
-  if (!breaktest(ctx, obj)) return false;
-  breakmsg(ctx, obj, inView);
-  if (obj.def === EGG) {
-    breakEggs(ctx, obj, false);
-    return true;
-  }
-  if (ctx.defs.object(obj.def).class === 'potion') breakPotionVapors(ctx, obj, x, y, 'other');
-  if (ctx.state.entities[String(obj.id)]) ctx.remove(obj.id); // delobj()
-  return true;
 }
 
 /**

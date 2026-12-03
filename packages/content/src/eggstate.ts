@@ -16,6 +16,24 @@ import { isGenocided } from './vanquished';
 
 export const EGG: DefId = 'nh:egg';
 
+/** ref: PM_PYROLISK: its egg explodes when it breaks, hits a monster or is eaten */
+export const PYROLISK: DefId = 'nh:pyrolisk';
+
+type EggExplode = (ctx: Ctx, x: number, y: number) => void;
+let eggExplode: EggExplode | null = null;
+
+/** breakobj.ts hands down the pyrolisk egg's fireball (explode.ts sits far above this leaf). */
+export function setEggExplode(fn: EggExplode): void {
+  eggExplode = fn;
+}
+
+/**
+ * A pyrolisk egg explodes at (x, y) of her level: a fireball of `d(3, 6)`, nobody's fault.
+ * ref: src/dothrow.c breakobj(), src/eat.c fprefx(), src/uhitm.c hmon_hitmon_misc_obj():
+ * `explode(x, y, -11, d(3, 6), 0, EXPL_FIERY)`
+ */
+export const eggExplodeLate = (ctx: Ctx, x: number, y: number): void => eggExplode?.(ctx, x, y);
+
 /** The hatch timer's kind; its data is `{ id }` (the egg). ref: HATCH_EGG */
 export const HATCH_EGG: DefId = 'nh:hatch_egg';
 

@@ -161,6 +161,10 @@ describe('shapeshifter soak', () => {
   // 841 and 848 reach 2000 with them, and 822, 829, 830 and 848 do without them too; 848 replaced
   // 829 (soak.shapeshift2) in m35 step 6, whose handedness draw at new game moves the stream: 829
   // died at turn 295 and reaches 2000 with the draw gated off; of the spares 830 and 848, 848
-  // reaches 2000 both ways (830 does not with the draw); 822 still does
-  shapeshiftSoaks([822]);
+  // reaches 2000 both ways (830 does not with the draw); 822 still does; 857 (here) and 863
+  // (soak.shapeshift2) replaced 822 and 848 in m36 step 1, whose breaktest() draw (`rn2(100)`)
+  // on every thrown object's landing moves the stream: 822 died at turn 596 and 848 at 271, both
+  // reaching 2000 with the old egg/pie/melon/potion filter at the throw sites; of 849..872, 857,
+  // 863 and 868 reach 2000 with the draw, and 857 and 863 without it too
+  shapeshiftSoaks([857]);
 });

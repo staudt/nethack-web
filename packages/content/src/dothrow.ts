@@ -123,9 +123,10 @@ import { isPoisonable, isPoisoned, permapoisoned } from './poisonstate';
 import { specAbon, specDbon } from './artifact';
 import { artifactHitHook } from './artihook';
 import { EGG } from './eggstate';
-import { breakEggs, hitWithEgg } from './egghit';
-import { MELON, breakmsg, breaktest } from './material';
-import { breakPotionVapors, potionhit } from './potionhit';
+import { hitWithEgg } from './egghit';
+import { breaktest } from './material';
+import { breakmsg, breakobj, heroBreaks } from './breakobj';
+import { potionhit } from './potionhit';
 import { dryATowel, isWetTowel } from './glib';
 import { snuffCandle } from './light';
 import { uWipeEngr } from './engr';
@@ -687,7 +688,6 @@ export function hitfloor(ctx: Ctx, obj: Entity, verbosely = true): void {
   const it = obj.c.item;
   const level = pos ? ctx.state.levels[pos.level] : undefined;
   if (!pos || !it || !level) return;
-  const odef = ctx.defs.object(obj.def);
   const objId = obj.id;
   if (isPool(ctx, level, pos.x, pos.y) || uinwater(ctx)) {
     if (!flooreffects(ctx, obj, pos.x, pos.y, 'drop'))
@@ -700,15 +700,7 @@ export function hitfloor(ctx: Ctx, obj: Entity, verbosely = true): void {
     msg(ctx, `throw.floor${it.quantity !== 1 ? '_pl' : ''}`, {
       item: ctx.defs.itemName(ctx.state, obj),
     });
-  // hero_breaks(obj, u.ux, u.uy, BRK_FROM_INV): an egg, a pie, a melon or a potion breaks on the
-  // floor
-  if (
-    (obj.def === EGG || obj.def === CREAM_PIE || obj.def === MELON || odef.class === 'potion') &&
-    breaktest(ctx, obj)
-  ) {
-    heroBreaks(ctx, obj, pos.x, pos.y, !hasProp(hero, P.BLINDED));
-    return;
-  }
+  if (heroBreaks(ctx, obj, pos.x, pos.y, { fromInv: true })) return;
   if (shipObject(ctx, obj, pos.x, pos.y, false)) return; // down the stairs or a hole
   // dropy() -> dropz(): flooreffects() (lava), a container's impact (dropz(obj, TRUE)), then
   // sold without asking on a costly spot (stackobj() comes after)
@@ -941,22 +933,14 @@ function throwit(
   if (returning && returnToHero(ctx, obj, impaired, path) === 'done') return;
   // down the stairs or a seen hole where no monster stopped it
   if (hitMon === null && shipObject(ctx, obj, x, y, false)) return;
-  // venom always breaks where it lands, even on a soft floor: breakmsg() "Splash!", breakobj()
-  if (odef.class === 'venom') {
-    msg(ctx, 'throw.venom_splash');
-    ctx.remove(objId);
-    return;
-  }
-  // ref: throwit(): `!IS_SOFT() && breaktest(obj)` (water is soft): an egg or a melon ("Splat!") or a potion ("The potion
-  // shatters!") breaks where it lands (breakmsg()), then breakobj() (the shop's charge first;
-  // a potion's vapors next to her). Glass still lands whole here (DEVIATIONS.md).
-  if (
-    !isPool(ctx, level, x, y) &&
-    (obj.def === EGG || obj.def === CREAM_PIE || obj.def === MELON || odef.class === 'potion') &&
-    breaktest(ctx, obj)
-  ) {
-    heroBreaks(ctx, obj, x, y, isVisible(ctx.state, y * level.width + x));
-    return;
+  // ref: throwit(): `(!IS_SOFT() && breaktest(obj)) || venom`: venom fails breaktest() (the 1%) but
+  // breaks even on a soft spot; breakmsg(), then breakobj() (crackable armor may only crack and
+  // land)
+  const t0 = terrainIdAt(level, x, y);
+  const soft0 = isPool(ctx, level, x, y) || t0 === T.air || t0 === T.cloud;
+  if ((!soft0 && breaktest(ctx, obj)) || odef.class === 'venom') {
+    breakmsg(ctx, obj, isVisible(ctx.state, y * level.width + x));
+    if (breakobj(ctx, obj, x, y, true, true)) return;
   }
   // flooreffects(): water or lava where it lands
   if (flooreffects(ctx, obj, x, y, 'fall', { thrown: true })) return;
@@ -1056,33 +1040,6 @@ function returnToHero(ctx: Ctx, obj: Entity, impaired: boolean, path: Pos[]): 'd
   sellobj(ctx, o, pos.x, pos.y, sellobjState('normal'));
   placeOnFloor(ctx, o.id, pos.level, pos.x, pos.y);
   return 'done';
-}
-
-/**
- * Her egg, cream pie, melon or potion breaks at (x, y): "Splat!", "What a mess!" or "The potion
- * shatters!" ("You hear something shatter!" unseen), the shop's charge, then the egg's bad luck
- * or the potion's vapors when it is next to her; it is used up. ref: src/dothrow.c hero_breaks(),
- * breakmsg(), breakobj() (eggs, pies, melons and potions only)
- */
-function heroBreaks(ctx: Ctx, obj: Entity, x: number, y: number, inView: boolean): void {
-  breakmsg(ctx, obj, inView);
-  const shop = (): void => {
-    if (uShops(ctx).length > 0 || isUnpaid(ctx.state, obj)) checkShopObj(ctx, obj, x, y, true);
-  };
-  if (obj.def === EGG) {
-    shop();
-    breakEggs(ctx, obj, true);
-    return;
-  }
-  if (obj.def === CREAM_PIE || obj.def === MELON) {
-    shop();
-    ctx.remove(obj.id); // delobj()
-    return;
-  }
-  breakPotionVapors(ctx, obj, x, y);
-  if (ctx.state.gameOver) return;
-  shop();
-  if (ctx.state.entities[String(obj.id)]) ctx.remove(obj.id); // delobj()
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -33,8 +33,8 @@ import { formHatesSilver } from './silver';
 import { stopOccupation } from './eat';
 import { flooreffects } from './flooreffects';
 import { placeOnFloor, splitStack, weight } from './items';
-import { breakmsg, breaktest } from './material';
-import { breakPotionVapors } from './potionhit';
+import { breaksLate } from './material';
+import { EGG } from './eggstate';
 import { xnameOf } from './objnam';
 import { ohitmon, thitu } from './mthrowu';
 import { TRAP, cansee } from './trap';
@@ -152,9 +152,13 @@ export function scatter(
       }
       usedUp = true;
     } else if (flags.mayDestroy) {
-      // 1 in 10 chance of destruction of obj; glass destruction
+      // 1 in 10 chance of destruction of obj; glass, egg destruction
       const od = ctx.defs.object(otmp.def);
-      if ((!ctx.rng.rn2(10) || od.material === 'glass') && breaks(ctx, otmp, sx, sy)) usedUp = true;
+      if (
+        (!ctx.rng.rn2(10) || od.material === 'glass' || otmp.def === EGG) &&
+        breaksLate(ctx, otmp, sx, sy)
+      )
+        usedUp = true;
     }
     if (!usedUp) {
       const dir = ctx.rng.rn2(8);
@@ -276,17 +280,4 @@ export function scatter(
   // "Your debt has increased by 10 zorkmids." (lostgoods implies shop_origin)
   if (lostgoods && shkp !== null && before) creditReport(ctx, shkp, before);
   return total;
-}
-
-/**
- * The object breaks if it is breakable: "The potion shatters!" ("You hear something shatter!"
- * out of sight), and a potion's vapors next to her. True when it is gone. ref: src/dothrow.c
- * breaks(), breakmsg(), breakobj() (no shop billing)
- */
-function breaks(ctx: Ctx, obj: Entity, x: number, y: number): boolean {
-  if (!breaktest(ctx, obj)) return false;
-  breakmsg(ctx, obj, cansee(ctx, ctx.state.currentLevel, x, y));
-  if (ctx.defs.object(obj.def).class === 'potion') breakPotionVapors(ctx, obj, x, y);
-  if (ctx.state.entities[String(obj.id)]) ctx.remove(obj.id);
-  return true;
 }

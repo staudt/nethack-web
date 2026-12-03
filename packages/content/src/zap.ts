@@ -72,9 +72,8 @@ import { figBucChanged } from './figurinestate';
 import { mleashed } from './leashstate';
 import { burnAwaySlime } from './slimestate';
 import { uhimKey } from './gender';
-import { MELON, breakmsg, breaktest } from './material';
+import { breaks, heroBreaks } from './breakobj';
 import { EGG, attachEggHatchTimeout, deadSpecies } from './eggstate';
-import { breakEggs } from './egghit';
 import { bypassObj, clearBypasses, isBypassed } from './bypass';
 import { LONG_WORM, mAt } from './wormstate';
 import { setTerrain } from './actions';
@@ -183,7 +182,7 @@ import { fixPetrification, isStoned } from './stonestate';
 import { merged, placeOnFloor, removeFromInventory, wornSaddle } from './items';
 import { dismountSteed, isSteed, riding, uSteed, withSteedAt } from './steedstate';
 import { steedLegKey } from './steedparts';
-import { checkUnpaid, costlyAlteration, heroBreaksFloorObj, plname } from './shk';
+import { checkUnpaid, costlyAlteration, plname } from './shk';
 import { payForDamage } from './shkpay';
 import { SHOP_DOOR_COST, addDamage, addShopDamage } from './shopdamage';
 import { askWish, answerWish, type WishData } from './wish';
@@ -1277,32 +1276,8 @@ export function bhito(
         res = 1;
         break;
       }
-      // hero_breaks() (a monster's zap: breaks()): something fragile breaks (heard if not seen);
-      // breakobj() charges her for a shop's goods she breaks
-      if (!breaktest(ctx, obj)) break;
-      const it = obj.c.item;
-      if (obj.def === EGG) {
-        say(ctx, 'egg.splat'); // breakmsg()
-        if (byHero) heroBreaksFloorObj(ctx, obj, x, y);
-        breakEggs(ctx, obj, byHero);
-        learnIt = maybeLearn;
-        break;
-      }
-      if (obj.def === 'nh:cream_pie' || obj.def === MELON) {
-        breakmsg(ctx, obj, cansee(ctx, x, y)); // "What a mess!" / "Splat!"
-        if (byHero) heroBreaksFloorObj(ctx, obj, x, y);
-        ctx.remove(obj.id);
-        learnIt = maybeLearn;
-        break;
-      }
-      if (cansee(ctx, x, y))
-        say(ctx, it && it.quantity !== 1 ? 'kick.shatter' : 'kick.shatters', {
-          item: xnameOf(ctx.state, ctx.defs, obj),
-        });
-      else youHear(ctx, 'zap.hear_shatter');
-      if (byHero) heroBreaksFloorObj(ctx, obj, x, y);
-      ctx.remove(obj.id);
-      learnIt = maybeLearn;
+      // a monster's zap: breaks(), hers hero_breaks(); nothing broke: nothing learned
+      if (byHero ? heroBreaks(ctx, obj, x, y) : breaks(ctx, obj, x, y)) learnIt = maybeLearn;
       break;
     }
     case WAN.opening:

@@ -1,10 +1,8 @@
 // Eggs hitting things: a monster hit with an egg (thrown or in hand), and eggs breaking.
 // ref: src/uhitm.c hmon_hitmon_misc_obj() EGG; src/dothrow.c breakobj() EGG, breakmsg() EGG
-//
-// Not ported: the pyrolisk egg's fiery explosion (it splats like any egg; see DEVIATIONS.md).
-// A petrified monster may cure itself first (munstone()).
+// A petrified monster may cure itself first (munstone()); a pyrolisk egg explodes at it.
 import type { Ctx, Entity, Msg } from '@nh/core';
-import { EGG, killEgg, staleEgg } from './eggstate';
+import { EGG, PYROLISK, eggExplodeLate, killEgg, staleEgg } from './eggstate';
 import { changeLuck } from './luck';
 import { useupall } from './magic';
 import { monNam } from './perception';
@@ -37,11 +35,17 @@ export function breakEggs(ctx: Ctx, egg: Entity, heroCaused: boolean): void {
  * of damage and no damage bonus, the message is always given and the eggs are used up. A
  * cockatrice egg turns the monster to stone ("Splat!  You hit the jackal with a petrifying
  * egg!"); an egg hitting a cockatrice turns to stone itself ("The egg isn't alive any more...":
- * a rock, left where the monster is when thrown). Returns 'stoned' when hmon() returns there
- * (the monster did not resist), else 'hit' (the 1 point is dealt by the caller).
- * ref: src/uhitm.c hmon_hitmon_misc_obj() EGG
+ * a rock, left where the monster is when thrown); a pyrolisk egg explodes at the monster in a
+ * fireball (`d(3, 6)`, nobody's fault). Returns 'stoned' when hmon() returns there (the monster
+ * did not resist), 'exploded' after the fireball (hmon() returns too), else 'hit' (the 1 point is
+ * dealt by the caller). ref: src/uhitm.c hmon_hitmon_misc_obj() EGG
  */
-export function hitWithEgg(ctx: Ctx, mon: Entity, egg: Entity, thrown: boolean): 'stoned' | 'hit' {
+export function hitWithEgg(
+  ctx: Ctx,
+  mon: Entity,
+  egg: Entity,
+  thrown: boolean,
+): 'stoned' | 'exploded' | 'hit' {
   const it = egg.c.item;
   if (!it || egg.def !== EGG) return 'hit';
   const cnt = it.quantity;
@@ -84,6 +88,11 @@ export function hitWithEgg(ctx: Ctx, mon: Entity, egg: Entity, thrown: boolean):
     delete it.corpseOf;
     const p = mon.c.pos;
     if (thrown && p) placeOnFloor(ctx, egg.id, p.level, p.x, p.y);
+  } else if (it.corpseOf === PYROLISK) {
+    const p = mon.c.pos;
+    useupEggs();
+    if (p) eggExplodeLate(ctx, p.x, p.y);
+    return 'exploded';
   } else {
     say(ctx, 'egg.splat');
     useupEggs();
