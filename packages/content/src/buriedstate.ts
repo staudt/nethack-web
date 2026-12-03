@@ -129,3 +129,31 @@ export function extractBuried(ctx: Pick<Ctx, 'state'>, id: EntityId): void {
     return;
   }
 }
+
+/**
+ * The buried heavy iron ball nearest (x, y) of `level`: one buried right there, else the nearest
+ * within two squares (dist2 at most 8; the first found of equals, newest first). C's FIXME: it
+ * is not necessarily her former ball. ref: src/dig.c buried_ball() (its search)
+ */
+export function buriedBallNear(
+  state: Readonly<GameState>,
+  level: LevelId,
+  x: number,
+  y: number,
+): { ball: Entity; x: number; y: number } | null {
+  let best: { ball: Entity; x: number; y: number } | null = null;
+  let bdist = Infinity;
+  for (const b of buriedOn(state, level)) {
+    const e = state.entities[String(b.id)];
+    if (!e || e.def !== 'nh:heavy_iron_ball') continue;
+    // if found at the target spot, we're done
+    if (b.x === x && b.y === y) return { ball: e, x: b.x, y: b.y };
+    const odist = (b.x - x) ** 2 + (b.y - y) ** 2;
+    // remember nearest buried ball but keep checking others
+    if (odist <= 8 && odist < bdist) {
+      best = { ball: e, x: b.x, y: b.y };
+      bdist = odist;
+    }
+  }
+  return best;
+}

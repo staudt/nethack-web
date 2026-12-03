@@ -386,7 +386,9 @@ export function hurtle(
           ? { key: 'hurtle.anchor.lava' }
           : ut.type === 'infloor'
             ? surfaceKey(ctx, getLevel(ctx.state, u.level), u.x, u.y)
-            : { key: 'hurtle.anchor.trap' };
+            : ut.type === 'buriedball'
+              ? { key: 'hurtle.anchor.buried_ball' }
+              : { key: 'hurtle.anchor.trap' };
     say(ctx, 'hurtle.anchored', { what });
     ctx.interrupt(); // nomul(0)
     return;
@@ -418,7 +420,14 @@ export function hurtle(
  * (a big form, too much to carry, Sokoban). ref: src/hack.c test_move(TEST_MOVE),
  * cant_squeeze_thru(&gy.youmonst)
  */
-function testMove(ctx: Ctx, level: Level, x0: number, y0: number, dx: number, dy: number): boolean {
+export function testMove(
+  ctx: Ctx,
+  level: Level,
+  x0: number,
+  y0: number,
+  dx: number,
+  dy: number,
+): boolean {
   const x = x0 + dx;
   const y = y0 + dy;
   if (!inBounds(level, x, y)) return false;

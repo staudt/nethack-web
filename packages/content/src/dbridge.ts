@@ -8,12 +8,22 @@
 // Which squares are drawbridges (and the tune) is dbstate.ts, a leaf; this module has the entity
 // code and needs drowning (drown.ts), monsters in water (minliquid.ts) and deaths, so the zap,
 // kick and music code call it directly and lower modules late-bind it.
-// Not ported: revive_nasty() (no Riders), the iron chains a
-// destroyed bridge scatters (there is no iron chain: the rolls are drawn, nothing is made), a
-// long worm's tail riding the bridge (a
+// Not ported: revive_nasty() (no Riders), a long worm's tail riding the bridge (a
 // tail segment stays where it is). (A rider: dbridge.c has no steed case; the steed is off the
 // map and goes where she goes.)
 import { deaf } from './deaf';
+import { unpunish } from './ball';
+import { scatter } from './scatter';
+import { mksobj } from './items';
+import {
+  IRON_CHAIN,
+  bcUnplaced,
+  isUball,
+  isUchain,
+  placebcLate,
+  punished,
+  unplacebcLate,
+} from './ballstate';
 import { youHear } from './hear';
 import { uinwater } from './uinwater';
 import {
@@ -285,9 +295,13 @@ function moveHero(ctx: Ctx, x: number, y: number): void {
   const p = h.c.pos;
   if (!p) return;
   const from = { x: p.x, y: p.y };
+  // the ball and chain come with her (C moves her alone: they could be left out of reach)
+  const bc = punished(ctx.state) && !bcUnplaced(ctx.state);
+  if (bc) unplacebcLate(ctx);
   h.c.pos = { level: p.level, x, y };
   reindex(ctx.state, h);
   ctx.emit({ type: 'moved', id: h.id, from, to: { x, y } });
+  if (bc) placebcLate(ctx);
 }
 
 /**
@@ -492,9 +506,17 @@ function doEntity(ctx: Ctx, run: Run, e: Occupant): void {
 const distu = (p: Pos | undefined, x: number, y: number): number =>
   p ? (p.x - x) ** 2 + (p.y - y) ** 2 : 0;
 
-/** Deletes every object on (x, y): delallobj() (no shop bills on a drawbridge). */
+/**
+ * Deletes every object on (x, y): delallobj() (no shop bills on a drawbridge); her ball there
+ * frees her first (the chain goes with the unpunishment, a chain alone stays).
+ */
 function delallobj(ctx: Ctx, level: Level, x: number, y: number): void {
-  for (const o of itemsAt(ctx.defs, ctx.state, level.id, x, y)) ctx.remove(o.id);
+  for (const o of itemsAt(ctx.defs, ctx.state, level.id, x, y)) {
+    if (isUball(ctx.state, o.id)) unpunish(ctx);
+    // after unpunish(), or might get deallocated chain
+    if (!ctx.state.entities[String(o.id)] || isUchain(ctx.state, o.id)) continue;
+    ctx.remove(o.id);
+  }
 }
 
 /** The trap and the engraving on (x, y) go (C deletes both squares' traps, then engravings). */
@@ -644,10 +666,16 @@ export function destroyDrawbridge(ctx: Ctx, x: number, y: number, opts: DbOpts =
   setTerrain(level, w.x, w.y, T.doorway); // DOOR, D_NODOOR
   deltrapAt(ctx, level, x, y);
   deltrapAt(ctx, level, w.x, w.y);
-  // scatter some debris: rn2(6) iron chains at <x|x2, y|y2> (no iron chains exist here)
+  // scatter some debris: rn2(6) iron chains at <x|x2, y|y2> (since drawbridges are never placed
+  // diagonally, those pairings will always match one of <x,y> or <x2,y2>); a force of 5 would
+  // yield a radius of 2 for an iron chain, anything less a radius of 1
   for (let i = ctx.rng.rn2(6); i > 0; --i) {
-    ctx.rng.rn2(2);
-    ctx.rng.rn2(2);
+    const cx = ctx.rng.rn2(2) ? x : w.x;
+    const cy = ctx.rng.rn2(2) ? y : w.y;
+    const id = mksobj(ctx, ctx.defs.object(IRON_CHAIN), { at: { level: level.id, x: cx, y: cy } });
+    const otmp = ctx.state.entities[String(id)];
+    const op = otmp?.c.pos;
+    if (otmp && op) scatter(ctx, op.x, op.y, 1, { mayHit: true }, otmp);
   }
   if (level.def === CASTLE) setUopenedDbridge(ctx);
   const [e1, e2] = run.occ;

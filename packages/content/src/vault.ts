@@ -21,6 +21,7 @@
 // hiding or mimicking, no gold eating (the guard never witnesses it), no Punishment, no graves
 // (paygd()'s grave for Croesus).
 import { youHear } from './hear';
+import { uball } from './ballstate';
 import { mAt } from './wormstate';
 import {
   cellIndex,
@@ -386,8 +387,9 @@ function parkguard(ctx: Ctx, id: EntityId, egd: Egd): void {
 
 /**
  * Takes back the fake corridor from its vault end, square by square, while no one stands on
- * it and (unless `forceshow`) the hero could not see it change; true once it is all gone.
- * ref: src/vault.c clear_fcorr(), blackout() (no ball and chain)
+ * it, her ball does not lie on it and (unless `forceshow`) the hero could not see it change; true
+ * once it is all gone.
+ * ref: src/vault.c clear_fcorr(), blackout()
  */
 function clearFcorr(ctx: Ctx, id: EntityId, egd: Egd, forceshow: boolean): boolean {
   if (egd.gdlevel !== ctx.state.currentLevel) return true;
@@ -399,7 +401,12 @@ function clearFcorr(ctx: Ctx, id: EntityId, egd: Egd, forceshow: boolean): boole
     const fc = egd.fakecorr[egd.fcbeg];
     if (!fc) break;
     if ((dead || !inFcorridor(egd, h.x, h.y)) && egd.gddone) forceshow = true;
-    if ((heroAt(ctx, fc.x, fc.y) && !dead) || (!forceshow && couldsee(ctx, level, fc.x, fc.y)))
+    const bp = uball(ctx.state)?.c.pos;
+    if (
+      (heroAt(ctx, fc.x, fc.y) && !dead) ||
+      (!forceshow && couldsee(ctx, level, fc.x, fc.y)) ||
+      (bp?.level === level.id && bp.x === fc.x && bp.y === fc.y) // her ball lies there
+    )
       return false;
     const mon = monAt(ctx, level, fc.x, fc.y);
     if (mon) {

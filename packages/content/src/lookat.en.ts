@@ -24,6 +24,7 @@ export const lookatMessagesEn: Record<string, string> = {
   'look.leashed': ', leashed to you',
   'look.trapped': ', trapped in {trap|an}',
   'look.sinking': ', sinking into lava',
+  'look.tethered': ', tethered to something buried',
   'look.stuck_in': ', stuck in {surface|the}',
   'look.mounted': ', mounted on {mon}',
   'look.mimicking': ', mimicking {what|an}',

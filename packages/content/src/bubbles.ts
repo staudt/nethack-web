@@ -35,6 +35,7 @@ import {
   type Trap,
   reindex,
 } from '@nh/core';
+import { bcUnplaced, placebcLate, punished, unplacebcLate } from './ballstate';
 import { isSwallowed, ustuck } from './engulfstate';
 import { mnextoPos } from './generation';
 import { dealWithOvercrowding, elementalClog } from './overcrowd';
@@ -174,7 +175,8 @@ type Cons =
  * picked up and every bubble cell turns to water; on Air the level turns back to air with random
  * clouds along its edges; then each bubble moves (the chain walked one way, then the other, so
  * that what changes hands where bubbles overlap does not pile up in the last one) and is drawn
- * again, the hero and what it held carried along. ref: src/mkmaze.c movebubbles()
+ * again, the hero and what it held carried along. Her ball and chain are off the map meanwhile and
+ * go down at her feet afterwards. ref: src/mkmaze.c movebubbles()
  */
 export function movebubbles(ctx: Ctx): void {
   const level = getLevel(ctx.state);
@@ -188,6 +190,9 @@ export function movebubbles(ctx: Ctx): void {
     return bl.up ? idx : idx.reverse();
   };
   const held = new Map<number, Cons[]>();
+  // keep attached ball&chain separate from bubble objects
+  const bcpin = water && punished(ctx.state) && !bcUnplaced(ctx.state);
+  if (bcpin) unplacebcLate(ctx);
   if (water) {
     // pick up everything inside of a bubble then fill all bubble locations
     const at = contentsByCell(ctx, level);
@@ -255,6 +260,8 @@ export function movebubbles(ctx: Ctx): void {
       held.get(bi) ?? null,
     );
   }
+  // put attached ball&chain back
+  if (bcpin) placebcLate(ctx);
   if (water) level.traps.sort((a, b) => cellIndex(level, a.x, a.y) - cellIndex(level, b.x, b.y));
 }
 

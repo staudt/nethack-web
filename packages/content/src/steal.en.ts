@@ -34,6 +34,8 @@ export const stealMessagesEn: Record<string, string> = {
   'steal.disarms': '{mon|The} disarms your {item}.',
   'steal.removes': '{mon|The} removes your {item}.',
   'steal.takes_off': '{mon|The} takes off your {item}.',
+  'steal.takes_off_the': '{mon|The} takes off the {item}.',
+  'steal.unseen_chain': '{mon|The} takes off your unseen chain.',
   'steal.from_left_hand': ' (from left hand)',
   'steal.from_right_hand': ' (from right hand)',
   'steal.stole': '{mon|The} stole {item|an}.',

@@ -17,6 +17,7 @@ import {
   trapAt,
   type Ctx,
   type DefId,
+  type Entity,
   type EntityId,
   type ModApi,
 } from '@nh/core';
@@ -39,6 +40,8 @@ import { T, isSdoorId, isWallId, setTerrain, terrainIdAt } from './terrain';
 import { TRAP, deltrap, isPit } from './trap';
 import { isMtrapped } from './trapstate';
 import { delEngrAt } from './engr';
+import { placebcLate, punished, uball, uchain, unplacebcLate } from './ballstate';
+import { uswallow } from './engulfstate';
 
 // ---------------------------------------------------------------------------------------------
 // repairs
@@ -152,10 +155,18 @@ function litterGetpos(ctx: Ctx, litter: number[], x: number, y: number, shk: Ent
 /**
  * The objects in the repaired gap are moved into his shop (boulders and rocks merge into the
  * wall); an unpaid one moved all the way in comes off the bill. ref: src/shk.c litter_scatter()
- * (no ball and chain)
  */
 function litterScatter(ctx: Ctx, litter: number[], x: number, y: number, shk: EntityId): void {
   const level = getLevel(ctx.state);
+  // either the ball or chain is in the repair location: take the easy way out and put ball&chain
+  // under hero
+  const at = (e: Entity | null): boolean =>
+    e?.c.pos?.level === level.id && e.c.pos.x === x && e.c.pos.y === y;
+  if (punished(ctx.state) && !uswallow(ctx) && (at(uchain(ctx.state)) || at(uball(ctx.state)))) {
+    if (!deaf(ctx.state) && !helpless(ctx, shk)) say(ctx, 'shk.damage.junk_in_wall');
+    unplacebcLate(ctx); // pick 'em up
+    placebcLate(ctx); // put 'em down
+  }
   for (;;) {
     const objs = itemsAt(ctx.defs, ctx.state, level.id, x, y);
     const otmp = objs[0];

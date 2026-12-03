@@ -110,7 +110,7 @@ import {
   type SellState,
 } from './shk';
 import { impactDisturbsZombies } from './zombify';
-import { isUchain } from './ballstate';
+import { isUball, isUchain } from './ballstate';
 
 // ---------------------------------------------------------------------------------------------
 // helpers
@@ -1194,6 +1194,8 @@ function dropItem(ctx: Ctx, e: Entity, sell: SellState | null): boolean | SellOf
       params: { item: ctx.defs.itemName(ctx.state, e), mon: monNam(ctx, engulfer) },
     });
     removeFromInventory(ctx, e.id);
+    // dropz(): mon doesn't pick up ball (it stays off the map with the chain)
+    if (isUball(ctx.state, e.id)) return true;
     if (digestsFood?.(ctx, engulfer, e)) return true;
     delete it.noCharge; // mpickobj()
     addToInventory(ctx, engulfer.id, e.id);
@@ -1246,6 +1248,7 @@ export function dropx(ctx: Ctx, e: Entity): void {
   const sw = uswallow(ctx);
   const engulfer = sw ? ctx.state.entities[String(sw.mon)] : undefined;
   if (engulfer) {
+    if (isUball(ctx.state, e.id)) return; // mon doesn't pick up ball
     if (digestsFood?.(ctx, engulfer, e)) return;
     addToInventory(ctx, engulfer.id, e.id);
     return;
@@ -2005,8 +2008,8 @@ const isArmorSlot = (slot: EquipSlot): slot is ArmorSlot => Object.hasOwn(SLOT_N
  * Whether the armor can be put on; says why not when `noisy`. A polymorphed form without hands
  * or very small can't wear any; one that can't wear body armor (cantweararm()) can't put on a
  * suit, shirt or cloak (a small form still a cloak, a form WrappingAllowed() a mummy wrapping);
- * horns keep a hard helmet off, a slithy form or a centaur boots. ref: src/do_wear.c canwearobj()
- * (no traps); slippery fingers keep gloves off.
+ * horns keep a hard helmet off, a slithy form or a centaur boots, a bear trap, the floor, lava or
+ * the buried ball boots. ref: src/do_wear.c canwearobj(); slippery fingers keep gloves off.
  */
 function canWear(ctx: Ctx, obj: Entity, noisy: boolean): boolean {
   const it = obj.c.item;
@@ -2065,6 +2068,18 @@ function canWear(ctx: Ctx, obj: Entity, noisy: boolean): boolean {
       if (form && slithy(form)) return say('wear.no_feet');
       // break_armor() pushes boots off for centaurs, so don't let dowear() put them back on
       if (form?.glyph.ch === 'C') return say('wear.hooves');
+      {
+        const ut = utrap(ctx);
+        if (ut?.type === 'beartrap') return say('wear.foot_trapped');
+        if (ut?.type === 'infloor' || ut?.type === 'lava') {
+          const p = hero(ctx).c.pos;
+          const level = p ? ctx.state.levels[p.level] : undefined;
+          return say('wear.feet_stuck', {
+            surface: p && level ? surfaceKey(ctx, level, p.x, p.y) : '@surface.floor',
+          });
+        }
+        if (ut?.type === 'buriedball') return say('ball.wear_boots');
+      }
       return true;
     case 'gloves':
       if (wornIn(ctx, 'gloves')) return say('wear.already.gloves');

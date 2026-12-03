@@ -36,6 +36,7 @@ import {
   uswallow,
 } from './engulfstate';
 import { engulfTarget, expels } from './engulf';
+import { punished, unplacebcLate } from './ballstate';
 import { setUstuck } from './hackmove';
 import { snuffLit } from './light';
 import { findAc } from './stats';
@@ -380,7 +381,7 @@ export function explmu(ctx: Ctx, mon: Entity, atk: AttackDef, ufound: boolean): 
  * Riding, she is plucked off her steed first ("The purple worm lunges forward and plucks you off
  * the saddled pony!": whirls, flows, oozes or surges by the engulfer's shape; dismount_steed()'s
  * engulfed reason puts the steed next to her).
- * ref: src/mhitu.c gulpmu() (no leashes, ball and chain or polymorphed forms; touching a
+ * ref: src/mhitu.c gulpmu() (no leashes or polymorphed forms; touching a
  * cockatrice hero is 7f; the boulder-in-pit refusal is not ported; Half_physical_damage and
  * Slow_digestion's ring are the only sources: the latter is checked)
  */
@@ -396,6 +397,7 @@ export function gulpmu(ctx: Ctx, mon: Entity, atk: AttackDef): number {
     if (!hp || !mp) return M_ATTK.MISS;
     if (!engulfTarget(ctx, mon, 'hero')) return M_ATTK.MISS;
     // failed_grab(): the hero is never unsolid (no polymorph)
+    if (punished(ctx.state)) unplacebcLate(ctx); // ball&chain go away
     const from = { x: mp.x, y: mp.y };
     setMtrapped(ctx, mon.id, false); // no longer on old trap
     mon.c.pos = { ...hp };

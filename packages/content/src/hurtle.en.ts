@@ -7,6 +7,7 @@ export const hurtleMessagesEn: Record<string, string> = {
   'hurtle.anchor.web': 'web',
   'hurtle.anchor.lava': 'lava',
   'hurtle.anchor.trap': 'trap',
+  'hurtle.anchor.buried_ball': 'buried ball',
   'hurtle.spirits': 'You feel the spirits holding you back.',
   'hurtle.smack': 'You smack into something!',
   'hurtle.over_pool': 'You move over a pool.',

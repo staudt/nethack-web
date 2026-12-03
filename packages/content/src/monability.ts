@@ -5,11 +5,12 @@
 // ref: src/cmd.c domonability(); src/polyself.c dobreathe(), dospit(), dogaze(), dosummon();
 // src/zap.c ubreatheu(); src/were.c were_summon()
 //
-// Not ported (no offer, DEVIATIONS "Polymorph"): a nymph's removal of an iron ball (no ball and
-// chain), hiding and spinning webs (dohide(), dospinweb()), mind blasts, unicorn horns, vampires
-// and her steed's breath (`pet_ranged_attk()`: pets' ranged attacks are not ported); NetHack's
-// "Any special ability you may have is purely reflexive." for the other
-// forms (nothing is offered); spitting up or down; Medusa's gaze (no Medusa).
+// A nymph form removes her iron ball (doremove()): offered only while she is chained (to it or to
+// the buried ball). Not ported (no offer, DEVIATIONS "Polymorph"): hiding and spinning webs
+// (dohide(), dospinweb()), mind blasts, unicorn horns, vampires and her steed's breath
+// (`pet_ranged_attk()`: pets' ranged attacks are not ported); NetHack's "Any special ability you
+// may have is purely reflexive." for the other forms (nothing is offered); spitting up or down;
+// Medusa's gaze (no Medusa).
 import {
   NORMAL_SPEED,
   getPlayer,
@@ -48,6 +49,10 @@ import { wereSummon } from './were';
 import { isWere } from './werestate';
 import { ZAP_DIRECTIONS, zapDirOf } from './zap';
 import { exercise } from './exercise';
+import { unpunish } from './ball';
+import { punished } from './ballstate';
+import { surfaceKey } from './terrain';
+import { utrap } from './trapstate';
 
 export const MONSTER_ID: DefId = 'nh:monster';
 
@@ -55,7 +60,7 @@ const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
 
 /** What #monster does for a form, in domonability()'s order. */
-export type MonAbility = 'breathe' | 'spit' | 'gaze' | 'summon' | 'gremlin' | 'shriek';
+export type MonAbility = 'breathe' | 'spit' | 'remove' | 'gaze' | 'summon' | 'gremlin' | 'shriek';
 
 const attackOf = (form: MonsterDef, at: AttackDef['at']): AttackDef | undefined =>
   form.attacks.find((a) => a.at === at);
@@ -67,7 +72,7 @@ const attackOf = (form: MonsterDef, at: AttackDef['at']): AttackDef | undefined 
 export function monAbility(form: MonsterDef): MonAbility | null {
   if (attackOf(form, 'breath')) return 'breathe'; // can_breathe()
   if (attackOf(form, 'spit')) return 'spit';
-  if (form.glyph.ch === 'n') return null; // S_NYMPH: doremove(), no iron ball here
+  if (form.glyph.ch === 'n') return 'remove'; // S_NYMPH: doremove()
   const gaze = attackOf(form, 'gaze');
   if (gaze) return gaze.ad === 'fire' || gaze.ad === 'conf' ? 'gaze' : null;
   if (isWere(form)) return 'summon';
@@ -372,6 +377,34 @@ function shriek(ctx: Ctx): number {
 }
 
 // ---------------------------------------------------------------------------------------------
+// a nymph's removal of the iron ball
+
+/** Punished, or tethered to the buried ball: what a nymph form's #monster is offered for. */
+const chained = (ctx: Ctx): boolean => punished(ctx.state) || utrap(ctx)?.type === 'buriedball';
+
+/**
+ * A nymph unlocks her own chain: free, the ball stays where it is (a move); tethered, "The ball
+ * and chain are buried firmly in the floor."; else "You are not chained to anything!" (no time).
+ * ref: src/polyself.c doremove()
+ */
+function doremove(ctx: Ctx): number {
+  if (!punished(ctx.state)) {
+    if (utrap(ctx)?.type === 'buriedball') {
+      const p = getPlayer(ctx.state).c.pos;
+      const level = p ? ctx.state.levels[p.level] : undefined;
+      say(ctx, 'ball.buried_firmly', {
+        surface: level && p ? surfaceKey(ctx, level, p.x, p.y) : '@surface.floor',
+      });
+      return 0;
+    }
+    say(ctx, 'ball.not_chained');
+    return 0;
+  }
+  unpunish(ctx);
+  return NORMAL_SPEED;
+}
+
+// ---------------------------------------------------------------------------------------------
 // the command
 
 /** #monster: the form's ability. ref: src/cmd.c domonability() */
@@ -395,6 +428,8 @@ export function domonability(ctx: Ctx): number {
         { ability: 'spit' },
       );
       return 0;
+    case 'remove':
+      return doremove(ctx);
     case 'gaze':
       return dogaze(ctx);
     case 'summon':
@@ -417,7 +452,9 @@ export const monsterAction: ActionDef = {
     if (target.kind !== 'self') return [];
     const form = heroForm(ctx);
     return form && monAbility(form)
-      ? [{ action: { type: 'mod', action: MONSTER_ID }, labelKey: 'action.nh:monster' }]
+      ? monAbility(form) !== 'remove' || chained(ctx)
+        ? [{ action: { type: 'mod', action: MONSTER_ID }, labelKey: 'action.nh:monster' }]
+        : []
       : [];
   },
   perform: (ctx) => domonability(ctx),

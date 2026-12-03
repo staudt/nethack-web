@@ -192,10 +192,11 @@ export function doAttack(ctx: Ctx, vmon: Entity, handler: DefId, hit?: Pos): num
   // Intelligent chaotic weapons (Stormbringer) want blood
   if (isSafemon(ctx, vmon) && !uWieldArt(ctx.state, 'nh:stormbringer')) {
     // ref: src/uhitm.c do_attack(): walking into a pet or peaceful monster you can see does
-    // not attack it; 1 time in 7 it is in the way, and one that can't move doesn't
+    // not attack it; 1 time in 7 (always when she is punished) it is in the way, and one that
+    // can't move doesn't
     const tame = (vmon.c.monster?.tame ?? 0) > 0;
     const named = { mon: `@${vmon.def}` };
-    if (ctx.rng.rn2(7) === 0) {
+    if (punished(ctx.state) || ctx.rng.rn2(7) === 0) {
       if (tame) monflee(ctx, vmon.id, ctx.rng.rnd(6), false, false);
       ctx.emit({
         type: 'msg',

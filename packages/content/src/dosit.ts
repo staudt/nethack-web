@@ -196,6 +196,9 @@ export function dosit(ctx: Ctx): number {
           exercise(ctx, 'str', false);
         } else say(ctx, 'sit.in_pit');
         if (!ctx.state.gameOver) setUtrap(ctx, (utrap(ctx)?.n ?? ut.n) + ctx.rng.rn2(5), 'pit');
+      } else if (ut.type === 'infloor' || ut.type === 'buriedball') {
+        say(ctx, 'sit.cant_maneuver');
+        setUtrap(ctx, ut.n + 1, ut.type);
       } else {
         say(ctx, 'sit.web');
         setUtrap(ctx, ut.n + ctx.rng.rn2(10) + 5, ut.type); // rn1(10, 5)

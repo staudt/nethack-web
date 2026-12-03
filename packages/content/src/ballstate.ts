@@ -229,3 +229,22 @@ export function ballWelded(state: GameState): boolean {
   it.known.buc = true;
   return true;
 }
+
+/** ball.ts's punishment functions for the modules below it (bury.ts). */
+interface PunishFns {
+  unpunish: (ctx: Ctx) => void;
+  buriedBallToPunishment: (ctx: Ctx) => void;
+}
+const punishFns: Partial<PunishFns> = {};
+
+/** ball.ts hands its functions down at load. */
+export function setPunishFns(fns: Partial<PunishFns>): void {
+  Object.assign(punishFns, fns);
+}
+
+/** unpunish() (ball.ts), late-bound. */
+export const unpunishLate = (ctx: Ctx): void => punishFns.unpunish?.(ctx);
+
+/** buried_ball_to_punishment() at her square (ball.ts), late-bound. */
+export const buriedBallToPunishmentLate = (ctx: Ctx): void =>
+  punishFns.buriedBallToPunishment?.(ctx);

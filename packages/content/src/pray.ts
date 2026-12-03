@@ -7,7 +7,7 @@
 // she prays to the altar's god (p_aligntyp), with the cross-aligned, water and Moloch branches.
 import { bumpConduct } from './conduct';
 import { punished } from './ballstate';
-import { punish, unpunish } from './ball';
+import { buriedBallToFreedom, punish, unpunish } from './ball';
 import { setUcreamed } from './creamed';
 import { deaf, deafTimeout, makeDeaf } from './deaf';
 import { youHear } from './hear';
@@ -102,6 +102,7 @@ import { losehp } from './hp';
 import { rehumanize } from './upoly';
 import { M_SEEN, monstseesu, monstunseesu } from './musestate';
 import { ureflects } from './reflect';
+import { utrap } from './trapstate';
 
 export const PRAY_ID: DefId = 'nh:pray';
 const PRAYER_DONE: DefId = 'nh:prayer_done';
@@ -233,8 +234,7 @@ const EXT_ENCUMBER = 4;
 
 /**
  * The hero's worst trouble: positive major, negative minor, 0 none. ref: src/pray.c in_trouble()
- * Not ported (they cannot happen): lava, walls, blindfolds; the buried ball (TT_BURIEDBALL: m35
- * step 4).
+ * Not ported (they cannot happen): lava, walls, blindfolds.
  */
 export function inTrouble(ctx: Ctx): number {
   const h = hero(ctx);
@@ -254,7 +254,7 @@ export function inTrouble(ctx: Ctx): number {
   if (cursedLevitation(ctx)) return TROUBLE_CURSED_LEVITATION;
   if (!freehand(ctx) && weldedWeapon(ctx)) return TROUBLE_UNUSEABLE_HANDS;
   // minor troubles
-  if (punished(ctx.state)) return TROUBLE_PUNISHED;
+  if (punished(ctx.state) || utrap(ctx)?.type === 'buriedball') return TROUBLE_PUNISHED;
   if (cursedFumbling(ctx)) return TROUBLE_FUMBLING;
   if (worstCursedItem(ctx)) return TROUBLE_CURSED_ITEMS;
   // can't voluntarily dismount from a cursed saddle
@@ -438,7 +438,8 @@ function fixWorstTrouble(ctx: Ctx, trouble: number): void {
     }
     case TROUBLE_PUNISHED:
       say(ctx, 'punish.chain_disappears');
-      unpunish(ctx);
+      if (utrap(ctx)?.type === 'buriedball') buriedBallToFreedom(ctx);
+      else unpunish(ctx);
       break;
     case TROUBLE_CURSED_LEVITATION:
     case TROUBLE_FUMBLING: {

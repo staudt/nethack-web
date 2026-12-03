@@ -299,6 +299,13 @@ function jumpAnswer(ctx: Ctx, value: Json, magic: number): number {
   const level = getLevel(ctx.state, u.level);
   let wastrapped = false;
   const ut = utrap(ctx);
+  if (ut?.type === 'buriedball' || ut?.type === 'infloor') {
+    // "You strain your legs, but you're still attached to the buried ball."
+    say(ctx, ut.type === 'infloor' ? 'jump.strain_floor' : 'ball.jump_strain');
+    setWoundedLegs(ctx, ctx.rng.rn2(10) + 11, LEFT_SIDE); // rn1(10, 11)
+    setWoundedLegs(ctx, ctx.rng.rn2(10) + 11, RIGHT_SIDE);
+    return NORMAL_SPEED;
+  }
   if (ut) {
     wastrapped = true;
     if (ut.type === 'beartrap') {

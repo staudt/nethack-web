@@ -138,8 +138,8 @@ export function meatmetal(ctx: Ctx, mon: Entity): 0 | 1 {
 
 /**
  * A gelatinous cube eats the organic objects on its square and engulfs the others into its
- * inventory (not boulders, statues or a scroll of scare monster; not a petrifying corpse unless
- * it resists); a Rider's corpse revives instead. 0 nothing happened, 1 something did.
+ * inventory (not boulders, statues, her ball and chain or a scroll of scare monster; not a
+ * petrifying corpse unless it resists); a Rider's corpse revives instead. 0 nothing happened, 1 something did.
  * ref: src/mon.c meatobj()
  */
 export function meatobj(ctx: Ctx, mon: Entity): 0 | 1 {
@@ -163,6 +163,7 @@ export function meatobj(ctx: Ctx, mon: Entity): 0 | 1 {
     if (
       (otmp.def === 'nh:corpse' && cm && touchPetrifies(cm) && !resistsSton(ctx, mon)) ||
       od.class === 'rock' ||
+      isBallOrChain(ctx.state, otmp.id) ||
       otmp.def === 'nh:scroll_of_scare_monster'
     )
       continue;

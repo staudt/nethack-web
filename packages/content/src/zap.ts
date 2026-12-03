@@ -152,7 +152,9 @@ import { setmangry } from './peaceful';
 import { adjalign, uState } from './luck';
 import { polyself } from './polyself';
 import { healup, speedUp } from './potion';
-import { canSpotMon, monNam, rndmonnam } from './perception';
+import { canSpotMon, monNam, rndmonnam, yMonnam } from './perception';
+import { releaseAnchor, unpunish } from './ball';
+import { isUball, isUchain, punished } from './ballstate';
 import { P, hasIntrinsic, hasProp, incrItimeout, timeoutLeft, uSlowDown, wornIn } from './props';
 import { ceilingKey, clearArea, litroom } from './read';
 import { rockOnHead, surfaceKey, zapDig } from './dig';
@@ -422,6 +424,10 @@ function openholdingtrap(ctx: Ctx, target: Entity | null): { done: boolean; noti
     const u = utrap(ctx);
     if (!u) return { done: false, noticed: false };
     const steed = uSteed(ctx.state);
+    if (u.type === 'buriedball') {
+      releaseAnchor(ctx, steed ? yMonnam(ctx, steed) : null);
+      return { done: true, noticed: true };
+    }
     // defsyms[S_web], [S_pit] or [S_bear_trap].explanation: "pit" even for a spiked pit
     say(ctx, steed ? 'zap.steed_released_trap' : 'zap.you_released_trap', {
       ...(steed ? { mon: monNam(ctx, steed) } : {}),
@@ -1207,6 +1213,14 @@ export function bhito(
   const otyp = otypOf(src);
   // a monster's gear dropped by its polymorph, a corpse of an undead this zap destroyed
   if (isBypassed(obj.id)) return 0;
+  // her ball is unaffected; opening unlocks her chain
+  if (isUball(ctx.state, obj.id)) return 0;
+  if (isUchain(ctx.state, obj.id)) {
+    if (caseOf(otyp) !== WAN.opening) return 0;
+    unpunish(ctx);
+    learn(ctx, src);
+    return 1;
+  }
   switch (caseOf(otyp)) {
     case WAN.polymorph:
     case SPE.polymorph:
@@ -2374,6 +2388,10 @@ export function zapyourself(ctx: Ctx, src: ZapSource, ordinary = true): number {
       if (ustuck(ctx) !== null) {
         releaseHold(ctx);
         learnIt = true;
+      }
+      if (punished(ctx.state)) {
+        learnIt = true;
+        unpunish(ctx);
       }
       // invent is hit iff hero doesn't escape from a trap
       {

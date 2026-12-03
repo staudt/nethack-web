@@ -49,6 +49,9 @@ import { uInAir } from './trapstate';
 import { setSwapWep, swapWep, uTwoweap } from './wield';
 import { isQuiver, setuqwep } from './quiver';
 import { setHowLost } from './howlost';
+import { releaseAnchor, unpunish } from './ball';
+import { isBallOrChain, isUball, punished, uchain } from './ballstate';
+import { utrap } from './trapstate';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -96,7 +99,8 @@ function heroShk(ctx: Ctx): EntityId | null {
  */
 export function mpickobj(ctx: Ctx, monId: EntityId, item: Entity): boolean {
   const it = item.c.item;
-  if (!it) return false;
+  // impossible("monster taking or picking up attached ball/chain")
+  if (!it || isBallOrChain(ctx.state, item.id)) return false;
   if (it.unpaid) {
     let shk: EntityId | null = null;
     if (it.carriedBy === ctx.state.playerId) shk = heroShk(ctx);
@@ -313,6 +317,21 @@ function wornItemRemoval(ctx: Ctx, mon: Entity, obj: Entity): boolean {
   return slot !== 'amulet' && slot !== 'blindfold';
 }
 
+/**
+ * worn_item_removal(mon, uchain): "The water nymph takes off the iron chain (attached to you)."
+ * and she is free (unpunish(): the ball stays). ref: src/steal.c worn_item_removal(),
+ * remove_worn_item() W_BALL | W_CHAIN
+ */
+function chainRemoval(ctx: Ctx, mon: Entity): void {
+  const chain = uchain(ctx.state);
+  if (!chain) return;
+  say(ctx, 'steal.takes_off_the', {
+    mon: someMonNam(ctx, mon),
+    item: doname(ctx.state, ctx.defs, chain),
+  });
+  unpunish(ctx);
+}
+
 /** "your cloak" for worn armor, else yname(). */
 const stealName = (ctx: Ctx, obj: Entity): Msg =>
   isArmorWorn(obj)
@@ -333,7 +352,7 @@ const welded = (o: Entity | null): boolean => o !== null && o.c.item?.buc === 'c
  * taken (or the thief should flee now), 0 when not (or the hero is helpless, taking off armor
  * for it: `stealarm()` finishes the theft through afternmv), -1 if the thief died; and the
  * stolen item's name (C's objnambuf) for the monkey's "tries to run away with" line.
- * ref: src/steal.c steal() (no ball and chain, leashes, food being eaten, donning or
+ * ref: src/steal.c steal() (no leashes, food being eaten, donning or
  * doffing in progress: wearing and taking off take effect at their start in this port)
  */
 export function steal(ctx: Ctx, mon: Entity): { stolen: Msg | null; result: number } {
@@ -355,8 +374,15 @@ export function steal(ctx: Ctx, mon: Entity): { stolen: Msg | null; result: numb
   let monnambuf = someMonNam(ctx, mon);
 
   const nothingToSteal = (): { stolen: null; result: number } => {
-    // (no ball and chain, no buried ball)
-    if (hasProp(h, P.BLINDED)) say(ctx, 'steal.nothing_blind');
+    // nymphs might target uchain if invent is empty; monkeys won't; hero becomes unpunished but
+    // nymph ends up empty handed (the ball is not carried, the chain never is)
+    if (punished(ctx.state) && !monkeyBusiness && ctx.rng.rn2(4)) chainRemoval(ctx, mon);
+    else if (utrap(ctx)?.type === 'buriedball' && !monkeyBusiness && !ctx.rng.rn2(4)) {
+      // the buried ball is not tracked via 'uball' and there is no chain to take off
+      say(ctx, 'steal.unseen_chain', { mon: monnambuf });
+      const steed = uSteed(ctx.state);
+      releaseAnchor(ctx, steed ? yMonnam(ctx, steed) : null);
+    } else if (hasProp(h, P.BLINDED)) say(ctx, 'steal.nothing_blind');
     else if (findgold(ctx, h.id)) say(ctx, 'steal.not_gold', { mon: monnambuf });
     else say(ctx, 'steal.nothing', { mon: monnambuf });
     return { stolen: null, result: 1 }; // let her flee
@@ -446,8 +472,9 @@ export function steal(ctx: Ctx, mon: Entity): { stolen: Msg | null; result: numb
   if (monkeyBusiness) {
     const slot = it.equipped;
     const bimanual = uwep ? ctx.defs.object(uwep.def).weapon?.bimanual === true : false;
-    const ostuck =
-      swapWep(ctx)?.id === otmp.id
+    const ostuck = isUball(ctx.state, otmp.id)
+      ? true // effectively worn; curse is implicit
+      : swapWep(ctx)?.id === otmp.id
         ? // an alternate weapon is not really worn, curse doesn't matter (no quiver); the second
           // of two weapons is
           uTwoweap(ctx.state) && it.buc === 'cursed'
@@ -525,6 +552,13 @@ export function steal(ctx: Ctx, mon: Entity): { stolen: Msg | null; result: numb
     }
     // hero's blindfold might have just been stolen; if so, replace "Someone" with Monnam
     if (!seen && canSpotMon(ctx, mon)) monnambuf = monNam(ctx, mon);
+  } else if (isUball(ctx.state, otmp.id)) {
+    // the attached ball: "takes off the iron chain" (a more accurate message), she is free; if
+    // the ball was also wielded, it comes off with no preface message this time
+    chainRemoval(ctx, mon);
+    quietRemoval = true;
+    if (it.equipped !== null || swapWep(ctx)?.id === otmp.id || isQuiver(ctx.state, otmp))
+      removeWornItem(ctx, otmp);
   } else if (it.equipped !== null || swapWep(ctx)?.id === otmp.id) {
     // weapon
     quietRemoval = wornItemRemoval(ctx, mon, otmp);

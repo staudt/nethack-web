@@ -30,6 +30,7 @@ export const enlightenmentMessagesEn: Record<string, string> = {
   'enl.deaf': 'deaf',
   'enl.trapped_in': 'trapped in {trap|an}',
   'enl.trapped': 'trapped',
+  'enl.tethered': 'tethered to something buried',
   'enl.wounded_right_leg': 'a wounded right leg',
   'enl.wounded_left_leg': 'a wounded left leg',
   'enl.wounded_legs': 'wounded legs',

@@ -75,7 +75,7 @@ export function liquidFlow(
     // delfloortrap(): will untrap monster if one is here
     if (mon) setMtrapped(ctx, mon.id, false);
     const u = utrap(ctx);
-    if (u && uSpot) setUtrap(ctx, 0, u.type);
+    if (u && uSpot && u.type !== 'buriedball') setUtrap(ctx, 0, u.type);
     clearConjoinedPits(level, t);
     ctx.removeTrap(level.id, { x, y });
   }

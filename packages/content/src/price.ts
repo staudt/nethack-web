@@ -22,6 +22,7 @@ import {
   type PosComponent,
   type Registry,
 } from '@nh/core';
+import { isBallOrChain } from './ballstate';
 import {
   billOf,
   eshkOf,
@@ -418,7 +419,8 @@ export function shopItemCost(
 ): { cost: number; noCharge: boolean | null } {
   const none = { cost: 0, noCharge: null };
   const ushop = uShops(at(state))[0];
-  if (ushop === undefined || defs.object(obj.def).class === 'coin') return none;
+  if (ushop === undefined || defs.object(obj.def).class === 'coin' || isBallOrChain(state, obj.id))
+    return none;
   const level = state.levels[state.currentLevel];
   const p = objLocation(state, obj);
   if (!level || !p || p.level !== level.id) return none;

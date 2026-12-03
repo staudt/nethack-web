@@ -23,6 +23,7 @@ import {
   type Msg,
   reindex,
 } from '@nh/core';
+import { isBallOrChain, isUball } from './ballstate';
 import { BOULDER } from './boulder';
 import { POT_OIL, fixupOil } from './dilute';
 import { isBoxTrapped, setBoxTrapped } from './btrapstate';
@@ -307,8 +308,9 @@ export function polyObj(ctx: Ctx, obj: Entity, id: DefId | null): Entity {
 }
 
 /**
- * The object resists polymorph: the wand, potion and spellbook of polymorph and the amulet of
- * unchanging always, anything else 5 times in 100. ref: src/zap.c obj_unpolyable(), unpolyable()
+ * The object resists polymorph: the wand, potion and spellbook of polymorph, the amulet of
+ * unchanging and her attached ball always, anything else 5 times in 100.
+ * ref: src/zap.c obj_unpolyable(), unpolyable()
  */
 export function objUnpolyable(ctx: Ctx, obj: Entity): boolean {
   return (
@@ -316,6 +318,7 @@ export function objUnpolyable(ctx: Ctx, obj: Entity): boolean {
     obj.def === SPE_POLYMORPH ||
     obj.def === POT_POLYMORPH ||
     obj.def === AMULET_OF_UNCHANGING ||
+    isUball(ctx.state, obj.id) ||
     objResists(ctx, obj, 5, 95)
   );
 }
@@ -434,7 +437,7 @@ function golemFor(ctx: Ctx, material: string): { pm: DefId; word: string } {
 /**
  * Uses up objects of the pile, from the top, until `minwt` units are gone: an object of material
  * `mat` goes when rn2(minwt + 1) is not 0, any other when it is 0; a shop's goods are billed or
- * owed; the Book of the Dead is kept. ref: src/zap.c polyuse() (no ball and chain or mail)
+ * owed; the Book of the Dead is kept. ref: src/zap.c polyuse() (no mail)
  */
 function polyuse(ctx: Ctx, pile: readonly Entity[], mat: string, minwtIn: number): void {
   let minwt = minwtIn;
@@ -444,6 +447,7 @@ function polyuse(ctx: Ctx, pile: readonly Entity[], mat: string, minwtIn: number
     const p = otmp.c.pos;
     if (!it || !p || !ctx.state.entities[String(otmp.id)]) continue;
     if (isBypassed(otmp.id)) continue;
+    if (isBallOrChain(ctx.state, otmp.id)) continue;
     if (objResists(ctx, otmp, 0, 0)) continue; // preserve unique objects (the Book of the Dead)
     if ((ctx.defs.object(otmp.def).material === mat) === (ctx.rng.rn2(minwt + 1) !== 0)) {
       // appropriately add damage to bill

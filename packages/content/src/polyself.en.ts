@@ -29,6 +29,7 @@ export const polyselfMessagesEn: Record<string, string> = {
   'killer.ston.riding_poly.nh:chickatrice': 'riding a chickatrice',
   'polyself.return_gently': 'You and {mon|the} return gently to the {surface}.',
   'polyself.no_longer_stuck.web': 'You are no longer stuck in the web.',
+  'polyself.rock_no_longer_traps': 'The rock seems to no longer trap you.',
   'polyself.no_longer_stuck.beartrap': 'You are no longer stuck in the bear trap.',
   'polyself.orient_web': 'You orient yourself on the web.',
   // rehumanize(), newman()

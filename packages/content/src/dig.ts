@@ -161,6 +161,7 @@ import {
   xytodir,
 } from './trapstate';
 import { watchDig } from './watch';
+import { buriedBallToPunishment } from './ball';
 import { nomulNow } from './hunger';
 import { raceIs, roleIs } from './urole';
 import { exercise } from './exercise';
@@ -383,6 +384,9 @@ export function dighole(
   const { x, y } = at ?? hp;
   if (!inBounds(level, x, y)) return false;
   const here = x === hp.x && y === hp.y;
+  const ut = here ? utrap(ctx) : null;
+  if (ut?.type === 'buriedball') buriedBallToPunishment(ctx);
+  else if (ut?.type === 'infloor') setUtrap(ctx, 0, 'infloor'); // reset_utrap(FALSE)
   const ttmp = trapAt(level, x, y);
   const id = terrainIdAt(level, x, y);
   const stairs = id !== undefined && ctx.defs.terrain(id).stairs !== undefined;

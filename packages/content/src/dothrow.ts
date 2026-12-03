@@ -8,7 +8,7 @@ import { deaf } from './deafstate';
 import { bumpConduct } from './conduct';
 import { isVampshifter, monHatesSilver } from './chamstate';
 import { flooreffects, uBoulderDmg } from './flooreffects';
-import { BOULDER } from './boulder';
+import { BOULDER, boulderAt } from './boulder';
 import { containerImpactDmg } from './boxdmg';
 import { T, terrainIdAt } from './terrain';
 import { isPool } from './liquid';
@@ -79,10 +79,11 @@ import { theXname, xnameOf } from './objnam';
 import { isArt, isQuestArtifact } from './artistate';
 import { alignGname } from './gods';
 import { isAirLevel, uInvoked } from './levelflags';
-import { levitating, utrap } from './trapstate';
-import { ballOwt, isUball } from './ballstate';
+import { isHole, isPit, levitating, utrap } from './trapstate';
+import { HEAVY_IRON_BALL, ballOwt, isUball } from './ballstate';
 import { dropBall } from './drag';
-import { hurtle } from './hurtle';
+import { hurtle, testMove } from './hurtle';
+import { isSokoban } from './sokoban';
 import { finishQuest } from './quest';
 import { questStatus } from './queststate';
 import { fullyIdentify } from './read';
@@ -871,6 +872,23 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
       break;
     }
     if (stuckInWeb(ctx, level, x, y, obj)) break;
+    // ref: bhit(): limit range of ball so hero won't make an invalid move
+    if (range > 0 && obj.def === HEAVY_IRON_BALL) {
+      const seen = isVisible(ctx.state, y * level.width + x);
+      const t = level.traps.find((r) => r.x === x && r.y === y);
+      if (boulderAt(ctx, level.id, x, y)) {
+        if (seen) msg(ctx, 'ball.hits_boulder', { item: theXname(ctx.state, ctx.defs, obj) });
+        range = 0;
+      } else if (attached) {
+        if (!testMove(ctx, level, x - dx, y - dy, dx, dy)) {
+          // nb: it didn't hit anything directly
+          if (seen) msg(ctx, 'ball.abrupt_halt', { item: theXname(ctx.state, ctx.defs, obj) });
+          range = 0;
+        } else if (isSokoban(level) && t && (isPit(t.def) || isHole(t.def))) {
+          range = 0; // hero falls into the trap, so ball stops
+        }
+      }
+    }
   }
   // ref: src/dothrow.c throwit() tmp_at(DISP_FLASH, obj_to_glyph(obj)); the UI animates it first
   if (path.length > 0) ctx.emit({ type: 'projectile', g: shownId(ctx.state, obj.def), path });

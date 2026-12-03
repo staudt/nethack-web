@@ -784,7 +784,7 @@ function burnWeb(ctx: Ctx, level: Level, x: number, y: number, seeIt: boolean): 
   const mon = monAt(ctx, x, y);
   if (hp.level === level.id && hp.x === x && hp.y === y) {
     const u = utrap(ctx);
-    if (u) setUtrap(ctx, 0, u.type); // reset_utrap(TRUE)
+    if (u && u.type !== 'buriedball') setUtrap(ctx, 0, u.type); // reset_utrap(TRUE)
   } else if (mon) setMtrapped(ctx, mon.id, false);
   ctx.removeTrap(level.id, { x, y });
 }

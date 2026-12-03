@@ -28,6 +28,7 @@ export const jumpMessagesEn: Record<string, string> = {
   'jump.obstacle': 'There is an obstacle preventing that jump.',
   'jump.rip_bear_trap': 'You rip yourself free of the bear trap!  Ouch!',
   'jump.leap_pit': 'You leap from the pit!',
+  'jump.strain_floor': "You strain your legs, but you're still stuck in the floor.",
   'jump.tear_web': 'You tear the web apart as you pull yourself free!',
   'jump.up_and_down': 'You jump up and come back down.',
   'jump.decide_not': 'You decide not to jump after all.',

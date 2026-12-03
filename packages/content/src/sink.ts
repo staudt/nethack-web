@@ -12,6 +12,7 @@
 // selftouch() and stop_donning() (no multi-turn donning). The ring the sink keeps 1 time in 5
 // lies buried under it (m30).
 import { fruitname } from './fruit';
+import { isBallOrChain } from './ballstate';
 import { deaf } from './deaf';
 import { youHear } from './hear';
 import {
@@ -410,8 +411,7 @@ export function dosinkring(ctx: Ctx, obj: Entity): void {
       const here = p ? itemsAt(ctx.defs, ctx.state, p.level, p.x, p.y) : [];
       for (const otmp of here) {
         if (ctx.state.entities[String(otmp.id)] === undefined) continue;
-        // (no ball and chain)
-        if (!objResists(ctx, otmp, 1, 99)) {
+        if (!isBallOrChain(ctx.state, otmp.id) && !objResists(ctx, otmp, 1, 99)) {
           if (!blind(ctx)) {
             const plural = (otmp.c.item?.quantity ?? 1) !== 1;
             say(ctx, plural ? 'sink.ring.hunger_pl' : 'sink.ring.hunger', {

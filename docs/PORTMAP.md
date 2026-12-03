@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-284 NetHack files, 7759 citations.
+284 NetHack files, 7768 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1493,9 +1493,11 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/dig.c
 
-- (file): `packages/content/src/dig.ts`
+- (file): `packages/content/src/ball.ts`, `packages/content/src/dig.ts`
 - `DIGTYP_()`: `packages/content/src/dig.ts`
 - `adj_pit_checks()`: `packages/content/src/dig.ts`
+- `buried_ball()`: `packages/content/src/ball.ts`, `packages/content/src/buriedstate.ts`
+- `buried_ball_to_freedom()`: `packages/content/src/ball.ts`
 - `bury_an_obj()`: `packages/content/src/bury.ts`
 - `bury_objs()`: `packages/content/src/bury.en.ts`, `packages/content/src/bury.ts`, `packages/content/src/shk.ts`
 - `ceiling()`: `packages/content/src/read.ts`
@@ -3109,6 +3111,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `change_sex()`: `packages/content/src/gender.ts`
 - `dobreathe()`: `packages/content/src/monability.ts`
 - `dogaze()`: `packages/content/src/monability.ts`
+- `doremove()`: `packages/content/src/monability.ts`
 - `dospit()`: `packages/content/src/dothrow.ts`, `packages/content/src/monability.ts`
 - `dosummon()`: `packages/content/src/monability.ts`
 - `drop_weapon()`: `packages/content/src/polyarmor.ts`
@@ -3982,7 +3985,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mselftouch()`: `packages/content/src/stoning.en.ts`, `packages/content/src/stoning.ts`
 - `mu_maybe_destroy_web()`: `packages/content/src/trap.ts`
 - `openfallingtrap()`: `packages/content/src/zap.ts`
-- `openholdingtrap()`: `packages/content/src/zap.ts`
+- `openholdingtrap()`: `packages/content/src/ball.ts`, `packages/content/src/zap.ts`
 - `pot_acid_damage()`: `packages/content/src/water.ts`
 - `rescued_from_terrain()`: `packages/content/src/drown.ts`
 - `reset_utrap()`: `packages/content/src/levitation.ts`

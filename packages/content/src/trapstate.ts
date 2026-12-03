@@ -56,11 +56,12 @@ export function trapTable(ctx: Pick<Ctx, 'state'>, key: Key, create: boolean): T
 /**
  * The hero's trap (u.utrap turns, u.utraptype): TT_BEARTRAP, TT_PIT, TT_WEB, TT_LAVA (sinking
  * into molten lava: the low byte is the turns to pull free, the rest how deep she is) or
- * TT_INFLOOR (stuck in lava that cooled to rock).
+ * TT_INFLOOR (stuck in lava that cooled to rock) or TT_BURIEDBALL (tethered to her buried iron
+ * ball: ball.ts buriedBall()).
  */
 export interface UTrap {
   n: number;
-  type: 'beartrap' | 'pit' | 'web' | 'lava' | 'infloor';
+  type: 'beartrap' | 'pit' | 'web' | 'lava' | 'infloor' | 'buriedball';
 }
 
 /** ref: u.utrap / u.utraptype */
@@ -71,7 +72,10 @@ export function utrap(ctx: Pick<Ctx, 'state'>): UTrap | null {
   // older saves and unknown kinds read as a bear trap
   return {
     n: v['n'],
-    type: t === 'pit' || t === 'web' || t === 'lava' || t === 'infloor' ? t : 'beartrap',
+    type:
+      t === 'pit' || t === 'web' || t === 'lava' || t === 'infloor' || t === 'buriedball'
+        ? t
+        : 'beartrap',
   };
 }
 

@@ -19,6 +19,7 @@ import { monHasAmulet, uHave } from './uhave';
 import { isVampshifter, restoreCham } from './chamstate';
 import { maybeUnhideAt } from './hide';
 import { unearthObjs } from './bury';
+import { buriedBall, buriedBallToPunishment } from './ball';
 import { findgd, uleftvaultLate, vaultOccupied } from './vaultstate';
 import { uRooms } from './urooms';
 import {
@@ -1444,12 +1445,14 @@ export function climbPit(ctx: Ctx): void {
  * Sting). Lava (TT_LAVA): "You are stuck in the lava."; a try toward a square without lava
  * takes one turn off, and at zero "You pull yourself to the edge of the lava." (she counts as
  * having moved: she does not sink deeper). Solidified lava (TT_INFLOOR): "You are stuck in the
- * floor." until "You finally wriggle free.".
+ * floor." until "You finally wriggle free.". Tethered to the buried ball (TT_BURIEDBALL): a step
+ * that stays next to the ball is allowed ("You move within the chain's reach."), else "You are
+ * chained to the buried ball." until "You finally wrench the ball free." and it is hers again.
  * Riding, the lines are the steed's ("Your pony is caught in a bear trap.", "Your pony breaks
  * out of the web.", "Your pony finally lurches free.", "You lead your pony to the edge of the
  * lava."). Returns true if the hero may move (she never does on the turn she gets free).
- * ref: src/hack.c trapmove() TT_BEARTRAP, TT_PIT (as 3.6's domove() calls it, with the trap at
- * the destination; 3.7's domove_core() passes NULL, see DEVIATIONS "Traps: the hero")
+ * ref: src/hack.c trapmove() TT_BEARTRAP, TT_PIT, TT_BURIEDBALL (as 3.6's domove() calls it,
+ * with the trap at the destination; 3.7's domove_core() passes NULL, see DEVIATIONS "Traps: the hero")
  */
 export function trapmove(ctx: Ctx, dir: Dir, desttrap?: Trap | null): boolean {
   const u = utrap(ctx);
@@ -1487,6 +1490,25 @@ export function trapmove(ctx: Ctx, dir: Dir, desttrap?: Trap | null): boolean {
     }
     markUmoved(); // u.umoved = TRUE
     setUmoved(ctx); // (the steed's speed reads it)
+    return false;
+  }
+  if (u.type === 'buriedball') {
+    // can move normally within radius 1 of buried ball
+    const p = heroPos(ctx);
+    const bb = buriedBall(ctx);
+    const tx = p.x + DIRS[dir].x;
+    const ty = p.y + DIRS[dir].y;
+    if (bb && (tx - bb.x) ** 2 + (ty - bb.y) ** 2 <= 2) {
+      say(ctx, 'ball.within_reach'); // (Norep, flags.verbose)
+      return true;
+    }
+    const n = u.n - 1;
+    setUtrap(ctx, n, 'buriedball');
+    if (n) say(ctx, steedname ? 'ball.steed_chained_buried' : 'ball.chained_buried', steedname);
+    else {
+      say(ctx, steedname ? 'ball.steed_wrenches_free' : 'ball.wrench_free', steedname);
+      buriedBallToPunishment(ctx);
+    }
     return false;
   }
   if (u.type === 'infloor') {
@@ -2428,7 +2450,7 @@ function couldsee(ctx: Ctx, x: number, y: number): boolean {
  * Leaving the vault while its guard is about makes him notice (uleftvault()), before any room
  * entry message. `dismounting` is C's `gi.in_steed_dismounting`: the things and the trap here are
  * left to the float_down() that follows (steed.ts).
- * ref: src/teleport.c teleds() (no ball and chain, engulfing or regions; the steed has no square
+ * ref: src/teleport.c teleds() (no engulfing or regions; the steed has no square
  * to move: steedstate.ts), src/hack.c spoteffects() (`!gi.in_steed_dismounting`)
  */
 /** ref: include/hack.h SLT_ENCUMBER (burdened) */
@@ -2444,6 +2466,8 @@ export function teleds(
   const p = heroPos(ctx);
   const lvl = getLevel(ctx.state, p.level);
   const vaultGuard = vaultOccupied(lvl, uRooms(ctx)) !== null ? findgd(ctx.state) : null;
+  // unearth the buried ball she is tethered to
+  if (utrap(ctx)?.type === 'buriedball') buriedBallToPunishment(ctx);
   // the ball and chain: within reach of the ball the chain is moved (drag_ball() "drags" it even
   // when teleporting), a step (TELEDS_ALLOW_DRAG, not burdened beyond burdened) drags the ball,
   // else they come off the map and go down at her new square

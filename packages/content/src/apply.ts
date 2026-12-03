@@ -56,6 +56,8 @@ import { mkundead } from './deadbook';
 import { invocationPos } from './invocation';
 import { T, terrainIdAt } from './terrain';
 import { findit, openit } from './zap';
+import { buriedBallToFreedom, unpunish } from './ball';
+import { punished } from './ballstate';
 import { blindfOff, blindfOn, cursedWorn, isEyewear } from './jewelry';
 import { LOCK_ID, applyLockTool, isLockTool } from './lock';
 import { markApplied, speakAfter } from './artispeak';
@@ -81,7 +83,7 @@ import { P, heroHas, wornIn } from './props';
 import { hcolor } from './hcolor';
 import { inStasis, noteleportLevel, teleok } from './teleport';
 import { mintrap, teleds } from './trap';
-import { setMtrapped } from './trapstate';
+import { setMtrapped, utrap } from './trapstate';
 import { UNICORN_HORN, useUnicornHorn } from './unicorn';
 import { useFigurine } from './figurine';
 import { FIGURINE } from './figurinestate';
@@ -394,8 +396,8 @@ const NYMPHS: readonly DefId[] = ['nh:wood_nymph', 'nh:water_nymph', 'nh:mountai
  * it "issues an unsettling shrill sound..." and is primed for the invocation (`age`); blessed, it
  * opens what she could see within 8 squares ("Something opens...", "Things open around you...");
  * uncursed, it finds hidden things (findit()). The monsters nearby wake up (wake_nearby(TRUE):
- * pets come), but not after a blessed or uncursed Bell. ref: src/apply.c use_bell() (no ball and
- * chain, no sound)
+ * pets come), but not after a blessed or uncursed Bell. The blessed Bell also frees her of her
+ * ball and chain (or of the buried ball). ref: src/apply.c use_bell() (no sound)
  */
 function useBell(ctx: Ctx, obj: Entity): void {
   const it = obj.c.item;
@@ -464,7 +466,15 @@ function useBell(ctx: Ctx, obj: Entity): void {
       learno = true;
       wakem = true;
     } else if (it.buc === 'blessed') {
-      const res = openit(ctx);
+      let res = 0;
+      if (punished(ctx.state)) {
+        unpunish(ctx);
+        res = 1;
+      } else if (utrap(ctx)?.type === 'buriedball') {
+        buriedBallToFreedom(ctx);
+        res = 1;
+      }
+      res += openit(ctx);
       if (res === 0) say(ctx, 'zap.nothing_happens');
       else {
         say(ctx, res === 1 ? 'bell.something_opens' : 'bell.things_open');

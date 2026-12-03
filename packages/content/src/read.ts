@@ -72,7 +72,8 @@ import { wakeup } from './peaceful';
 import { canSpotMon, monNam, yMonnam } from './perception';
 import { uSteed } from './steedstate';
 import { punished } from './ballstate';
-import { punish, unpunish } from './ball';
+import { buriedBallToFreedom, punish, unpunish } from './ball';
+import { utrap } from './trapstate';
 import { mapInvisible, monInvisible } from './invis';
 import { sokobanGuilt } from './sokoban';
 import { erosionMatters, hardHelmet, isWeaponOrWeptool } from './material';
@@ -555,7 +556,7 @@ export function removeCurse(ctx: Ctx, buc: Buc, confused: boolean, scroll: Entit
   );
   if (buc === 'cursed') {
     msg(ctx, 'remove_curse.disintegrates');
-    if (punished(ctx.state) && !confused) unpunish(ctx); // (outside C's else, as below)
+    freeChained(ctx, confused); // (outside C's else, as below)
     return false;
   }
   let learned = false;
@@ -615,8 +616,20 @@ export function removeCurse(ctx: Ctx, buc: Buc, confused: boolean, scroll: Entit
       } else sit.known.buc = false;
     }
   }
-  if (punished(ctx.state) && !confused) unpunish(ctx);
+  freeChained(ctx, confused);
   return learned;
+}
+
+/**
+ * Remove curse frees her of the ball and chain (not confused) and, confused or not, of the buried
+ * ball: "The clasp on your leg vanishes.". ref: src/read.c seffect_remove_curse()
+ */
+function freeChained(ctx: Ctx, confused: boolean): void {
+  if (punished(ctx.state) && !confused) unpunish(ctx);
+  if (utrap(ctx)?.type === 'buriedball') {
+    buriedBallToFreedom(ctx);
+    msg(ctx, 'ball.clasp_vanishes');
+  }
 }
 
 // ---------------------------------------------------------------------------------------------

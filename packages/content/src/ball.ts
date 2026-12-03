@@ -7,7 +7,15 @@
 // C's `bcrestriction` pin
 // (unplacebc_and_covet_placebc(), lift_covet_and_placebc()) has no caller yet. Feeling the ball
 // and chain while blind (set_bc(), u.bc_felt, the remembered glyphs) is not modelled (m35 Q5).
-import { getPlayer, reindex, type Ctx, type Entity, type ModApi } from '@nh/core';
+import {
+  getPlayer,
+  reindex,
+  type Ctx,
+  type Entity,
+  type LevelId,
+  type ModApi,
+  type Msg,
+} from '@nh/core';
 import {
   HEAVY_IRON_BALL,
   WT_IRON_BALL_INCR,
@@ -16,19 +24,24 @@ import {
   setBallOwt,
   setDragFns,
   setPlacebc,
+  setPunishFns,
   setPunishState,
   uball,
   uchain,
 } from './ballstate';
 import { mkobj } from './mkobj';
-import { addToInventory, placeOnFloor, placeObject } from './items';
+import { addToInventory, placeOnFloor, placeObject, stackobj } from './items';
+import { buriedBallNear, extractBuried } from './buriedstate';
+import { delEngrAt } from './engr';
+import { setUtrap, utrap } from './trapstate';
 import { floorEffectsLate } from './floorfx';
 import { maybeUnhideAt } from './hide';
 import { isWhirly, uswallow } from './engulfstate';
 import { heroForm } from './upoly';
 import { amorphous } from './mondata';
 
-const say = (ctx: Ctx, key: string): void => ctx.emit({ type: 'msg', key });
+const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
+  ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
 
 /** dropy() for a free object: into the engulfer, else onto the floor (flooreffects()). */
 function dropy(ctx: Ctx, obj: Entity): void {
@@ -155,11 +168,91 @@ export function unplacebc(ctx: Ctx): void {
  */
 export function registerBall(api: ModApi): void {
   api.on('levelChange', (ctx, change) => {
-    if (change.from === null || change.from === change.to || !punished(ctx.state)) return;
+    if (change.from === null || change.from === change.to) return;
+    // tethered movement makes level change while trapped feasible: the buried ball comes up
+    // (before she leaves, in C; the ball and chain then go with her)
+    if (utrap(ctx)?.type === 'buriedball' && change.fromPos) {
+      buriedBallToPunishment(ctx, { level: change.from, ...change.fromPos });
+      return;
+    }
+    if (!punished(ctx.state)) return;
     unplacebc(ctx);
     placebc(ctx);
   });
 }
 
+// ---------------------------------------------------------------------------------------------
+// the buried ball (TT_BURIEDBALL)
+
+/** Where she is (or was, for a level change): the square buried_ball() searches around. */
+interface Spot {
+  level: LevelId;
+  x: number;
+  y: number;
+}
+
+const heroSpot = (ctx: Pick<Ctx, 'state'>): Spot | null => getPlayer(ctx.state).c.pos ?? null;
+
+/**
+ * The buried heavy iron ball she is tethered to: one buried at `at`, else the nearest within two
+ * squares (dist2 at most 8; the first found of equals, newest first), whichever heavy iron ball
+ * that is (C's FIXME: not necessarily her former one). Only while she is not held by another
+ * kind of trap. ref: src/dig.c buried_ball()
+ */
+export function buriedBall(
+  ctx: Pick<Ctx, 'state'>,
+  at: Spot | null = heroSpot(ctx),
+): { ball: Entity; x: number; y: number } | null {
+  // u.utrap might have already been cleared, in which case the value of u.utraptype is no
+  // longer meaningful; if u.utrap is still set then u.utraptype needs to be for buried ball
+  const ut = utrap(ctx);
+  if (!at || (ut && ut.type !== 'buriedball')) return null;
+  return buriedBallNear(ctx.state, at.level, at.x, at.y);
+}
+
+/**
+ * The buried ball comes up and is hers again: punish() with it (no "You are being punished"
+ * line: the ball and chain at her feet), the tether goes, and so does the engraving over it.
+ * `at` is where she stands (or stood, leaving the level). ref: src/dig.c
+ * buried_ball_to_punishment()
+ */
+export function buriedBallToPunishment(ctx: Ctx, at: Spot | null = heroSpot(ctx)): void {
+  const found = buriedBall(ctx, at);
+  if (!found || !at) return;
+  extractBuried(ctx, found.ball.id);
+  punish(ctx, found.ball); // use ball as flag for unearthed buried ball
+  setUtrap(ctx, 0, 'buriedball'); // reset_utrap(FALSE)
+  const level = ctx.state.levels[at.level];
+  if (level) delEngrAt(ctx, level, found.x, found.y);
+}
+
+/**
+ * The buried ball comes up and stays where it was buried, no longer attached to anything; she is
+ * free and the engraving over it goes. ref: src/dig.c buried_ball_to_freedom()
+ */
+export function buriedBallToFreedom(ctx: Ctx): void {
+  const found = buriedBall(ctx);
+  const at = heroSpot(ctx);
+  if (!found || !at) return;
+  extractBuried(ctx, found.ball.id);
+  placeObject(ctx, found.ball.id, at.level, found.x, found.y);
+  stackobj(ctx, found.ball.id);
+  setUtrap(ctx, 0, 'buriedball'); // reset_utrap(TRUE)
+  const level = ctx.state.levels[at.level];
+  if (level) delEngrAt(ctx, level, found.x, found.y);
+}
+
 setPlacebc(placebc);
 setDragFns({ unplacebc });
+setPunishFns({ unpunish, buriedBallToPunishment: (ctx) => buriedBallToPunishment(ctx) });
+
+/**
+ * openholdingtrap() for the buried ball: "You are released from your anchor." ("You and the
+ * saddled pony are released from your anchor." when she rides: `steed` is its name); the ball
+ * stays buried. ref: src/trap.c openholdingtrap() TT_BURIEDBALL
+ */
+export function releaseAnchor(ctx: Ctx, steed: Msg | string | null): void {
+  if (steed !== null) say(ctx, 'ball.steed_released_anchor', { mon: steed });
+  else say(ctx, 'ball.released_anchor');
+  setUtrap(ctx, 0, 'buriedball'); // reset_utrap(TRUE)
+}

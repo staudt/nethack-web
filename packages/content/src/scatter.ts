@@ -1,10 +1,13 @@
 // Objects blown or knocked about: a land mine's blast, kicked coins, a bag of holding's explosion.
 // ref: src/explode.c scatter()
 //
-// Not ported: the ball and chain (none exist); sinks under a flying object stop it as in NetHack
-// but nothing else (pools, lava) does. Gold blown out of a shop is the shop's (addtobill(),
-// credit_report(): m29 step 4); other goods leaving it are not billed, as in NetHack.
+// Her ball or chain caught in it: "The chain shatters!" and she is free (the ball flies). Sinks
+// under a flying object stop it as in NetHack but nothing else (pools, lava) does. Gold blown
+// out of a shop is the shop's (addtobill(), credit_report(): m29 step 4); other goods leaving it
+// are not billed, as in NetHack.
 import { youHear } from './hear';
+import { unpunish } from './ball';
+import { isBallOrChain, isUchain } from './ballstate';
 import {
   cellIndex,
   getPlayer,
@@ -110,6 +113,15 @@ export function scatter(
       otmp = single;
     } else otmp = itemsAt(ctx.defs, ctx.state, levelId, sx, sy)[0];
     if (!otmp?.c.item) break;
+    if (isBallOrChain(ctx.state, otmp.id)) {
+      const waschain = isUchain(ctx.state, otmp.id);
+      say(ctx, 'ball.chain_shatters');
+      unpunish(ctx);
+      if (waschain) {
+        single = null;
+        continue;
+      }
+    }
     if (otmp.c.item.quantity > 1) {
       const qtmp = ctx.rng.rnd(otmp.c.item.quantity - 1);
       const id = splitStack(ctx, otmp.id, qtmp);

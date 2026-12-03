@@ -216,7 +216,13 @@ export function statusEnlightenment(ctx: Ctx, magic: boolean): Msg[] {
       what: { key: 'enl.chained_to', params: { item: `@${ctx.defs.object(ball.def).nameKey}` } },
     });
   }
-  if (utrap(ctx)) {
+  if (utrap(ctx)?.type === 'buriedball') {
+    // trap_predicament(): TT_BURIEDBALL anchors her (and her steed): "You and your pony are
+    // tethered to something buried."
+    const what: Msg = { key: 'enl.tethered' };
+    if (steed) line('enl.you_and_are', { mon: steedname ?? steedName(ctx, steed, true), what });
+    else line('enl.you_are', { what });
+  } else if (utrap(ctx)) {
     // trap_predicament(): TT_BEARTRAP or TT_PIT
     const p = h.c.pos;
     const t = p ? ctx.state.levels[p.level]?.traps.find((r) => r.x === p.x && r.y === p.y) : null;

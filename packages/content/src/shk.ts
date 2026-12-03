@@ -22,6 +22,7 @@
 // spellbook, oil, horn and bag usage fees (no callers yet), remote_burglary(). The Keystone
 // Kops are kops.ts's (call_kops(), kops_gone()).
 import { deaf } from './deaf';
+import { isBallOrChain } from './ballstate';
 import { recordAchievement } from './achieve';
 import { apAsThing } from './mimicstate';
 import {
@@ -2281,7 +2282,7 @@ function shkEmbellish(ctx: Ctx, itm: Entity, cost: number): string {
 /**
  * He tells her the price of everything on her square (not gold): one object in a sentence
  * ("Tallow candle, price 13 zorkmids, a real bargain."), several in a list ("Fine goods for
- * sale:"). ref: src/shk.c price_quote() (no balls or chains)
+ * sale:"). ref: src/shk.c price_quote()
  */
 export function priceQuote(ctx: Ctx, first: Entity): void {
   const hp = getPlayer(ctx.state).c.pos;
@@ -2295,7 +2296,8 @@ export function priceQuote(ctx: Ctx, first: Entity): void {
   let contentsonly = false;
   for (const o of itemsAt(ctx.defs, ctx.state, level.id, hp.x, hp.y)) {
     if (ctx.defs.object(o.def).class === 'coin') continue;
-    cost = o.c.item?.noCharge ? 0 : getCost(ctx.state, ctx.defs, o, e);
+    cost =
+      o.c.item?.noCharge || isBallOrChain(ctx.state, o.id) ? 0 : getCost(ctx.state, ctx.defs, o, e);
     contentsonly = !cost;
     if (contents(ctx.state, o.id).length > 0)
       cost += containedCost(ctx.state, ctx.defs, o, e, 0, false, true, false);

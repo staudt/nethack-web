@@ -4,7 +4,7 @@
 // registers itself here).
 // ref: src/mklev.c mkinvokearea(), mkinvpos(), mkinvk_check_wall()
 //
-// Not ported: the buried ball (no ball and chain), the --More-- and the ring-by-ring display
+// Not ported: the --More-- and the ring-by-ring display
 // delay (the view is recomputed once, at the end of the action).
 import {
   cellIndex,
@@ -16,6 +16,7 @@ import {
   type Entity,
   type Level,
 } from '@nh/core';
+import { buriedBallToPunishment } from './ball';
 import { BOULDER, fractureRock } from './boulder';
 import { isPool } from './liquid';
 import { mappearance, seemimic } from './mimicstate';
@@ -124,6 +125,8 @@ export function mkinvokearea(ctx: Ctx): void {
   if (wallct) say(ctx, 'invoke.walls_crumble');
 
   // any trap hero is stuck in will be going away now
+  // any trap hero is stuck in will be going away now
+  if (utrap(ctx)?.type === 'buriedball') buriedBallToPunishment(ctx);
   const u = utrap(ctx);
   if (u) setUtrap(ctx, 0, u.type); // reset_utrap(FALSE)
 

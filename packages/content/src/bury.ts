@@ -8,8 +8,8 @@
 // The table of buried objects is buriedstate.ts's (a leaf). This module sits below trap.ts
 // (maketrap() unearths), liquidflow.ts, flooreffects.ts, ice.ts, sink.ts and dig.ts, and above
 // shk.ts (bury_objs()'s shop bill).
-// Not ported: the buried iron ball and its chain (no punishment), rusting of buried metal (C's
-// `#if 0`).
+// Burying her attached iron ball frees her of the chain and tethers her to it (TT_BURIEDBALL:
+// ball.ts buriedBall()). Not ported: rusting of buried metal (C's `#if 0`).
 import {
   contents,
   itemsAt,
@@ -22,7 +22,9 @@ import {
 } from '@nh/core';
 import { BOULDER } from './boulder';
 import { endBurn } from './burnstate';
-import { addToBuried, buriedAt, buriedLoc, extractBuried } from './buriedstate';
+import { addToBuried, buriedAt, buriedBallNear, buriedLoc, extractBuried } from './buriedstate';
+import { buriedBallToPunishmentLate, isUball, isUchain, unpunishLate } from './ballstate';
+import { setUtrap, utrap } from './trapstate';
 import { POT_OIL } from './dilute';
 import { delEngrAt } from './engr';
 import { maybeUnhideAt } from './hide';
@@ -54,7 +56,9 @@ function extractSelf(ctx: Ctx, obj: Entity): void {
  * burning oil); a rock (not under ice) or a boulder merges into the burying material ('gone');
  * anything else is buried ('buried'), organic objects (potions under ice) starting to rot
  * (`250 + rnd(250)` turns, `rnd(250)` under ice) unless `obj_resists(otmp, 5, 95)`. Corpses
- * keep their own timers. ref: src/dig.c bury_an_obj() (no iron ball and chain)
+ * keep their own timers. Her attached ball: she is unpunished and tethered to it for
+ * `rn1(50, 20)` turns, "The iron ball gets buried!"; the chain (gone with the unpunishment, or
+ * attached to a ball that is not buried) stays. ref: src/dig.c bury_an_obj()
  */
 export function buryAnObj(
   ctx: Ctx,
@@ -63,7 +67,14 @@ export function buryAnObj(
 ): 'buried' | 'gone' | 'kept' {
   const it = obj.c.item;
   const where = obj.c.pos ?? at;
-  if (!it || !where) return 'kept';
+  if (!it || !where || !ctx.state.entities[String(obj.id)]) return 'kept';
+  if (isUball(ctx.state, obj.id)) {
+    unpunishLate(ctx);
+    setUtrap(ctx, ctx.rng.rn2(50) + 20, 'buriedball'); // rn1(50, 20)
+    ctx.emit({ type: 'msg', key: 'ball.gets_buried' });
+  }
+  // after unpunish(), or might get deallocated chain
+  if (!ctx.state.entities[String(obj.id)] || isUchain(ctx.state, obj.id)) return 'kept';
   // obj_resists(,0,0) prevents Rider corpses from being buried; it also prevents The Amulet
   // and invocation tools from being buried
   if (objResists(ctx, obj, 0, 0)) return 'kept';
@@ -111,15 +122,25 @@ export function buryObjs(ctx: Ctx, x: number, y: number, monMoving = false): voi
 
 /**
  * The objects buried at (x, y) of `level` (the hero's by default) come back onto the floor,
- * stacking with what is there; their rot stops, the engraving there goes. The caller converting
- * ice to something else handles the ice's own effects. ref: src/dig.c unearth_objs() (no buried
- * ball)
+ * stacking with what is there; their rot stops, the engraving there goes. The ball she is
+ * tethered to comes up as her ball and chain again. The caller converting ice to something else
+ * handles the ice's own effects. ref: src/dig.c unearth_objs()
  */
 export function unearthObjs(ctx: Ctx, x: number, y: number, levelId?: LevelId): void {
   const lid = levelId ?? ctx.state.currentLevel;
   const level = ctx.state.levels[lid];
   if (!level) return;
+  // buried_ball(): only while she is not held by another kind of trap
+  const ut = utrap(ctx);
+  const bball =
+    lid === ctx.state.currentLevel && (!ut || ut.type === 'buriedball')
+      ? buriedBallNear(ctx.state, lid, x, y)
+      : null;
   for (const otmp of buriedAt(ctx.state, lid, x, y)) {
+    if (bball && otmp.id === bball.ball.id && utrap(ctx)?.type === 'buriedball') {
+      buriedBallToPunishmentLate(ctx);
+      continue;
+    }
     extractBuried(ctx, otmp.id);
     stopRotOrganic(ctx, otmp.id);
     placeObject(ctx, otmp.id, lid, x, y);

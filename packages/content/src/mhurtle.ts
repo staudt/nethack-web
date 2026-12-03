@@ -13,6 +13,7 @@ import {
   type Msg,
   reindex,
 } from '@nh/core';
+import { bcUnplaced, dragBallLate, moveBcLate, punished } from './ballstate';
 import { boulderCells } from './boulder';
 import { monsterIdAt, setMhurtle } from './combat';
 import { isFloater, isFlyer, msize } from './mondata';
@@ -153,7 +154,12 @@ export function mhurtle(
         mon.c.pos = { level: level.id, x, y };
         reindex(ctx.state, mon);
       } else {
-        // steed is hurtling, move hero which will also move steed
+        // steed is hurtling, move hero which will also move steed; her ball and chain are
+        // dragged as by her own hurtle_step() (C moves her alone)
+        if (punished(ctx.state) && !bcUnplaced(ctx.state)) {
+          const d = dragBallLate(ctx, x, y, true);
+          if (d) moveBcLate(ctx, false, d);
+        }
         const h = getPlayer(ctx.state);
         const from = { x: p.x, y: p.y };
         h.c.pos = { level: level.id, x, y };

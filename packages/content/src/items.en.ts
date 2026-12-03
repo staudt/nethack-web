@@ -204,6 +204,8 @@ export const itemMessagesEn: Record<string, string> = {
   'wear.horns': "The {helm} won't fit over your horns.",
   'wear.no_feet': 'You have no feet...',
   'wear.hooves': 'You have too many hooves to wear boots.',
+  'wear.foot_trapped': 'Your foot is trapped!',
+  'wear.feet_stuck': 'Your feet are stuck in the {surface}!',
   'wear.already.helm': 'You are already wearing a helm.',
   'wear.already.shield': 'You are already wearing a shield.',
   'wear.already.boots': 'You are already wearing boots.',

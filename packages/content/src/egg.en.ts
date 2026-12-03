@@ -80,6 +80,7 @@ export const eggMessagesEn: Record<string, string> = {
   'killer.sitting_spike': 'sitting on an iron spike',
   'sit.in_pit': 'You sit down in the pit.',
   'sit.web': 'You sit in the spider web and get entangled further!',
+  'sit.cant_maneuver': "You can't maneuver to sit!",
   'sit.land': 'You land.',
   'sit.sit_down': 'You sit down.',
   'sit.on': 'You sit on the {what}.',

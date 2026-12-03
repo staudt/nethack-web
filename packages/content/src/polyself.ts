@@ -52,6 +52,8 @@ import { monsterNearby } from './eat';
 import { done } from './end';
 import { expels } from './engulf';
 import { flaming, isWhirly, uswallow } from './engulfstate';
+import { buriedBallToFreedom, unpunish } from './ball';
+import { punished } from './ballstate';
 import { changeSex, monNameKey, heroFemale, setHeroFemale } from './gender';
 import { setUstuck, ustuck } from './hackmove';
 import { MAXULEV, levelIncrements, newhp, newpw, rndexp, setUlevelmax, ulevelmax } from './hero';
@@ -104,6 +106,7 @@ import {
   setRehumanize,
   setUnwere,
   setUpoly,
+  uPassesWalls,
   upolyOf,
   type UPoly,
 } from './upoly';
@@ -517,7 +520,10 @@ function setUasmon(ctx: Ctx): void {
  * rnd(4) at level 0), its properties and its strength (its speed: stats.ts heroMovement()) (a strong form's maximum, else
  * her strength capped at it) while it lasts; a stoned hero in a stone-resistant form is cured;
  * an eyeless form blinds her and an eyed one cures that blindness; a form that can't be held or
- * swallowed frees her; a small, amorphous or whirly one slips out of a bear trap or web. Riding,
+ * swallowed frees her; a wall-walking one is freed from the floor or the buried ball; an
+ * amorphous, whirly or unsolid one slips out of the iron chain ("You slip out of the iron
+ * chain.") or the buried ball and chain; a small, amorphous or whirly one slips out of a bear
+ * trap or web. Riding,
  * a form that can no longer be petrified by touch may die of a cockatrice steed ("riding a
  * cockatrice", rnl(3)), and one that cannot ride (can_ride(): humanoid, neither very small nor
  * big) falls off ("You can no longer ride the saddled pony.").
@@ -671,6 +677,25 @@ export function polymon(ctx: Ctx, mntmpIn: DefId, sexChangeOk: boolean): boolean
     if (ctx.state.gameOver) return true;
   }
 
+  // walking through walls, the rock or the buried ball no longer holds her
+  const ut1 = utrap(ctx);
+  if (uPassesWalls(ctx) && (ut1?.type === 'infloor' || ut1?.type === 'buriedball')) {
+    if (ut1.type === 'infloor') say(ctx, 'polyself.rock_no_longer_traps');
+    else {
+      say(ctx, 'ball.no_longer_bound');
+      buriedBallToFreedom(ctx);
+    }
+    setUtrap(ctx, 0, ut1.type); // reset_utrap(TRUE)
+  }
+  if (amorphous(def) || isWhirly(def) || unsolid(def)) {
+    if (punished(ctx.state)) {
+      say(ctx, 'ball.slip_out');
+      unpunish(ctx);
+    } else if (utrap(ctx)?.type === 'buriedball') {
+      say(ctx, 'ball.slip_free_buried');
+      buriedBallToFreedom(ctx);
+    }
+  }
   const ut2 = utrap(ctx);
   if (
     ut2 &&

@@ -314,6 +314,7 @@ export const shkMessagesEn: Readonly<Record<string, string>> = {
   'pay.motions_to': 'motions to',
   'action.nh:shkdamage': 'Pay for damage',
   'shk.damage.common_thief': 'You feel like a common thief.',
+  'shk.damage.junk_in_wall': '"Get your junk out of my wall!"',
   'shk.damage.careful': '"Be careful, madam, or you might fall through the floor."',
   'shk.damage.dont_damage': '"Madam, do not damage the floor here!"',
   'shk.damage.careful.male': '"Be careful, sir, or you might fall through the floor."',

@@ -368,14 +368,15 @@ export function selfLookat(state: Readonly<GameState>, defs: Registry): Msg {
 }
 
 /**
- * ", trapped in a bear trap", ", sinking into lava", ", stuck in the floor".
- * ref: src/insight.c trap_predicament() (no buried ball here)
+ * ", trapped in a bear trap", ", sinking into lava", ", stuck in the floor", ", tethered to
+ * something buried". ref: src/insight.c trap_predicament()
  */
 function trapPredicament(ctx: Look): Msg | null {
   const ut = utrap(ctx);
   const p = getPlayer(ctx.state).c.pos;
   const level = p ? ctx.state.levels[p.level] : undefined;
   if (!ut || !p || !level) return null;
+  if (ut.type === 'buriedball') return { key: 'look.tethered' };
   if (ut.type === 'lava') return { key: 'look.sinking' };
   if (ut.type === 'infloor')
     return { key: 'look.stuck_in', params: { surface: surfaceKey(ctx, level, p.x, p.y) } };

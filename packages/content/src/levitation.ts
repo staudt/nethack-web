@@ -55,6 +55,7 @@ import {
 import { isAirLevel, isWaterLevel } from './levelflags';
 import { isSokoban } from './sokoban';
 import { T, surfaceKey, terrainIdAt } from './terrain';
+import { buriedBallNear } from './buriedstate';
 import {
   flying,
   isHole,
@@ -152,6 +153,17 @@ export function floatUp(ctx: Ctx): void {
       // fill_pit(): a boulder never rests on a pit (flooreffects() fills it)
     } else if (u.type === 'lava' || u.type === 'infloor') {
       say(ctx, 'lev.float_up_legs_stuck');
+    } else if (u.type === 'buriedball') {
+      // tethered: being chained to the floor blocks levitation from floating above that floor
+      // but not from enhancing carrying capacity (the first buried ball within a step)
+      const level = getLevel(ctx.state);
+      const hp = getPlayer(ctx.state).c.pos;
+      const bb = hp ? buriedBallNear(ctx.state, level.id, hp.x, hp.y) : null;
+      const id = bb ? terrainIdAt(level, bb.x, bb.y) : undefined;
+      const t = id === undefined ? undefined : ctx.defs.terrain(id);
+      // IS_ROOM(): floor and furniture, not corridors or doorways
+      const room = !!t && t.passable && t.door === undefined && id !== T.corr;
+      say(ctx, room ? 'ball.lev_chained_floor' : 'ball.lev_chained_ground');
     } else if (u.type === 'web') {
       say(ctx, 'lev.float_up_web');
     } else {
@@ -228,7 +240,9 @@ export function floatDown(ctx: Ctx, timed = false, arti = false, saddle = false)
           ? 'lev.no_longer_trying_lava'
           : held.type === 'infloor'
             ? 'lev.no_longer_trying_ground'
-            : 'lev.no_longer_trying',
+            : held.type === 'buriedball'
+              ? 'ball.lev_no_longer_trying'
+              : 'lev.no_longer_trying',
     );
     encumberMsg(ctx);
     return false;

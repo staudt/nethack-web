@@ -3,7 +3,7 @@
 // the hero fall in. ref: src/music.c do_earthquake(), do_pit(), generic_lvl_desc()
 //
 // Not ported (see DEVIATIONS.md "Instruments"): a pit in a doorway (core keeps traps off doors:
-// the doorless doorway stays pitless), the buried ball's chain, Half_physical_damage, sinks and the high
+// the doorless doorway stays pitless), Half_physical_damage, sinks and the high
 // altars (none exist), the Astral and endgame planes and Vlad's Tower in the level's description.
 import { mselftouch } from './stoning';
 import { selftouch } from './stonetouch';
@@ -161,7 +161,13 @@ export function doPit(ctx: Ctx, x: number, y: number, tuPit: boolean): void {
     return;
   }
   if (!uAt) return;
-  // (the buried ball's chain: no punishment here)
+  // the chain should break if a pit gets created at the buried ball's location, which is not
+  // necessarily here; but if we don't do things this way, entering the new pit below will
+  // override current trap anyway, but too late to get Lev and Fly handling
+  if (utrap(ctx)?.type === 'buriedball') {
+    say(ctx, 'ball.chain_breaks');
+    setUtrap(ctx, 0, 'buriedball'); // reset_utrap(TRUE)
+  }
   const form = heroForm(ctx);
   const u = utrap(ctx);
   if (uInAir(ctx) || (form !== null && isClinger(form))) {
