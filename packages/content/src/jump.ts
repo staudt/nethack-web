@@ -22,12 +22,10 @@ import {
   type Level,
   type Msg,
   type Pos,
-  reindex,
 } from '@nh/core';
-import { WT_TOOMUCH_DIAGONAL, badRock } from './actions';
+import { hurtleStep, walkPath, type HurtleRange } from './hurtle';
 import { boulderAt } from './boulder';
 import { uThrowsRocks } from './upoly';
-import { monsterIdAt } from './combat';
 import { isSwallowed } from './engulfstate';
 import { askPosition, positionAnswer } from './getpos';
 import { setUstuck, ustuck } from './hackmove';
@@ -36,28 +34,20 @@ import { morehungry, nutritionOf } from './hunger';
 import { LEFT_SIDE, RIGHT_SIDE, legsInNoShape, setWoundedLegs } from './legs';
 import { riding, uSteed } from './steedstate';
 import { stucksteed } from './steedmove';
-import { whichArmor } from './mongear';
 import { isMConfused } from './mstate';
-import { wakeNearto } from './noise';
 import { nomul } from './nomul';
-import { setmangry } from './peaceful';
-import { canSpotMon, monNam, someMonNam, yMonnam } from './perception';
-import { mapInvisible, markedUnseen } from './invis';
+import { monNam, someMonNam, yMonnam } from './perception';
 import { P, conflictOn, hasExtrinsic, hasProp, timeoutLeft } from './props';
 import { useSkill } from './skills';
-import { isSokoban } from './sokoban';
 import { KEEN, knownSpells } from './spell';
 import { spellSkill } from './spellcalc';
-import { checkSpecialRoom } from './rooms';
-import { instapetrify } from './stonetouch';
-import { touchPetrifies } from './stonestate';
 import { T, isObstructedId, isStwallId, terrainIdAt } from './terrain';
-import { TRAP, cansee, deltrap, dotrap, teleds } from './trap';
-import { isHole, isPit, levitating, setUtrap, utrap } from './trapstate';
-import { UNENCUMBERED, invWeight, nearCapacity, weightCap } from './stats';
-import { noitMhim } from './pronoun';
+import { cansee, deltrap, dotrap, teleds } from './trap';
+import { levitating, setUtrap, utrap } from './trapstate';
+import { UNENCUMBERED, nearCapacity } from './stats';
 
 export const JUMP_ID: DefId = 'nh:jump';
+export { walkPath };
 export const JUMPING_BOOK: DefId = 'nh:spellbook_of_jumping';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
@@ -95,56 +85,6 @@ const isOpenDoor = (id: DefId | undefined): boolean => id === T.door_open_v || i
 const isClosedDoor = (id: DefId | undefined): boolean =>
   id === T.door_closed || id === T.door_locked;
 const horizontalDoor = (id: DefId | undefined): boolean => id === T.door_open_h;
-
-/**
- * Bresenham's line from `src` to `dest`, calling `check` on each cell after the first; stops at
- * the first false. Returns where the walk ended: `dest`, or the cell before the refusing one.
- * ref: src/dothrow.c walk_path()
- */
-export function walkPath(
-  src: Pos,
-  dest: Pos,
-  check: (x: number, y: number) => boolean,
-): { ok: boolean; at: Pos } {
-  let dx = dest.x - src.x;
-  let dy = dest.y - src.y;
-  let x = src.x;
-  let y = src.y;
-  let prevX: number;
-  let prevY: number;
-  const xChange = dx < 0 ? -1 : 1;
-  const yChange = dy < 0 ? -1 : 1;
-  dx = Math.abs(dx);
-  dy = Math.abs(dy);
-  let err = 0;
-  let i = 0;
-  if (dx < dy) {
-    while (i++ < dy) {
-      prevX = x;
-      prevY = y;
-      y += yChange;
-      err += dx << 1;
-      if (err > dy) {
-        x += xChange;
-        err -= dy << 1;
-      }
-      if (!check(x, y)) return { ok: false, at: { x: prevX, y: prevY } };
-    }
-  } else {
-    while (i++ < dx) {
-      prevX = x;
-      prevY = y;
-      x += xChange;
-      err += dy << 1;
-      if (err > dx) {
-        y += yChange;
-        err -= dx << 1;
-      }
-      if (!check(x, y)) return { ok: false, at: { x: prevX, y: prevY } };
-    }
-  }
-  return { ok: true, at: { x: dest.x, y: dest.y } };
-}
 
 /**
  * One cell of the path: walls, closed doors and boulders stop a jump (a giant form jumps over
@@ -340,118 +280,6 @@ export function jump(ctx: Ctx, magic: number, spell?: { force: boolean }): numbe
 }
 
 /**
- * One cell of the flight: trees, secret doors and iron bars hurt ("Ouch!"), as does an open
- * door entered diagonally and a squeeze between rocks with too much to carry; a monster in the
- * way is bumped (woken and angered; a cockatrice petrifies her unless body armor, a cloak or a
- * shirt covers her); in Sokoban a diagonal squeeze halts her and a pit or hole pulls her down
- * on its cell; a fire trap goes off under her; other seen traps are passed over. She moves cell
- * by cell (shops and rooms notice). Returns false when the flight stops before (x, y).
- * ref: src/dothrow.c hurtle_jump(), hurtle_step() (no Passes_walls, regions, water, lava, magic
- * portals, vibrating squares or ball and chain)
- */
-function hurtleJumpStep(
-  ctx: Ctx,
-  level: Level,
-  range: { n: number },
-  x: number,
-  y: number,
-): boolean {
-  if (range.n === 0) return false; // the previous step wants to stop now
-  const stoppingShort = range.n < 2;
-  const u = heroPos(ctx);
-  const typ = terrainIdAt(level, x, y);
-  const diagonal = u.x - x !== 0 && u.y - y !== 0;
-  const odoorDiag = isOpenDoor(typ) && diagonal;
-  let why: string | null = null;
-  if (isObstructedId(typ) || isClosedDoor(typ) || odoorDiag) {
-    why =
-      typ === T.tree
-        ? 'killer.jump.tree'
-        : isObstructedId(typ)
-          ? 'killer.jump.wall'
-          : odoorDiag
-            ? 'killer.jump.door_frame'
-            : 'killer.jump.closed_door';
-    if (odoorDiag) say(ctx, 'jump.door_frame');
-    say(ctx, 'jump.ouch');
-  } else if (typ === T.iron_bars) {
-    why = 'killer.jump.iron_bars';
-    say(ctx, 'jump.iron_bars');
-  } else if (boulderAt(ctx, level.id, x, y)) {
-    why = 'killer.jump.boulder';
-    say(ctx, 'jump.bump_boulder');
-  } else if (diagonal && badRock(ctx, level, u.x, y) && badRock(ctx, level, x, u.y)) {
-    const h = hero(ctx);
-    const tooMuch =
-      invWeight(ctx.state, ctx.defs, h.id) + weightCap(ctx.state, ctx.defs, h.id) >
-      WT_TOOMUCH_DIAGONAL;
-    if (tooMuch) {
-      // the hero is never a big monster
-      why = 'killer.jump.crevice';
-      say(ctx, 'jump.wedged');
-    }
-  }
-  if (why) {
-    losehp(ctx, ctx.rng.rnd(2 + range.n), `@${why}`);
-    wakeNearto(ctx, x, y, 10);
-    return false;
-  }
-
-  const monId = monsterIdAt(ctx, { x, y }, level.id);
-  const mon = monId !== null ? ctx.state.entities[String(monId)] : undefined;
-  if (mon?.c.monster) {
-    // `!glyph_is_monster(glyph) && !glyph_is_invisible(glyph)`: she finds it
-    const spotted = canSpotMon(ctx, mon);
-    const known = spotted || markedUnseen(ctx, x, y);
-    const name = someMonNam(ctx, mon);
-    if (known) say(ctx, 'jump.bump_mon', { mon: name });
-    else say(ctx, 'jump.find_mon', { mon: name, him: noitMhim(ctx, mon) });
-    mon.c.monster.asleep = false; // wakeup(mon, FALSE)
-    if (!spotted) mapInvisible(ctx, x, y);
-    setmangry(ctx, mon.id, false); // setmangry(mon, FALSE): a bump, not an attack
-    // a bodily collision: body armor, a cloak or a shirt protects her
-    const pid = ctx.state.playerId;
-    if (
-      touchPetrifies(ctx.defs.monster(mon.def)) &&
-      !whichArmor(ctx, pid, 'shirt') &&
-      !whichArmor(ctx, pid, 'body') &&
-      !whichArmor(ctx, pid, 'cloak')
-    )
-      instapetrify(ctx, `@killer.ston.bumping.${mon.def}`);
-    if (!ctx.state.gameOver) wakeNearto(ctx, x, y, 10);
-    return false;
-  }
-
-  if (diagonal && isSokoban(level) && badRock(ctx, level, u.x, y) && badRock(ctx, level, x, u.y)) {
-    say(ctx, 'jump.abrupt_halt');
-    return false;
-  }
-
-  // u_on_newpos(): she is in the air over (x, y)
-  const h = hero(ctx);
-  const from = { x: u.x, y: u.y };
-  h.c.pos = { level: u.level, x, y };
-  reindex(ctx.state, h);
-  ctx.emit({ type: 'moved', id: h.id, from, to: { x, y } });
-  checkSpecialRoom(ctx, false, from);
-
-  const t = trapAt(level, x, y);
-  if (t && !stoppingShort) {
-    if ((isPit(t.def) || isHole(t.def)) && isSokoban(level)) {
-      // air currents overcome the recoil in Sokoban; jump() lands her in it
-      range.n = 0;
-      return true;
-    }
-    if (t.def === TRAP.fire) {
-      dotrap(ctx, t);
-      if (ctx.state.gameOver) return false;
-    } else if (t.seen) say(ctx, 'jump.pass_over', { trap: `@${t.def}` });
-  }
-  range.n = Math.max(range.n - 1, 0);
-  return true;
-}
-
-/**
  * The jump's answer: cancelled is no jump; an invalid spot says why; escaping a trap first (a
  * bear trap tears her leg and hurts, a pit is leapt from, a web torn apart); jumping in place
  * sets off the trap there or is no jump at all; otherwise she flies the path and lands, is
@@ -504,9 +332,9 @@ function jumpAnswer(ctx: Ctx, value: Json, magic: number): number {
     say(ctx, hasProp(hero(ctx), P.HALLUC) ? 'jump.hop' : 'jump.decide_not');
     return 0;
   }
-  const range = { n: Math.max(Math.abs(cc.x - u.x), Math.abs(cc.y - u.y)) };
+  const range: HurtleRange = { n: Math.max(Math.abs(cc.x - u.x), Math.abs(cc.y - u.y)) };
   const end = walkPath(u, cc, (x, y) =>
-    ctx.state.gameOver ? false : hurtleJumpStep(ctx, level, range, x, y),
+    ctx.state.gameOver ? false : hurtleStep(ctx, level, range, x, y, true),
   ).at;
   if (ctx.state.gameOver) return NORMAL_SPEED;
   // hurtle_step() left her on the last cell but did not land her there

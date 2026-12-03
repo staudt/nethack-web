@@ -78,7 +78,9 @@ import { gemAccept, gemForUnicorn } from './unicorn';
 import { theXname, xnameOf } from './objnam';
 import { isArt, isQuestArtifact } from './artistate';
 import { alignGname } from './gods';
-import { uInvoked } from './levelflags';
+import { isAirLevel, uInvoked } from './levelflags';
+import { levitating } from './trapstate';
+import { hurtle } from './hurtle';
 import { finishQuest } from './quest';
 import { questStatus } from './queststate';
 import { fullyIdentify } from './read';
@@ -686,6 +688,18 @@ export function hitfloor(ctx: Ctx, obj: Entity): void {
 }
 
 /**
+ * A volley in progress stops after this shot: "You stop firing after the 2nd shot." ("throwing"
+ * ... "toss" by hand). ref: src/dothrow.c endmultishot(TRUE)
+ */
+function endMultishot(ctx: Ctx, shot: Shot): void {
+  if (shot.i >= shot.n) return;
+  msg(ctx, shot.s ? 'throw.stop_firing' : 'throw.stop_throwing', {
+    nth: { key: `throw.ord.${shot.i}` },
+  });
+  shot.n = shot.i; // make current shot be the last
+}
+
+/**
  * Flies the (detached) object from the hero in direction `dir`, hits what is in the way and
  * leaves it on the floor. ref: src/dothrow.c throwit(), src/zap.c bhit(), src/dothrow.c hitfloor()
  */
@@ -757,7 +771,7 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
 
   // range = ACURRSTR / 2 - weight / 40, at least 1; a crossbow's range does not depend on Str
   const crossbowing = launched && odef.weapon?.skill === 'crossbow';
-  const urange = Math.trunc((crossbowing ? 18 : acurrstr(hero.c.attributes?.str ?? 10)) / 2);
+  let urange = Math.trunc((crossbowing ? 18 : acurrstr(hero.c.attributes?.str ?? 10)) / 2);
   let range = urange - Math.trunc(weight(ctx.defs, obj, ctx.state) / 40);
   if (range < 1) range = 1;
   if (isAmmo(odef)) {
@@ -769,6 +783,14 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
       range = Math.trunc(range / 2);
       msg(ctx, `throw.by_hand.${odef.weapon?.skill ?? 'bow'}`);
     }
+  }
+  const floating = isAirLevel(ctx.state) || levitating(ctx);
+  if (floating) {
+    // action, reaction...
+    urange -= range;
+    if (urange < 1) urange = 1;
+    range -= urange;
+    if (range < 1) range = 1;
   }
   if (obj.def === BOULDER)
     range = 20; // you must be giant
@@ -814,6 +836,9 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
   // ref: src/dothrow.c throwit() tmp_at(DISP_FLASH, obj_to_glyph(obj)); the UI animates it first
   if (path.length > 0) ctx.emit({ type: 'projectile', g: shownId(ctx.state, obj.def), path });
 
+  // have to do this after bhit() so her position is correct
+  if (floating) hurtle(ctx, -dx, -dy, urange, true, () => endMultishot(ctx, shot));
+  if (ctx.state.gameOver) return;
   // ref: throwit_mon_hit(), throwit(): thrown candles go out (before the hit, or landing)
   snuffCandle(ctx, obj);
   if (hitMon !== null) {
@@ -1096,7 +1121,9 @@ export function throwObj(ctx: Ctx, obj: Entity, dir: Dir): number {
     });
   }
   let current: Entity | null = obj;
-  for (let i = 1; i <= n; i++) {
+  const uw0 = heroWielded(ctx);
+  const shot: Shot = { i: 0, n, s: uw0 !== null && ammoAndLauncher(def, ctx.defs.object(uw0.def)) };
+  for (let i = 1; i <= shot.n; i++) {
     if (!current) break;
     const cit: NonNullable<Entity['c']['item']> | undefined = current.c.item;
     if (!cit) break;
@@ -1108,7 +1135,8 @@ export function throwObj(ctx: Ctx, obj: Entity, dir: Dir): number {
       current = null;
     }
     removeFromInventory(ctx, id);
-    throwit(ctx, id, dir, { i, n }, wasWielded);
+    shot.i = i;
+    throwit(ctx, id, dir, shot, wasWielded);
     encumberMsg(ctx);
     if (ctx.state.gameOver) break;
   }

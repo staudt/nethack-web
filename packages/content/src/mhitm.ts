@@ -31,7 +31,7 @@ import {
   type Msg,
   reindex,
 } from '@nh/core';
-import { getmattk, hitval } from './combat';
+import { getmattk, hitval, mhitmKnockback } from './combat';
 import { mondead, monkilled, mondied } from './mondeath';
 import { monExplodes } from './explode';
 
@@ -272,6 +272,14 @@ function mdamagem(
     }
   }
   mhitmAdtyping(ctx, magr.id, atk, mdef.id, mhm, { vis, mwep, growUp });
+  // ref: mdamagem(): a blow that knocks the defender back does no damage
+  const hf = { v: mhm.hitflags };
+  const knocked = mhitmKnockback(ctx, magr.id, mdef.id, atk, hf, monWep(ctx, magr.id) !== null);
+  mhm.hitflags = hf.v;
+  if (knocked) {
+    // (or mon_offmap(mdef): every knockback that happened set one of them anyway)
+    if ((mhm.hitflags & (M_ATTK.DEF_DIED | M_ATTK.HIT)) !== 0) return mhm.hitflags;
+  }
   if (mhm.done) return mhm.hitflags;
   const damage = mhm.damage;
   // C returns mhm.hitflags (a thief that teleported away: AGR_DONE)

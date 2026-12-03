@@ -25,6 +25,8 @@ import { roleIs } from './urole';
 export interface Shot {
   i: number;
   n: number;
+  /** shooting from a launcher (C's m_shot.s) */
+  s?: boolean;
 }
 
 const msg = (ctx: Ctx, key: string, params?: Record<string, Msg | string | number>): void =>

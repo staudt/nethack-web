@@ -103,7 +103,7 @@ export const zapMessagesEn: Record<string, string> = {
   'zap.knocked_back': '{mon|The} is knocked back!',
   'zap.doesnt_budge': "{mon|The} doesn't budge.",
   'zap.doesnt_budge_hard': "{mon|The} doesn't budge!",
-  'zap.bumps_into': '{mon|The} bumps into {other}.',
+  'zap.bumps_into': '{mon|The} bumps into {other|an}.',
   'zap.bumps_into_you': '{mon|The} bumps into you.',
   'zap.seems_weaker': '{mon|The} suddenly seems weaker!',
   'zap.mon_slower': '{mon|The} seems to be moving {much}slower.',

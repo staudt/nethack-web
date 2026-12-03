@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-284 NetHack files, 7677 citations.
+284 NetHack files, 7694 citations.
 
 ## dat/Arc-fila.lua
 
@@ -770,6 +770,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `acidic()`: `packages/content/src/dog.ts`, `packages/content/src/muse.ts`
 - `amorphous()`: `packages/content/src/mondata.ts`, `packages/content/src/polyself.ts`
 - `amphibious()`: `packages/content/src/mondata.ts`
+- `attacktype()`: `packages/content/src/hurtle.ts`
 - `bigmonst()`: `packages/content/src/corpses.ts`, `packages/content/src/dokick.ts`, `packages/content/src/mondata.ts`, `packages/content/src/monmove.ts`
 - `breathless()`: `packages/content/src/mondata.ts`
 - `can_teleport()`: `packages/content/src/monmove.ts`
@@ -942,7 +943,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `is_ammo()`: `packages/content/src/quiver.ts`
 - `is_axe()`: `packages/content/src/mdig.ts`
 - `is_blade()`: `packages/content/src/combat.ts`, `packages/content/src/force.ts`, `packages/content/src/skills.ts`
-- `is_flimsy()`: `packages/content/src/material.ts`
+- `is_blunt_weapon()`: `packages/content/src/hurtle.ts`
+- `is_flimsy()`: `packages/content/src/hurtle.ts`, `packages/content/src/material.ts`
 - `is_graystone()`: `packages/content/src/gem.ts`, `packages/content/src/kit.ts`
 - `is_launcher()`: `packages/content/src/quiver.ts`
 - `is_missile()`: `packages/content/src/quiver.ts`
@@ -1116,7 +1118,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `WT_NOISY_INV()`: `packages/content/src/fumble.ts`
 - `WT_SPLASH_THRESHOLD()`: `packages/content/src/flooreffects.ts`
 - `WT_SQUEEZABLE_INV()`: `packages/content/src/moverock.ts`
-- `WT_TOOMUCH_DIAGONAL()`: `packages/content/src/actions.ts`, `packages/content/src/drown.ts`, `packages/content/src/steed.ts`
+- `WT_TOOMUCH_DIAGONAL()`: `packages/content/src/actions.ts`, `packages/content/src/drown.ts`, `packages/content/src/hurtle.ts`, `packages/content/src/steed.ts`
 - `WT_WOUNDEDLEG_REDUCT()`: `packages/content/src/stats.ts`
 
 ## include/you.h
@@ -1750,7 +1752,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/dothrow.c
 
-- (file): `packages/content/src/dothrow.ts`, `packages/content/src/fire.ts`, `packages/content/src/jump.en.ts`, `packages/content/src/scatter.ts`
+- (file): `packages/content/src/dothrow.ts`, `packages/content/src/fire.ts`, `packages/content/src/jump.en.ts`, `packages/content/src/mhurtle.ts`, `packages/content/src/scatter.ts`
 - `AutoReturn()`: `packages/content/src/fire.ts`
 - `autoquiver()`: `packages/content/src/fire.ts`
 - `breakmsg()`: `packages/content/src/egg.en.ts`, `packages/content/src/material.ts`
@@ -1759,13 +1761,16 @@ whole. A missing function may still be ported under a citation this parser canno
 - `check_shop_obj()`: `packages/content/src/shk.ts`
 - `dofire()`: `packages/content/src/fire.ts`
 - `dothrow()`: `packages/content/src/dothrow.ts`
+- `endmultishot()`: `packages/content/src/dothrow.ts`
 - `find_launcher()`: `packages/content/src/fire.ts`
 - `gem_accept()`: `packages/content/src/unicorn.ts`
 - `hero_breaks()`: `packages/content/src/dokick.ts`, `packages/content/src/dothrow.ts`
 - `hitfloor()`: `packages/content/src/dothrow.ts`
-- `hurtle_jump()`: `packages/content/src/jump.ts`
-- `hurtle_step()`: `packages/content/src/jump.ts`
+- `hurtle()`: `packages/content/src/hurtle.en.ts`, `packages/content/src/hurtle.ts`
+- `hurtle_jump()`: `packages/content/src/hurtle.ts`
+- `hurtle_step()`: `packages/content/src/hurtle.ts`
 - `mhurtle()`: `packages/content/src/mhurtle.ts`
+- `mhurtle_step()`: `packages/content/src/mhurtle.ts`
 - `multishot_class_bonus()`: `packages/content/src/dothrow.ts`
 - `ok_to_throw()`: `packages/content/src/dothrow.ts`, `packages/content/src/fire.ts`
 - `omon_adj()`: `packages/content/src/mthrowu.ts`
@@ -1777,7 +1782,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `throwit_mon_hit()`: `packages/content/src/dothrow.ts`
 - `tmiss()`: `packages/content/src/dothrow.ts`
 - `tmp_at()`: `packages/content/src/dothrow.ts`
-- `walk_path()`: `packages/content/src/jump.ts`
+- `walk_path()`: `packages/content/src/hurtle.ts`
+- `will_hurtle()`: `packages/content/src/mhurtle.ts`
 
 ## src/drawing.c
 
@@ -2046,7 +2052,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `air_turbulence()`: `packages/content/src/bubbles.ts`, `packages/content/src/messages.en.ts`
 - `avoid_moving_on_trap()`: `packages/content/src/messages.en.ts`
 - `avoid_trap_andor_region()`: `packages/content/src/actions.ts`, `packages/content/src/trap.ts`
-- `bad_rock()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.ts`, `packages/content/src/drown.ts`, `packages/content/src/monmove.ts`, `packages/content/src/steed.ts`
+- `bad_rock()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.ts`, `packages/content/src/drown.ts`, `packages/content/src/hurtle.ts`, `packages/content/src/monmove.ts`, `packages/content/src/steed.ts`
 - `calc_capacity()`: `packages/content/src/stats.ts`
 - `cannot_push()`: `packages/content/src/boulder.en.ts`, `packages/content/src/boulder.ts`, `packages/content/src/moverock.ts`
 - `cannot_push_msg()`: `packages/content/src/boulder.en.ts`, `packages/content/src/moverock.ts`
@@ -2106,7 +2112,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `spoteffects()`: `packages/content/src/actions.ts`, `packages/content/src/levitation.ts`, `packages/content/src/trap.ts`
 - `squeezeablylightinvent()`: `packages/content/src/moverock.ts`
 - `swim_move_danger()`: `packages/content/src/actions.ts`, `packages/content/src/drown.ts`
-- `test_move()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.en.ts`, `packages/content/src/door.en.ts`, `packages/content/src/door.ts`, `packages/content/src/moverock.ts`, `packages/content/src/run.ts`, `packages/content/src/travel.ts`, `packages/content/src/worm.en.ts`, `packages/core/src/movement.ts`, `packages/core/src/path.ts`
+- `test_move()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.en.ts`, `packages/content/src/door.en.ts`, `packages/content/src/door.ts`, `packages/content/src/hurtle.ts`, `packages/content/src/moverock.ts`, `packages/content/src/run.ts`, `packages/content/src/travel.ts`, `packages/content/src/worm.en.ts`, `packages/core/src/movement.ts`, `packages/core/src/path.ts`
 - `trapmove()`: `packages/content/src/actions.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trap.ts`
 - `u_maybe_impaired()`: `packages/content/src/hackmove.ts`
 - `u_simple_floortyp()`: `packages/content/src/drown.ts`
@@ -2724,7 +2730,6 @@ whole. A missing function may still be ported under a citation this parser canno
 - `levl_follower()`: `packages/content/src/dog.ts`
 - `little_to_big()`: `packages/content/src/eggstate.ts`
 - `locomotion()`: `packages/content/src/egg.ts`
-- `m_is_steadfast()`: `packages/content/src/mhurtle.ts`
 - `mon_hates_blessings()`: `packages/content/src/chamstate.ts`, `packages/content/src/potionhit.ts`
 - `mon_hates_silver()`: `packages/content/src/chamstate.ts`, `packages/content/src/mondata.ts`, `packages/content/src/silver.ts`
 - `mon_knows_traps()`: `packages/content/src/trapstate.ts`
@@ -3779,10 +3784,10 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/steed.c
 
-- (file): `packages/content/src/saddle.ts`, `packages/content/src/steed.ts`, `packages/content/src/steedstate.ts`
+- (file): `packages/content/src/saddle.ts`, `packages/content/src/steed.ts`
 - `can_ride()`: `packages/content/src/steed.ts`
 - `can_saddle()`: `packages/content/src/saddle.ts`
-- `dismount_steed()`: `packages/content/src/steed.en.ts`
+- `dismount_steed()`: `packages/content/src/steed.en.ts`, `packages/content/src/steedstate.ts`
 - `doride()`: `packages/content/src/steed.en.ts`, `packages/content/src/steed.ts`, `packages/content/src/wizard/ride.ts`
 - `exercise_steed()`: `packages/content/src/steedmove.ts`
 - `kick_steed()`: `packages/content/src/steed.ts`
@@ -4026,7 +4031,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/uhitm.c
 
-- (file): `packages/content/src/adtyping.ts`, `packages/content/src/dog.en.ts`, `packages/content/src/egg.en.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mhitu.ts`, `packages/content/src/mimic.ts`, `packages/content/src/resist.en.ts`
+- (file): `packages/content/src/adtyping.ts`, `packages/content/src/dog.en.ts`, `packages/content/src/egg.en.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mhitu.ts`, `packages/content/src/mhurtle.ts`, `packages/content/src/mimic.ts`, `packages/content/src/resist.en.ts`
 - `attack_checks()`: `packages/content/src/actions.ts`, `packages/content/src/hide.en.ts`, `packages/content/src/kick.en.ts`, `packages/content/src/mimic.ts`, `packages/content/src/peaceful.ts`
 - `backstabbable()`: `packages/content/src/combat.ts`
 - `check_caitiff()`: `packages/content/src/combat.ts`
@@ -4062,6 +4067,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `hmonas()`: `packages/content/src/hmonas.ts`, `packages/content/src/uhitm.en.ts`
 - `joust()`: `packages/content/src/combat.ts`
 - `known_hitum()`: `packages/content/src/combat.ts`
+- `m_is_steadfast()`: `packages/content/src/mhurtle.ts`
 - `m_slips_free()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_()`: `packages/content/src/adtyping.en.ts`, `packages/content/src/mhitm.en.ts`, `packages/content/src/resist.en.ts`
 - `mhitm_ad_acid()`: `packages/content/src/adtyping.ts`
@@ -4086,6 +4092,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mhitm_ad_ston()`: `packages/content/src/adtyping.ts`, `packages/content/src/stoning.en.ts`
 - `mhitm_ad_were()`: `packages/content/src/adtyping.ts`
 - `mhitm_adtyping()`: `packages/content/src/adtyping.ts`, `packages/content/src/combat.ts`, `packages/content/src/mhitu.ts`
+- `mhitm_knockback()`: `packages/content/src/combat.ts`, `packages/content/src/hurtle.ts`
 - `mhitm_mgc_atk_negated()`: `packages/content/src/adtyping.ts`
 - `mhitm_really_poison()`: `packages/content/src/adtyping.ts`
 - `mhurtle_to_doom()`: `packages/content/src/combat.ts`

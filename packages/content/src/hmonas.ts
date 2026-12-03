@@ -35,6 +35,7 @@ import {
   type RollState,
   heroWeapon,
   knownHitum,
+  mhitmKnockback,
   missum,
   passiveSnap,
   setHmonas,
@@ -493,8 +494,9 @@ const SHADE_VERB: Partial<Record<string, string>> = {
  * The polymorphed hero attacks the monster with every attack of her form, in order, each with
  * its own to-hit roll (weapons and claws through known_hitum(), the rest through damageum()), the
  * monster's passive answering each blow. She stops when it dies or moves away, when she returns
- * to her own form, or when she is made helpless. ref: src/uhitm.c hmonas() (no two-weapon
- * alternation, silver or blessed bonuses (special_dmgval()), knockback, long worms;
+ * to her own form, or when she is made helpless; a blow that knocks it back (mhitm_knockback())
+ * ends her attacks. ref: src/uhitm.c hmonas() (no two-weapon
+ * alternation, silver or blessed bonuses (special_dmgval()), long worms;
  * the hero never holds a monster, so a hug or wrap does its damage
  * without holding: DEVIATIONS "Polymorph")
  */
@@ -711,6 +713,9 @@ export function hmonas(ctx: Ctx, targetId: EntityId): void {
       if (sum[i] === M_ATTK.DEF_DIED) passive(ctx, snap, true, false, weapon, mattk.at);
       else passive(ctx, snap, sum[i] !== M_ATTK.MISS, true, weapon, mattk.at);
     }
+    if (ctx.state.gameOver) return;
+    const hitflags = { v: sum[i] ?? M_ATTK.MISS };
+    if (mhitmKnockback(ctx, ctx.state.playerId, targetId, mattk, hitflags, weaponUsed)) break;
     if (ctx.state.gameOver) return;
     // stop attacking if defender has died
     if (!alive(ctx, targetId)) break;

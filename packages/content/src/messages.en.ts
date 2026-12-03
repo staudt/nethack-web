@@ -53,6 +53,7 @@ import { boulderMessagesEn } from './boulder.en';
 import { digMessagesEn } from './dig.en';
 import { enlightenmentMessagesEn } from './enlightenment.en';
 import { jumpMessagesEn } from './jump.en';
+import { hurtleMessagesEn } from './hurtle.en';
 import { turnMessagesEn } from './turn.en';
 import { tipMessagesEn } from './tip.en';
 import { steedMessagesEn } from './steed.en';
@@ -166,6 +167,7 @@ export const messagesEn: Record<string, string> = {
   ...digMessagesEn,
   ...enlightenmentMessagesEn,
   ...jumpMessagesEn,
+  ...hurtleMessagesEn,
   ...turnMessagesEn,
   ...tipMessagesEn,
   ...steedMessagesEn,

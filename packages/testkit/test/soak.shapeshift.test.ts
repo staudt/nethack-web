@@ -149,6 +149,11 @@ describe('shapeshifter soak', () => {
   // 748 and 779 reach 2000 with them, and 698, 739, 741 and 748 do without them too
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 739 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([698]);
+  // (seed 739 runs in soak.shapeshift2.test.ts, on another worker); 805 replaced 698 in m34 step
+  // 9, whose mhitm_knockback() draws rn2(3) and rn2(6) on every melee hit: 698 died at turn 919
+  // (no knockback happened: the stream moved) and reaches 2000 with the knockback gated off; of
+  // 699..703, 706, 709, 714, 718, 721, 722, 731, 736, 741, 743, 748, 751, 756, 764, 767, 769, 777,
+  // 779, 787, 791, 793 and 801..820, 764, 801, 802, 805, 806 and 814 reach 2000 with it, and of
+  // those only 805 and 806 do without it too
+  shapeshiftSoaks([805]);
 });

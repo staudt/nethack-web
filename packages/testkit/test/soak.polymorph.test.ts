@@ -153,8 +153,12 @@ describe('polymorph soak', () => {
   // rolls, travel stopping at doors, #close offer and stairs fall move the bot: 803 died at turn
   // 76 and 777 at 63, both lasting past turn 200 with them gated off; of 776..805, 782..785, 788,
   // 789, 792, 793, 799, 800, 802 and 804 pass both ways, and 783, 784 and 785 last 400 turns both
-  // ways (797 still ends with the bronze plate mail on a wall with them gated off))
-  for (const seed of [783, 784]) {
+  // ways (797 still ends with the bronze plate mail on a wall with them gated off)); 782 replaced
+  // 783 in m34 step 9, whose mhitm_knockback() draws rn2(3) and rn2(6) on every melee hit: 783
+  // died before turn 200 (no knockback happened: the stream moved) and lasts with the knockback
+  // gated off; of 776..800, 782, 784, 787, 789, 790, 792..796, 798 and 799 pass with it, and of
+  // 782, 787, 789 and 790 tried without it 782, 787 and 790 pass both ways
+  for (const seed of [782, 784]) {
     test(`seed ${seed}: 400 turns of polymorphing monsters and objects`, { timeout: 60000 }, () => {
       changed = 0;
       wallwalk = wallwalkRecord();

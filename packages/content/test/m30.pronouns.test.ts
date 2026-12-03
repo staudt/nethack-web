@@ -142,7 +142,7 @@ const SITES: readonly (readonly [string, string, string])[] = [
   ['src/dbridge.c do_entity()', 'dbridge.ts', 'mhe'],
   ['src/do_name.c alreadynamed()', 'call.ts', 'mhe'],
   ['src/dogmove.c dog_move()', 'dogmove.ts', 'mhis'],
-  ['src/dothrow.c hurtle_step()', 'jump.ts', 'noitMhim'],
+  ['src/dothrow.c hurtle_step()', 'hurtle.ts', 'noitMhim'],
   ['src/fountain.c dowaterdemon()', 'fountain.ts', 'mhe'],
   ['src/makemon.c grow_up()', 'mhitm.ts', 'mhe'],
   ['src/mcastu.c mcast_death_touch()', 'mcastu.ts', 'mhe'],

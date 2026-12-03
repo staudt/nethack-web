@@ -13,10 +13,10 @@
 // Riding: the steed slips on the ice and she may lose her balance; fumbling throws her (unless the
 // saddle is cursed: "You slide to one side of the saddle."). m28 step 6.
 // Not ported: "it"/"them" for the object just
-// named by "You see here" (she trips over its full name), body parts of other forms (her feet),
-// sliding a square on ice (no hurtle() for the hero).
+// named by "You see here" (she trips over its full name), body parts of other forms (her feet).
 import { deaf } from './deafstate';
 import {
+  DIRS,
   getLevel,
   getPlayer,
   itemsAt,
@@ -45,6 +45,7 @@ import {
 } from './props';
 import { invWeight } from './stats';
 import { confdir } from './hackmove';
+import { hurtle } from './hurtle';
 import { isIce, isPool } from './liquid';
 import { isClinger, isFloater, isWhirlyDef } from './mondata';
 import { touchPetrifies } from './stonestate';
@@ -125,10 +126,18 @@ export function slipOrTrip(ctx: Ctx): void {
       say(ctx, 'fumble.lose_balance');
       dismountSteed(ctx, 'fell');
     } else if (!ctx.rng.rn2(10 + (h.c.attributes?.dex ?? 10))) {
-      // maybe slip in a random direction, after the hero has already changed location: C
-      // hurtles her one square (not back to where the move started); the hero has no hurtle()
-      // here (DEVIATIONS "Water"), so only the direction is drawn
-      confdir(ctx);
+      // maybe slip in a random direction; this takes place after the hero has already changed
+      // location. In grid bug form only a forward hurtle (her move's direction), otherwise a 90
+      // degree orthogonal one after the step would make the combined move look like a single
+      // diagonal step
+      const from = data(ctx).fumbleFrom; // u.ux0, u.uy0
+      let d: { x: number; y: number };
+      if (heroForm(ctx)?.id !== 'nh:grid_bug') d = DIRS[confdir(ctx)];
+      else
+        d = from && p ? { x: Math.sign(p.x - from.x), y: Math.sign(p.y - from.y) } : { x: 0, y: 0 };
+      // only hurtle if the random direction won't move her back to where this move started
+      if (!p || !from || p.x + d.x !== from.x || p.y + d.y !== from.y)
+        hurtle(ctx, d.x, d.y, 1, false);
     }
     return;
   }
@@ -181,6 +190,7 @@ function fumbleExpired(ctx: Ctx): void {
   delete d.umoved;
   if (moved && !uInAir(ctx)) {
     slipOrTrip(ctx);
+    delete data(ctx).fumbleFrom;
     if (ctx.state.gameOver) return;
     nomulNow(ctx, 2, 'helpless.fumbling', null); // nomovemsg ""
     // the more you are carrying the more likely you are to make noise when you fumble
@@ -246,8 +256,9 @@ export function registerFumbling(api: ModApi): void {
     const d = data(ctx);
     const from = d.fumbleFrom;
     if (!from) return;
-    delete d.fumbleFrom;
     const p = getPlayer(ctx.state).c.pos;
+    // she moved: the square stays as u.ux0 for the ice slip's hurtle (slipOrTrip())
     if (p && (p.level !== from.level || p.x !== from.x || p.y !== from.y)) d.umoved = true;
+    else delete d.fumbleFrom;
   });
 }

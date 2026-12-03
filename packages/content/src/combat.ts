@@ -101,9 +101,9 @@ import { resist } from './buzz';
 import { hcolor } from './hcolor';
 import { setUspell, uspellOf } from './uenergy';
 import { P, conflictOn, hasProp, ringBonus, wornIn } from './props';
-import { roleIs } from './urole';
+import { roleIs, urole } from './urole';
 import { A_LAWFUL } from './aligntyp';
-import { ROLES_TAB } from './roletab';
+import { ROLES_TAB, roleMonId } from './roletab';
 import { isMtrapped, mtrappedInPit, utrap } from './trapstate';
 import {
   MZ_SMALL,
@@ -625,7 +625,7 @@ export function missum(
  * ref: src/hack.c domove() -> src/uhitm.c do_attack() -> hitum() (or, polymorphed, hmonas()).
  * A form with passive attacks only cannot attack ("You have no way to attack monsters
  * physically."). Fighting with two weapons that she no longer can ends it first (a shield, a
- * cursed second weapon or slippery fingers: can_twoweapon()). Not ported: knockback. (The
+ * cursed second weapon or slippery fingers: can_twoweapon()). (The
  * peaceful confirmation is asked by the callers, see peaceful.ts; `bloodthirst`: Stormbringer
  * attacks a peaceful one unasked.)
  */
@@ -654,6 +654,36 @@ export function heroAttack(ctx: Ctx, targetId: EntityId, at?: Pos, bloodthirst =
   if (form && hmonasFn) hmonasFn(ctx, targetId);
   else hitum(ctx, targetId, at);
   return NORMAL_SPEED;
+}
+
+type Knockback = (
+  ctx: Ctx,
+  magr: EntityId,
+  mdef: EntityId,
+  atk: AttackDef,
+  hitflags: { v: number },
+  weaponUsed: boolean,
+) => boolean;
+let knockbackFn: Knockback | null = null;
+/** hurtle.ts hands down mhitm_knockback() (it sits above this module). */
+export function setKnockback(fn: Knockback): void {
+  knockbackFn = fn;
+}
+
+/**
+ * A blow hard enough to knock the defender back (her id may be either side): true when it did.
+ * ref: src/uhitm.c mhitm_knockback() (hurtle.ts)
+ */
+export function mhitmKnockback(
+  ctx: Ctx,
+  magr: EntityId,
+  mdef: EntityId,
+  atk: AttackDef,
+  hitflags: { v: number },
+  weaponUsed: boolean,
+): boolean {
+  if (!knockbackFn) throw new Error('knockback: hurtle.ts is not loaded');
+  return knockbackFn(ctx, magr, mdef, atk, hitflags, weaponUsed);
 }
 
 type Mhurtle = (ctx: Ctx, mon: Entity, dx: number, dy: number, range: number) => void;
@@ -1266,6 +1296,8 @@ export function knownHitum(
     if (st !== 'none') hittxt = true;
     if (st === 'killed') return false; // already_killed
   }
+  // ref: hmon_hitmon(): `!hmd.unarmed && hmd.dmg > 1 && !thrown && !Upolyd && !u.twoweap && uwep`
+  const maybeKnockback = !jousting && weapon !== null && dmg > 1 && !form && !uTwoweap(ctx.state);
 
   const hp = target.c.hp;
   // ref: src/uhitm.c hmon_hitmon_pet(): hitting a pet abuses it, and if it lives on it flees
@@ -1365,10 +1397,20 @@ export function knownHitum(
     }
   }
   // ref: src/uhitm.c known_hitum(): a hit that left it below half its hit points sometimes scares
-  // it (`!rn2(25) && mon->mhp < mon->mhpmax / 2`); hmon_hitmon_msg_hit()'s wakeup() comes first
+  // it (`!rn2(25) && mon->mhp < mon->mhpmax / 2`); hmon_hitmon_msg_hit()'s wakeup() comes first,
+  // then the knockback of hmon_hitmon()'s end (her own form's first attack: AT_WEAP AD_PHYS)
   wakeup(ctx, targetId);
+  let knockedDead = false;
+  if (maybeKnockback) {
+    const uattk = ctx.defs.monster(roleMonId(urole(ctx.state))).attacks[0];
+    const hitflags = { v: M_ATTK.HIT as number };
+    if (uattk && mhitmKnockback(ctx, hero.id, targetId, uattk, hitflags, true))
+      knockedDead = (hitflags.v & M_ATTK.DEF_DIED) !== 0;
+    if (ctx.state.gameOver) return !knockedDead;
+  }
   if (epri && ctx.rng.rn2(2) === 0) ghodHitsu(ctx, epri);
   if (angerGuards) angryGuards(ctx, deaf(ctx.state)); // angry_guards(!!Deaf)
+  if (knockedDead) return false; // hmd.destroyed: knocked into a deadly trap
   if (ctx.rng.rn2(25) === 0 && hp.cur < Math.trunc(hp.max / 2)) {
     // ref: src/uhitm.c known_hitum() (the hero's sticky hold is released inside monflee())
     monflee(ctx, targetId, ctx.rng.rn2(3) === 0 ? ctx.rng.rnd(100) : 0, false, true);
@@ -1488,7 +1530,12 @@ export function hitmu(
         key: 'combat.mon_hits_you_with_corpse',
         params: { mon: name, pm: `@${corpseOf}` },
       });
-      if (!isStoned(ctx.state) && doStoneU(ctx, mon)) return M_ATTK.HIT;
+      if (!isStoned(ctx.state) && doStoneU(ctx, mon)) {
+        // mhm.done: hitmu() still tries mhitm_knockback() before it returns
+        if (!ctx.state.gameOver)
+          mhitmKnockback(ctx, mon.id, ctx.state.playerId, atk, { v: M_ATTK.HIT }, true);
+        return M_ATTK.HIT;
+      }
     }
     const heroId = ctx.state.playerId;
     dmg += dmgvalSized(
@@ -1546,6 +1593,14 @@ export function hitmu(
   // ref: src/uhitm.c mhitm_adtyping(): the damage type's effect (resistances, sleep, poison, ...)
   const mhm = newMhm(dmg);
   mhitmAdtyping(ctx, mon.id, atk, ctx.state.playerId, mhm);
+  // ref: hitmu(): mhitm_knockback() after mhitm_adtyping(); mhitm_ad_phys()'s hand to hand
+  // branch marked the hit (not an artifact's own hit message, not a hug)
+  if (!ctx.state.gameOver) {
+    const hf = { v: mhm.hitflags };
+    if (atk.ad === 'phys' && atk.at !== 'hug' && !(weaponHit && artiMsg)) hf.v |= M_ATTK.HIT;
+    if (mhitmKnockback(ctx, mon.id, ctx.state.playerId, atk, hf, monWep(ctx, mon.id) !== null))
+      mhm.hitflags |= hf.v;
+  }
   if (mhm.done) return mhm.hitflags;
   dmg = mhm.damage;
   if (ctx.state.gameOver) {

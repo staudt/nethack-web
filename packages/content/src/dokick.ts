@@ -17,6 +17,7 @@
 // Water. Trees (m26 step 6): kickTree() (ref: kick_nondoor() IS_TREE). A greased object slides
 // farther (m32 step 8). Also not ported: the bulky-armor clumsiness and the bad-Dex ATEMP penalty of wounded legs.
 import { isGreased } from './greasestate';
+import { hurtle, youmonstData } from './hurtle';
 import { deaf } from './deaf';
 import { youHear } from './hear';
 import { isDrawbridgeWall } from './dbstate';
@@ -116,7 +117,7 @@ import { encumberMsg } from './itemactions';
 import { needsAttackConfirm, askReallyAttack, setmangry, wakeup } from './peaceful';
 import { passive, type PassiveTarget } from './uhitm_passive';
 import { isCancelled, isFrozen, isMConfused, isMStunned, mcansee } from './mstate';
-import { P, hasProp, heroHas, ringBonus } from './props';
+import { P, hasProp, heroHas, maybeHalfPhys, ringBonus } from './props';
 import { breakmsg, breaktest } from './material';
 import { acurrstr, invWeight, nearCapacity, weightCap } from './stats';
 import {
@@ -207,7 +208,8 @@ const killerFor = (what: string): string => `@killer.kick.${what}`;
 /**
  * ref: src/dokick.c kick_ouch(): "Ouch! That hurts!" (a drawbridge's portcullis: "The drawbridge
  * is unaffected.", and the killer is kicking a drawbridge), the noise wakes the neighbours, 1
- * time in 3 the leg is hurt, and d3 (d5 with Con 15 or less) damage.
+ * time in 3 the leg is hurt, and d3 (d5 with Con 15 or less) damage; floating (levitating or on
+ * the Plane of Air) she hurtles back rn1(2, 4) squares ("You hurtle in the opposite direction.").
  */
 function kickOuch(ctx: Ctx, x: number, y: number, what: string): void {
   say(ctx, 'kick.ouch');
@@ -223,14 +225,26 @@ function kickOuch(ctx: Ctx, x: number, y: number, what: string): void {
   }
   if (ctx.rng.rn2(3) === 0) setWoundedLegs(ctx, 5 + ctx.rng.rnd(5));
   const dmg = ctx.rng.rnd(attr(ctx).con > 15 ? 3 : 5);
-  losehp(ctx, dmg, killerFor(what));
+  losehp(ctx, maybeHalfPhys(ctx.state, dmg), killerFor(what));
+  if (ctx.state.gameOver) return;
+  if (isAirLevel(ctx.state) || levitating(ctx)) {
+    const d = kickDelta(ctx, x, y);
+    hurtle(ctx, -d.x, -d.y, ctx.rng.rn2(2) + 4, true); // assume it's heavy
+  }
+}
+
+/** The kick's direction (C's u.dx, u.dy): the kicked square is next to her. */
+function kickDelta(ctx: Ctx, x: number, y: number): { x: number; y: number } {
+  const p = hero(ctx).c.pos;
+  return p ? { x: Math.sign(x - p.x), y: Math.sign(y - p.y) } : { x: 0, y: 0 };
 }
 
 /**
  * ref: src/dokick.c kick_dumb(): "You kick at empty space", or (Dex under 16, 1 in 3) "Dumb move!
- * You strain a muscle." and the leg is hurt for 5 + d5 turns.
+ * You strain a muscle." and the leg is hurt for 5 + d5 turns; floating, 1 time in 2 she floats a
+ * square back ("You float in the opposite direction.").
  */
-function kickDumb(ctx: Ctx): void {
+function kickDumb(ctx: Ctx, x: number, y: number): void {
   exercise(ctx, 'dex', false);
   if (attr(ctx).dex >= 16 || ctx.rng.rn2(3) !== 0) {
     say(ctx, 'kick.empty_space');
@@ -238,6 +252,10 @@ function kickDumb(ctx: Ctx): void {
     say(ctx, 'kick.dumb_move');
     exercise(ctx, 'str', false);
     setWoundedLegs(ctx, 5 + ctx.rng.rnd(5));
+  }
+  if ((isAirLevel(ctx.state) || levitating(ctx)) && ctx.rng.rn2(2)) {
+    const d = kickDelta(ctx, x, y);
+    hurtle(ctx, -d.x, -d.y, 1, true);
   }
 }
 
@@ -263,7 +281,7 @@ const terrainAt = (ctx: Ctx, x: number, y: number): TerrainDef => {
 function kickDoor(ctx: Ctx, x: number, y: number, avrg: number): void {
   const t = terrainAt(ctx, x, y);
   if (t.door !== 'closed' && t.door !== 'locked') {
-    kickDumb(ctx);
+    kickDumb(ctx, x, y);
     return; // uses a turn
   }
   // not enough leverage to kick open doors while levitating
@@ -312,7 +330,7 @@ function kickDoor(ctx: Ctx, x: number, y: number, avrg: number): void {
  */
 function kickThrone(ctx: Ctx, x: number, y: number): void {
   if (levitating(ctx)) {
-    kickDumb(ctx);
+    kickDumb(ctx, x, y);
     return;
   }
   const level = getLevel(ctx.state);
@@ -359,7 +377,7 @@ function kickThrone(ctx: Ctx, x: number, y: number): void {
 function kickSink(ctx: Ctx, x: number, y: number): void {
   const gend = polyGender(ctx.state);
   if (levitating(ctx)) {
-    kickDumb(ctx);
+    kickDumb(ctx, x, y);
     return;
   }
   if (ctx.rng.rn2(5)) {
@@ -403,7 +421,7 @@ function kickSink(ctx: Ctx, x: number, y: number): void {
  */
 function kickFountain(ctx: Ctx, x: number, y: number): void {
   if (levitating(ctx)) {
-    kickDumb(ctx);
+    kickDumb(ctx, x, y);
     return;
   }
   say(ctx, hasProp(hero(ctx), P.BLINDED) ? 'kick.something' : 'kick.fountain');
@@ -433,7 +451,7 @@ function kickFountain(ctx: Ctx, x: number, y: number): void {
 function kickGrave(ctx: Ctx, x: number, y: number): void {
   const level = getLevel(ctx.state);
   if (levitating(ctx)) {
-    kickDumb(ctx);
+    kickDumb(ctx, x, y);
   } else if (ctx.rng.rn2(4)) {
     // minor injury
     kickOuch(ctx, x, y, 'headstone');
@@ -562,7 +580,7 @@ function kickNondoor(ctx: Ctx, x: number, y: number, avrg: number): void {
   }
   if (aAlign(ctx, x, y) !== null) {
     if (levitating(ctx)) {
-      kickDumb(ctx);
+      kickDumb(ctx, x, y);
       return;
     }
     // ref: kick_nondoor() IS_ALTAR: "You kick the altar.", altar_wrath(), 1 in 3 it hurts
@@ -593,11 +611,11 @@ function kickNondoor(ctx: Ctx, x: number, y: number, avrg: number): void {
     return;
   }
   const t = terrainAt(ctx, x, y);
-  if (t.stairs === 'down') kickDumb(ctx);
+  if (t.stairs === 'down') kickDumb(ctx, x, y);
   else if (t.stairs === 'up') kickOuch(ctx, x, y, t.id === T.ladder_up ? 'ladder' : 'stairs');
   else if (!t.passable && t.door === undefined)
     kickOuch(ctx, x, y, t.id === 'nh:stone' ? 'rock' : 'wall');
-  else kickDumb(ctx);
+  else kickDumb(ctx, x, y);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1316,7 +1334,10 @@ function kickDir(ctx: Ctx, dir: Dir, confirmed: boolean): number {
     return NORMAL_SPEED;
   }
   if (mtmp !== null) {
+    const kicked = ctx.state.entities[String(mtmp)];
+    const mweight = kicked ? ctx.defs.monster(kicked.def).weight : 0; // mdat->cwt
     kickMonster(ctx, mtmp, x, y);
+    if (ctx.state.gameOver) return NORMAL_SPEED;
     // ref: dokick(): "see comment in attack_checks()": an unseen monster that lives on and did
     // not evade the kick is remembered as `I`
     const m = ctx.state.entities[String(mtmp)];
@@ -1331,6 +1352,17 @@ function kickDir(ctx: Ctx, dir: Dir, confirmed: boolean): number {
       !engulfingU(ctx, mtmp)
     )
       mapInvisible(ctx, x, y);
+    // recoil if floating: 3 * its weight / (her form's weight + what she carries)
+    if (isAirLevel(ctx.state) || levitating(ctx)) {
+      const h = hero(ctx);
+      let range =
+        youmonstData(ctx).weight +
+        (weightCap(ctx.state, ctx.defs, h.id) + invWeight(ctx.state, ctx.defs, h.id));
+      if (range < 1) range = 1; // divide by zero avoidance
+      range = Math.trunc((3 * mweight) / range);
+      if (range < 1) range = 1;
+      hurtle(ctx, -d.x, -d.y, range, true);
+    }
     return NORMAL_SPEED;
   }
   unmapInvisible(ctx, x, y); // ref: dokick(): nothing there
@@ -1338,10 +1370,17 @@ function kickDir(ctx: Ctx, dir: Dir, confirmed: boolean): number {
   const pile = itemsAt(ctx.defs, ctx.state, level.id, x, y);
   const top = pile[0];
   // floating, only a boulder's top is in reach (`!Levitation || sobj_at(BOULDER, x, y)`)
-  if (top && (!levitating(ctx) || pile.some((e) => e.def === BOULDER))) {
+  if (
+    top &&
+    (!levitating(ctx) ||
+      isAirLevel(ctx.state) ||
+      isWaterLevel(ctx.state) ||
+      pile.some((e) => e.def === BOULDER))
+  ) {
     // kickstr(): killer_xname() of the top object; only a boulder gets its own name here
-    if (!reallyKickObject(ctx, top, x, y, dir))
-      kickOuch(ctx, x, y, top.def === BOULDER ? 'boulder' : 'object');
+    if (reallyKickObject(ctx, top, x, y, dir)) {
+      if (isAirLevel(ctx.state) && !ctx.state.gameOver) hurtle(ctx, -d.x, -d.y, 1, true); // assume it's light
+    } else kickOuch(ctx, x, y, top.def === BOULDER ? 'boulder' : 'object');
     return NORMAL_SPEED;
   }
   if (terrainAt(ctx, x, y).door !== undefined) kickDoor(ctx, x, y, avrg);

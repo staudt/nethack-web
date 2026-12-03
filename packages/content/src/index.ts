@@ -397,6 +397,7 @@ export { pwOf, setPw, uspellOf, setUspell, type Pw, type USpell } from './uenerg
 export { CAST_ID, CAST_ACTIONS, CAST_BOOKS, spelleffects, castProtection } from './cast';
 export { MONSTER_ID, monAbility, domonability } from './monability';
 export { JUMP_ID, jump, isValidJumpPos, validJumpPositions, walkPath } from './jump';
+export { hurtle, mhitmKnockback } from './hurtle';
 export { SPELL_INFO, percentSuccess, isqrt, spellLevPw } from './spellcalc';
 export {
   urole,

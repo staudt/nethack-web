@@ -66,7 +66,11 @@ const CHANGED_MESSAGE =
 // monsters is in state; the old hash with mm_aggression(), confusion's ALLOW_M and the table
 // gated off), and after m34 step 7 (pet_ranged_attk(): the little dog lines up with a newt at
 // turn 63 and score_targ() draws its rnd(5), with no ranged attack to make; the old hash with
-// petRangedAttk() returning before best_target()).
+// petRangedAttk() returning before best_target()). Bot seed 4 died at turn 244 after m34 step 9
+// (mhitm_knockback()'s rn2(3) and rn2(6) on every qualifying hit, hers with a wielded weapon and
+// every monster's AD_PHYS blow on her or on a monster: the stream moved, no knockback happened;
+// it plays all 400 turns with the knockback gated off, with the old hash); of bot seeds 1..20
+// all but 4, 8, 9, 13, 19 and 20 play 400 turns, so 1.
 // Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 

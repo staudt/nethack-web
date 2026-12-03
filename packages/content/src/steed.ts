@@ -409,7 +409,7 @@ const YDIR = [0, -1, -1, -1, 0, 1, 1, 1] as const;
  * voluntary dismount unimpaired (not stunned, confused or fumbling) first avoids known traps and
  * boulders; an impaired one, or a knock out of the saddle, avoids boulders only; anything else
  * takes either. Knocked off in direction `knock`, that square and then the two beside it are
- * preferred (knockback is not ported, so it never happens). With `forceit`, enexto() as a last
+ * preferred. With `forceit`, enexto() as a last
  * resort. ref: src/steed.c landing_spot()
  */
 function landingSpot(
@@ -524,7 +524,15 @@ function accessible(ctx: Ctx, level: Level, x: number, y: number): boolean {
  * square (anywhere when there is no room), leaving it for her ghost. ref: src/steed.c
  * dismount_steed()
  */
-function dismountSteedImpl(ctx: Ctx, reason: DismountReason): void {
+function dismountSteedImpl(
+  ctx: Ctx,
+  reason: DismountReason,
+  knockXY?: { x: number; y: number },
+): void {
+  // landing_spot()'s `xytod(u.dx, u.dy)` for DISMOUNT_KNOCKED
+  const knock = knockXY
+    ? (DIR_LIST.find((d) => DIRS[d].x === knockXY.x && DIRS[d].y === knockXY.y) ?? null)
+    : null;
   const st = steedState(ctx.state);
   if (!st) return;
   const h = hero(ctx);
@@ -533,7 +541,7 @@ function dismountSteedImpl(ctx: Ctx, reason: DismountReason): void {
   const hp = { ...hp0 };
   const saveUtrap = utrap(ctx);
   let repairLegDamage = hasProp(h, P.WOUNDED_LEGS);
-  let spot = landingSpot(ctx, reason, false, null);
+  let spot = landingSpot(ctx, reason, false, knock);
   const steedId = st.id;
   const mtmp = ctx.state.entities[String(steedId)];
   const alive = (): Entity | null => {
@@ -559,7 +567,7 @@ function dismountSteedImpl(ctx: Ctx, reason: DismountReason): void {
         reason === 'thrown' ? 'steed.thrown_off' : `steed.fall_off${loco ? `_${loco}` : ''}`,
         { mon: name },
       );
-      spot ??= landingSpot(ctx, reason, true, null);
+      spot ??= landingSpot(ctx, reason, true, knock);
       if (!ulev && !ufly) {
         losehp(ctx, maybeHalfPhys(ctx.state, ctx.rng.rn2(10) + 10), '@killer.riding_accident');
         if (ctx.state.gameOver) return;

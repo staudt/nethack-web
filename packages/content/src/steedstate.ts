@@ -22,8 +22,8 @@ import {
 } from '@nh/core';
 
 /**
- * Why she leaves the saddle (C's DISMOUNT_*): by choice (#ride), fell, thrown, knocked (only by
- * knockback, not ported: never happens), poly (her form or the steed's can no longer ride),
+ * Why she leaves the saddle (C's DISMOUNT_*): by choice (#ride), fell, thrown, knocked (by
+ * knockback), poly (her form or the steed's can no longer ride),
  * engulfed (plucked off), generic (no message: the steed died or left), bones (she has died and
  * her level is being saved: the steed steps off her square). ref: include/hack.h DISMOUNT_*
  */
@@ -170,7 +170,7 @@ export function withSteedAt<T>(ctx: Pick<Ctx, 'state'>, fn: () => T): T {
   }
 }
 
-type Dismount = (ctx: Ctx, reason: DismountReason) => void;
+type Dismount = (ctx: Ctx, reason: DismountReason, knock?: { x: number; y: number }) => void;
 let dismountFn: Dismount | null = null;
 
 /** steed.ts hands down dismount_steed() (it sits above the modules that call it). */
@@ -180,9 +180,13 @@ export function setDismountSteed(fn: Dismount): void {
 
 /**
  * She leaves the saddle (nothing happens when she is not riding). A steed that is gone (dead,
- * genocided) is handled as C's DEADMONSTER(): she stays where she is. ref: src/steed.c
- * dismount_steed()
+ * genocided) is handled as C's DEADMONSTER(): she stays where she is. `knock`: the direction
+ * she is knocked in ('knocked': C's u.dx, u.dy). ref: src/steed.c dismount_steed()
  */
-export function dismountSteed(ctx: Ctx, reason: DismountReason): void {
-  if (riding(ctx.state)) dismountFn?.(ctx, reason);
+export function dismountSteed(
+  ctx: Ctx,
+  reason: DismountReason,
+  knock?: { x: number; y: number },
+): void {
+  if (riding(ctx.state)) dismountFn?.(ctx, reason, knock);
 }
