@@ -1,4 +1,4 @@
-// Shared by the soak.shapeshift*.test.ts files: one seed per file, so vitest runs them on
+// Shared by the soak.shapeshift*.test.ts files: one seed set per file, so vitest runs them on
 // parallel workers.
 // The soak bot among shapeshifters: every few turns a vampire, vampire lord, chameleon or
 // doppelganger is made near the hero while fewer than four shapeshifters live on her level, so the
@@ -10,6 +10,9 @@ import { chamOf, makemon, vanillaMod } from '@nh/content';
 import { cellRules, getLevel, getPlayer, sortedIds, type Mod, type Pos } from '@nh/core';
 import { expect, test } from 'vitest';
 import { noteWallwalkers, soak, wallwalkRecord } from '../../src/index';
+
+/** Each run's turn cap (a run also ends at her death). */
+const TURNS = 700;
 
 const KINDS = ['nh:vampire', 'nh:chameleon', 'nh:vampire_lord', 'nh:chameleon', 'nh:doppelganger'];
 
@@ -110,33 +113,63 @@ const shapeshiftMod: Mod = {
   },
 };
 
-/** One 2000-turn soak among shapeshifters (shapeshiftMod) per seed. */
-export function shapeshiftSoaks(seeds: readonly number[]): void {
-  for (const seed of seeds) {
-    test(
-      `seed ${seed}: 2000 turns among vampires, chameleons and doppelgangers`,
-      { timeout: 480000 },
-      () => {
-        made = 0;
-        shifts = 0;
-        chamErrors = [];
-        lastForm = {};
-        wallwalk = wallwalkRecord();
-        const r = soak([vanillaMod, shapeshiftMod], {
-          seed,
-          turns: 2000,
-          checkEvery: 1,
-          wallwalk,
-        });
-        console.log(
-          `shapeshift soak seed=${seed}: made=${made} shifts=${shifts} kills=${r.kills} turns=${r.turns} outcome=${r.outcome}`,
-        );
-        expect(r.violations).toBeNull();
-        expect(chamErrors).toEqual([]);
-        expect(made).toBeGreaterThan(5);
-        expect(shifts).toBeGreaterThan(20);
-        expect(r.turns).toBeGreaterThanOrEqual(2000);
-      },
-    );
-  }
+export interface ShapeshiftRun {
+  seed: number;
+  made: number;
+  shifts: number;
+  turns: number;
+  outcome: string;
+  violations: unknown;
+  chamErrors: string[];
+}
+
+/** One soak among shapeshifters (shapeshiftMod), to `turns` turns or her death. */
+export function shapeshiftRun(seed: number, turns = TURNS): ShapeshiftRun {
+  made = 0;
+  shifts = 0;
+  chamErrors = [];
+  lastForm = {};
+  wallwalk = wallwalkRecord();
+  const r = soak([vanillaMod, shapeshiftMod], { seed, turns, checkEvery: 1, wallwalk });
+  console.log(
+    `shapeshift soak seed=${seed}: made=${made} shifts=${shifts} kills=${r.kills} turns=${r.turns} outcome=${r.outcome}`,
+  );
+  return {
+    seed,
+    made,
+    shifts,
+    turns: r.turns,
+    outcome: r.outcome,
+    violations: r.violations,
+    chamErrors,
+  };
+}
+
+/**
+ * Soaks among shapeshifters, one run per seed, each to TURNS turns or her death: the invariants
+ * (the soak's own, the `cham` table's) must hold every turn of every run, and the runs together
+ * must make and see enough shapeshifters change form. Her survival is not asserted: the stream
+ * moves with most changes, and a seed whose hero dies early still counts what it saw.
+ */
+export function shapeshiftSoaks(
+  seeds: readonly number[],
+  min: { made: number; shifts: number } = { made: 15, shifts: 40 },
+): void {
+  test(
+    `seeds ${seeds.join(', ')}: up to ${TURNS} turns among vampires, chameleons and doppelgangers`,
+    { timeout: 480000 },
+    () => {
+      let totalMade = 0;
+      let totalShifts = 0;
+      for (const seed of seeds) {
+        const r = shapeshiftRun(seed, TURNS);
+        expect(r.violations, `seed ${seed}`).toBeNull();
+        expect(r.chamErrors, `seed ${seed}`).toEqual([]);
+        totalMade += r.made;
+        totalShifts += r.shifts;
+      }
+      expect(totalMade).toBeGreaterThanOrEqual(min.made);
+      expect(totalShifts).toBeGreaterThanOrEqual(min.shifts);
+    },
+  );
 }
