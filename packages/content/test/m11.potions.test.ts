@@ -322,7 +322,7 @@ describe('paralysis, sickness, fruit juice, acid', () => {
       const b = make(ROOM, seed);
       expect(quaff(b, 'sickness', 'blessed')).toEqual([
         'Yecch!  This stuff tastes like poison.',
-        '(But in fact it was mildly stale fruit juice.)',
+        '(But in fact it was mildly stale slime mold juice.)',
       ]);
       const cur = hero(b.state).c.hp!.cur;
       expect([499, 500]).toContain(cur);
@@ -355,7 +355,7 @@ describe('paralysis, sickness, fruit juice, acid', () => {
     const m = make();
     const h = hero(m.state).c.hunger!;
     h.nutrition = 500;
-    expect(quaff(m, 'fruit_juice', 'uncursed')).toEqual(['This tastes like fruit juice.']);
+    expect(quaff(m, 'fruit_juice', 'uncursed')).toEqual(['This tastes like slime mold juice.']);
     expect(h.nutrition).toBeGreaterThanOrEqual(519); // 20, less a turn's hunger
     expect(known(m, 'fruit_juice')).toBe(false);
   });

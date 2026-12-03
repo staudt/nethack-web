@@ -59,7 +59,7 @@ export const sinkMessagesEn: Record<string, string> = {
   'sink.ring.searching': 'You thought {item} got lost in the sink, but there it is!',
   'sink.ring.slow_digestion': 'The ring is regurgitated!',
   'sink.ring.levitation': 'The sink quivers upward for a moment.',
-  'sink.ring.poison_resistance': 'You smell rotten slime molds.',
+  'sink.ring.poison_resistance': 'You smell rotten {fruit|plural}.',
   'sink.ring.aggravate_monster': 'Several flies buzz angrily around the sink.',
   'sink.ring.aggravate_monster_halluc': 'Several {mon|plural} buzz angrily around the sink.',
   'sink.ring.shock_resistance': 'Static electricity surrounds the sink.',

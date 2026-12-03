@@ -11,6 +11,7 @@
 // A ring's line (or a poured potion's) asks her to name its type (trycall.ts). Not ported:
 // selftouch() and stop_donning() (no multi-turn donning). The ring the sink keeps 1 time in 5
 // lies buried under it (m30).
+import { fruitname } from './fruit';
 import { deaf } from './deaf';
 import { youHear } from './hear';
 import {
@@ -375,7 +376,7 @@ export function dosinkring(ctx: Ctx, obj: Entity): void {
       say(ctx, 'sink.ring.levitation');
       break;
     case 'nh:ring_of_poison_resistance':
-      say(ctx, 'sink.ring.poison_resistance');
+      say(ctx, 'sink.ring.poison_resistance', { fruit: fruitname(ctx) });
       break;
     case 'nh:ring_of_aggravate_monster':
       if (halluc(ctx))

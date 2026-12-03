@@ -361,7 +361,7 @@ describe('potion_dip(): water', () => {
     const u = textsOf(
       step(s, { type: 'mod', action: 'nh:quaff' as DefId, args: { item: juice } }).events,
     );
-    expect(u).toContain('This tastes like reconstituted fruit juice.');
+    expect(u).toContain('This tastes like reconstituted slime mold juice.');
   });
 
   test('her hands do not fit into the bottle', () => {

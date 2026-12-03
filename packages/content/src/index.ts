@@ -2,6 +2,7 @@ import { meltIce, registerIce } from './ice';
 import type { Mod } from '@nh/core';
 import { ACTIONS } from './actions';
 import { registerOptions } from './options';
+import { registerFruit } from './fruitopt';
 import { registerParanoid, withParanoidAnswers } from './paranoid';
 import { DOOR_ACTIONS } from './door';
 import { initrack, settrack } from './track';
@@ -149,6 +150,7 @@ export const vanillaMod: Mod = {
     // m33: answers of paranoid questions asked as a typed "yes" reach their handlers (paranoid.ts)
     const api = withParanoidAnswers(rawApi);
     registerOptions(api);
+    registerFruit(api); // the fruit option names fruit 1 before anything is made
     registerParanoid(api);
     for (const t of TERRAIN) api.defineTerrain(t);
     for (const l of LEVELS) api.defineLevel(l);

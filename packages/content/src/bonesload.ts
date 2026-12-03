@@ -16,12 +16,12 @@
 // (ghostly), restmonchn() (ghostly), restshk(), restpriest(); src/region.c rest_regions()
 // (ghostly); src/makemon.c propagate(); src/engrave.c sanitize_engravings()
 //
-// Not ported: the fruit chain (no fruit option), trickery() (the key is exact: core's
-// loadBones() hands out only the file of that key), the "Discarding unusable bones" message
-// (core refuses files of another format, version or mod list; the app deletes stale ones),
-// set_malign() (the port computes a monster's alignment
-// value from its peacefulness when it is killed: luck.ts malign()), restpriest()'s and
-// restshk()'s level re-pointing (bonestab.ts's epri and eshk rules move it with the level).
+// The fruit chain comes by bonestab.ts's `fruits` rule (ghostfruit()). Not ported: trickery() (the
+// key is exact: core's loadBones() hands out only the file of that key), the "Discarding unusable
+// bones" message (core refuses files of another format, version or mod list; the app deletes stale
+// ones), set_malign() (the port computes a monster's alignment value from its peacefulness when it
+// is killed: luck.ts malign()), restpriest()'s and restshk()'s level re-pointing (bonestab.ts's
+// epri and eshk rules move it with the level).
 import {
   getLevel,
   inRooms,

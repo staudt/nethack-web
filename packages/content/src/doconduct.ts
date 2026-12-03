@@ -4,9 +4,9 @@
 // disclosure asks for the same list. ref: src/insight.c doconduct(), show_conduct(),
 // show_achievements()
 //
-// Not ported: the role-play options' lines (rerolling, blind and deaf from birth, pauper,
-// nudist) and the blind and nudist achievements (no such options).
-import { specialLevelAt } from '@nh/core';
+// The role-play options' lines: pauper and nudist (m33); not ported: rerolling, blind and deaf
+// from birth and the blind achievement (no such options).
+import { inventoryOf, specialLevelAt } from '@nh/core';
 import type { ActionDef, Ctx, LevelChange, ModApi, Msg } from '@nh/core';
 import { achievements, recordAchievement, removeAchievement, sokobanInPlay } from './achieve';
 import type { AchievementEntry } from './achieve';
@@ -15,6 +15,8 @@ import { conductOf } from './conduct';
 import { endHow } from './endstate';
 import { inEndgame, inHell, inQuest, isAstral } from './levelflags';
 import { wizardMode } from './knoxstate';
+import { OPT, optBool } from './opt';
+import { isNudist } from './roleplay';
 import { uHave } from './uhave';
 import { goneCounts, nTimes } from './vanquished';
 
@@ -45,6 +47,19 @@ export function showConduct(ctx: Ctx, final: boolean): Msg[] {
   const been = (what: string): void => enl('have_been', { what: `@conduct.p.${what}` });
   const never = (what: string): void => enl('have_never', { what: `@conduct.p.${what}` });
   const plural = (n: number): string => (n === 1 ? '1' : 'n');
+
+  // note: we don't report "you are without possessions" unless the game started with the pauper
+  // option set
+  if (optBool(ctx, OPT.pauper)) {
+    const invent = inventoryOf(state, state.playerId).length > 0;
+    out.push({
+      key: final ? 'conduct.pauper.final' : invent ? 'conduct.pauper' : 'conduct.pauper.none',
+    });
+  }
+  // nudist is far more than a subset of possessionless, and a much more impressive
+  // accomplishment, but showing "started out without possessions" before "faithfully nudist"
+  // looks more logical
+  if (isNudist(state)) been('nudist');
 
   if (!c('food')) enl('without_food');
   // but beverages are okay
@@ -159,6 +174,8 @@ function achievementLine(
       };
     case 'uwin':
       return { key: 'ach.uwin' };
+    case 'nude':
+      return { key: `ach.nude${tense}` };
     default: {
       const m = /^rnk(\d)(:f)?$/.exec(e);
       if (m) {

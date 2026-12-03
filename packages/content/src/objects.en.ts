@@ -1530,6 +1530,9 @@ export const objectMessagesEn: Record<string, string> = {
   'obj.poisoned': 'poisoned {name}',
   'obj.greased': '{pre}greased {rest}',
   'obj.glob': '{size} {name}',
+  // a slime mold by its fruit's name (fruit.ts): "kumquat", "kumquats"
+  'obj.fruit': '{name}',
+  'obj.fruit.plural': '{name|plural}',
   'obj.glob.small': 'small',
   'obj.glob.medium': 'medium',
   'obj.glob.large': 'large',

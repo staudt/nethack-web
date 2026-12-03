@@ -45,6 +45,7 @@ import { FIGURINE, carryObjEffects, stopFigTransform } from './figurinestate';
 import { MAX_OIL_IN_FLASK, POT_OIL } from './dilute';
 import { TIN, setTinVariety } from './tins';
 import { CANDY_BAR, assignCandyWrapper } from './candy';
+import { SLIME_MOLD, currentFruit } from './fruit';
 import { isCandle, mergeBurn, splitBurn } from './burnstate';
 import { roleIs } from './urole';
 import { inQuest } from './levelflags';
@@ -165,7 +166,7 @@ const lacqueredForSamurai = (state: Readonly<GameState>, id: string): boolean =>
  * ref: src/mkobj.c mksobj_init() for every class of the subset, ending with mkobj_erosions()
  * (`erode` false for the hero's starting inventory). A poisonable weapon is poisoned 1 time in
  * 100 (`poisoned` in the result: the caller sets the flag once the item has an id). Simplified:
- * food has no corpse/slime-mold special cases
+ * food has no corpse special case
  * (the corpse is made through mkcorpse(), which supplies the monster; mksobj() rolls the egg's
  * monster and the tin's contents first).
  */
@@ -209,10 +210,11 @@ export function mksobjInit(
       break;
     case 'food':
       // ref: mksobj_init() FOOD_CLASS: kelp comes in rnd(2), a candy bar gets its wrapper; then
-      // a pair 1 time in 6 (not corpses, meat rings or kelp). The slime mold's fruit is always
-      // "slime mold" (no fruit option).
+      // a pair 1 time in 6 (not corpses, meat rings or kelp). A slime mold is the current fruit
+      // (`spe = context.current_fruit`; flags.made_fruit is fruitopt.ts's madeFruit()).
       it.eaten = 0;
       if (def.id === KELP_FROND) it.quantity = rng.rnd(2);
+      else if (def.id === SLIME_MOLD) it.spe = currentFruit(ctx.state);
       else if (def.id === CANDY_BAR) assignCandyWrapper(rng, it);
       if (isGlob(def.id)) {
         // ref: mksobj_init() Is_pudding(): glob quantity is always 1 and its weight varies when

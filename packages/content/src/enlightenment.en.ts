@@ -55,6 +55,7 @@ export const enlightenmentMessagesEn: Record<string, string> = {
   'enl.enc_adj.not_possible': 'not possible',
   'enl.unencumbered': 'unencumbered',
   'enl.no_armor': 'not wearing any armor',
+  'enl.nudist': 'You do not wear any armor.',
   // attributes
   'enl.pious.piously': 'piously aligned',
   'enl.pious.devoutly': 'devoutly aligned',

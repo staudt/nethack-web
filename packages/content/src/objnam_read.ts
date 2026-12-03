@@ -12,6 +12,8 @@ import { artifactName } from './artistate';
 import { nameToMonplus, type MonName } from './mondata';
 import { AMOROUS_DEMON, GENDER_NAMED, pmNameKey } from './gender';
 import { GLASS_GEMS, REAL_GEMS } from './gem';
+import { fruitChain } from './fruit';
+import { makesingular } from './singular';
 import { objDescKey } from './o_init';
 import { TIN, TINTXT, tinVarietyTxt } from './tins';
 import { BELL_OF_OPENING } from './uhave';
@@ -90,6 +92,11 @@ export interface WishSpec {
    * wish is a bare artifact name ("Excalibur", "the vorpal blade"): d.name.
    */
   name: string | null;
+  /**
+   * m33: a named fruit's id when the wish was a fruit's name ("2 kumquats"): the slime mold
+   * gets it (d.ftype); null: the current fruit.
+   */
+  ftype: number | null;
 }
 
 /** An object type as the parser sees it: NetHack's oc_name, oc_descr and oc_uname. */
@@ -112,6 +119,8 @@ export interface WishNames {
   monsters: readonly MonName[];
   /** The tin varieties' texts in tintxts[] order, lower case ("rotten", "homemade", ...). */
   tinVarieties: readonly string[];
+  /** m33: the named fruits (fruit.ts), newest first, as typed (case-sensitive). */
+  fruits?: readonly { fid: number; name: string }[];
 }
 
 /** ref: include/obj.h SPE_LIM */
@@ -263,7 +272,7 @@ export function wishNames(
     monsters.push({ id: AMOROUS_DEMON, name: 'incubi', gender: 'male' });
     monsters.push({ id: AMOROUS_DEMON, name: 'succubi', gender: 'female' });
   }
-  return { objects, monsters, tinVarieties };
+  return { objects, monsters, tinVarieties, fruits: fruitChain(state) };
 }
 
 /**
@@ -350,183 +359,63 @@ function namedesc(
   return types.length > 0 && maxprob > 0 ? { kind: 'types', types, xtra } : null;
 }
 
-// ---------------------------------------------------------------------------------------------
-// makesingular()
-
-/** ref: src/objnam.c as_is[]: left as they are */
-const AS_IS = [
-  'boots',
-  'shoes',
-  'gloves',
-  'lenses',
-  'scales',
-  'eyes',
-  'gauntlets',
-  'iron bars',
-  'bison',
-  'deer',
-  'elk',
-  'fish',
-  'fowl',
-  'tuna',
-  'yaki',
-  '-hai',
-  'krill',
-  'manes',
-  'moose',
-  'ninja',
-  'sheep',
-  'ronin',
-  'roshi',
-  'shito',
-  'tengu',
-  'ki-rin',
-  'nazgul',
-  'gunyoki',
-  'piranha',
-  'samurai',
-  'shuriken',
-  'haggis',
-  'bordeaux',
-];
-/** ref: src/objnam.c special_subjs[] */
-const SPECIAL_SUBJS = [
-  'erinys',
-  'manes',
-  'cyclops',
-  'hippocrates',
-  'pelias',
-  'aklys',
-  'amnesia',
-  'detect monsters',
-  'paralysis',
-  'shape changers',
-  'nemesis',
-];
-/** ref: src/objnam.c one_off[] (singular, plural) */
-const ONE_OFF: readonly (readonly [string, string])[] = [
-  ['child', 'children'],
-  ['cubus', 'cubi'],
-  ['culus', 'culi'],
-  ['cyclops', 'cyclopes'],
-  ['djinni', 'djinn'],
-  ['erinys', 'erinyes'],
-  ['foot', 'feet'],
-  ['fungus', 'fungi'],
-  ['goose', 'geese'],
-  ['knife', 'knives'],
-  ['labrum', 'labra'],
-  ['louse', 'lice'],
-  ['mouse', 'mice'],
-  ['mumak', 'mumakil'],
-  ['nemesis', 'nemeses'],
-  ['ovum', 'ova'],
-  ['ox', 'oxen'],
-  ['passerby', 'passersby'],
-  ['rtex', 'rtices'],
-  ['serum', 'sera'],
-  ['staff', 'staves'],
-  ['tooth', 'teeth'],
-];
-/** ref: src/objnam.c badman() no_man[]: *men words that have no *man singular */
-const NO_MAN = [
-  'abdo', 'acu', 'agno', 'ceru', 'cogno', 'cycla', 'fleh', 'grava', 'hegu', 'preno', 'sonar',
-  'speci', 'dai', 'exa', 'fla', 'sta', 'teg', 'tegu', 'vela', 'da', 'hy', 'lu', 'no', 'nu', 'ra',
-  'ru', 'se', 'vi', 'ya', 'o', 'a',
-]; // prettier-ignore
-/** ref: src/objnam.c singplur_compound() compounds[] */
-const COMPOUNDS = [
-  ' of ', ' labeled ', ' called ', ' named ', ' above', ' versus ', ' from ', ' in ', ' on ',
-  ' a la ', ' with', ' de ', " d'", ' du ', ' au ', '-in-', '-at-',
-]; // prettier-ignore
-
-function badmanSingular(s: string): boolean {
-  if (s.length < 4) return false;
-  for (const w of NO_MAN) {
-    const spot = s.length - (w.length + 3);
-    if (spot >= 0 && s.startsWith(w, spot) && (spot === 0 || s[spot - 1] === ' ')) return true;
-  }
-  return false;
-}
-
-/** The singular of a (lower-case) noun phrase. ref: src/objnam.c makesingular() (no pronouns) */
-export function makesingular(old: string): string {
-  const str = old.replace(/^ +/, '');
-  if (str === '') return '';
-  let cut = -1;
-  for (let i = 0; i < str.length && cut < 0; i++) {
-    if (str[i] !== ' ' && str[i] !== '-') continue;
-    if (COMPOUNDS.some((c) => str.startsWith(c, i))) cut = i;
-  }
-  const excess = cut >= 0 ? str.slice(cut) : '';
-  const bp = cut >= 0 ? str.slice(0, cut) : str;
-  return singularWord(bp) + excess;
-}
-
-/** makesingular() for the part before any compound. */
-function singularWord(bp: string): string {
-  const ends = (s: string): boolean => bp.endsWith(s);
-  // ref: singplur_lookup(..., FALSE, special_subjs)
-  if (AS_IS.some(ends) || SPECIAL_SUBJS.some(ends)) return bp;
-  if (bp.length > 5 && ends('craft')) return bp;
-  if (bp === 'slice' || bp === 'mongoose') return bp;
-  if (bp.length > 2 && ends('men') && badmanSingular(bp)) return bp;
-  for (const [sing, plur] of ONE_OFF) {
-    if (ends(sing)) return bp;
-    if (ends(plur)) return bp.slice(0, bp.length - plur.length) + sing;
-  }
-  const n = bp.length;
-  const wordStart = (k: number): boolean => n - k === 0 || bp[n - k - 1] === ' ';
-  if (ends('s')) {
-    if (ends('es')) {
-      if (ends('ies')) {
-        if (
-          ends('cookies') ||
-          (ends('pies') && wordStart(4)) ||
-          (ends('genies') && wordStart(6)) ||
-          ends('mbies') ||
-          ends('yries')
-        )
-          return bp.slice(0, -1);
-        return bp.slice(0, -3) + 'y';
-      }
-      // wolves, but f to ves isn't fully reversible
-      const c4 = bp[n - 4] ?? '';
-      if (n >= 4 && 'lraeiou'.includes(c4) && c4 !== '' && ends('ves')) {
-        if (ends('cloves') || ends('nerves')) return bp.slice(0, -1);
-        return bp.slice(0, -3) + 'f';
-      }
-      if (
-        [
-          'eses',
-          'oxes',
-          'nxes',
-          'ches',
-          'uses',
-          'shes',
-          'sses',
-          'atoes',
-          'dingoes',
-          'aleaxes',
-        ].some(ends)
-      )
-        return bp.slice(0, -2);
-    } else if (ends('us')) {
-      if (!ends('tengus') && !ends('hezrous')) return bp;
-    } else if (ends('ss') || ends(' lens') || bp === 'lens') {
-      return bp;
-    }
-    return bp.slice(0, -1);
-  }
-  if (ends('men') && !badmanSingular(bp)) return bp.slice(0, -2) + 'an';
-  if (ends('matzot') || ends('ae') || ends('eaux')) return bp.slice(0, -1);
-  if (n >= 4 && ends('ia') && 'lr'.includes(bp[n - 3] ?? '_') && bp[n - 4] === 'e')
-    return bp.slice(0, -1) + 'um';
-  return bp;
-}
+export { makesingular };
 
 // ---------------------------------------------------------------------------------------------
 // readobjnam()
+
+const SLIME_MOLD = 'nh:slime_mold';
+
+/**
+ * A wish that names a fruit: the [nearly] unmodified choice string, its count, BUC and "partly
+ * eaten" prefixes stripped again (only those possible on food), matched case-sensitively against
+ * each fruit's name, its singular or its plural (the port: a typed plural whose singular is the
+ * name). A singular match without a count is 1, a plural one 2. ref: src/objnam.c
+ * readobjnam_postparse3() (the fruit block; "partly eaten" is parsed but not made)
+ */
+function wishFruit(
+  typed: string,
+  fruits: readonly { fid: number; name: string }[],
+): Pick<WishSpec, 'blessed' | 'iscursed' | 'uncursed' | 'cnt' | 'ftype'> | null {
+  let fp = typed;
+  let cntf = 0;
+  let blessedf = false;
+  let iscursedf = false;
+  let uncursedf = false;
+  for (;;) {
+    if (fp === '') break;
+    const lc = fp.toLowerCase();
+    const pre = ['an ', 'a ', 'blessed ', 'cursed ', 'uncursed ', 'partly eaten ', 'partially eaten '].find((w) => lc.startsWith(w)); // prettier-ignore
+    if (pre === 'an ' || pre === 'a ') cntf = 1;
+    else if (!pre && !cntf && /^\d/.test(fp)) {
+      cntf = atoi(fp);
+      fp = skipDigits(fp).replace(/^ +/, '');
+      continue;
+    } else if (pre === 'blessed ') blessedf = true;
+    else if (pre === 'cursed ') iscursedf = true;
+    else if (pre === 'uncursed ') uncursedf = true;
+    else if (!pre) break;
+    fp = fp.slice(pre.length);
+  }
+  for (const f of fruits) {
+    // match type: 0=none, 1=exact, 2=singular, 3=plural
+    const ftyp =
+      fp === f.name ? 1 : fp === makesingular(f.name) ? 2 : makesingular(fp) === f.name ? 3 : 0;
+    if (!ftyp) continue;
+    // adjust count if user explicitly asked for singular amount (can't happen unless fruit has
+    // been given an already pluralized name) or for plural amount
+    if (ftyp === 2 && !cntf) cntf = 1;
+    else if (ftyp === 3 && !cntf) cntf = 2;
+    return {
+      blessed: blessedf,
+      iscursed: iscursedf,
+      uncursed: uncursedf,
+      cnt: cntf,
+      ftype: f.fid,
+    };
+  }
+  return null;
+}
 
 /** C's atoi(): an optional sign and digits, else 0 */
 const atoi = (s: string): number => {
@@ -554,7 +443,7 @@ const NOT_MONSTER = ['samurai sword', 'wizard lock', 'death wand', 'master key',
  * explicit "nothing"/"nil"/"none", or null when nothing fitting exists. An empty string is a
  * random object, as in NetHack.
  * ref: src/objnam.c readobjnam(), readobjnam_preparse(), readobjnam_parse_charges(),
- * readobjnam_postparse1/2/3(). Not ported: fruit, o_ranges of objects
+ * readobjnam_postparse1/2/3(). Not ported: o_ranges of objects
  * that do not exist and "helmet called x", most of the alternate spellings table, Japanese
  * names, wizard-mode terrain and traps; see DEVIATIONS.md.
  */
@@ -592,6 +481,7 @@ export function readobjnam(
     gsize: 0,
     mgend: null,
     name: null,
+    ftype: null,
   };
   const typed = mungspaces(input);
   let bp = typed.toLowerCase();
@@ -1032,7 +922,14 @@ export function readobjnam(
     spec.contents = 'spinach';
     return fixed(TIN);
   }
-  // perhaps it's an artifact specified by name, not type (no fruit names here)
+  // Fruits must not mess up the ability to wish for real objects (since you can leave a fruit in
+  // a bones file and it will be added to another person's game), so they are checked last
+  const fruit = names.fruits ? wishFruit(typed, names.fruits) : null;
+  if (fruit) {
+    const f = fixed(SLIME_MOLD);
+    return f && { ...f, ...fruit };
+  }
+  // perhaps it's an artifact specified by name, not type
   if (oclass === null && actualn !== null) {
     const a = artifactName(actualn, true);
     if (a) {

@@ -4,6 +4,7 @@
 // family in step 3, the fruit and the new-game options in step 4, the quiver's in steps 5-7.
 // ref: include/optlist.h; src/options.c paranoia[], initoptions_init()
 import type { DefId, ModApi, OptionDef } from '@nh/core';
+import { fruitChanged, normalizeFruit } from './fruitopt';
 import { OPT, PICKUP_BURDENS } from './opt';
 
 const BEHAVIOR = 'option.section.behavior';
@@ -98,6 +99,9 @@ export const OPTIONS: readonly OptionDef[] = [
     maxLength: PL_FSIZ - 1,
     default: 'slime mold',
     when: 'game',
+    // fruitopt.ts: the name tidied, then fruitadd() (step 4)
+    normalize: normalizeFruit,
+    changed: fruitChanged,
   },
   // Advanced
   bool(OPT.confirm, ADVANCED, true),

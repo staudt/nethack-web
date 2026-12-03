@@ -20,7 +20,9 @@ import {
 } from '@nh/core';
 import { bonesOk, makeBones, plcode } from './bones';
 import { enlightenment } from './enlightenment';
-import { recordAchievement } from './achieve';
+import { achievements, recordAchievement } from './achieve';
+import { isBeginner } from './magic';
+import { isNudist } from './roleplay';
 import { discloseConduct } from './doconduct';
 import { discloseOverview } from './overview';
 import { endHow } from './endstate';
@@ -124,7 +126,10 @@ export function inventoryLines(ctx: Ctx): Msg[] {
  */
 export function finalDisclosure(ctx: Ctx, over: GameOver): 'continue' {
   const how = endHow(ctx.state);
-  // ref: really_done(): `if (how == ASCENDED) record_achievement(ACH_UWIN)`
+  // ref: really_done(): final achievement tracking; only show nudist if some tangible progress
+  // has been made (ACH_NUDE); always show ascension last (ACH_UWIN)
+  if ((achievements(ctx.state).length > 0 || !isBeginner(ctx)) && isNudist(ctx.state))
+    recordAchievement(ctx, 'nude'); // never wore armor
   if (how === 'ascended') recordAchievement(ctx, 'uwin');
   // ref: really_done(): `bones_ok = (how < GENOCIDED) && can_make_bones()` and the arise codes
   const ok = bonesOk(ctx, how);

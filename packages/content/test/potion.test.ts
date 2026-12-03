@@ -152,7 +152,7 @@ describe('quaff: discovery and the stack', () => {
       const r = quaff(s, make(s, 'nh:potion_of_see_invisible', buc));
       expect(isKnown(s.state, defs, 'nh:potion_of_see_invisible')).toBe(false);
       expect(s.text(r)[0]).toBe(
-        buc === 'cursed' ? 'Yecch!  This tastes rotten.' : 'This tastes like fruit juice.',
+        buc === 'cursed' ? 'Yecch!  This tastes rotten.' : 'This tastes like slime mold juice.',
       );
     }
   });

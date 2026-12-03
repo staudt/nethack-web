@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-283 NetHack files, 7474 citations.
+283 NetHack files, 7500 citations.
 
 ## dat/Arc-fila.lua
 
@@ -588,7 +588,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/decl.h
 
-- (file): `packages/content/src/plname.ts`, `packages/core/src/types/entity.ts`
+- (file): `packages/content/src/fruit.ts`, `packages/content/src/plname.ts`, `packages/core/src/types/entity.ts`
 - `xdir()`: `packages/content/src/breakwand.ts`
 - `ydir()`: `packages/content/src/breakwand.ts`
 
@@ -696,6 +696,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `MON_POLE_DIST()`: `packages/content/src/mthrowu.ts`
 - `Maybe_Half_Phys()`: `packages/content/src/props.ts`
 - `NODIAG()`: `packages/content/src/monmove.ts`
+- `PL_FSIZ()`: `packages/content/src/fruitopt.ts`
 - `PL_PSIZ()`: `packages/content/src/options.ts`
 - `POLY_CONTROLLED()`: `packages/content/src/polyself.ts`
 - `POTHIT_HERO_THROW()`: `packages/content/src/potionhit.ts`
@@ -1110,7 +1111,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/you.h
 
-- (file): `packages/content/src/achieve.ts`, `packages/content/src/conduct.ts`, `packages/content/src/engulfstate.ts`, `packages/content/src/exercise.ts`, `packages/content/src/gem.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/luck.ts`, `packages/content/src/queststate.ts`, `packages/content/src/questtab.ts`, `packages/content/src/racetab.ts`, `packages/content/src/roletab.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/uenergy.ts`, `packages/content/src/ugrave.ts`, `packages/content/src/uhave.ts`, `packages/content/src/upoly.ts`, `packages/content/src/urooms.ts`, `packages/content/src/werestate.ts`
+- (file): `packages/content/src/achieve.ts`, `packages/content/src/conduct.ts`, `packages/content/src/engulfstate.ts`, `packages/content/src/exercise.ts`, `packages/content/src/gem.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/luck.ts`, `packages/content/src/queststate.ts`, `packages/content/src/questtab.ts`, `packages/content/src/racetab.ts`, `packages/content/src/roleplay.ts`, `packages/content/src/roletab.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/uenergy.ts`, `packages/content/src/ugrave.ts`, `packages/content/src/uhave.ts`, `packages/content/src/upoly.ts`, `packages/content/src/urooms.ts`, `packages/content/src/werestate.ts`
 - `AC_MAX()`: `packages/content/src/stats.ts`
 - `Race_if()`: `packages/content/src/urole.ts`
 - `Role_if()`: `packages/content/src/urole.ts`
@@ -1333,11 +1334,12 @@ whole. A missing function may still be ported under a citation this parser canno
 - `fixuporacle()`: `packages/content/src/bones.ts`
 - `getbones()`: `packages/content/src/bonesload.ts`, `packages/content/src/bonesopt.ts`, `packages/content/src/wizard/bones.ts`, `packages/content/src/wizard/wizard.en.ts`, `packages/core/src/types/mod.ts`
 - `give_to_nearby_mon()`: `packages/content/src/bones.ts`
+- `goodfruit()`: `packages/content/src/bonestab.ts`
 - `no_bones_level()`: `packages/content/src/bones.ts`
 - `remove_mon_from_bones()`: `packages/content/src/bones.ts`
 - `resetobjs()`: `packages/content/src/bones.ts`, `packages/content/src/bonesload.ts`
 - `sanitize_name()`: `packages/content/src/bonesload.ts`
-- `savebones()`: `packages/content/src/bones.ts`, `packages/content/src/bonesopt.ts`, `packages/content/src/wizard/bones.ts`, `packages/content/src/wizard/wizard.en.ts`, `packages/core/src/types/mod.ts`
+- `savebones()`: `packages/content/src/bones.ts`, `packages/content/src/bonesopt.ts`, `packages/content/src/bonestab.ts`, `packages/content/src/wizard/bones.ts`, `packages/content/src/wizard/wizard.en.ts`, `packages/core/src/types/mod.ts`
 - `set_ghostly_objlist()`: `packages/content/src/bones.ts`, `packages/content/src/ghostly.ts`
 
 ## src/botl.c
@@ -2899,27 +2901,30 @@ whole. A missing function may still be ported under a citation this parser canno
 - `add_erosion_words()`: `packages/content/src/objnam.ts`
 - `an()`: `packages/app/src/character.ts`
 - `armor_simple_name()`: `packages/content/src/objnam.ts`
-- `as_is()`: `packages/content/src/objnam_read.ts`
-- `badman()`: `packages/content/src/objnam_read.ts`, `packages/ui/src/plural.ts`
+- `as_is()`: `packages/content/src/singular.ts`
+- `badman()`: `packages/content/src/singular.ts`, `packages/ui/src/plural.ts`
 - `bare_artifactname()`: `packages/content/src/artistate.ts`
 - `cloak_simple_name()`: `packages/content/src/breakarm.ts`, `packages/content/src/seffect.ts`
-- `compounds()`: `packages/content/src/objnam_read.ts`
+- `compounds()`: `packages/content/src/singular.ts`
 - `cxname_singular()`: `packages/content/src/revive.ts`
 - `def_char_to_objclass()`: `packages/content/src/objnam_read.ts`
 - `doname()`: `packages/content/src/objnam.ts`
 - `doname_base()`: `packages/content/src/objnam.ts`
 - `erosion_matters()`: `packages/content/src/material.ts`
+- `fruit_from_indx()`: `packages/content/src/fruit.ts`
+- `fruit_from_name()`: `packages/content/src/fruit.ts`
+- `fruitname()`: `packages/content/src/fruit.ts`
 - `gloves_simple_name()`: `packages/content/src/glib.ts`
 - `helm_simple_name()`: `packages/content/src/adtyping.ts`, `packages/content/src/polyarmor.ts`, `packages/content/src/seffect.ts`
 - `just_an()`: `packages/ui/src/i18n.ts`
 - `makeplural()`: `packages/ui/src/plural.ts`
-- `makesingular()`: `packages/content/src/objnam_read.ts`
+- `makesingular()`: `packages/content/src/singular.ts`
 - `mshot_xname()`: `packages/content/src/hmon.ts`
-- `no_man()`: `packages/content/src/objnam_read.ts`
+- `no_man()`: `packages/content/src/singular.ts`
 - `not_fully_identified()`: `packages/content/src/objnam.ts`
 - `obj_is_pname()`: `packages/content/src/objnam.ts`
 - `obj_typename()`: `packages/content/src/itemactions.ts`, `packages/content/src/objnam.ts`
-- `one_off()`: `packages/content/src/objnam_read.ts`
+- `one_off()`: `packages/content/src/singular.ts`
 - `otense()`: `packages/content/src/read.ts`, `packages/content/src/seffect.ts`
 - `paydoname()`: `packages/content/src/objnam.ts`
 - `readobjnam()`: `packages/content/src/objnam_read.ts`, `packages/content/src/wish.ts`
@@ -2932,9 +2937,9 @@ whole. A missing function may still be ported under a citation this parser canno
 - `shiny_obj()`: `packages/content/src/orctown.ts`
 - `simple_typename()`: `packages/content/src/itemactions.ts`
 - `simpleonames()`: `packages/content/src/mirror.ts`
-- `singplur_compound()`: `packages/content/src/objnam_read.ts`, `packages/ui/src/plural.ts`
-- `singplur_lookup()`: `packages/content/src/objnam_read.ts`, `packages/ui/src/plural.ts`
-- `special_subjs()`: `packages/content/src/objnam_read.ts`
+- `singplur_compound()`: `packages/content/src/singular.ts`, `packages/ui/src/plural.ts`
+- `singplur_lookup()`: `packages/content/src/singular.ts`, `packages/ui/src/plural.ts`
+- `special_subjs()`: `packages/content/src/singular.ts`
 - `spellings()`: `packages/content/src/objnam_read.ts`
 - `suit_simple_name()`: `packages/content/src/seffect.ts`, `packages/content/src/shirt.ts`
 - `the()`: `packages/content/src/objnam.ts`
@@ -2952,7 +2957,11 @@ whole. A missing function may still be ported under a citation this parser canno
 - `def_inv_order()`: `packages/content/src/disclose.ts`, `packages/ui/src/inventory.ts`
 - `doset()`: `packages/core/src/engine.ts`, `packages/core/src/types/action.ts`, `packages/ui/src/options.ts`
 - `dotogglepickup()`: `packages/content/src/itemactions.ts`
+- `fruitadd()`: `packages/content/src/fruit.ts`, `packages/content/src/fruitopt.ts`
+- `initoptions_finish()`: `packages/content/src/fruitopt.ts`
 - `initoptions_init()`: `packages/content/src/options.ts`
+- `optfn_boolean()`: `packages/content/src/roleplay.ts`
+- `optfn_fruit()`: `packages/content/src/fruitopt.ts`, `packages/content/src/options.en.ts`
 - `paranoia()`: `packages/content/src/opt.ts`, `packages/content/src/options.en.ts`, `packages/content/src/options.ts`
 - `unlocktypes()`: `packages/content/src/options.en.ts`, `packages/content/src/options.ts`
 
@@ -3937,7 +3946,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `ini_inv_use_obj()`: `packages/content/src/kit.ts`
 - `inv_subs()`: `packages/content/src/kittab.ts`
 - `knows_class()`: `packages/content/src/kit.ts`
-- `knows_object()`: `packages/content/src/kittab.ts`
+- `knows_object()`: `packages/content/src/kit.ts`, `packages/content/src/kittab.ts`
+- `pauper_reinit()`: `packages/content/src/kit.ts`
 - `restricted_spell_discipline()`: `packages/content/src/kit.ts`
 - `trquan()`: `packages/content/src/kit.ts`
 - `u_init()`: `packages/content/src/hunger.ts`, `packages/content/src/props.ts`, `packages/content/src/uenergy.ts`
@@ -3946,6 +3956,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `u_init_misc()`: `packages/content/src/align.ts`, `packages/content/src/kit.ts`
 - `u_init_race()`: `packages/content/src/kit.ts`, `packages/content/src/kittab.ts`
 - `u_init_role()`: `packages/content/src/kit.ts`, `packages/content/src/kittab.ts`
+- `u_init_skills_discoveries()`: `packages/content/src/kit.ts`
 
 ## src/uhitm.c
 
@@ -4060,7 +4071,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/weapon.c
 
-- (file): `packages/content/src/combat.ts`, `packages/content/src/glib.ts`, `packages/content/src/mdig.ts`, `packages/content/src/mongear.en.ts`, `packages/content/src/silver.ts`, `packages/content/src/skills.en.ts`, `packages/content/src/skills.ts`
+- (file): `packages/content/src/combat.ts`, `packages/content/src/glib.ts`, `packages/content/src/kit.ts`, `packages/content/src/mdig.ts`, `packages/content/src/mongear.en.ts`, `packages/content/src/silver.ts`, `packages/content/src/skills.en.ts`, `packages/content/src/skills.ts`
 - `P_NAME()`: `packages/content/src/skills.ts`
 - `abon()`: `packages/content/src/combat.ts`
 - `add_skills_to_menu()`: `packages/content/src/skills.ts`
@@ -4201,7 +4212,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mon_adjust_speed()`: `packages/content/src/mcalcmove.ts`, `packages/content/src/mstate.ts`
 - `mon_break_armor()`: `packages/content/src/breakarm.ts`
 - `mon_set_minvis()`: `packages/content/src/invis.ts`
-- `setworn()`: `packages/content/src/jewelry.ts`, `packages/content/src/props.ts`, `packages/content/src/wield.ts`
+- `setworn()`: `packages/content/src/jewelry.ts`, `packages/content/src/props.ts`, `packages/content/src/roleplay.ts`, `packages/content/src/wield.ts`
 - `update_mon_extrinsics()`: `packages/content/src/invis.ts`, `packages/content/src/mcalcmove.ts`
 - `w_blocks()`: `packages/content/src/props.ts`
 - `which_armor()`: `packages/content/src/buzz.ts`, `packages/content/src/items.ts`, `packages/content/src/mongear.ts`

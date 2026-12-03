@@ -14,6 +14,7 @@
 // your pony.", "You and your pony are flying.", "Your pony is trapped in a pit.", "You are stuck
 // to your pony's saddle."; the steed's wounded legs are wizard-mode only in C, so not listed.
 // from_what() is wizard-mode only in C and is not ported.
+import { isNudist } from './roleplay';
 import { deaf } from './deaf';
 import { isStoned } from './stonestate';
 import { isSlimed } from './slimestate';
@@ -252,7 +253,10 @@ export function statusEnlightenment(ctx: Ctx, magic: boolean): Msg[] {
     sortedEntities(ctx.state).some(
       (o) => o.c.item?.carriedBy === h.id && o.c.item.equipped === slot,
     );
-  if (!ARMOR_SLOTS.some(worn)) are('no_armor');
+  if (!ARMOR_SLOTS.some(worn)) {
+    if (isNudist(ctx.state)) line('enl.nudist');
+    else are('no_armor');
+  }
   return out;
 }
 

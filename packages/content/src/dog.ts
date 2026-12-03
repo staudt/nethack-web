@@ -4,6 +4,8 @@
 //
 // Tameness is core's `MonsterComponent.tame` (mtame); the rest of NetHack's `struct edog` lives
 // in `modData.nh.edog[id]`, and a meal in progress (`mtmp->meating`) in `modData.nh.meating[id]`.
+import { OPT, optBool } from './opt';
+import { christenMonst } from './mname';
 import { deaf } from './deafstate';
 import { bumpConduct } from './conduct';
 import { questMonDef } from './questmon';
@@ -365,15 +367,29 @@ export function initedog(ctx: Ctx, id: EntityId, everything: boolean): void {
 }
 
 /**
- * The role's starting pet next to the hero: her role's pet type; a pony comes wearing a saddle.
+ * The starting pet next to the hero (none with `pettype:none`): her role's pet type, else the
+ * `pettype` option's kitten or little dog, else one at random; named by the `dogname`, `catname`
+ * or `horsename` option, a little dog without one by its role's name (Slasher, Hachi, Idefix,
+ * Sirius); a pony comes wearing a saddle unless she is a pauper.
  * ref: src/dog.c makedog() (MM_EDOG | NO_MINVENT; the saddle by put_saddle_on_mon(NULL, mtmp)).
- * Not ported: pet names, the `pettype` option, the starting pet's close-up look.
+ * Not ported: the starting pet's close-up look, context.startingpet_typ.
  */
 export function makedog(ctx: Ctx): EntityId | null {
+  if (ctx.option(OPT.pettype) === 'none') return null;
   const hero = getPlayer(ctx.state);
   const p = hero.c.pos;
   const pm = petType(ctx);
   if (!p || !pm) return null;
+  let petname =
+    pm.id === LITTLE_DOG
+      ? ctx.option(OPT.dogname)
+      : pm.id === KITTEN
+        ? ctx.option(OPT.catname)
+        : pm.id === PONY
+          ? ctx.option(OPT.horsename)
+          : '';
+  // default pet names: all of these names were for dogs
+  if (petname === '' && pm.id === LITTLE_DOG) petname = DOG_NAMES[urole(ctx.state)] ?? '';
   // makemon(&mons[pettype], u.ux, u.uy, MM_EDOG | NO_MINVENT): the hero's square is taken, so
   // it goes next to her
   const id = makemon(
@@ -387,21 +403,35 @@ export function makedog(ctx: Ctx): EntityId | null {
     },
   );
   if (id === null) return null; // pets were genocided [how?]
-  // initial horses start wearing a saddle
-  if (pm.id === PONY) putSaddleOnMon(ctx, null, id);
+  // initial horses start wearing a saddle (pauper hero excluded)
+  if (pm.id === PONY && !optBool(ctx, OPT.pauper)) putSaddleOnMon(ctx, null, id);
+  if (typeof petname === 'string' && petname !== '') christenMonst(ctx, id, petname);
   initedog(ctx, id, true);
   return id;
 }
 
 const PONY = 'nh:pony';
+const KITTEN = 'nh:kitten';
+const LITTLE_DOG = 'nh:little_dog';
+
+/** makedog()'s default names for a little dog. */
+const DOG_NAMES: Partial<Record<string, string>> = {
+  caveman: 'Slasher', // The Warrior
+  samurai: 'Hachi', // Shibuya Station
+  barbarian: 'Idefix', // Obelix
+  ranger: 'Sirius', // Orion's dog
+};
 
 /**
  * The pet type of her role (a Knight's pony, a Wizard's kitten, a Caveman's, Ranger's or
- * Samurai's little dog), else a kitten or a little dog at random (no `pettype` option).
- * ref: src/dog.c pet_type()
+ * Samurai's little dog), else the `pettype` option's cat or dog, else a kitten or a little dog
+ * at random ('horse' is accepted but not honoured, as C). ref: src/dog.c pet_type()
  */
 function petType(ctx: Ctx): MonsterDef | null {
-  const id = ROLES_TAB[urole(ctx.state)].petnum ?? (ctx.rng.rn2(2) ? 'nh:kitten' : 'nh:little_dog');
+  const pref = ctx.option(OPT.pettype);
+  const id =
+    ROLES_TAB[urole(ctx.state)].petnum ??
+    (pref === 'cat' ? KITTEN : pref === 'dog' ? LITTLE_DOG : ctx.rng.rn2(2) ? KITTEN : LITTLE_DOG);
   return ctx.defs.isMonster(id) ? ctx.defs.monster(id) : null;
 }
 

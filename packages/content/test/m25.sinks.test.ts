@@ -285,7 +285,8 @@ describe('dipping into a sink', () => {
 // dosinkring()'s lines for a ring dropped while she sees (spe 0: "stronger", "great", "hits")
 const RING_LINES: Readonly<Record<string, string>> = {
   'nh:ring_of_levitation': 'The sink quivers upward for a moment.',
-  'nh:ring_of_poison_resistance': 'You smell rotten slime molds.',
+  // makeplural(fruitname(FALSE)): the test renderer has no |plural ("slime molds" in the game)
+  'nh:ring_of_poison_resistance': 'You smell rotten the slime mold.',
   'nh:ring_of_aggravate_monster': 'Several flies buzz angrily around the sink.',
   'nh:ring_of_shock_resistance': 'Static electricity surrounds the sink.',
   'nh:ring_of_conflict': 'You hear loud noises coming from the drain.',

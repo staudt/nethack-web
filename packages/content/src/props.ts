@@ -34,6 +34,7 @@ import { addWeaponSkill, loseWeaponSkill } from './skills';
 import { roleIs, urace, urole } from './urole';
 import { exercise } from './exercise';
 import { riding } from './steedstate';
+import { breakNudist } from './roleplay';
 
 /** Property names used by the vanilla mod (ref: include/prop.h enum prop_types). */
 export const P = {
@@ -296,6 +297,15 @@ export function incrItimeout(
  * Slots whose items confer their property while worn: the accessories and the armor (jumping
  * boots). ref: include/prop.h W_ACCESSORY, W_ARMOR
  */
+const ARMOR_SLOTS: ReadonlySet<string> = new Set([
+  'body',
+  'cloak',
+  'shirt',
+  'helm',
+  'gloves',
+  'boots',
+  'shield',
+]);
 const ACCESSORY_SLOTS: ReadonlySet<string> = new Set([
   'ringL',
   'ringR',
@@ -433,7 +443,8 @@ export function heroXrayRange(state: Readonly<GameState>): number {
  * Rebuilds the entity's extrinsic entries from its worn accessories (ref: src/worn.c setworn(),
  * setnotworn()) and, for the hero, her artifacts worn, wielded or carried (see
  * artifactProps()). Writes only when something changed, so an entity without worn accessories
- * keeps its props untouched.
+ * keeps its props untouched. Armor worn by the hero ends the nudist conduct (roleplay.ts; this
+ * runs after every action).
  */
 export function updateWornProps(state: GameState, defs: Registry, id: EntityId): void {
   const e = state.entities[String(id)];
@@ -445,6 +456,8 @@ export function updateWornProps(state: GameState, defs: Registry, id: EntityId):
     if (hero && o.c.item?.artifact !== undefined)
       for (const p of artifactProps(o, slot)) want.add(wornKey(p));
     if (!slot || !ACCESSORY_SLOTS.has(slot)) continue;
+    // ref: setworn() `if (obj->owornmask & W_ARMOR) u.uroleplay.nudist = FALSE`
+    if (hero && ARMOR_SLOTS.has(slot)) breakNudist(state);
     const prop = defs.object(o.def).prop;
     if (prop) want.add(wornKey(prop));
     // the alchemy smock gives poison _and_ acid resistance (ref: src/do_wear.c Cloak_on())

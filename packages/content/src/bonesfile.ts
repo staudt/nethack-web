@@ -138,7 +138,12 @@ export function extractBones(state: Readonly<GameState>, level: LevelId, turn: n
   }
   const nh = nhOf(state);
   const tables: Record<string, Json> = {};
-  for (const key of Object.keys(nh).sort()) {
+  // a custom rule is asked even when its table is absent (the fruits: absent is the default chain)
+  const custom = Object.keys(BONES_TABLES).filter((k) => {
+    const rule = BONES_TABLES[k];
+    return typeof rule === 'object' && 'custom' in rule;
+  });
+  for (const key of [...new Set([...Object.keys(nh), ...custom])].sort()) {
     const rule = Object.hasOwn(BONES_TABLES, key) ? BONES_TABLES[key] : undefined;
     if (!rule) {
       if (strict) throw new Error(`extractBones: modData.nh.${key} is not classified`);

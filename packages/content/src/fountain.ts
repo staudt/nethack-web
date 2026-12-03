@@ -9,6 +9,7 @@
 // names.
 // Dipping into a fountain (the #dip action is dip.ts's; DEVIATIONS "Dipping"): the Lady of the
 // Lake makes Excalibur for a lawful hero (m20 step 2); no livelog.
+import { fruitname } from './fruit';
 import { youHear } from './hear';
 import {
   NORMAL_SPEED,
@@ -424,7 +425,7 @@ export function drinkfountain(ctx: Ctx, action: DefId): number {
       case 21: // poisonous
         say(ctx, 'fountain.contaminated');
         if (hasProp(hero, P.POISON_RES)) {
-          say(ctx, 'fountain.fruit_farm');
+          say(ctx, 'fountain.fruit_farm', { fruit: fruitname(ctx) });
           losehp(ctx, ctx.rng.rnd(4), '@killer.unrefrigerated_juice');
           break;
         }

@@ -45,7 +45,7 @@ import { discover, isKnown } from './o_init';
 import { CHARGED_RINGS } from './objects';
 import { setIntrinsic, updateWornProps, wornIn } from './props';
 import { ROLES_TAB } from './roletab';
-import { isPole, skillInit, skillLevel, P_BASIC, P_EXPERT, P_SKILLED } from './skills';
+import { isPole, skillInit, skillLevel, P_BASIC, P_EXPERT, P_SKILLED, P_UNSKILLED } from './skills';
 import { SKILL_TAB } from './skilltab';
 import { BLANK_PAPER, initialspell, knownSpells } from './spell';
 import { roleSpellSkill, spellLevPw } from './spellcalc';
@@ -53,6 +53,8 @@ import { invWeight } from './stats';
 import { pwOf, setPw } from './uenergy';
 import { type RaceKey, type RoleKey, urace, urole } from './urole';
 import { setSwapWep, swapWep } from './wield';
+import { OPT, optBool } from './opt';
+import { startNudist } from './roleplay';
 
 const MAGIC_MARKER = 'nh:magic_marker';
 const FLINT = 'nh:flint_stone';
@@ -120,13 +122,27 @@ export function knowsObject(ctx: Ctx, id: DefId): void {
   if (!isKnown(ctx.state, ctx.defs, def)) discover(ctx, def, false);
 }
 
+/** `pauper`: she starts knowing nothing (m33). */
+const pauper = (ctx: Ctx): boolean => optBool(ctx, OPT.pauper);
+
+/**
+ * u_init's knows_object(): nothing for a pauper unless `overridePauper` (a Priest's holy water,
+ * pauper_reinit()'s one item). ref: src/u_init.c knows_object()
+ */
+function knows(ctx: Ctx, id: DefId, overridePauper = false): void {
+  if (pauper(ctx) && !overridePauper) return;
+  knowsObject(ctx, id);
+}
+
 /**
  * Knows the ordinary (non-magical) objects of a class, like all gems except the loadstone and
  * luckstone; never small shields (they look like two magical shields), cornuthaums or dunce
  * caps (they look the same). Weapons: only Knights and Samurai recognize polearms; Rangers know
- * only launchers, ammo and spears, Rogues only daggers. ref: src/u_init.c knows_class()
+ * only launchers, ammo and spears, Rogues only daggers. A pauper knows none.
+ * ref: src/u_init.c knows_class()
  */
 export function knowsClass(ctx: Ctx, cls: ObjectClass, role: RoleKey): void {
+  if (pauper(ctx)) return;
   for (const def of ctx.defs.objects) {
     if (def.class !== cls) continue;
     if (def.id === 'nh:cornuthaum' || def.id === 'nh:dunce_cap' || def.id === 'nh:small_shield')
@@ -252,9 +268,11 @@ function iniInvAdjustObj(ctx: Ctx, trop: TrObj, obj: Entity, st: UInitState): bo
  * Makes a kit list into her inventory: each line's object (a random one for UNDEF_TYP, which
  * may forbid later ones), the race's substitute, the line's fixes, then into the pack; the
  * line's quantity makes that many objects, except weapons and tools, which take it as one
- * stack. ref: src/u_init.c ini_inv() (no pauper, no nudist)
+ * stack. A pauper gets no items; a nudist's armor is made and thrown away (the next line keeps
+ * the count drawn for it, as C). ref: src/u_init.c ini_inv()
  */
 function iniInv(ctx: Ctx, heroId: EntityId, trops: readonly TrObj[], st: UInitState): void {
+  if (pauper(ctx)) return; // pauper gets no items
   let gotSp1 = false; // got a level 1 spellbook?
   let i = 0;
   let quan = trquan(ctx, trops[0]);
@@ -288,6 +306,12 @@ function iniInv(ctx: Ctx, heroId: EntityId, trops: readonly TrObj[], st: UInitSt
     const obj = ctx.state.entities[String(objId)];
     if (!obj) throw new Error('ini_inv: no object');
     iniInvObjSubstitution(ctx, obj, st.race);
+    // nudist gets no armor
+    if (optBool(ctx, OPT.nudist) && ctx.defs.object(obj.def).class === 'armor') {
+      ctx.remove(objId);
+      i++;
+      continue;
+    }
     if (iniInvAdjustObj(ctx, trop, obj, st)) quan = 1;
     const def = ctx.defs.object(obj.def);
     addToInventory(ctx, heroId, objId);
@@ -307,7 +331,8 @@ function iniInv(ctx: Ctx, heroId: EntityId, trops: readonly TrObj[], st: UInitSt
 function uInitRole(ctx: Ctx, heroId: EntityId, st: UInitState): void {
   const rn2 = (n: number): number => ctx.rng.rn2(n);
   const ini = (trops: readonly TrObj[]): void => iniInv(ctx, heroId, trops, st);
-  const knows = (s: string): void => knowsObject(ctx, `nh:${s}` as DefId);
+  const k = (s: string, overridePauper = false): void =>
+    knows(ctx, `nh:${s}` as DefId, overridePauper);
   const role = st.role;
   switch (role) {
     case 'archeologist':
@@ -315,8 +340,8 @@ function uInitRole(ctx: Ctx, heroId: EntityId, st: UInitState): void {
       if (!rn2(10)) ini(EXTRAS.tinopener);
       else if (!rn2(4)) ini(EXTRAS.lamp);
       else if (!rn2(5)) ini(EXTRAS.magicmarker);
-      knows('sack');
-      knows('touchstone');
+      k('sack');
+      k('touchstone');
       break;
     case 'barbarian':
       if (rn2(100) >= 50) ini(KITS.barbarian);
@@ -332,7 +357,7 @@ function uInitRole(ctx: Ctx, heroId: EntityId, st: UInitState): void {
       st.umoney0 = rn2(1000) + 1001; // rn1(1000, 1001)
       ini(KITS.healer);
       if (!rn2(25)) ini(EXTRAS.lamp);
-      knows('potion_of_full_healing');
+      k('potion_of_full_healing');
       break;
     case 'knight':
       ini(KITS.knight);
@@ -349,14 +374,14 @@ function uInitRole(ctx: Ctx, heroId: EntityId, st: UInitState): void {
       else if (!rn2(10)) ini(EXTRAS.lamp);
       knowsClass(ctx, 'armor', role);
       // sufficiently martial-arts oriented item to ignore language issue
-      knows('shuriken');
+      k('shuriken');
       break;
     }
     case 'priest':
       ini(KITS.priest);
       if (!rn2(5)) ini(EXTRAS.magicmarker);
       else if (!rn2(10)) ini(EXTRAS.lamp);
-      knows('potion_of_water');
+      k('potion_of_water', true); // override pauper
       break;
     case 'ranger':
       ini(KITS.ranger);
@@ -366,7 +391,7 @@ function uInitRole(ctx: Ctx, heroId: EntityId, st: UInitState): void {
       st.umoney0 = 0;
       ini(KITS.rogue);
       if (!rn2(5)) ini(EXTRAS.blindfold);
-      knows('sack');
+      k('sack');
       knowsClass(ctx, 'weapon', role); // daggers only
       break;
     case 'samurai':
@@ -377,7 +402,7 @@ function uInitRole(ctx: Ctx, heroId: EntityId, st: UInitState): void {
       // in order to assist non-Japanese speakers, pre-discover items that switch to Japanese
       // names when playing as a Samurai (not the magic koto)
       for (const id of JAPANESE_ITEMS)
-        if (ctx.defs.isObject(id) && !ctx.defs.object(id).magic) knowsObject(ctx, id);
+        if (ctx.defs.isObject(id) && !ctx.defs.object(id).magic) knows(ctx, id);
       break;
     case 'tourist':
       st.umoney0 = ctx.rng.rnd(1000);
@@ -420,7 +445,7 @@ function uInitRace(ctx: Ctx, heroId: EntityId, st: UInitState): void {
     iniInv(ctx, heroId, instrument(pick), st); // ROLL_FROM(trotyp)
   }
   if (st.race === 'orc' && st.role !== 'wizard') iniInv(ctx, heroId, EXTRAS.xtraFood, st);
-  for (const id of RACE_KNOWS[st.race]) knowsObject(ctx, id);
+  for (const id of RACE_KNOWS[st.race]) knows(ctx, id);
 }
 
 /**
@@ -534,8 +559,9 @@ function skillBasedSpellbookId(ctx: Ctx, role: RoleKey): void {
 /**
  * The side effects of the starting inventory and skills: every item used (worn, wielded,
  * learned), the skills (skill_init() with the role's special spell) and the Wizard's books by
- * skill; with a spell known, enough energy for a level 1 spell. ref: src/u_init.c
- * u_init_skills_discoveries() (no pauper; find_ac() is computed when needed)
+ * skill (not a pauper's, who loses her skills instead: pauperReinit()); with a spell known,
+ * enough energy for a level 1 spell. ref: src/u_init.c u_init_skills_discoveries(); src/weapon.c
+ * skill_init() (find_ac() is computed when needed)
  */
 export function uInitSkillsDiscoveries(
   ctx: Ctx,
@@ -546,13 +572,55 @@ export function uInitSkillsDiscoveries(
   for (const o of invent) iniInvUseObj(ctx, heroId, o);
   updateWornProps(ctx.state, ctx.defs, heroId); // setworn()'s extrinsics
   skillInit(ctx, heroId, role, roleSpellSkill(ROLES_TAB[role].spelspec, role));
-  skillBasedSpellbookId(ctx, role);
+  // paupers lack advanced access to books
+  if (!pauper(ctx)) skillBasedSpellbookId(ctx, role);
+  else pauperReinit(ctx, role);
   // If we have at least one spell, force starting Pw to be enough, so hero can cast the level 1
   // spell they should have
   const lev1 = spellLevPw(1);
   if (knownSpells(ctx).length > 0 && pwOf(ctx.state).uenmax < lev1)
     setPw(ctx, { uen: lev1, uenmax: lev1, uenpeak: lev1 });
 }
+
+/**
+ * A pauper ('unprepared') has lost any skill better than unskilled (bare-handed combat, riding)
+ * and gets two unspent skill slots for it; she knows the book of a key spell (not its spell) or
+ * another item of her role. ref: src/u_init.c pauper_reinit()
+ */
+function pauperReinit(ctx: Ctx, role: RoleKey): void {
+  const data = nhData(ctx);
+  const skills = data.skills ?? {};
+  for (const skill of Object.keys(skills).sort()) {
+    if ((skills[skill] ?? P_UNSKILLED) > P_UNSKILLED) {
+      skills[skill] = P_UNSKILLED;
+      (data.skillAdvance ??= {})[skill] = 0;
+    }
+  }
+  // pauper has lost out on initial skills, but provide some unspent skill credits to make up for
+  // that
+  data.weaponSlots = 2;
+  const preknown = PAUPER_KNOWS[role];
+  if (preknown) knows(ctx, preknown, true);
+}
+
+/**
+ * pauper_reinit(): several roles recognize the spellbook for a key spell (not necessarily that
+ * role's special spell; "supply chests" on the first few levels provide a fairly high chance to
+ * find the book); some other roles know a non-book item. The Samurai's food ration puts
+ * "gunyoki" into the discoveries list.
+ */
+const PAUPER_KNOWS: Partial<Record<RoleKey, DefId>> = {
+  healer: 'nh:spellbook_of_healing',
+  priest: 'nh:spellbook_of_protection',
+  knight: 'nh:spellbook_of_protection',
+  monk: 'nh:spellbook_of_protection',
+  wizard: 'nh:spellbook_of_force_bolt',
+  archeologist: 'nh:touchstone',
+  caveman: FLINT,
+  rogue: 'nh:sack',
+  tourist: 'nh:sack',
+  samurai: 'nh:food_ration',
+};
 
 /** Registers the u_init hook through the public ModApi. */
 export function registerKit(api: ModApi): void {
@@ -573,6 +641,8 @@ export function registerKit(api: ModApi): void {
     const en = newpw(ctx, 0, 0);
     setPw(ctx, { uen: en, uenmax: en, uenpeak: en });
     hero.c.experience = { level: 1, points: 0 };
+    // u.uroleplay.nudist (pauper implies nudist)
+    if (optBool(ctx, OPT.nudist) || optBool(ctx, OPT.pauper)) startNudist(ctx);
     uInitInventoryAttrs(ctx, heroId);
     uInitSkillsDiscoveries(ctx, heroId);
   });

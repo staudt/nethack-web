@@ -10,7 +10,7 @@ export const fountainMessagesEn: Record<string, string> = {
   'fountain.feeling_subsides': 'The feeling subsides.',
   'fountain.foul': 'The water is foul!  You gag and vomit.',
   'fountain.contaminated': 'The water is contaminated!',
-  'fountain.fruit_farm': 'Perhaps it is runoff from the nearby slime mold farm.',
+  'fountain.fruit_farm': 'Perhaps it is runoff from the nearby {fruit} farm.',
   'killer.unrefrigerated_juice': 'unrefrigerated sip of juice',
   'killer.contaminated_water': 'contaminated water',
   'fountain.snakes': 'An endless stream of snakes pours forth!',

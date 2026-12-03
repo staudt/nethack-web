@@ -14,6 +14,11 @@ export const conductMessagesEn: Record<string, string> = {
   'conduct.have_been.final': 'You were {what}.',
   'conduct.have_never': 'You have never {what}.',
   'conduct.have_never.final': 'You never {what}.',
+  // the role-play options (m33)
+  'conduct.pauper': 'You started without possessions.',
+  'conduct.pauper.none': 'You are without possessions.',
+  'conduct.pauper.final': 'You started out without possessions.',
+  'conduct.p.nudist': 'faithfully nudist',
   'conduct.without_food': 'You have gone without food.',
   'conduct.without_food.final': 'You went without food.',
   'conduct.no_artiwish': "You haven't wished for any artifacts.",
@@ -88,4 +93,6 @@ export const conductMessagesEn: Record<string, string> = {
   'ach.amulet.obtained.final': 'You had obtained the Amulet of Yendor.',
   'ach.amulet.delivered': 'You delivered the Amulet of Yendor.',
   'ach.uwin': 'You ascended!',
+  'ach.nude': 'You have gone without any armor.',
+  'ach.nude.final': 'You went without any armor.',
 };

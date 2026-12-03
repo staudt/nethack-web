@@ -13,14 +13,13 @@
 // set_ghostly_objlist(); src/end.c really_done() (bones_ok, the arise codes, the corpse and
 // grave); src/files.c set_bonesfile_name(); dat/dungeon.lua bonetag
 //
-// Not ported: the fruit chain (goodfruit(): no fruit option), PANICKED, the bones pools, the
-// nhuuid ancestor, Punished (no ball and chain), forget_engravings() (no read or revealed marks
-// on engravings), obj_attach_mid() (the corpse's tie to her ghost), the uniques' and
-// shopkeepers' corpse and statue traits (no `omonst`), the prizes' `nomerge` (the prize ids are
-// the game's and stay behind), mlstmv,
-// finish_paybill() (no inherits(): the shopkeeper never takes her possessions, so `taken` is
-// never set). Wizard mode's "Save bones?" and "Bones file already exists.  Replace it?" are
-// toggles answered ahead (bonesopt.ts, `wiz:bones`).
+// The fruit chain travels by bonestab.ts's `fruits` rule (goodfruit()). Not ported: PANICKED, the
+// bones pools, the nhuuid ancestor, Punished (no ball and chain), forget_engravings() (no read or
+// revealed marks on engravings), obj_attach_mid() (the corpse's tie to her ghost), the uniques' and
+// shopkeepers' corpse and statue traits (no `omonst`), the prizes' `nomerge` (the prize ids are the
+// game's and stay behind), mlstmv, finish_paybill() (no inherits(): the shopkeeper never takes her
+// possessions, so `taken` is never set). Wizard mode's "Save bones?" and "Bones file already
+// exists.  Replace it?" are toggles answered ahead (bonesopt.ts, `wiz:bones`).
 import {
   dungeonLayout,
   getLevel,

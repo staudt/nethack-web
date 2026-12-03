@@ -18,6 +18,7 @@
 // ref: src/save.c savelev(), savemonchn(), saveobjchn(); src/restore.c getlev(),
 // reset_oattached_mids(), bones_time_adjust(); src/timeout.c restore_timers()
 import type { Ctx, EntityId, GameState, Json, LevelId } from '@nh/core';
+import { SLIME_MOLD, fruitadd, fruitName } from './fruit';
 
 /** An old entity id's new id, or null when the entity did not come along. */
 export type IdMap = (oldId: number) => number | null;
@@ -195,6 +196,35 @@ const egd: TableRule = {
   },
 };
 
+/**
+ * Named fruits: each carried slime mold takes its fruit's name along (whether or not the dead
+ * game kept a chain), and becomes the fruit of that name in this game, added when missing (a
+ * bones level's fruits never need the dead game's ids). Read for every bones level, as C's
+ * savefruitchn() always writes the chain. ref: src/bones.c goodfruit(), savebones() (the fids
+ * marked nonexistent first); src/restore.c ghostfruit()
+ */
+const fruits: TableRule = {
+  custom: {
+    out(state, _level, ids) {
+      const out: Table = {};
+      for (const id of [...ids].sort((a, b) => a - b)) {
+        const it = state.entities[String(id)];
+        if (it?.def === SLIME_MOLD && it.c.item) out[String(id)] = fruitName(state, it.c.item.spe);
+      }
+      return Object.keys(out).length > 0 ? out : undefined;
+    },
+    in(ctx, part, r) {
+      if (!isTable(part)) return;
+      for (const k of numericKeys(part)) {
+        const id = r.id(Number(k));
+        const name = part[k];
+        const it = id === null ? undefined : ctx.state.entities[String(id)]?.c.item;
+        if (it && typeof name === 'string') it.spe = fruitadd(ctx, name);
+      }
+    },
+  },
+};
+
 /** C's `level.flags.graveyard`: the list of graveyard levels gains the new id. */
 const graveyard: TableRule = {
   custom: {
@@ -263,6 +293,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   noise: 'game',
   nomovemsg: 'game',
   numbones: 'game', // u.uroleplay.numbones (bonesload.ts)
+  nudist: 'game', // u.uroleplay.nudist, the conduct (roleplay.ts)
   oldcap: 'game',
   oracle: 'game',
   pantheon: 'game',
@@ -337,6 +368,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   ebones: 'entity', // EBONES: who the risen hero or ghost was (bones.ts)
   egd,
   emin: 'entity',
+  fruits, // the fruit chain and current fruit (fruit.ts): the carried slime molds' names
   epri: { entity: withLevel('shrlevel') }, // restpriest() re-points it (bonesload.ts)
   eshk: { entity: eshkIn },
   gearchk: 'entity',

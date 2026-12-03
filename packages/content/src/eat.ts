@@ -87,6 +87,7 @@ import { addtobill, billUsedUp, costlyAlteration, stolenValue } from './shk';
 import { OPENTIN_ID, TIN, openingTin, setTinCtx, tinCtx } from './tins';
 import { exercise } from './exercise';
 import { CANDY_BAR } from './candy';
+import { currentFruit, fruitOf } from './fruit';
 import { globOwt, isGlob } from './globstate';
 import { isSlimed, makeSlimed, slimeproof } from './slimestate';
 
@@ -810,16 +811,21 @@ function fprefx(ctx: Ctx, e: Entity, v: Victual): boolean {
 }
 
 /**
- * fprefx()'s default case: the slime mold's "My, this is a yummy slime mold!" (every slime mold
- * is the current fruit: no fruit option), nothing yet for a cursed apple she can fall asleep
- * from, the UNIX apple's and pear's "Core dumped." (hallucinating, a fake a.out manual page's
+ * fprefx()'s default case: a slime mold of the current fruit's "My, this is a yummy kumquat!"
+ * (another fruit, from bones or named before, gets give_feedback()), nothing yet for a cursed
+ * apple she can fall asleep from, the UNIX apple's and pear's "Core dumped." (hallucinating, a fake a.out manual page's
  * "Segmentation fault -- core dumped."), else give_feedback.
  * ref: src/eat.c fprefx() default (the UNIX build's lines; not the Mac's Macintosh)
  */
 function defaultFeedback(ctx: Ctx, e: Entity, item: Msg): void {
   const cursed = e.c.item?.buc === 'cursed';
   const halluc = hasProp(hero(ctx), P.HALLUC);
-  if (e.def === SLIME_MOLD && !cursed) say(ctx, halluc ? 'eat.primo' : 'eat.yummy', { item });
+  if (
+    e.def === SLIME_MOLD &&
+    !cursed &&
+    fruitOf(ctx.state, e.c.item?.spe ?? 0) === currentFruit(ctx.state)
+  )
+    say(ctx, halluc ? 'eat.primo' : 'eat.yummy', { item });
   else if (e.def === 'nh:apple' && cursed && !hasProp(hero(ctx), P.SLEEP_RES)) {
     // skip core joke; feedback deferred til fpostfx()
   } else if (e.def === 'nh:apple' || e.def === 'nh:pear') {

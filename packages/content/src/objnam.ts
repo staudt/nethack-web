@@ -42,6 +42,8 @@ import { vegetarian } from './mondata';
 import { HOMEMADE_TIN, ROTTEN_TIN, SPINACH_TIN, TIN, TINTXT, tinVariety } from './tins';
 import { isSwapWep, uTwoweap } from './wield';
 import { CANDY_BAR, candyWrapperKey } from './candy';
+import { SLIME_MOLD, fruitName } from './fruit';
+import { makesingular } from './singular';
 
 const AKLYS = 'nh:aklys';
 import { LEASH, leashMon } from './leashstate';
@@ -223,6 +225,14 @@ function xnameBase(state: Readonly<GameState>, defs: Registry, def: ObjectDef, i
       key: 'obj.glob',
       params: { size: { key: `obj.glob.${size}` }, name: { key: actualn } },
     };
+  }
+  // ref: xname() FOOD_CLASS SLIME_MOLD: its fruit's name (fruit_from_indx()), made singular
+  // then plural for a stack (no artifact-named fruit formatting)
+  if (def.id === SLIME_MOLD && it) {
+    const name = fruitName(state, it.spe);
+    return plural
+      ? { key: 'obj.fruit.plural', params: { name: makesingular(name) } }
+      : { key: 'obj.fruit', params: { name } };
   }
   // ref: xname() FOOD_CLASS: `if (typ == TIN && known) tin_details()` (obj->known)
   if (def.id === TIN && it?.known.spe) return tinName(state, defs, item, plural);

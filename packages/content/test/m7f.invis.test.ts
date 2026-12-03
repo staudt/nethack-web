@@ -285,7 +285,7 @@ describe('potions', () => {
     setIntrinsic(hero(s), P.INVIS, true);
     const out = quaff(s, 'nh:potion_of_see_invisible');
     expect(out).toEqual([
-      'This tastes like fruit juice.',
+      'This tastes like slime mold juice.',
       'You can see through yourself, but you are visible!',
     ]);
     expect(seeInvisible(s.state)).toBe(true);
@@ -295,7 +295,7 @@ describe('potions', () => {
     setIntrinsic(hero(b), P.INVIS, true);
     setItimeout(b.state, hero(b), P.BLINDED, 50);
     expect(quaff(b, 'nh:potion_of_see_invisible')).toEqual([
-      'This tastes like fruit juice.',
+      'This tastes like slime mold juice.',
       'You can see again.',
     ]);
     expect(hasProp(hero(b), P.BLINDED)).toBe(false);

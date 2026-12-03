@@ -58,6 +58,9 @@ export const optionMessagesEn: Record<string, string> = {
   'option.nh:pushweapon.help': 'previous weapon goes to secondary slot',
   'option.nh:fruit': 'fruit',
   'option.nh:fruit.help': 'name of a fruit you enjoy eating',
+  // fruitopt.ts (ref: src/options.c optfn_fruit())
+  'fruit.now': 'Fruit is now "{fruit}".',
+  'fruit.not_fruitful': "Doing that so many times isn't very fruitful.",
   'option.nh:confirm': 'confirm',
   'option.nh:confirm.help': 'ask before hitting tame or peaceful monsters',
   'option.nh:paranoid_confirmation': 'paranoid_confirmation',

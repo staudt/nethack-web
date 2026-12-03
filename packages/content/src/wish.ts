@@ -1,6 +1,7 @@
 // Wishing: making the wished-for object and handing it to the hero.
 // ref: src/zap.c makewish(), src/objnam.c readobjnam() (the creation half), src/invent.c
 // hold_another_object(). The parse is objnam_read.ts readobjnam().
+import { SLIME_MOLD, currentFruit } from './fruit';
 import { pickupBurden } from './opt';
 import { bumpConduct } from './conduct';
 import { GUARDIAN_GENUS } from './questtab';
@@ -227,6 +228,9 @@ export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | n
     }
   } else if (def.id === TOWEL) {
     if (wetness) it.spe = wetness;
+  } else if (def.id === SLIME_MOLD) {
+    // the fruit wished for by name, else the current fruit (d.ftype)
+    it.spe = spec.ftype ?? currentFruit(ctx.state);
   } else if (
     !['nh:corpse', STATUE, 'nh:figurine', 'nh:chest', 'nh:large_box', 'nh:skeleton_key'].includes(
       def.id,

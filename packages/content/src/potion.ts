@@ -1,5 +1,6 @@
 // Potions: quaffing and the effects of the potions in our subset.
 // ref: src/potion.c dodrink(), dopotion(), peffects(), healup()
+import { fruitname } from './fruit';
 import { mysteriousForce } from './mysteryforce';
 import { enterEndgame } from './endgame';
 import { escapeDungeon } from './endstate';
@@ -133,6 +134,14 @@ function addNutrition(ctx: Ctx, n: number): void {
 }
 
 const msg = (ctx: Ctx, key: string): void => ctx.emit({ type: 'msg', key });
+
+/** "(But in fact it was biologically contaminated slime mold juice.)" (fruitname(TRUE)) */
+const contaminated = (ctx: Ctx): void =>
+  ctx.emit({
+    type: 'msg',
+    key: 'potion.biologically_contaminated',
+    params: { fruit: fruitname(ctx) },
+  });
 
 /**
  * Result flags of a potion effect: `unknown` = potion_unkn > 0 (the type is not revealed);
@@ -339,14 +348,17 @@ function peffectSeeInvisible(ctx: Ctx, p: Entity): Effect {
   const permchance = 10 - (hInvis ? 3 : 0) - (hSee ? 6 : 0);
   let unknown = true;
   const diluted = p.c.item ? isDiluted(p.c.item) : false;
-  msg(
-    ctx,
-    buc === 'cursed'
-      ? 'potion.tastes_rotten'
-      : diluted
-        ? 'potion.tastes_juice_diluted'
-        : 'potion.tastes_juice',
-  );
+  // "This tastes like slime mold juice." (fruitname(TRUE))
+  ctx.emit({
+    type: 'msg',
+    key:
+      buc === 'cursed'
+        ? 'potion.tastes_rotten'
+        : diluted
+          ? 'potion.tastes_juice_diluted'
+          : 'potion.tastes_juice',
+    params: { fruit: fruitname(ctx) },
+  });
   if (p.def === POT_FRUIT_JUICE) {
     addNutrition(ctx, (diluted ? 5 : 10) * (2 + bcsign(buc)));
     return { unknown: true };
@@ -603,15 +615,15 @@ function peffectSickness(ctx: Ctx, p: Entity): Effect {
   const buc = p.c.item?.buc ?? 'uncursed';
   msg(ctx, 'potion.tastes_poison');
   if (buc === 'blessed') {
-    msg(ctx, 'potion.mildly_stale');
+    ctx.emit({ type: 'msg', key: 'potion.mildly_stale', params: { fruit: fruitname(ctx) } });
     // NB: blessed otmp->fromsink is not possible
     if (!roleIs(ctx.state, 'healer')) losehp(ctx, 1, '@killer.potion.mildly_contaminated');
   } else if (roleIs(ctx.state, 'healer')) {
-    if (hasProp(h, P.POISON_RES)) msg(ctx, 'potion.biologically_contaminated');
+    if (hasProp(h, P.POISON_RES)) contaminated(ctx);
     msg(ctx, 'potion.immunized');
   } else {
     const resists = hasProp(h, P.POISON_RES);
-    if (resists) msg(ctx, 'potion.biologically_contaminated');
+    if (resists) contaminated(ctx);
     const typ = ATTRS[ctx.rng.rn2(ATTRS.length)] as Attr;
     const tap = fromSink ? '_tap' : ''; // "contaminated tap water", killed by (not by a)
     const killer = resists
