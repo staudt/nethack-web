@@ -9,6 +9,7 @@ import { leashMon } from './leashstate';
 import { isIce, isLava, isPool } from './liquid';
 import { breathless, likesLavaId, uinwater, wwalking } from './uwater';
 import { floorEffectsLate } from './floorfx';
+import { shipObjectLate } from './objmigrate';
 import { cantWieldCorpse, fatalCorpseMistake } from './stonetouch';
 import { digests, engulferOf, isSwallowed, uswallow } from './engulfstate';
 import { readEngrAt } from './engrread';
@@ -1221,6 +1222,8 @@ function dropItem(ctx: Ctx, e: Entity, sell: SellState | null): boolean | SellOf
       params: { item: ctx.defs.itemName(ctx.state, e) },
     });
   removeFromInventory(ctx, e.id);
+  // dropx(): down the stairs or a seen hole (ship_object() says so)
+  if (shipObjectLate(ctx, e, pos.x, pos.y)) return true;
   if (altar) doaltarobj(ctx, e);
   // ref: src/do.c dropx(): flooreffects() (into water or lava)
   if (floorEffectsLate(ctx, e, pos.x, pos.y, 'drop')) return true;
@@ -1239,7 +1242,8 @@ function dropItem(ctx: Ctx, e: Entity, sell: SellState | null): boolean | SellOf
  * Drops a carried object without a message: out of the inventory (unwielded), into the
  * engulfer's stomach when she is swallowed (food may be digested at once), else onto the floor
  * (an altar names it and shows its curse status; water and lava take it: flooreffects()).
- * ref: src/do.c dropx(), dropy(), dropz() (no shop selling or ship_object())
+ * Down the stairs or a seen hole it may fall to the level below (ship_object()).
+ * ref: src/do.c dropx(), dropy(), dropz() (no shop selling)
  */
 export function dropx(ctx: Ctx, e: Entity): void {
   const pos = hero(ctx).c.pos;
@@ -1253,6 +1257,7 @@ export function dropx(ctx: Ctx, e: Entity): void {
     addToInventory(ctx, engulfer.id, e.id);
     return;
   }
+  if (shipObjectLate(ctx, e, pos.x, pos.y)) return; // ship_object()
   if (aAlign(ctx, pos.x, pos.y) !== null) doaltarobj(ctx, e);
   if (floorEffectsLate(ctx, e, pos.x, pos.y, 'drop')) return;
   impactDisturbsZombies(ctx, e, pos.x, pos.y, false); // ref: dropz() (no impact)

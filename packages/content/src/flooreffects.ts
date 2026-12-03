@@ -7,7 +7,8 @@
 // throwing, kicking and scattering, so it sits below them and imports none of them; trap.ts uses
 // it for objects teleported onto a pit or hole (rloco()).
 // The objects in a pit, hole or pool a boulder fills are buried (bury.ts bury_objs()).
-// Not ported: the Plane of Water, globs merging, the teetering-at-a-pit tumble, ship_object().
+// Not ported: the Plane of Water, globs merging.
+// ref: src/do.c flooreffects() (the teetering-at-a-pit tumble; ship_object() late-bound)
 import { deaf } from './deaf';
 import { youHear } from './hear';
 import {
@@ -62,7 +63,8 @@ import {
   setUtrap,
   utrap,
 } from './trapstate';
-import { doname, xnameOf } from './objnam';
+import { doname, theXname, xnameOf } from './objnam';
+import { shipObjectLate } from './objmigrate';
 import { yMonnam } from './perception';
 import { uSteed } from './steedstate';
 import { uPassesWalls, uThrowsRocks } from './upoly';
@@ -515,6 +517,25 @@ export function flooreffects(
       else if (floating) say(ctx, 'flooreffects.plop');
     }
     return withSpot(ctx, obj, x, y, () => waterDamage(ctx, obj, null, false)) === 'destroyed';
+  }
+  // she teeters at the edge of a seen pit, or stands on a seen hole or trap door she did not fall
+  // into (uteetering_at_seen_pit(), uescaped_shaft()): it tumbles into the pit, or may fall
+  // through (ship_object(): it says so)
+  const t = heroAtXY(ctx, x, y) ? trapAt(level, x, y) : undefined;
+  if (t && t.seen && ((isPit(t.def) && utrap(ctx)?.type !== 'pit') || isHole(t.def))) {
+    if (isPit(t.def)) {
+      if (heroBlind(ctx.defs, ctx.state) && !deaf(ctx.state))
+        youHear(ctx, 'flooreffects.hear_tumble', { item: theXname(ctx.state, ctx.defs, obj) });
+      else {
+        const d = t.data as { madeby_u?: unknown } | undefined;
+        const pl = (obj.c.item?.quantity ?? 1) !== 1 ? '_pl' : '';
+        say(ctx, `flooreffects.tumble.${d?.madeby_u === true ? 'your' : 'the'}${pl}`, {
+          item: xnameOf(ctx.state, ctx.defs, obj),
+        });
+      }
+    } else if (shipObjectLate(ctx, obj, x, y)) return true;
+    // (C's if-else chain: no globs, no hot ground)
+    return false;
   }
   // ref: flooreffects() `obj->globby`: globby things like puddings might stick together
   if (isGlob(obj.def)) return globFloorEffects(ctx, obj, x, y);

@@ -768,9 +768,9 @@ const fallingDamage = (ctx: Ctx, obj: Entity, big: boolean): number =>
     : dmgvalSized(ctx.rng, obj, ctx.defs.object(obj.def), big)) * (obj.c.item?.quantity ?? 1);
 
 /**
- * The fallen object lands at (x, y): into a pit, hole, water or lava there, else on the floor.
- * Not ported: rocks tumbling into the pit (or through the hole) at the edge of which the hero
- * stands (flooreffects()'s uteetering_at_seen_pit() branch: no ship_object()).
+ * The fallen object lands at (x, y): into a pit, hole, water or lava there (at the edge of which
+ * the hero stands, rocks tumble into the pit or may fall through the hole: flooreffects()), else
+ * on the floor.
  */
 function landFalling(ctx: Ctx, obj: Entity, x: number, y: number): void {
   if (flooreffects(ctx, obj, x, y, 'fall')) return;

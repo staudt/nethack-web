@@ -22,6 +22,7 @@ import { deaf } from './deaf';
 import { youHear } from './hear';
 import { isDrawbridgeWall } from './dbstate';
 import { flooreffects } from './flooreffects';
+import { shipObject } from './shipobj';
 import { mApType, seemimic } from './mimicstate';
 import { EGG } from './eggstate';
 import { breakEggs } from './egghit';
@@ -642,7 +643,8 @@ function unitWeight(ctx: Ctx, e: Entity): number {
 /**
  * Flies the (detached) object `dist` squares from the cell (x, y) in direction `dir`; it stops
  * before a wall or closed door, on a monster, in a web 1 time in 3, in water or lava or on a sink,
- * and a coin stops on a square that holds objects.
+ * and a coin stops on a square that holds objects; elsewhere it may fall down the stairs or a seen
+ * hole (`shipped`).
  * ref: src/zap.c bhit() with KICKED_WEAPON: "object starts one square in front of player"
  */
 function bhitKicked(
@@ -651,7 +653,7 @@ function bhitKicked(
   from: Pos,
   dir: Dir,
   range: number,
-): { pos: Pos; mon: EntityId | null } {
+): { pos: Pos; mon: EntityId | null; shipped: boolean } {
   const level = getLevel(ctx.state);
   const rules = cellRules(level, ctx.defs);
   const obj = ctx.state.entities[String(objId)];
@@ -660,6 +662,7 @@ function bhitKicked(
   let x = from.x;
   let y = from.y;
   let mon: EntityId | null = null;
+  let shipped = false;
   const path: Pos[] = [];
   range--;
   while (range-- > 0) {
@@ -689,12 +692,17 @@ function bhitKicked(
     }
     if (obj && stuckInWeb(ctx, level, x, y, obj)) break;
     if (coin && itemsAt(ctx.defs, ctx.state, level.id, x, y).length > 0) break;
+    // down the stairs or a seen hole (ship_object() bills a shop's own goods kicked from `from`)
+    if (obj && shipObject(ctx, obj, x, y, costlySpot(ctx, x, y), from)) {
+      shipped = true;
+      break;
+    }
     // kicked objects fall in pools; physical objects fall onto sink
     if (isPoolOrLava(ctx, level, x, y) || terrainIdAt(level, x, y) === T.sink) break;
   }
   if (path.length > 0 && obj)
     ctx.emit({ type: 'projectile', g: itemShownId(ctx.defs, ctx.state, obj), path });
-  return { pos: { x, y }, mon };
+  return { pos: { x, y }, mon, shipped };
 }
 
 /**
@@ -885,7 +893,9 @@ function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir
   delete obj.c.pos; // obj_extract_self()
   snuffCandle(ctx, obj);
 
-  const { pos: land, mon } = bhitKicked(ctx, id, { x, y }, dir, range);
+  const { pos: land, mon, shipped } = bhitKicked(ctx, id, { x, y }, dir, range);
+  // the object might have fallen down a hole; ship_object() will have taken care of shop billing
+  if (shipped) return true;
   if (mon !== null) {
     if (isgold) {
       // ref: dokick.c ghitm(): a monster that does not want gold is woken (and angered) by the

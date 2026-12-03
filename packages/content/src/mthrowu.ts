@@ -37,6 +37,7 @@ import { dmgval, dmgvalSized, hitval, monsterIdAt } from './combat';
 import { monTouchArtifact, specAbon } from './artifact';
 import { monFloorEffects } from './align';
 import { flooreffects } from './flooreffects';
+import { downGateLate, shipObjectLate } from './objmigrate';
 import { stopOccupation } from './eat';
 import { gazemu, mdamageu } from './mhitu';
 import { cursetxt } from './mcastu';
@@ -254,8 +255,8 @@ const ordKey = (i: number): { key: string } => ({ key: `throw.ord.${i}` });
  * The missile stops and lands (or breaks). ref: src/mthrowu.c drop_throw(): after a hit it
  * breaks per should_mulch_missile(); venom and cream pies always break (no eggs are thrown); a
  * boulder fills a pit or hole there (flooreffects(); `monMoving` is C's context.mon_moving, false
- * only for a rolling boulder the hero set off); into water or lava (flooreffects()). Not ported:
- * shipping down stairs and holes, passive_obj().
+ * only for a rolling boulder the hero set off); down the stairs or a seen hole (ship_object());
+ * into water or lava (flooreffects()). Not ported: passive_obj().
  */
 function dropThrow(
   ctx: Ctx,
@@ -275,6 +276,12 @@ function dropThrow(
     (ohit && shouldMulchMissile(ctx, obj, true))
   )
     ctx.remove(objId);
+  else if (
+    level === ctx.state.currentLevel &&
+    downGateLate(ctx, x, y) &&
+    shipObjectLate(ctx, obj, x, y)
+  )
+    return; // down the stairs or a hole (ship_object())
   else if (level === ctx.state.currentLevel && flooreffects(ctx, obj, x, y, 'fall', { monMoving }))
     return;
   else {

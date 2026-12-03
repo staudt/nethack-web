@@ -313,7 +313,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   levelLeft: 'game', // when she left each level (the new game's levels are its own)
   lknown: 'game',
   mapseen: 'game', // her overview (init_mapseen() runs on arrival)
-  migrObjs: 'game', // bound for a level: C's migrating_objs are the game's
+  migrObj: 'game', // bound for a level: C's migrating_objs are the game's (the entities stay behind)
   migrVia: 'game',
   migrWTower: 'game',
   migrXY: 'game', // MIGR_APPROX_XY's old spot (limbo: overcrowd.ts)

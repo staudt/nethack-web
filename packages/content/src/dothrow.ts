@@ -8,6 +8,7 @@ import { deaf } from './deafstate';
 import { bumpConduct } from './conduct';
 import { isVampshifter, monHatesSilver } from './chamstate';
 import { flooreffects, uBoulderDmg } from './flooreffects';
+import { shipObject } from './shipobj';
 import { BOULDER, boulderAt } from './boulder';
 import { containerImpactDmg } from './boxdmg';
 import { T, terrainIdAt } from './terrain';
@@ -675,7 +676,7 @@ export function spitVenom(ctx: Ctx, otyp: DefId, dir: Dir): void {
  * an altar doaltarobj() instead), an egg, a pie, a melon or a potion may break, then dropz(obj,
  * TRUE): flooreffects() (lava), a container's impact, sold without asking on a costly spot.
  * `verbosely` false (litter()): no "hits the floor" line.
- * ref: src/dothrow.c hitfloor() (no ship_object(), no trap door "surface" names)
+ * ref: src/dothrow.c hitfloor() (no trap door "surface" names)
  */
 export function hitfloor(ctx: Ctx, obj: Entity, verbosely = true): void {
   const hero = heroEntity(ctx);
@@ -705,6 +706,7 @@ export function hitfloor(ctx: Ctx, obj: Entity, verbosely = true): void {
     heroBreaks(ctx, obj, pos.x, pos.y, !hasProp(hero, P.BLINDED));
     return;
   }
+  if (shipObject(ctx, obj, pos.x, pos.y, false)) return; // down the stairs or a hole
   // dropy() -> dropz(): flooreffects() (lava), a container's impact (dropz(obj, TRUE)), then
   // sold without asking on a costly spot (stackobj() comes after)
   if (flooreffects(ctx, obj, pos.x, pos.y, 'drop')) return;
@@ -903,6 +905,8 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
   }
   // Mjollnir must be wielded to be thrown--throwObj() verifies this
   if (returning && returnToHero(ctx, obj, impaired, path) === 'done') return;
+  // down the stairs or a seen hole where no monster stopped it
+  if (hitMon === null && shipObject(ctx, obj, x, y, false)) return;
   // venom always breaks where it lands, even on a soft floor: breakmsg() "Splash!", breakobj()
   if (odef.class === 'venom') {
     msg(ctx, 'throw.venom_splash');
@@ -995,7 +999,8 @@ function returnToHero(ctx: Ctx, obj: Entity, impaired: boolean, path: Pos[]): 'd
     mpickobj(ctx, sw.mon, o); // swallowit()
     return 'done';
   }
-  // ship_object() (no holes or trap doors here) else dropy()
+  // ship_object() else dropy()
+  if (shipObject(ctx, o, pos.x, pos.y, false)) return 'done';
   if (flooreffects(ctx, o, pos.x, pos.y, 'drop')) return 'done';
   sellobj(ctx, o, pos.x, pos.y, sellobjState('normal'));
   placeOnFloor(ctx, o.id, pos.level, pos.x, pos.y);

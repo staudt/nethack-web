@@ -186,7 +186,8 @@ describe('mineralize(): the buried third', () => {
         const there = count(buriedAt(state, level.id, spot.x, spot.y));
         const before = count(itemsAt(engine.registry, state, level.id, spot.x, spot.y));
         setTerrain(level, spot.x, spot.y, T.corr);
-        run(state, (ctx) => void dighole(ctx, false, true, spot));
+        // a pit (a hole would knock some of them down: impact_drop())
+        run(state, (ctx) => void dighole(ctx, true, true, spot));
         expect(buriedAt(state, level.id, spot.x, spot.y)).toEqual([]);
         // on the floor now, stacked with what was embedded there
         const after = count(itemsAt(engine.registry, state, level.id, spot.x, spot.y));
@@ -263,7 +264,8 @@ describe('the buried treasure', () => {
             ].find(([dx, dy]) => terrainIdAt(level, cx + dx!, cy + dy!) === T.floor);
             if (nb) Object.assign(hp, { x: cx + nb[0]!, y: cy + nb[1]! });
           }
-          run(state, (ctx) => void dighole(ctx, false, true, { x: cx, y: cy }));
+          // a pit (a hole would knock the chest down 1 time in 3: impact_drop())
+          run(state, (ctx) => void dighole(ctx, true, true, { x: cx, y: cy }));
           expect(buriedAt(state, level.id, cx, cy)).toEqual([]);
           expect(chest.c.pos).toMatchObject({ level: level.id, x: cx, y: cy });
           expect(contents(state, chest.id).map((o) => o.id)).toEqual(inside.map((o) => o.id));

@@ -9,7 +9,7 @@
 // the push case the same way (`setRollingPush`).
 //
 // Not ported: the bones-file launch spot, water and lava. (A boulder rolling onto a
-// level teleporter goes to another level: objmigrate.ts.) (A rider: the boulder
+// level teleporter goes to another level, or down the stairs: objmigrate.ts, shipobj.ts.) (A rider: the boulder
 // hits her, as C, whose launch_obj() has no steed case; the steed is off the map.)
 import { deaf } from './deaf';
 import { youHear, youSee } from './hear';
@@ -46,7 +46,7 @@ import { P, hasProp } from './props';
 import { rloco } from './rloco';
 import { scatter } from './scatter';
 import { levelAtDepth, randomTeleportLevel } from './teleport';
-import { migrateObj } from './objmigrate';
+import { downGateLate, migrateObj, shipObjectLate } from './objmigrate';
 import { isSdoorId, isStwallId, terrainIdAt, T } from './terrain';
 import {
   TRAP,
@@ -213,7 +213,15 @@ export function launchObj(
       flush();
       if (thitu(ctx, 9 + (singleobj.c.item?.spe ?? 0), dam, singleobj, null)) stopOccupation(ctx);
     }
-    // style == ROLL (down_gate(): a boulder is never shipped down a hole; flooreffects() fills it)
+    // style == ROLL: down the stairs 1 time in 3 (ship_object(); onto a hole it knocks the
+    // objects there down and stays: flooreffects() fills it)
+    if (downGateLate(ctx, x, y)) {
+      flush();
+      if (shipObjectLate(ctx, singleobj, x, y)) {
+        usedUp = true;
+        break;
+      }
+    }
     const t = trapAt(level, x, y);
     if (t) {
       let stopped = false;
@@ -232,7 +240,12 @@ export function launchObj(
             rloco(ctx, singleobj);
           } else {
             // add_to_migration() with MIGR_RANDOM, to get_level()'s level
-            migrateObj(ctx, singleobj, levelIdFor(ctx.state, levelAtDepth(ctx, level, newlev)));
+            migrateObj(
+              ctx,
+              singleobj,
+              levelIdFor(ctx.state, levelAtDepth(ctx, level, newlev)),
+              'random',
+            );
           }
           seetrap(t);
           usedUp = true;

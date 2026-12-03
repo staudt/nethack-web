@@ -25,7 +25,8 @@ import { describe, expect, test } from 'vitest';
 import { checkSpecialRoom, eshkOf, stockShops, vanillaMod } from '../src/index';
 import { BOULDER } from '../src/boulder';
 import { mkgold, mksobj } from '../src/items';
-import { migratingObjs } from '../src/objmigrate';
+import { isMigrating, migratingObjs } from '../src/objmigrate';
+import { impactDrop } from '../src/shipobj';
 import { scatter } from '../src/scatter';
 import { costlySpot, shkName } from '../src/eshk';
 import { TRAP } from '../src/trap';
@@ -122,26 +123,26 @@ describe('a boulder pushed onto a teleporter (moverock_core() TELEP_TRAP, LEVEL_
       }
       done = true;
       expect(out).toContain('You push the boulder and suddenly it disappears!');
-      expect(s.state.entities[String(b.id)]).toBeUndefined();
-      // from DL1: DL2-4, where it waits as a record (no entity anywhere)
+      // the same entity, off the map: from DL1 to DL2-4, where it waits (m35: migrating
+      // objects keep their entity)
+      expect(ent(s.state, b.id).c.pos).toBeUndefined();
       const waiting = ['dlvl2', 'dlvl3', 'dlvl4'].filter(
         (l) => migratingObjs({ state: s.state }, l).length > 0,
       );
       expect(waiting).toHaveLength(1);
       const to = waiting[0]!;
       expect(migratingObjs({ state: s.state }, to)).toEqual([
-        expect.objectContaining({ def: BOULDER, item: expect.objectContaining({ spe: 42 }) }),
+        expect.objectContaining({
+          obj: expect.objectContaining({ id: b.id }),
+          rec: expect.objectContaining({ to, via: 'random', from: 'dlvl1' }),
+        }),
       ]);
-      expect(Object.values(s.state.entities).filter((e) => e.c.item?.spe === 42)).toEqual([]);
-      // she gets there: it is made again, on that level, and the record is gone
+      // she gets there: it lies on that level, and the record is gone
       run(s.state, (ctx) =>
         ctx.goToLevel({ dungeon: 'nh:main', dlevel: Number(to.slice(4)) }, 'random'),
       );
-      const arrived = Object.values(s.state.entities).filter(
-        (e) => e.def === BOULDER && e.c.item?.spe === 42,
-      );
-      expect(arrived).toHaveLength(1);
-      expect(arrived[0]?.c.pos?.level).toBe(to);
+      expect(ent(s.state, b.id).c.pos?.level).toBe(to);
+      expect(ent(s.state, b.id).c.item?.spe).toBe(42);
       expect(migratingObjs({ state: s.state }, to)).toEqual([]);
     }
     expect(done).toBe(true);
@@ -335,6 +336,44 @@ describe("his gold blown out of the shop (scatter()'s shop lines, credit_report(
       expect(out).toContain(
         `Your debt has increased by ${outside} zorkmid${outside === 1 ? '' : 's'}.`,
       );
+    }
+    expect(done).toBe(true);
+  });
+});
+
+// m35 step 5: shop goods falling through a hole in the shop floor are stolen (ship_object(),
+// impact_drop()). ref: src/dokick.c ship_object(), impact_drop()
+describe('shop goods falling through a hole (m35)', () => {
+  test('knocked down by an impact: "You owe Izchak N zorkmids for goods lost."', () => {
+    let done = false;
+    for (let seed = 1; seed <= 20 && !done; seed++) {
+      const t = shop(seed, { x: 2, y: 2 });
+      t.level.traps.push({ def: TRAP.hole, x: 3, y: 2, seen: true });
+      const goods = ['nh:dagger', 'nh:arrow', 'nh:apple'].map((d) => make(t.state, d, 3, 2));
+      const out = run(t.state, (ctx) => impactDrop(ctx, null, 3, 2));
+      const fell = goods.filter((g) => isMigrating({ state: t.state }, g.id));
+      if (fell.length === 0) continue;
+      done = true;
+      expect(t.e.debit).toBeGreaterThan(0);
+      expect(out).toContain(`You owe ${t.shkn} ${t.e.debit} zorkmids for goods lost.`);
+      for (const g of fell) expect(ent(t.state, g.id).c.pos).toBeUndefined();
+      expect(t.shk.c.monster?.peaceful).toBe(true);
+    }
+    expect(done).toBe(true);
+  });
+
+  test('a shop dagger kicked down the hole is owed for', () => {
+    let done = false;
+    for (let seed = 1; seed <= 40 && !done; seed++) {
+      const t = shop(seed, { x: 2, y: 2 });
+      t.level.traps.push({ def: TRAP.hole, x: 4, y: 2, seen: true });
+      const dagger = make(t.state, 'nh:dagger', 3, 2);
+      const out = act(t.state, { type: 'mod', action: 'nh:kick' as DefId, args: { dir: 'e' } });
+      if (!isMigrating({ state: t.state }, dagger.id)) continue;
+      done = true;
+      expect(out).toContain('The dagger falls through the hole.');
+      expect(out.some((m) => m.startsWith(`You owe ${t.shkn} `))).toBe(true);
+      expect(t.e.debit).toBeGreaterThan(0);
     }
     expect(done).toBe(true);
   });

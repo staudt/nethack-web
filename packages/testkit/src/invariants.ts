@@ -365,10 +365,11 @@ export function checkInvariants(
   }
 
   // Items: exactly one place (floor, carrier, container or buried; or, for her ball and chain
-  // while unplaced, the punishment record), a living carrier, unique inventory letters per
-  // carrier.
+  // while unplaced, the punishment record; or, falling to another level, the migration record),
+  // a living carrier, unique inventory letters per carrier.
   const buried = buriedPlaces(state, errs);
   const unplacedBc = checkPunish(state, errs);
+  const migrObjs = checkMigrObj(state, errs);
   const letters = new Map<string, number>();
   for (const id of ids) {
     const e = state.entities[String(id)];
@@ -383,10 +384,11 @@ export function checkInvariants(
       Number(item.carriedBy !== null) +
       Number(item.containedIn !== undefined) +
       Number(buried.has(id)) +
-      Number(unplacedBc.has(id));
+      Number(unplacedBc.has(id)) +
+      Number(migrObjs.has(id));
     if (places !== 1)
       errs.push(
-        `item ${id}: must be in exactly one place: on the floor, carried, in a container or buried`,
+        `item ${id}: must be in exactly one place: on the floor, carried, in a container, buried or migrating`,
       );
     if (item.containedIn !== undefined) checkContained(state, registry, id, item, errs);
     if (item.carriedBy !== null) {
@@ -888,6 +890,54 @@ function buriedPlaces(
       if (out.has(id)) errs.push(`buried: item ${id} is buried twice`);
       else out.set(id, { level, x, y });
     }
+  }
+  return out;
+}
+
+/**
+ * Objects on their way to another level (m35, content's `modData.nh.migrObj = { [itemId]: { to,
+ * via, from, seq } }`, C's OBJ_MIGRATING): the record is the place of an existing item with no
+ * square, no carrier and no container, never her ball or chain. A record whose item is gone (a
+ * corpse that rotted away on the way) is stale and dropped on delivery. Returns the ids whose
+ * place is the record.
+ */
+function checkMigrObj(state: GameState, errs: string[]): Set<number> {
+  const out = new Set<number>();
+  const raw = nhTable(state)['migrObj'];
+  if (raw === undefined) return out;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    errs.push('modData.nh.migrObj is not a table');
+    return out;
+  }
+  const punish = nhTable(state)['punish'] as { ball?: unknown; chain?: unknown } | undefined;
+  const vias = ['random', 'stairs_up', 'sstairs', 'ladder_up', 'with_hero'];
+  for (const k of Object.keys(raw).sort((a, b) => Number(a) - Number(b))) {
+    const r = (raw as Record<string, unknown>)[k] as
+      { to?: unknown; via?: unknown; from?: unknown; seq?: unknown } | undefined;
+    if (
+      !r ||
+      typeof r.to !== 'string' ||
+      typeof r.from !== 'string' ||
+      typeof r.seq !== 'number' ||
+      !vias.includes(String(r.via))
+    ) {
+      errs.push(`migrObj ${k}: malformed record`);
+      continue;
+    }
+    const e = state.entities[k];
+    if (!e) continue; // stale
+    const it = e.c.item;
+    if (!it) {
+      errs.push(`migrObj ${k}: not an item`);
+      continue;
+    }
+    if (e.c.pos || it.carriedBy !== null || it.containedIn !== undefined)
+      errs.push(`migrObj ${k}: migrating but on the floor, carried or contained`);
+    if (punish && (punish.ball === e.id || punish.chain === e.id))
+      errs.push(`migrObj ${k}: her ball or chain is migrating`);
+    if (r.to === state.currentLevel)
+      errs.push(`migrObj ${k}: still waiting for the level she is on`);
+    out.add(e.id);
   }
   return out;
 }

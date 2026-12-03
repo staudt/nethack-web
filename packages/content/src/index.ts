@@ -127,7 +127,7 @@ import { FORCE_ACTIONS } from './force';
 import { UNTRAP_ACTIONS } from './untrap';
 import { registerShopDamage } from './shkdamage';
 import { getbones } from './bonesload';
-import { registerObjDelivery } from './rloco';
+import { registerObjDelivery, registerObjDeliveryLate } from './shipobj';
 import { registerBall } from './ball';
 import { setDragFns } from './ballstate';
 import { ballfall, ballrelease, dragDown } from './dragdown';
@@ -234,7 +234,7 @@ export const vanillaMod: Mod = {
     registerLeaveShops(api); // before the pets follow, as goto_level()'s check_special_room(TRUE)
     registerBall(api); // placebc() on arrival, before obj_delivery(), as goto_level()
     setDragFns({ ballfall, ballrelease, dragDown }); // goto_level()'s and the traps' falls
-    registerObjDelivery(api); // obj_delivery() before losedogs(), as goto_level()
+    registerObjDelivery(api); // obj_delivery(FALSE) before losedogs(), as goto_level()
     registerDog(api);
     registerLeash(api);
     registerSteed(api); // #ride: mounting and dismounting, the "Ride" status
@@ -331,6 +331,7 @@ export const vanillaMod: Mod = {
     registerBubbles(api); // movebubbles() after the harassment by priority; after the pets arrive
     registerMapseen(api); // recalc_mapseen() and the level's annotation, as goto_level()
     registerRooms(api); // after the pets arrive, as goto_level()
+    registerObjDeliveryLate(api); // obj_delivery(TRUE) after check_special_room(FALSE)
     registerShopDamage(api); // after check_special_room(FALSE), as goto_level()
     setFractureBill(fractureShopBill); // fracture_rock()'s charge for his boulders and statues
     registerGehennom(api); // the passtune right after the layout; Gehennom's arrival message

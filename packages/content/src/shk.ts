@@ -436,7 +436,7 @@ export function bpToObj(ctx: Pick<Ctx, 'state'>, bp: BillEntry): Entity | null {
 }
 
 /** Clears no_charge on everything inside `obj`. ref: src/shk.c picked_container() */
-function pickedContainer(ctx: Ctx, obj: Entity): void {
+export function pickedContainer(ctx: Ctx, obj: Entity): void {
   for (const o of contents(ctx.state, obj.id)) {
     if (ctx.defs.object(o.def).class === 'coin') continue;
     if (o.c.item) delete o.c.item.noCharge;

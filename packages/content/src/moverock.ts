@@ -541,7 +541,7 @@ export function moverock(ctx: Ctx, dir: Dir, nopick = false): 'moved' | 'blocked
           // add_to_migration() with MIGR_RANDOM: it lies at a random spot of that level when she
           // gets there (objmigrate.ts)
           if (costly) stolenValue(ctx, otmp, rx, ry, !ttmp.seen, false);
-          migrateObj(ctx, otmp, dest);
+          migrateObj(ctx, otmp, dest, 'random');
         }
         seetrap(ttmp);
         return boulderAt(ctx, level.id, sx, sy) ? 'blocked' : 'moved';

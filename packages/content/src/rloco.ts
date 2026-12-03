@@ -1,13 +1,11 @@
 // Teleporting an object: the wand's beam sends floor objects to random spots of the level, and
-// objects arriving from another level (objmigrate.ts) land at one. Above flooreffects.ts and the
+// objects arriving from another level (shipobj.ts obj_delivery()) land at one. Above flooreffects.ts and the
 // shop code (a boulder fills a pit it lands on; shop goods leaving the shop are stolen), which
 // trap.ts cannot import. ref: src/teleport.c rloco(); src/dokick.c obj_delivery()
-import { getPlayer, inRooms, type Ctx, type Entity, type ModApi } from '@nh/core';
+import { getPlayer, inRooms, type Ctx, type Entity } from '@nh/core';
 import { costlySpot, isShopType } from './eshk';
 import { flooreffects } from './flooreffects';
 import { placeObject } from './items';
-import { breaktest } from './material';
-import { objDelivery } from './objmigrate';
 import { isRiderCorpse, reviveCorpseLate } from './rider';
 import { addtobill, costlyAdjacent, findObjowner, stolenValue, subfrombill } from './shk';
 import { rlocoPos } from './teleport';
@@ -52,20 +50,4 @@ export function rloco(ctx: Ctx, obj: Entity): boolean {
   }
   placeObject(ctx, obj.id, level.id, to.x, to.y);
   return true;
-}
-
-/**
- * On the hero's arrival on a level, the objects that left for it from elsewhere land at random
- * spots ("assume it broke before player arrived, no messages": a breakable one that lands is
- * gone). Registered after leaving the old level's shops and before the pets follow her, as
- * goto_level() calls obj_delivery() before losedogs(). ref: src/do.c goto_level();
- * src/dokick.c obj_delivery() (MIGR_RANDOM)
- */
-export function registerObjDelivery(api: ModApi): void {
-  api.on('levelChange', (ctx, change) => {
-    if (change.from === null) return;
-    objDelivery(ctx, change.to, (c, obj) => {
-      if (rloco(c, obj) && breaktest(c, obj)) c.remove(obj.id);
-    });
-  });
 }

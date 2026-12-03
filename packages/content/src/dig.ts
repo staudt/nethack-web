@@ -18,12 +18,13 @@
 // zombie or a mummy, the grave robber's guilt) (m26 step 6).
 // Digging a pit or hole unearths what lies buried there (maketrap(); "something unearthed": what
 // is here), and magical digging buries a land mine or bear trap first (cnv_trap_obj()) (m30).
-// Not ported (DEVIATIONS "Digging"): statue traps, impact_drop() (floor objects stay when she falls), liquid flowing into
+// Not ported (DEVIATIONS "Digging"): statue traps, liquid flowing into
 // a pit dug sideways (zap_dig()'s pit_flow()),
 // the air/water and Earth levels, engulfing, leashed pets, Flying (no source yet), and pits
 // or holes in doorways (core keeps traps on plain floor: "The doorway here is too hard to dig
 // in.").
 import { isHighAltar } from './highaltar';
+import { impactDrop } from './shipobj';
 import { destroyDrawbridge } from './dbridge';
 import { uinwater } from './uinwater';
 import {
@@ -330,9 +331,15 @@ export function digactualhole(
     }
     return;
   }
+  // the objects on the square after maketrap() (C's `newobjs`)
+  const newobjs = topObjId(ctx, level.id, x, y);
   if (atU) {
-    // a hero held by a monster, or floating or flying (wont_fall), does not fall
+    // a hero held by a monster, or floating or flying (wont_fall), does not fall; floor objects
+    // get a chance of falling down (when she falls, fallToLevel() sends them with her)
     if (ustuck(ctx) !== null || uInAir(ctx)) {
+      if (newobjs !== null) impactDrop(ctx, null, x, y);
+      // something unearthed: pickup(1) (autopickup is off: what is here)
+      if (oldobjs !== newobjs) lookHere(ctx);
       if (shopdoor && herosFault) payForDamage(ctx, 'ruin', false);
       return;
     }
@@ -346,6 +353,7 @@ export function digactualhole(
     return;
   }
   if (shopdoor && herosFault) payForDamage(ctx, 'ruin', false);
+  if (newobjs !== null) impactDrop(ctx, null, x, y);
   if (!mon) return;
   const size = ctx.defs.monster(mon.def).size;
   if (!grounded(ctx, mon) || size === 'huge' || size === 'gigantic') return;

@@ -12,6 +12,7 @@
 import { mselftouch } from './stoning';
 import { deaf } from './deafstate';
 import { youHear } from './hear';
+import { impactDropLate } from './objmigrate';
 import { settrack } from './track';
 import { dismountSteed, isSteed, riding, setUmoved, uSteed, withSteedAt } from './steedstate';
 import { msgParam } from './mname';
@@ -1140,10 +1141,12 @@ function fallThrough(ctx: Ctx, levelId: string, trap: Trap, plunged: boolean): v
   ) {
     // ref: fall_through(): `Levitation || u.ustuck || ...` -> "You don't fall in."
     say(ctx, 'trap.dont_fall');
+    impactDropLate(ctx, trap.x, trap.y); // hero didn't fall through, but any objects here might
     return;
   }
   if (!soko && form !== null && msize(form) >= MZ_HUGE) {
     say(ctx, 'trap.dont_fit');
+    impactDropLate(ctx, trap.x, trap.y);
     return;
   }
   const level = getLevel(ctx.state, levelId);
@@ -1170,6 +1173,7 @@ function fallThrough(ctx: Ctx, levelId: string, trap: Trap, plunged: boolean): v
   if (dst <= level.dlevel) {
     // the bottom level of its dungeon (ref: fall_through(): !Can_fall_thru() -> "don't fall in")
     say(ctx, 'trap.dont_fall');
+    impactDropLate(ctx, trap.x, trap.y);
     return;
   }
   if (plunged && (flying(ctx) || (form !== null && isClinger(form)))) {
@@ -1188,8 +1192,7 @@ function fallThrough(ctx: Ctx, levelId: string, trap: Trap, plunged: boolean): v
  * The floor under the hero opens (a kicked throne): she falls to the next level unless floating,
  * held, flying or clinging, too big, or on a level one cannot fall through ("You don't fall in."
  * and "The opening under you closes up."); there "The hole in the ceiling above you closes up.".
- * ref: src/trap.c fall_through(FALSE, 0) (no pets jerking her back, no impact_drop(), no
- * stronghold)
+ * ref: src/trap.c fall_through(FALSE, 0) (no pets jerking her back, no stronghold)
  */
 export function fallThroughFloor(ctx: Ctx): void {
   const p = heroPos(ctx);
@@ -1210,6 +1213,7 @@ export function fallThroughFloor(ctx: Ctx): void {
   else if (form !== null && msize(form) >= MZ_HUGE) dontFall = 'trap.dont_fit';
   if (dontFall) {
     say(ctx, dontFall);
+    impactDropLate(ctx, p.x, p.y); // hero didn't fall through, but any objects here might
     say(ctx, 'trap.opening_closes');
     return;
   }
@@ -1222,13 +1226,19 @@ export function fallThroughFloor(ctx: Ctx): void {
 
 /**
  * The hero falls from `level` to level `dst`: a random spot there, `d(dist, 6)` damage (`dist`
- * in depth), then what is on the floor. ref: src/do.c goto_level() with `falling`
- * (u_on_rndspot(), do_fall_dmg, pickup(1))
+ * in depth), then what is on the floor; some of the objects at her feet fall with her.
+ * ref: src/do.c goto_level() with `falling` (impact_drop(), u_on_rndspot(), do_fall_dmg, pickup(1))
  */
 export function fallToLevel(ctx: Ctx, level: Readonly<Level>, dst: LevelRef, falling = true): void {
   const dist = depthOf(ctx.state, dst) - level.depth;
   if (questDescentBlocked(ctx, dst)) return; // goto_level()'s quest gate (Home 1 is hardfloor)
   recbranchMapseen(ctx, dst); // goto_level(falling): the Castle's trap doors into Gehennom
+  // goto_level(): `if (falling) impact_drop(NULL, u.ux, u.uy, newlevel->dlevel)`: objects at her
+  // feet may fall with her
+  if (falling) {
+    const fp = heroPos(ctx);
+    impactDropLate(ctx, fp.x, fp.y, dst);
+  }
   // ballfall() compares C's stale `uball->ox, oy` with her new square: the ball's square up
   // here, or hers when she carries it
   const hp = heroPos(ctx);
