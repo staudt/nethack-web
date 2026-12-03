@@ -114,3 +114,18 @@ export function setCheckLeash(fn: CheckLeash): void {
 export function checkLeashFrom(ctx: Ctx, x: number, y: number): void {
   if (checkLeashFn && leashesInUse(ctx).length > 0) checkLeashFn(ctx, x, y);
 }
+
+type NextToU = (ctx: Ctx) => boolean;
+/** leash.ts's nextToU() (it sits above the level-changing code that calls it) */
+let nextToUFn: NextToU | null = null;
+export function setNextToU(fn: NextToU): void {
+  nextToUFn = fn;
+}
+
+/**
+ * Her leashed pets come next to her before she leaves; false when a cursed leash (or a steed
+ * carrying the Amulet) holds her back. ref: src/apply.c next_to_u()
+ */
+export function nextToU(ctx: Ctx): boolean {
+  return nextToUFn ? nextToUFn(ctx) : true;
+}

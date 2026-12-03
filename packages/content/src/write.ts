@@ -11,7 +11,7 @@
 // The port has no oc_encountered: a label counts as seen when the type is discovered or called,
 // one is carried (or in a carried container), or one is remembered on a level's map
 // (DEVIATIONS "Magic markers").
-// Not ported: the novel (no such object), mail, the literate conduct, dknown
+// Not ported: mail, the literate conduct, dknown
 // (objects are always seen up close: a blind hero's paper is never "unknown", see DEVIATIONS
 // "Blindness").
 import { bumpConduct } from './conduct';
@@ -38,6 +38,7 @@ import { fingersOrGloves, isGlib } from './glib';
 import { mksobj } from './items';
 import { luckOf } from './luck';
 import { useup } from './magic';
+import { NOVEL } from './noveltitle';
 import { messagesEn } from './messages.en';
 import { nohands } from './mondata';
 import { mungspaces } from './objnam_read';
@@ -110,11 +111,16 @@ const writable = (ctx: Ctx, e: Entity): boolean => {
   return c === 'scroll' || c === 'spellbook';
 };
 
-/** "scroll" or "spellbook" (the novel does not exist). */
+/**
+ * "scroll" or "spellbook"; "book" for a novel (she can't write on one, but the messages saying
+ * so avoid "spellbook").
+ */
 const typeword = (ctx: Ctx, paper: Entity): string =>
-  ctx.defs.object(paper.def).class === 'spellbook'
-    ? '@write.typeword.spellbook'
-    : '@write.typeword.scroll';
+  paper.def === NOVEL
+    ? '@write.typeword.book'
+    : ctx.defs.object(paper.def).class === 'spellbook'
+      ? '@write.typeword.spellbook'
+      : '@write.typeword.scroll';
 
 /** The prompts' data: the paper menu, then the type to write. */
 interface WriteData {
@@ -376,6 +382,26 @@ function writeType(ctx: Ctx, pen: Entity, paper: Entity, value: Json): number {
   if (found === SCR_BLANK_PAPER || found === SPE_BLANK_PAPER) {
     say(ctx, 'write.cant_write');
     say(ctx, 'write.obscene');
+    return NORMAL_SPEED;
+  }
+  if (found === NOVEL) {
+    // the Great Yendorian Novel: fan-fiction 1 time in 3, torn up 1 time in 3
+    const fanfic = !ctx.rng.rn2(3);
+    const tearup = !ctx.rng.rn2(3);
+    const halluc = heroHas(ctx.state, P.HALLUC);
+    if (!fanfic)
+      say(ctx, tearup ? 'write.novel_try' : 'write.novel_prepare', {
+        inspiration: halluc ? '@write.novel_too_much' : '@write.novel_lack',
+      });
+    else
+      say(ctx, tearup ? 'write.fanfic' : 'write.fanfic_start', {
+        how: halluc ? '@write.fanfic_awesome' : '@write.fanfic_lame',
+      });
+    if (!tearup) say(ctx, 'write.give_up');
+    else {
+      say(ctx, 'write.tear_up');
+      useup(ctx, paper.id);
+    }
     return NORMAL_SPEED;
   }
   if (found === SPE_BOOK_OF_THE_DEAD) {

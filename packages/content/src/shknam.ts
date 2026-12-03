@@ -7,7 +7,7 @@
 //
 // Irregular shops (m27: a map-shaped room's `Room.cells` or a room with subrooms) take
 // good_shopdoor()'s and stock_room_goodpos()'s irregular branches.
-// Not ported: the tribute novel, Orcus's ghost town, the scroll of charging shopkeepers carry (not
+// Not ported: Orcus's ghost town, the scroll of charging shopkeepers carry (not
 // in the object table: the roll is made).
 import { levelDifficulty } from './levdiff';
 import { mAt } from './wormstate';
@@ -32,6 +32,8 @@ import { setMonFemale } from './gender';
 import { makemon, mkclass, rlocPos } from './generation';
 import { mkobj, mksobjFull } from './mkobj';
 import { placeOnFloor } from './items';
+import { NOVEL } from './noveltitle';
+import { setTributeFlag, tributeFlag } from './tribute';
 import { TIN, setTinVariety } from './tins';
 import { mkmonmoney, mongets } from './mongear';
 import { T, isLockedSdoorId, isSdoorId, setTerrain, terrainIdAt } from './terrain';
@@ -95,7 +97,27 @@ function monAt(ctx: Pick<Ctx, 'state'>, level: Level, x: number, y: number): boo
  * there (makemon()'s set_mimic_sym() makes it pose as the shop's stock).
  * ref: src/shknam.c mkshobj_at(), mkveggy_at()
  */
-function mkshobjAt(ctx: Ctx, level: Level, shp: ShopType, x: number, y: number): void {
+function mkshobjAt(
+  ctx: Ctx,
+  level: Level,
+  shp: ShopType,
+  x: number,
+  y: number,
+  mkspecl: boolean,
+): void {
+  // 3.6 tribute: the game's first bookstore has a novel on one of its squares
+  if (mkspecl && (shp.id === 'nh:book_shop' || shp.id === 'nh:scroll_shop')) {
+    if (ctx.defs.isObject(NOVEL)) {
+      mksobjFull(
+        ctx,
+        ctx.defs.object(NOVEL),
+        { at: { level: level.id, x, y }, artif: false, init: false },
+        { level: level.id, inMklev: true },
+      );
+      setTributeFlag(ctx, 'bookstock');
+    }
+    return;
+  }
   if (ctx.rng.rn2(100) < level.depth && !monAt(ctx, level, x, y)) {
     const ptr = mkclass(ctx, 'm', levelDifficulty(ctx, level)); // mkclass(S_MIMIC, 0)
     if (ptr && makemon(ctx, ptr, { x, y }, { level: level.id, inMklev: true }) !== null) return;
@@ -340,9 +362,23 @@ export function stockRoom(ctx: Ctx, level: Level, room: number, shp: ShopType): 
     setTerrain(level, x, y, T.door_locked);
   }
   if (terrainIdAt(level, x, y) === T.door_locked) closedForInventory(ctx, level, x, y);
+  // out of the number of spots where we're actually going to put stuff, randomly single out one
+  // in particular (every shop draws it until a bookstore has had its novel)
+  let specialspot = 0;
+  let stockcount = 0;
+  if (!tributeFlag(ctx, 'bookstock')) {
+    for (let sx = r.lx; sx <= r.hx; sx++)
+      for (let sy = r.ly; sy <= r.hy; sy++)
+        if (stockGoodpos(ctx, level, room, e.shd, sx, sy)) stockcount++;
+    specialspot = stockcount > 0 ? ctx.rng.rnd(stockcount) : 0;
+    stockcount = 0;
+  }
   for (let sx = r.lx; sx <= r.hx; sx++)
     for (let sy = r.ly; sy <= r.hy; sy++)
-      if (stockGoodpos(ctx, level, room, e.shd, sx, sy)) mkshobjAt(ctx, level, shp, sx, sy);
+      if (stockGoodpos(ctx, level, room, e.shd, sx, sy)) {
+        stockcount++;
+        mkshobjAt(ctx, level, shp, sx, sy, stockcount === specialspot);
+      }
 }
 
 /**

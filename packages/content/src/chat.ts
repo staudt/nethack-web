@@ -8,6 +8,8 @@
 // and every sound no monster here makes. A hallucinating hero gets no funny currency or wall
 // lines beyond the wall table.
 import { heroForm, heroFormId } from './upoly';
+import { novelIdx, noveltitle, setNovelIdx, uHaveNovel } from './noveltitle';
+import { deathQuote, setTributeFlag, tributeFlag } from './tribute';
 import { raceMonId, sameRace } from './race';
 import { apAsThing } from './mimicstate';
 import { isUndetected } from './hidestate';
@@ -362,11 +364,25 @@ export function domonnoise(ctx: Ctx, id: EntityId): ChatResult {
       say(ctx, moneyCnt(ctx, ctx.state.playerId) ? 'vault.please_drop' : 'vault.please_follow');
       return NORMAL_SPEED;
     case 'rider': {
-      // Death talks in capital letters (no novels, no Death_quote() file: DEVIATIONS)
+      // Death talks in capital letters (and without quotation marks)
       const death = def.id === 'nh:death';
-      if (death) ctx.rng.rn2(3); // `rn2(3) && Death_quote()`: no quotes here
-      if (death && !ctx.rng.rn2(10)) return pline('chat.rider.sandman');
-      say(ctx, death ? 'chat.rider.war_death' : 'chat.rider.war');
+      // 3.6 tribute: the first time she chats with a novel in her pack, Death notices it
+      const book = death && !tributeFlag(ctx, 'deathnotice') ? uHaveNovel(ctx.state) : null;
+      if (book) {
+        const { title, idx } = noveltitle(ctx.rng, novelIdx(ctx.state, book.id));
+        if (idx !== novelIdx(ctx.state, book.id)) setNovelIdx(ctx, book.id, idx);
+        // no Death featured in these two, so exclude them
+        const featured = !['snuff', 'the wee free men'].includes(title.toLowerCase());
+        say(ctx, featured ? 'chat.rider.novel_misquoted' : 'chat.rider.novel', {
+          title: title.toUpperCase(),
+        });
+        setTributeFlag(ctx, 'deathnotice');
+        return NORMAL_SPEED;
+      }
+      const quote = death && ctx.rng.rn2(3) ? deathQuote(ctx) : null;
+      if (quote) say(ctx, 'chat.rider.quote', { quote: quote.toUpperCase() });
+      else if (death && !ctx.rng.rn2(10)) return pline('chat.rider.sandman');
+      else say(ctx, death ? 'chat.rider.war_death' : 'chat.rider.war');
       return NORMAL_SPEED;
     }
     case 'arrest': // Kops

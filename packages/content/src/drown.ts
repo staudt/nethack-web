@@ -19,6 +19,7 @@
 // teleport-away spell route and check_capacity() of dotele(), a polymorphed gremlin multiplying,
 // switch_terrain() (walls of water and lava do not block levitation and flight: they are entered
 // whatever holds her up), hallucinatory liquids.
+import { nextToU } from './leashstate';
 import {
   cellIndex,
   cellRules,
@@ -422,7 +423,13 @@ function drownTeleport(ctx: Ctx): boolean {
     return false;
   }
   setPw(ctx, { uen: pw.uen - energy });
+  // ref: dotele(): `if (next_to_u()) { ... tele(); (void) next_to_u(); } else shudder`
+  if (!nextToU(ctx)) {
+    say(ctx, 'tele.shudder');
+    return false;
+  }
   safeTeleds(ctx);
+  nextToU(ctx);
   morehungry(ctx, 100);
   const now = heroAt(ctx);
   return !isPool(ctx, now.level, now.x, now.y);

@@ -174,11 +174,13 @@ function giantMod(dlevel: number): Mod {
 // of 1..10 (DL10-14), 2, 3, 4, 5, 8, 9 and 10 pass both ways. 4 at DL12 replaced 2 in m32 step 8
 // (the can of grease's row: 2 then makes only 4 giants); 4 passes with and without the row. 8 at
 // DL12 replaced 4 in m35 step 6 (the handedness draw at new game: 4 then makes only 3 giants);
-// 8 passes with and without the draw.
+// 8 passes with and without the draw. 9 at DL12 replaced 8 in m35 step 7 (the bookstore novel's
+// `rnd(stockcount)` in every shop: 8 then makes only 4 giants; it passes with the draw gated off);
+// 9 passes with and without it.
 describe('the giant soak', () => {
   for (const [seed, dlevel] of [
     [3, 10],
-    [8, 12],
+    [9, 12],
     [5, 14],
   ] as const) {
     test(`seed ${seed}: 300 turns among giants at DL${dlevel}`, { timeout: 180000 }, () => {

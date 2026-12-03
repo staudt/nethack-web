@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-284 NetHack files, 7803 citations.
+284 NetHack files, 7830 citations.
 
 ## dat/Arc-fila.lua
 
@@ -583,7 +583,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/context.h
 
-- (file): `packages/content/src/digstate.ts`, `packages/content/src/engrave.ts`, `packages/content/src/run.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/uhunger.ts`
+- (file): `packages/content/src/digstate.ts`, `packages/content/src/engrave.ts`, `packages/content/src/run.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/tribute.ts`, `packages/content/src/uhunger.ts`
 - `no_of_wizards()`: `packages/content/src/wizstate.ts`
 
 ## include/decl.h
@@ -897,6 +897,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `is_Vlad()`: `packages/content/src/chamstate.ts`
 - `is_lminion()`: `packages/content/src/emin.ts`
 - `m_ap_type()`: `packages/content/src/mimicstate.ts`
+- `m_next2u()`: `packages/content/src/leash.ts`
 - `monmax_difficulty()`: `packages/content/src/generation.ts`
 - `monmin_difficulty()`: `packages/content/src/generation.ts`
 - `monstunseesu_prop()`: `packages/content/src/musestate.ts`
@@ -1209,6 +1210,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `light_cocktail()`: `packages/content/src/apply.en.ts`, `packages/content/src/oil.ts`
 - `m_unleash()`: `packages/content/src/leashstate.ts`
 - `magic_whistled()`: `packages/content/src/apply.ts`
+- `mleashed_next2u()`: `packages/content/src/leash.ts`
+- `next_to_u()`: `packages/content/src/leash.ts`, `packages/content/src/leashstate.ts`
 - `number_leashed()`: `packages/content/src/leashstate.ts`
 - `o_unleash()`: `packages/content/src/leashstate.ts`
 - `reset_trapset()`: `packages/content/src/settrap.ts`
@@ -1460,8 +1463,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `c_obj_colors()`: `packages/content/src/chesttrap.ts`
 - `dirs_ord()`: `packages/content/src/hackmove.ts`, `packages/content/src/travel.ts`
 - `x_maze_max()`: `packages/core/src/levelgen/spdef.ts`
-- `xdir()`: `packages/content/src/cast.ts`, `packages/content/src/priest.ts`, `packages/content/src/trapstate.ts`
-- `ydir()`: `packages/content/src/cast.ts`, `packages/content/src/priest.ts`, `packages/content/src/trapstate.ts`
+- `xdir()`: `packages/content/src/cast.ts`, `packages/content/src/dogmove.ts`, `packages/content/src/priest.ts`, `packages/content/src/trapstate.ts`
+- `ydir()`: `packages/content/src/cast.ts`, `packages/content/src/dogmove.ts`, `packages/content/src/priest.ts`, `packages/content/src/trapstate.ts`
 
 ## src/detect.c
 
@@ -1636,6 +1639,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `docallcmd()`: `packages/content/src/call.ts`
 - `ghostnames()`: `packages/content/src/generation.ts`
 - `hcolor()`: `packages/content/src/hcolor.ts`
+- `lookup_novel()`: `packages/content/src/noveltitle.ts`
 - `mon_nam()`: `packages/content/src/perception.ts`
 - `mon_nam_too()`: `packages/content/src/pronoun.ts`
 - `mon_pmname()`: `packages/content/src/gender.ts`
@@ -2047,7 +2051,11 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/files.c
 
+- (file): `packages/content/src/tribute.ts`
+- `Death_quote()`: `packages/content/src/tribute.ts`
+- `choose_passage()`: `packages/content/src/tribute.ts`
 - `delete_bonesfile()`: `packages/app/src/bones.ts`
+- `read_tribute()`: `packages/content/src/tribute.en.ts`, `packages/content/src/tribute.ts`, `packages/testkit/src/convert/tribute.ts`
 - `set_bonesfile_name()`: `packages/content/src/bones.ts`
 
 ## src/fountain.c
@@ -2166,7 +2174,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dist2()`: `packages/content/src/mthrowu.ts`
 - `fuzzymatch()`: `packages/content/src/call.ts`, `packages/content/src/objnam_read.ts`
 - `isqrt()`: `packages/content/src/spellcalc.ts`
-- `mungspaces()`: `packages/content/src/objnam_read.ts`
+- `mungspaces()`: `packages/content/src/objnam_read.ts`, `packages/testkit/src/convert/tribute.ts`
 - `night()`: `packages/content/src/adtyping.ts`, `packages/content/src/were.ts`
 - `online2()`: `packages/content/src/monmove.ts`
 - `ordin()`: `packages/app/src/scores.ts`
@@ -2254,6 +2262,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `splitobj()`: `packages/content/src/itemactions.ts`, `packages/content/src/items.ts`
 - `splittable()`: `packages/content/src/itemactions.ts`
 - `stackobj()`: `packages/content/src/items.ts`
+- `u_have_novel()`: `packages/content/src/noveltitle.ts`
 - `useup()`: `packages/content/src/eat.ts`, `packages/content/src/erode.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/magic.ts`
 - `useupall()`: `packages/content/src/magic.ts`
 - `useupf()`: `packages/content/src/eat.ts`
@@ -3040,7 +3049,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `special_subjs()`: `packages/content/src/singular.ts`
 - `spellings()`: `packages/content/src/objnam_read.ts`
 - `suit_simple_name()`: `packages/content/src/seffect.ts`, `packages/content/src/shirt.ts`
-- `the()`: `packages/content/src/objnam.ts`
+- `the()`: `packages/content/src/noveltitle.ts`, `packages/content/src/objnam.ts`
 - `wishymatch()`: `packages/content/src/objnam_read.ts`
 - `wizterrainwish()`: `packages/content/src/wish.ts`, `packages/content/src/wizard/terrainwish.ts`
 - `wrp()`: `packages/content/src/objnam_read.ts`
@@ -4365,6 +4374,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `bhitm()`: `packages/content/src/potionhit.ts`, `packages/content/src/zap.ts`
 - `bhito()`: `packages/content/src/zap.ts`
 - `bhitpile()`: `packages/content/src/zap.ts`
+- `blank_novel()`: `packages/content/src/noveltitle.ts`
 - `boomhit()`: `packages/content/src/boomerang.ts`, `packages/content/src/grapple.en.ts`
 - `bounce_dir()`: `packages/content/src/buzz.ts`
 - `boxlock_invent()`: `packages/content/src/zap.ts`

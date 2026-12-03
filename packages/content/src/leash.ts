@@ -3,11 +3,12 @@
 // src/do.c canletgo() (LEASH); src/pickup.c in_container() (LEASH); src/objnam.c doname_base()
 // (" (attached to ...)")
 //
-// The state is leashstate.ts. A leashed pet stays within reach (dogmove.ts) and follows her to
-// another level when next to her (dog.ts keepdogs()). Not ported (DEVIATIONS "Roles and races
-// (m22a)"): dragging a leashed pet along (dog_move()'s "incredible kludge" and next_to_u()'s
-// mnexto()), so a cursed leash never holds her back from the stairs or a teleport; polymorph
+// The state is leashstate.ts. A leashed pet stays within reach (dogmove.ts, with dog_move()'s
+// "incredible kludge") and follows her to another level when next to her (dog.ts keepdogs()):
+// next_to_u() pulls it next to her first, and a cursed leash holds her back from the stairs,
+// holes, teleports and portals. Not ported (DEVIATIONS "Roles and races (m22a)"): polymorph
 // into a form the leash slips off. Riding, she leashes her steed by applying it down.
+// ref: src/apply.c next_to_u(), mleashed_next2u()
 import { conductOf, setConduct } from './conduct';
 import {
   DIRS,
@@ -27,12 +28,14 @@ import {
   LEASH,
   MAXLEASHED,
   leashMon,
+  getMleash,
   leashesInUse,
   mUnleash,
   numberLeashed,
   oUnleash,
   setCheckLeash,
   setLeash,
+  setNextToU,
 } from './leashstate';
 import { uswallow } from './engulfstate';
 import { canSpotMon, monNam } from './perception';
@@ -44,7 +47,11 @@ import { monsterDied } from './mondeath';
 import { experienceFor, gainExperience } from './hero';
 import { rawDir } from './stethoscope';
 import { ZAP_DIRECTIONS } from './zap';
-import { monPos, uSteed } from './steedstate';
+import { isSteed, monPos, uSteed } from './steedstate';
+import { mnextoPos } from './generation';
+import { rlocTo } from './trap';
+import { dealWithOvercrowding } from './overcrowd';
+import { monHasAmulet } from './uhave';
 import { mhis } from './pronoun';
 
 export { LEASH };
@@ -305,7 +312,59 @@ export function mUnleashFeedback(ctx: Ctx, mtmp: Entity): void {
   });
 }
 
+/** ref: include/monst.h m_next2u(): the monster is next to her (a steed is under her) */
+function mNext2u(ctx: Ctx, mon: Entity): boolean {
+  const hp = getPlayer(ctx.state).c.pos;
+  const mp = monPos(ctx.state, mon);
+  return !!hp && !!mp && mp.level === hp.level && (mp.x - hp.x) ** 2 + (mp.y - hp.y) ** 2 < 3;
+}
+
+/**
+ * A leashed pet that is not next to her is moved next to her (mnexto(); with no room,
+ * deal_with_overcrowding()); if it still is not, a cursed leash holds her back (true), else the
+ * leash comes off: "You feel the leash go slack." ("a leash" when another one is still held).
+ * ref: src/apply.c mleashed_next2u()
+ */
+function mleashedNext2u(ctx: Ctx, mon: Entity): boolean {
+  if (!mNext2u(ctx, mon) && !isSteed(ctx.state, mon.id)) {
+    // mnexto(mtmp, RLOC_NOMSG)
+    const hp = getPlayer(ctx.state).c.pos;
+    const level = hp ? getLevel(ctx.state, hp.level) : null;
+    const to = level && hp ? mnextoPos(ctx, level, mon.id, hp) : null;
+    if (to) rlocTo(ctx, mon, to.x, to.y, false);
+    else dealWithOvercrowding(ctx, mon); // (limbo: mon.c.pos is checked by mNext2u())
+  }
+  if (!mNext2u(ctx, mon)) {
+    const l = getMleash(ctx, mon.id);
+    if (l === null) return true; // "leashed-unleashed mon?"
+    if (ctx.state.entities[String(l)]?.c.item?.buc === 'cursed') return true;
+    oUnleash(ctx, l);
+    say(ctx, numberLeashed(ctx) > 1 ? 'leash.slack_a' : 'leash.slack_the');
+  }
+  return false;
+}
+
+/**
+ * Before she leaves her square for another level (or teleports): each leashed pet is brought
+ * next to her or let go, and false when a cursed leash holds her back; also false while her
+ * steed carries the Amulet ("no pack mules for the Amulet"). The pets go in monster id order (C
+ * walks the level's monster list). ref: src/apply.c next_to_u()
+ */
+export function nextToU(ctx: Ctx): boolean {
+  const pets = leashesInUse(ctx)
+    .map(([, m]) => m)
+    .sort((a, b) => a - b);
+  for (const mid of pets) {
+    const mon = ctx.state.entities[String(mid)];
+    if (mon?.c.monster && mleashedNext2u(ctx, mon)) return false;
+  }
+  // no pack mules for the Amulet
+  const steed = uSteed(ctx.state);
+  return !(steed && monHasAmulet(ctx.state, steed.id));
+}
+
 export function registerLeash(api: ModApi): void {
   setCheckLeash(checkLeash);
+  setNextToU(nextToU);
   api.on('endOfTurn', leashUpkeep);
 }

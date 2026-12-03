@@ -191,6 +191,7 @@ import { luckOf } from './luck';
 import { alignStr } from './align';
 import { abon, acurrClamp, addAbon, rawAttr, setRawAttr, type Attr } from './attrib';
 import { BLANK_PAPER } from './spell';
+import { NOVEL, blankNovel } from './noveltitle';
 import { done } from './end';
 import { monflee } from './monflee';
 import { cxnameSingular, revive, unturnDead } from './revive';
@@ -2024,7 +2025,9 @@ export function cancelItem(ctx: Ctx, obj: Entity): void {
     (it.spe && (def.class === 'armor' || def.class === 'weapon' || weptool)) ||
     otyp === 'nh:potion_of_acid' ||
     otyp === 'nh:potion_of_sickness' ||
-    (otyp === POT_WATER && it.buc !== 'uncursed')
+    (otyp === POT_WATER && it.buc !== 'uncursed') ||
+    // not magic; cancels to blank spellbook
+    otyp === NOVEL
   ) {
     const cancelledSpe = def.class === 'wand' || otyp === 'nh:crystal_ball' ? -1 : 0;
     if (
@@ -2046,6 +2049,8 @@ export function cancelItem(ctx: Ctx, obj: Entity): void {
         if (otyp !== 'nh:spellbook_of_cancellation' && otyp !== 'nh:book_of_the_dead') {
           alter('cancel');
           obj.def = BLANK_PAPER;
+          // cancelling a novel is more involved than a spellbook
+          if (otyp === NOVEL) blankNovel(ctx, obj); // old type
         }
         break;
       case 'potion':

@@ -4,7 +4,11 @@
 // ref: src/spell.c study_book(), learn(), cursed_book(), confused_book(), age_spells(),
 // dovspell(), spellsortmenu(), sortspells(), spellretention(); src/read.c doread() (the spellbook branch) (aggravate() is in
 // mstate.ts); src/sit.c take_gold(); src/allmain.c stop_occupation()
-import { NOVEL } from './noveltitle';
+import { NOVEL, novelIdx, noveltitle, setNovelIdx } from './noveltitle';
+import { readTribute, readTributeDone, setReadTribute } from './tribute';
+import { recordAchievement } from './achieve';
+import { gainExperience } from './hero';
+import { checkUnpaid } from './shk';
 import { bumpConduct } from './conduct';
 import {
   NORMAL_SPEED,
@@ -336,7 +340,7 @@ export function studyBook(ctx: Ctx, book: Entity): number {
   }
 
   if (sp.delay && !confused && sp.book === book.id && def.id !== BLANK_PAPER) {
-    say(ctx, 'spell.continue');
+    say(ctx, def.id === NOVEL ? 'spell.continue_novel' : 'spell.continue');
     setLearning(ctx, book);
     return NORMAL_SPEED;
   }
@@ -345,9 +349,11 @@ export function studyBook(ctx: Ctx, book: Entity): number {
     discover(ctx, def);
     return NORMAL_SPEED;
   }
-  // 3.6 tribute: the novel's passage (read_tribute()) comes in m35 step 7; until then reading
-  // one takes the move and nothing else, as a novel without a passage does
-  if (def.id === NOVEL) return NORMAL_SPEED;
+  // 3.6 tribute: a passage of the current Terry Pratchett book title
+  if (def.id === NOVEL) {
+    readNovel(ctx, book);
+    return NORMAL_SPEED;
+  }
   sp.delay = studyDelay(def);
 
   // check to see if we already know it and want to refresh our memory
@@ -364,6 +370,28 @@ export function studyBook(ctx: Ctx, book: Entity): number {
     return 0;
   }
   return studyChecks(ctx, book);
+}
+
+/**
+ * Reads the novel: a passage of its title; having read one she is literate (C's livelog line is
+ * not kept), an unpaid novel is billed for its use, the novel is known, and the first novel she
+ * ever reads records the achievement and gives 20 experience points.
+ * ref: src/spell.c study_book() (SPE_NOVEL)
+ */
+function readNovel(ctx: Ctx, book: Entity): void {
+  // obtain current Terry Pratchett book title
+  const t = noveltitle(ctx.rng, novelIdx(ctx.state, book.id));
+  if (t.idx !== novelIdx(ctx.state, book.id)) setNovelIdx(ctx, book.id, t.idx);
+  if (!readTribute(ctx, 'books', t.title, book.id)) return;
+  bumpConduct(ctx, 'literate');
+  checkUnpaid(ctx, book);
+  discover(ctx, NOVEL);
+  if (!readTributeDone(ctx)) {
+    recordAchievement(ctx, 'novl');
+    // give bonus of 20 xp and 4*20+0 pts
+    gainExperience(ctx, ctx.state.playerId, 20, 0);
+    setReadTribute(ctx); // only once
+  }
 }
 
 /** Lenses are worn (ublindf). */

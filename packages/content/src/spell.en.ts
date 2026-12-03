@@ -9,6 +9,7 @@ export const spellMessagesEn: Record<string, string> = {
   'spell.blind_novel': 'Being blind, you cannot read the words.',
   'spell.dull': "This book is so dull that you can't keep your eyes open.",
   'spell.continue': 'You continue your efforts to memorize the spell.',
+  'spell.continue_novel': 'You continue your efforts to read the novel.',
   'spell.blank': 'This spellbook is all blank.',
   'spell.know_well': 'You know "{spell}" quite well already.',
   'spell.refresh_q': 'Refresh your memory anyway?',

@@ -442,14 +442,20 @@ describe('talking to them', () => {
     const famine = pinned(state, FAMINE);
     const msgs = run(state, (ctx) => void domonnoise(ctx, famine));
     expect(msgs).toEqual(['"Who do you think you are, War?"']);
+    // (2 times in 3 Death quotes the books instead: m35 step 7)
     let war = 0;
-    for (let seed = 1; seed <= 10; seed++) {
+    let quote = 0;
+    for (let seed = 1; seed <= 20; seed++) {
       const st = game(seed);
       const death = pinned(st, DEATH);
       const m = run(st, (ctx) => void domonnoise(ctx, death));
       if (m[0] === 'WHO DO YOU THINK YOU ARE, WAR?') war++;
-      else expect(m[0]).toBe('Death is busy reading a copy of Sandman #8.');
+      else if (m[0] !== 'Death is busy reading a copy of Sandman #8.') {
+        expect(m[0]).toBe(m[0]!.toUpperCase());
+        quote++;
+      }
     }
-    expect(war).toBeGreaterThan(5);
+    expect(war).toBeGreaterThan(0);
+    expect(quote).toBeGreaterThan(war);
   });
 });

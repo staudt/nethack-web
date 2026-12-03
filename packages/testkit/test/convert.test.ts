@@ -22,6 +22,7 @@ import {
   emitQuestTxt,
   parseLua,
 } from '../src/convert/questlua.ts';
+import { convertTribute, emitTributeTxt } from '../src/convert/tribute.ts';
 
 const VENDOR_INCLUDE = new URL('../../../vendor/nethack/include/', import.meta.url);
 if (!existsSync(new URL('monsters.h', VENDOR_INCLUDE))) {
@@ -348,5 +349,26 @@ describe('quest texts (dat/quest.lua, `pnpm convert:quest`)', () => {
   test('the Lua reader: strings, escapes, long strings, comments', () => {
     const t = parseLua('-- c\nx = { a = "q\\"x", b = [[\nline1\nline2]], "p", -- c\n 3 }');
     expect(t['x']).toEqual({ fields: { a: 'q"x', b: 'line1\nline2' }, list: ['p', 3] });
+  });
+});
+
+describe('the tribute (dat/tribute, `pnpm convert:tribute`)', () => {
+  const c = convertTribute(readFileSync(new URL('../dat/tribute', VENDOR_INCLUDE), 'utf8'));
+
+  test('the generated tributetxt.ts is the converter output', () => {
+    const contentSrc = new URL('../../content/src/', import.meta.url);
+    expect(readFileSync(new URL('tributetxt.ts', contentSrc), 'utf8')).toBe(emitTributeTxt(c));
+  });
+
+  test("the 41 novels and Death's quotes, each passage present", () => {
+    expect(Object.keys(c)).toEqual(['books', 'death']);
+    expect(c['books']).toHaveLength(41);
+    expect(c['books']![0]).toMatchObject({ title: 'The Colour of Magic', count: 14 });
+    const death = c['death']!;
+    expect(death.map((t) => [t.title, t.count])).toEqual([['Death Quotes', 31]]);
+    for (const t of Object.values(c).flat()) for (const p of t.passages) expect(p).not.toBeNull();
+    // a quote without its `%e passage` stops at the next one
+    expect(death[0]!.passages[7]).toEqual(['THERE IS ALWAYS TIME FOR ANOTHER LAST MINUTE.']);
+    expect(c['books']![0]!.passages[0]!.at(-1)).toBe('  [The Colour of Magic, by Terry Pratchett]');
   });
 });

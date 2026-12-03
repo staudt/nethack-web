@@ -7,6 +7,8 @@
  *   pnpm convert:objects --list            (every name the table has)
  *   pnpm convert:quest                     (writes content's questtxt.ts and quest.en.ts
  *                                           from vendor/nethack/dat/quest.lua)
+ *   pnpm convert:tribute                   (writes content's tributetxt.ts from
+ *                                           vendor/nethack/dat/tribute)
  *
  * Node only (run with `node`, which strips the types); never imported by core or content.
  * See docs/CONVERTER.md.
@@ -21,6 +23,7 @@ import {
 } from '../src/convert/cdata.ts';
 import { emitMonsters, emitObjects } from '../src/convert/emit.ts';
 import { convertQuestLua, emitQuestEn, emitQuestTxt } from '../src/convert/questlua.ts';
+import { convertTribute, emitTributeTxt } from '../src/convert/tribute.ts';
 
 if (process.argv[2] === 'quest') {
   const lua = readFileSync(
@@ -35,6 +38,15 @@ if (process.argv[2] === 'quest') {
   process.exit(0);
 }
 
+if (process.argv[2] === 'tribute') {
+  const src = readFileSync(new URL('../../../vendor/nethack/dat/tribute', import.meta.url), 'utf8');
+  const c = convertTribute(src);
+  writeFileSync(new URL('../../content/src/tributetxt.ts', import.meta.url), emitTributeTxt(c));
+  const titles = Object.values(c).flat();
+  console.log(`tributetxt.ts written: ${titles.length} titles`);
+  process.exit(0);
+}
+
 const include = fileURLToPath(new URL('../../../vendor/nethack/include/', import.meta.url));
 const headers = Object.fromEntries(
   VENDOR_HEADER_FILES.map((f) => [f, readFileSync(include + f, 'utf8')]),
@@ -45,7 +57,7 @@ const json = rest.includes('--json');
 const names = rest.filter((a) => !a.startsWith('--'));
 
 if (kind !== 'monsters' && kind !== 'objects') {
-  console.error('usage: convert.ts monsters|objects [--json|--list] <names...> | quest');
+  console.error('usage: convert.ts monsters|objects [--json|--list] <names...> | quest | tribute');
   process.exit(2);
 }
 

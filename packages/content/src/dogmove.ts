@@ -67,6 +67,7 @@ import {
 import { tunnels } from './mdig';
 import { isRogueLevel } from './levelflags';
 import { mintrap, trapRemovedMon } from './trap';
+import { goodposMon } from './teleport';
 import { doname } from './objnam';
 import { canSpotMon, monNam } from './perception';
 import { getMleash, mleashed, oUnleash } from './leashstate';
@@ -609,7 +610,7 @@ function avoidSokoPushLoc(
  * nothing, stays close by choice, and under Conflict leaves her, sending hostile Angels.
  * A displacer pet moves a monster out of its way when that is its best way (mdisplacem()).
  * Before it steps it may breathe, spit or shoot at a monster lined up with it (petRangedAttk()).
- * ref: src/dogmove.c dog_move(). Not ported: leashes, whistles,
+ * ref: src/dogmove.c dog_move(). Not ported: whistles,
  * kicked-square avoidance, traps, long worms; a target's "has it already moved
  * this turn" check (mlstmv) is skipped for the return attack.
  */
@@ -841,6 +842,55 @@ export function dogMove(ctx: Ctx, id: EntityId): DogMoveStatus {
     // `can_tunnel = tunnels(ptr)`: a pet that stepped onto a closed door opens it (or oozes
     // under it, or a tunneller breaks it) as any monster does
     if (postmovDoorDig(ctx, id, level, cellRules(level, ctx.defs), canTunnel)) return 'died';
+  } else if (mleashed(ctx, id) && dist2(omx, omy, hp.x, hp.y) > 4) {
+    // an incredible kludge, but the only way to keep pooch near after it spends time eating or
+    // in a trap, etc.
+    const to = leashKludgeSpot(ctx, level, id, omx, omy, hp);
+    if (to.x !== omx || to.y !== omy) {
+      // (m_in_out_region(): no regions on a pet's move here)
+      const from = { x: omx, y: omy };
+      pos.x = to.x;
+      pos.y = to.y;
+      reindex(ctx.state, mon);
+      ctx.emit({ type: 'moved', id, from, to });
+    }
   }
   return 'moved';
+}
+
+/** ref: src/decl.c xdir[], ydir[] (W, NW, N, NE, E, SE, S, SW) */
+const XDIR = [-1, -1, 0, 1, 1, 1, 0, -1] as const;
+const YDIR = [0, -1, -1, -1, 0, 1, 1, 1] as const;
+
+/**
+ * Where the kludge puts a leashed pet left behind: the square next to her on its side, else
+ * (in C's order) the next ones around it, else where it is. C's loops start at DIR_LEFT(i) and
+ * stop before DIR_RIGHT(i) without wrapping (kept), but read dirtocoord()'s bare offsets as
+ * squares; the port takes them next to her, as the first test does (DEVIATIONS "Pets").
+ * ref: src/dogmove.c dog_move() (the "incredible kludge")
+ */
+function leashKludgeSpot(
+  ctx: Ctx,
+  level: Level,
+  id: EntityId,
+  omx: number,
+  omy: number,
+  hp: Pos,
+): Pos {
+  const good = (x: number, y: number): boolean =>
+    inBounds(level, x, y) && goodposMon(ctx, level, x, y, id);
+  const nx = Math.sign(omx - hp.x);
+  const ny = Math.sign(omy - hp.y);
+  if (good(hp.x + nx, hp.y + ny)) return { x: hp.x + nx, y: hp.y + ny };
+  const i = XDIR.findIndex((dx, k) => dx === nx && YDIR[k] === ny); // xytodir()
+  for (const [lo, hi] of [
+    [(i + 7) % 8, (i + 1) % 8], // DIR_LEFT(i) .. DIR_RIGHT(i)
+    [(i + 6) % 8, (i + 2) % 8], // DIR_LEFT2(i) .. DIR_RIGHT2(i)
+  ] as const)
+    for (let j = lo; j < hi; j++) {
+      const x = hp.x + (XDIR[j] ?? 0);
+      const y = hp.y + (YDIR[j] ?? 0);
+      if (good(x, y)) return { x, y };
+    }
+  return { x: omx, y: omy };
 }

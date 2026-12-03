@@ -8,6 +8,7 @@ import { setU, uState } from './luck';
 import { teleds } from './trap';
 import { safeTeledsPos } from './teleport';
 import { uHave } from './uhave';
+import { nextToU } from './leashstate';
 
 /** What the force did: nothing; kept her on her level; or sends her to `to` instead. */
 export type ForceResult = { kind: 'none' } | { kind: 'stay' } | { kind: 'down'; to: LevelRef };
@@ -23,7 +24,7 @@ const NONE: ForceResult = { kind: 'none' };
  * her level; "A mysterious force momentarily surrounds you..." and `mysteryForce` grows by
  * `rn2(levels down + 2)`. Kept on her level she lands on a random spot of it (safe_teleds())
  * and the climb still takes its time.
- * ref: src/do.c goto_level() (no next_to_u(): pets do not hold her back)
+ * ref: src/do.c goto_level()
  */
 export function mysteriousForce(ctx: Ctx, to: LevelRef, portal = false): ForceResult {
   const level = getLevel(ctx.state);
@@ -54,6 +55,7 @@ export function mysteriousForce(ctx: Ctx, to: LevelRef, portal = false): ForceRe
     // safe_teleds(TELEDS_NO_FLAGS): no "You materialize" line
     const spot = safeTeledsPos(ctx, level);
     if (spot) teleds(ctx, spot.x, spot.y);
+    nextToU(ctx); // her leashed pets come along (or are let go)
     return { kind: 'stay' };
   }
   return { kind: 'down', to: { dungeon: level.dungeon, dlevel } };

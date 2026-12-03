@@ -1,7 +1,7 @@
 // The hero's achievements, in the order she reached them (C's u.uachieved[], kept as
 // `modData.nh.achieve`). A leaf (core only), so that the many sites that record one
 // can import it. Shown by #conduct (wizard mode) and the end-of-game disclosure (doconduct.ts).
-// Not kept: ACH_BLND (the blind role-play option is not ported), ACH_NOVL (no novel). ref: include/you.h enum achivements;
+// Not kept: ACH_BLND (the blind role-play option is not ported). ref: include/you.h enum achivements;
 // src/insight.c record_achievement(), remove_achievement(), achieve_rank(), sokoban_in_play()
 import type { Ctx, DefId, EntityId, GameState } from '@nh/core';
 
@@ -28,6 +28,7 @@ export type Achievement =
   | 'shop'
   | 'tmpl'
   | 'orcl'
+  | 'novl'
   | 'soko'
   | 'bgrm'
   | RankAchievement

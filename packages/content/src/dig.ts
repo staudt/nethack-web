@@ -92,6 +92,7 @@ import {
 } from './fountain';
 import { setThroneLooted } from './thronestate';
 import { confdir, uMaybeImpaired, ustuck } from './hackmove';
+import { nextToU } from './leashstate';
 import { losehp } from './hp';
 import { dropx, lookHere, welded, wieldTool } from './itemactions';
 import { mksobj, placeOnFloor } from './items';
@@ -334,9 +335,15 @@ export function digactualhole(
   // the objects on the square after maketrap() (C's `newobjs`)
   const newobjs = topObjId(ctx, level.id, x, y);
   if (atU) {
-    // a hero held by a monster, or floating or flying (wont_fall), does not fall; floor objects
-    // get a chance of falling down (when she falls, fallToLevel() sends them with her)
-    if (ustuck(ctx) !== null || uInAir(ctx)) {
+    // a hero held by a monster, or floating or flying (wont_fall), does not fall, nor one a
+    // leashed pet that can't fall right now jerks back; floor objects get a chance of falling
+    // down (when she falls, fallToLevel() sends them with her)
+    let wontFall = uInAir(ctx);
+    if (ustuck(ctx) === null && !wontFall && !nextToU(ctx)) {
+      say(ctx, 'leash.jerked_back');
+      wontFall = true;
+    }
+    if (ustuck(ctx) !== null || wontFall) {
       if (newobjs !== null) impactDrop(ctx, null, x, y);
       // something unearthed: pickup(1) (autopickup is off: what is here)
       if (oldobjs !== newobjs) lookHere(ctx);

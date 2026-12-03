@@ -46,6 +46,7 @@ import { wipeoutText } from './engr';
 import { invOption } from './itemactions';
 import { nhData } from './items';
 import { isKnown } from './o_init';
+import { NOVEL } from './noveltitle';
 import { xnameOf } from './objnam';
 
 /** Classes whose unidentified types can be called (the ones our data has with descriptions). */
@@ -545,7 +546,15 @@ export const callAction: ActionDef = {
         return 0;
       }
       const e = carried(ctx, value);
-      if (e && ctx.defs.object(e.def).class !== 'coin') askObjectName(ctx, e);
+      // do_oname(): "Do this now because there's no point in even asking for a name"
+      if (e?.def === NOVEL) {
+        const known = isKnown(ctx.state, ctx.defs, NOVEL);
+        ctx.emit({
+          type: 'msg',
+          key: 'name.novel_published',
+          params: { item: known ? '@nh:novel' : '@nh:novel.desc' },
+        });
+      } else if (e && ctx.defs.object(e.def).class !== 'coin') askObjectName(ctx, e);
       return 0;
     }
     // ref: name_from_player(): an empty answer (or Escape) cancels; blanks only remove the name

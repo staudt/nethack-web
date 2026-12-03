@@ -11,10 +11,10 @@
 // finesse_ahriman(); src/apply.c do_blinding_ray(); src/invent.c freeinv_core()
 //
 // Not ported (DEVIATIONS.md "Artifact #invoke"): TAMING (only the Palantir of Westernesse, which
-// artilist.h leaves out, has it), a gremlin hero's light damage from Sunsword at herself, leashed
-// pets holding back the portal (next_to_u()), flinging poison up, down or at herself (the spit's
-// directions).
+// artilist.h leaves out, has it), a gremlin hero's light damage from Sunsword at herself,
+// flinging poison up, down or at herself (the spit's directions).
 import { isUniqueRelic, uHave } from './uhave';
+import { nextToU } from './leashstate';
 import {
   DIR_LIST,
   NORMAL_SPEED,
@@ -313,7 +313,7 @@ function invokeCreatePortal(ctx: Ctx, obj: Entity): number {
  * deepest level she reached in it; within this dungeon, while she carries the Amulet of Yendor,
  * or to or from the Planes "You feel very disoriented for a moment.", else "You are surrounded
  * by a shimmering sphere!" ("You feel weightless for a moment." blind) and she arrives at a
- * random spot. (no leashes)
+ * random spot. A cursed leash on a pet she can't bring along holds her back ("disoriented").
  */
 function portalTo(ctx: Ctx, i: number): number {
   const d = ctx.state.dungeons[i];
@@ -324,7 +324,8 @@ function portalTo(ctx: Ctx, i: number): number {
     uHave(ctx.state, 'amulet') ||
     inEndgame(ctx.state, here) ||
     inEndgame(ctx.state, { dungeon: d.id, dlevel }) ||
-    d.id === here.dungeon
+    d.id === here.dungeon ||
+    !nextToU(ctx)
   ) {
     say(ctx, 'invoke.disoriented');
     return NORMAL_SPEED;

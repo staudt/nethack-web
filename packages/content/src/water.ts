@@ -31,6 +31,7 @@ import { xnameOf } from './objnam';
 import { P, hasProp } from './props';
 import { billUsedUp } from './shk';
 import { BLANK_PAPER, blankStudied } from './spell';
+import { NOVEL, blankNovel } from './noveltitle';
 
 /**
  * ref: include/hack.h ER_NOTHING, ER_DAMAGED, ER_DESTROYED, ER_GREASED (a greased object, and
@@ -170,8 +171,11 @@ export function waterDamage(
     }
     if (obj.def === BLANK_PAPER) return 'nothing';
     if (inInvent) say(ctx, `water.fade${pl}`, { item: name });
+    const otyp = obj.def;
     obj.def = BLANK_PAPER;
     blankStudied(ctx, obj.id);
+    // blanking a novel is more involved than blanking a spellbook
+    if (otyp === NOVEL) blankNovel(ctx, obj); // old type
     return 'damaged';
   }
   if (def.class === 'potion') {

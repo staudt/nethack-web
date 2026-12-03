@@ -324,6 +324,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   noise: 'game',
   nomovemsg: 'game',
   numbones: 'game', // u.uroleplay.numbones (bonesload.ts)
+  novel: 'game', // svc.context.novel, the passages left to read (tribute.ts)
   nudist: 'game', // u.uroleplay.nudist, the conduct (roleplay.ts)
   oldcap: 'game',
   oracle: 'game',
@@ -334,6 +335,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   punish: 'game', // uball/uchain (ballstate.ts); savebones() unpunishes first
   pw: 'game',
   quest: 'game',
+  readTribute: 'game', // u.uevent.read_tribute (tribute.ts)
   regionLeft: 'game',
   rknown: 'game',
   savedHs: 'game',
@@ -357,6 +359,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   tknown: 'game',
   tourNewLevel: 'game',
   trapset: 'game',
+  tribute: 'game', // svc.context.tribute: the bookstore's novel, Death's notice (tribute.ts)
   tune: 'game',
   twoweap: 'game',
   u: 'game',

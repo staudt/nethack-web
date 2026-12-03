@@ -1,7 +1,7 @@
 import { slipperyIceFumbling } from './fumble';
 import { exerciseSteed, stucksteed } from './steedmove';
 import { dismountSteed, riding, setUmoved } from './steedstate';
-import { checkLeashFrom } from './leashstate';
+import { checkLeashFrom, nextToU } from './leashstate';
 import { uinwater } from './uinwater';
 import {
   DIRS,
@@ -1548,7 +1548,10 @@ const down: ActionDef = {
     // ref: dodown(): on a seen trap door or hole, `uescaped_shaft()` -> dotrap(TOOKPLUNGE)
     if (uStuckCannotGo(ctx, 'down')) return NORMAL_SPEED;
     const hole = terrainUnderHero(ctx).stairs === 'down' ? null : seenHoleHere(ctx);
-    if (hole) return plunge(ctx, hole);
+    if (hole) {
+      if (heldBackByPet(ctx)) return 0;
+      return plunge(ctx, hole);
+    }
     if (terrainUnderHero(ctx).stairs !== 'down') {
       const p = playerAt(ctx);
       const t = trapAt(getLevel(ctx.state), p.x, p.y);
@@ -1580,8 +1583,16 @@ const down: ActionDef = {
   },
 };
 
+/** ref: dodown(), doup(): `if (!next_to_u())` "You are held back by your pet!" (no time) */
+function heldBackByPet(ctx: Ctx): boolean {
+  if (nextToU(ctx)) return false;
+  ctx.emit({ type: 'msg', key: 'leash.held_back' });
+  return true;
+}
+
 /** dodown() down the stairs she stands on. */
 function goDownStairs(ctx: Ctx): number {
+  if (heldBackByPet(ctx)) return 0;
   const level = getLevel(ctx.state);
   const p = playerAt(ctx);
   const onLadder = isLadder(terrainIdAt(level, p.x, p.y));
@@ -1699,6 +1710,8 @@ const up: ActionDef = {
     if (stucksteed(ctx, true)) return 0;
     if (uStuckCannotGo(ctx, 'up')) return NORMAL_SPEED;
     const level = getLevel(ctx.state);
+    // (on level 1 she is asked first)
+    if ((level.dlevel > 1 || branchUnderHero(ctx)) && heldBackByPet(ctx)) return 0;
     const here = playerAt(ctx);
     // prev_level(): the stairs she takes are traversed
     markStairsTraversed(ctx, level, here.x, here.y);
@@ -1738,6 +1751,7 @@ const up: ActionDef = {
   answer(ctx, value) {
     // Anything but 'y' returns ECMD_OK: no message, no time.
     if (value !== true) return 0;
+    if (heldBackByPet(ctx)) return 0;
     // ref: src/do.c doup() -> prev_level(): with the Amulet, goto_level(&earth_level) (DL1's up
     // stairs are the Planes' branch stairs); else done(ESCAPED)
     if (enterEndgame(ctx, true)) return NORMAL_SPEED;

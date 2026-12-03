@@ -1,6 +1,7 @@
 // Wishing: making the wished-for object and handing it to the hero.
 // ref: src/zap.c makewish(), src/objnam.c readobjnam() (the creation half), src/invent.c
 // hold_another_object(). The parse is objnam_read.ts readobjnam().
+import { NOVEL, lookupNovel, novelIdx, setNovelIdx } from './noveltitle';
 import { SLIME_MOLD, currentFruit } from './fruit';
 import { OPT, optBool, pickupBurden } from './opt';
 import { ammoAndLauncher, isMissile, setuqwep, uquiver } from './quiver';
@@ -94,7 +95,8 @@ export interface WishOpts {
  * (n - 2)/n when n artifacts exist with it, is refused outside wizard mode: it stops existing,
  * "For a moment, you feel something in your hands, but it disappears!", and null is returned
  * (the wish is spent). "poisoned" poisons a poisonable weapon (Luck >= 0) or makes food old.
- * "greased" greases it. Not ported: partly eaten food, novels.
+ * "greased" greases it; a novel named for a Discworld title gets that title (lookup_novel()).
+ * Not ported: partly eaten food.
  */
 export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | null {
   const { wizard } = opts;
@@ -373,8 +375,17 @@ export function mkWished(ctx: Ctx, spec: WishSpec, opts: WishOpts): EntityId | n
     // an artifact name might need capitalization fixing
     const a = artifactName(spec.name, true);
     const aname = a !== null && a.base === def.id ? a.name : null;
+    let name = aname ?? spec.name;
+    // 3.6 tribute - fix up novel
+    if (def.id === NOVEL) {
+      const novel = lookupNovel(name, novelIdx(ctx.state, id));
+      if (novel) {
+        name = novel.title;
+        setNovelIdx(ctx, id, novel.idx);
+      }
+    }
     // makewish()'s artifact_origin(otmp, ONAME_WISH | ONAME_KNOW_ARTI) folded in
-    onameObj(ctx, e, aname ?? spec.name, 'wish', true);
+    onameObj(ctx, e, name, 'wish', true);
     // name==aname => wished for artifact (otmp->oartifact => got it)
     if (it.artifact !== undefined || aname !== null) {
       it.quantity = 1;

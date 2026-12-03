@@ -30,6 +30,10 @@
 
 convert_line()'s `%` codes become params named `q` plus the code (`{ql}` the leader, `{qn}` the nemesis, `{qo}` the artifact; content's questpgr.ts `questParams()` fills them) and their suffixes ui modifiers (`a`/`A` `|an`/`|An`, `C` `|C`, `p`/`P` `|plural`/`|Plural`, `s`/`S` `|s`/`|S`, `t` `|t`); `h`/`i`/`j` after `d l n o` are the pronoun params `{qX_he}`, `{qX_him}`, `{qX_his}` (`|C` for `H I J`), and stay literal letters after any other code. `%C`, `%N`, `%L`, `%Z` and `%%` are written into the text. The test pattern and the two cuss lists (chat.en.ts's `cuss.*`) are not generated. The reader handles only quest.lua's Lua subset (tables, `"..."` strings with backslash escapes, `[[...]]`, `--` comments); `convert.test.ts` regenerates both files and compares them with the checked-in ones.
 
+## Tribute
+
+`tribute.ts` (m35) converts `vendor/nethack/dat/tribute`: `pnpm convert:tribute` writes the generated `packages/content/src/tributetxt.ts` (in `.prettierignore`), `TRIBUTE[section]` (`books`, `death`: lowercased, as read_tribute() compares with strcmpi()) as a list of titles, each with its `(n)` passage count and passages 1..n, every passage its text lines joined by newlines (null for a missing one). A passage runs from its `%passage` line to the next `%e`, `%passage`, `%title` or `%section` line, `#` comments skipped (read_tribute() would run on past a `%passage` until `%e`, but only Death's one-line quotes omit `%e passage`, and Death_quote() reads one line). An unknown `%` command or a `%title` without `(n)` is an error. `convert.test.ts` regenerates the file and compares it with the checked-in one; content's `tribute.ts` reads it (choose_passage(), the window, Death_quote()).
+
 ## Not covered
 
 The converter does not write behaviour, corpse effects, monster starting gear or generation code; it does not parse artifacts (`artilist.h`), roles or other tables, and it is not a general C parser: a new construct in those headers may need a small change in `cpp.ts`.

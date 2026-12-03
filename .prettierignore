@@ -6,3 +6,4 @@ node_modules
 *.md
 packages/content/src/questtxt.ts
 packages/content/src/quest.en.ts
+packages/content/src/tributetxt.ts

@@ -17,6 +17,7 @@ import { makesingular } from './singular';
 import { objDescKey } from './o_init';
 import { TIN, TINTXT, tinVarietyTxt } from './tins';
 import { BELL_OF_OPENING } from './uhave';
+import { NOVEL } from './noveltitle';
 import { GLOBS, globOf, isGlob } from './globstate';
 
 /** What to make. */
@@ -803,6 +804,12 @@ export function readobjnam(
       spec.iscursed = spec.uncursed = false;
     }
     return fixed('nh:potion_of_water');
+  }
+  // accept "paperback" or "paperback book", reject "paperback spellbook"
+  if (bp.startsWith('paperback')) {
+    const rest = bp.slice(9);
+    if (!rest || rest.startsWith(' book')) return fixed(NOVEL);
+    return null;
   }
   if (unlabeled && bp.endsWith('scroll')) return fixed('nh:scroll_of_blank_paper');
   if (unlabeled && bp.endsWith('spellbook')) return fixed('nh:spellbook_of_blank_paper');

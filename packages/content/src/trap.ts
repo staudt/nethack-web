@@ -197,6 +197,7 @@ import { isSwapWep, swapWep, uTwoweap } from './wield';
 import { exercise } from './exercise';
 import { recbranchMapseen } from './mapseen';
 import { M_SEEN, monstseesu, monstunseesu } from './musestate';
+import { checkLeashFrom, nextToU } from './leashstate';
 
 /** The vanilla trap ids. */
 export const TRAP = {
@@ -1153,6 +1154,7 @@ function fallThrough(ctx: Ctx, levelId: string, trap: Trap, plunged: boolean): v
   // ref: fall_through(): `if (Is_stronghold(&u.uz)) find_hell(&dtmp);` (no shaft message)
   const hell = isStronghold(ctx.state, level) ? findHell(ctx.state) : null;
   if (hell) {
+    if (!soko && jerkedBack(ctx, trap)) return;
     if (plunged && (flying(ctx) || (form !== null && isClinger(form)))) {
       const into = trap.def === TRAP.trapdoor ? 'trapdoor' : 'hole';
       say(ctx, flying(ctx) ? `trap.swoop.${into}` : `trap.drop.${into}`);
@@ -1176,6 +1178,7 @@ function fallThrough(ctx: Ctx, levelId: string, trap: Trap, plunged: boolean): v
     impactDropLate(ctx, trap.x, trap.y);
     return;
   }
+  if (!soko && jerkedBack(ctx, trap)) return;
   if (plunged && (flying(ctx) || (form !== null && isClinger(form)))) {
     const into = trap.def === TRAP.trapdoor ? 'trapdoor' : 'hole';
     say(ctx, flying(ctx) ? `trap.swoop.${into}` : `trap.drop.${into}`);
@@ -1189,10 +1192,21 @@ function fallThrough(ctx: Ctx, levelId: string, trap: Trap, plunged: boolean): v
 }
 
 /**
+ * fall_through()'s last don't-fall test: a leashed pet that can't fall right now ("You are
+ * jerked back by your pet!"); the objects here may still fall. ref: src/trap.c fall_through()
+ */
+function jerkedBack(ctx: Ctx, trap: Trap): boolean {
+  if (nextToU(ctx)) return false;
+  say(ctx, 'leash.jerked_back');
+  impactDropLate(ctx, trap.x, trap.y);
+  return true;
+}
+
+/**
  * The floor under the hero opens (a kicked throne): she falls to the next level unless floating,
  * held, flying or clinging, too big, or on a level one cannot fall through ("You don't fall in."
  * and "The opening under you closes up."); there "The hole in the ceiling above you closes up.".
- * ref: src/trap.c fall_through(FALSE, 0) (no pets jerking her back, no stronghold)
+ * ref: src/trap.c fall_through(FALSE, 0)
  */
 export function fallThroughFloor(ctx: Ctx): void {
   const p = heroPos(ctx);
@@ -1211,6 +1225,7 @@ export function fallThroughFloor(ctx: Ctx): void {
   )
     dontFall = 'trap.dont_fall';
   else if (form !== null && msize(form) >= MZ_HUGE) dontFall = 'trap.dont_fit';
+  else if (!nextToU(ctx)) dontFall = 'leash.jerked_back';
   if (dontFall) {
     say(ctx, dontFall);
     impactDropLate(ctx, p.x, p.y); // hero didn't fall through, but any objects here might
@@ -2402,12 +2417,17 @@ function mportalTrap(ctx: Ctx, mon: Entity, trap: Trap, inSight: boolean): TrapR
  * dizzier." once there); on the Planes without the Amulet only "You feel dizzy for a moment, but
  * nothing happens...", and an endgame level is arrived on at a random spot of its teleport
  * region. ref: src/teleport.c domagicportal(); src/do.c goto_level() (the arrival portal),
- * deferred_goto() (no tutorial, buried ball or leashes, so next_to_u() never holds her back; "if
- * landed from another portal, do nothing": arriving sets no trap off here)
+ * deferred_goto() (no tutorial; "if landed from another portal, do nothing": arriving sets no
+ * trap off here); a cursed leash on a pet she can't bring along: "You shudder for a moment."
  */
 function domagicportal(ctx: Ctx, trap: Trap): void {
   const dst = portalDest(trap);
   if (!dst) return;
+  // ref: domagicportal(): `if (!next_to_u())` (the buried ball: unearthed on arrival, ball.ts)
+  if (!nextToU(ctx)) {
+    say(ctx, 'tele.shudder');
+    return;
+  }
   say(ctx, 'portal.activated');
   // "prevent the poor shnook, whose amulet was stolen while in the endgame, from accidently
   // triggering the portal to the next level, and thus losing the game"
@@ -2697,7 +2717,8 @@ function heroDepth(ctx: Ctx, level: Readonly<Level>): number {
  * shop this way is leaving it by the stairs. A level teleporter's own messages (`trap`) come
  * once level_tele() is over, before the deferred goto_level() at the end of the turn (C's
  * schedule_goto()), on every outcome.
- * ref: src/teleport.c level_tele() (no leashed pets or level names),
+ * A cursed leash on a pet she can't bring along: "You shudder for a moment.".
+ * ref: src/teleport.c level_tele() (no level names),
  * random_teleport_level(); src/dungeon.c get_level()
  */
 export function levelTele(ctx: Ctx, opts: { cost?: number; trap?: boolean } = {}): void {
@@ -2709,6 +2730,12 @@ export function levelTele(ctx: Ctx, opts: { cost?: number; trap?: boolean } = {}
     level.dungeon === SOKOBAN_DUNGEON
   ) {
     say(ctx, 'tele.very_disoriented');
+    levelTeleTrapAfter(ctx, trap);
+    return;
+  }
+  // (the buried ball was unearthed on arrival: ball.ts)
+  if (!nextToU(ctx)) {
+    say(ctx, 'tele.shudder');
     levelTeleTrapAfter(ctx, trap);
     return;
   }
@@ -2930,8 +2957,8 @@ let inTeleTrap = false;
  * a level that forbids teleporting; a once-only trap (the vault teleporter) is used up and takes
  * her into the vault; one with a fixed destination (m27's teleportation hub) takes her there, a
  * monster standing there moved next to it first ("You shudder for a moment." when there is no
- * room for it); else a random teleport within the level.
- * ref: src/teleport.c tele_trap() (no leashes)
+ * room for it); else a random teleport within the level. A cursed leash on a pet she can't
+ * bring along: "You shudder for a moment.". ref: src/teleport.c tele_trap()
  */
 export function teleTrap(ctx: Ctx, levelId: string, trap: Trap): void {
   // a teleport could place the hero onto a second teleport trap; the recursive call from
@@ -2948,6 +2975,7 @@ export function teleTrap(ctx: Ctx, levelId: string, trap: Trap): void {
       noteleportLevel(ctx, level, ctx.state.playerId)
     )
       say(ctx, 'tele.wrenching');
+    else if (!nextToU(ctx)) say(ctx, 'tele.shudder');
     else if (trap.once === true) {
       deltrap(ctx, levelId, trap);
       vaultTele(ctx);
@@ -3072,7 +3100,14 @@ export const teleAction: ActionDef = {
 export function registerTeleportitis(api: ModApi): void {
   api.on('endOfTurn', (ctx) => {
     if (ctx.state.gameOver || uState(ctx.state).uinvulnerable) return;
-    if (hasProp(heroEnt(ctx), P.TELEPORT) && !ctx.rng.rn2(85)) tele(ctx);
+    if (hasProp(heroEnt(ctx), P.TELEPORT) && !ctx.rng.rn2(85)) {
+      const old = heroPos(ctx);
+      tele(ctx);
+      const now = heroPos(ctx);
+      // her leashed pets: brought along, else the leash pulls (a controlled teleport is answered
+      // later: its leash is checked by her next move)
+      if ((now.x !== old.x || now.y !== old.y) && !nextToU(ctx)) checkLeashFrom(ctx, old.x, old.y);
+    }
   });
 }
 

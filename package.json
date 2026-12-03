@@ -20,6 +20,7 @@
     "convert:monsters": "node packages/testkit/tools/convert.ts monsters",
     "convert:objects": "node packages/testkit/tools/convert.ts objects",
     "convert:quest": "node packages/testkit/tools/convert.ts quest",
+    "convert:tribute": "node packages/testkit/tools/convert.ts tribute",
     "portmap": "node packages/testkit/tools/portmap.ts"
   },
   "devDependencies": {
