@@ -114,6 +114,56 @@ export const M_SEEN = {
   refl: 0x100,
 } as const;
 
+/** The M_SEEN bit of an attack's damage type (0 for none). ref: src/mondata.c cvt_adtyp_to_mseenres() */
+export function cvtAdtypToMseenres(ad: string): number {
+  switch (ad) {
+    case 'magm':
+      return M_SEEN.magr;
+    case 'fire':
+      return M_SEEN.fire;
+    case 'cold':
+      return M_SEEN.cold;
+    case 'slee':
+      return M_SEEN.sleep;
+    case 'disn':
+      return M_SEEN.disint;
+    case 'elec':
+      return M_SEEN.elec;
+    case 'drst':
+      return M_SEEN.poison;
+    case 'acid':
+      return M_SEEN.acid;
+    default:
+      return 0; // M_SEEN_REFL has no corresponding AD_foo type
+  }
+}
+
+/** The M_SEEN bit of a resistance property (0 for none). ref: src/mondata.c cvt_prop_to_mseenres() */
+export function cvtPropToMseenres(prop: string): number {
+  switch (prop) {
+    case P.ANTIMAGIC:
+      return M_SEEN.magr;
+    case P.FIRE_RES:
+      return M_SEEN.fire;
+    case P.COLD_RES:
+      return M_SEEN.cold;
+    case P.SLEEP_RES:
+      return M_SEEN.sleep;
+    case P.DISINT_RES:
+      return M_SEEN.disint;
+    case P.POISON_RES:
+      return M_SEEN.poison;
+    case P.SHOCK_RES:
+      return M_SEEN.elec;
+    case P.ACID_RES:
+      return M_SEEN.acid;
+    case P.REFLECTING:
+      return M_SEEN.refl;
+    default:
+      return 0;
+  }
+}
+
 /** Whether the monster has seen the hero resist (any of) `bits`. ref: m_seenres() */
 export const mSeenres = (ctx: Pick<Ctx, 'state'>, id: EntityId, bits: number): boolean =>
   (seenResOf(ctx, id) & bits) !== 0;
@@ -139,6 +189,10 @@ export const monstseesu = (ctx: Pick<Ctx, 'state' | 'defs'>, bits: number): void
 /** Monsters in her line of sight see her not resist `bits`. ref: src/mondata.c monstunseesu() */
 export const monstunseesu = (ctx: Pick<Ctx, 'state' | 'defs'>, bits: number): void =>
   seesu(ctx, bits, false);
+
+/** Monsters in her line of sight forget that she resists `prop` (she lost an extrinsic). ref: include/monst.h monstunseesu_prop() */
+export const monstunseesuProp = (ctx: Pick<Ctx, 'state' | 'defs'>, prop: string): void =>
+  seesu(ctx, cvtPropToMseenres(prop), false);
 
 /** `mtmp->mwandexp`: it has zapped an attack wand (its first shot always misses). */
 export const mwandexp = (ctx: Pick<Ctx, 'state'>, id: EntityId): boolean => hasWandExp(ctx, id);

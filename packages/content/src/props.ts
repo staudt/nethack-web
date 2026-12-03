@@ -439,6 +439,16 @@ export function heroXrayRange(state: Readonly<GameState>): number {
   return 0;
 }
 
+/** monstunseesu_prop(), late-bound by index.ts (musestate.ts imports this module). */
+let lostWornProp: ((ctx: Pick<Ctx, 'state' | 'defs'>, prop: string) => void) | null = null;
+
+/** Registers what happens when the hero loses a worn extrinsic. */
+export function setLostWornProp(
+  fn: (ctx: Pick<Ctx, 'state' | 'defs'>, prop: string) => void,
+): void {
+  lostWornProp = fn;
+}
+
 /**
  * Rebuilds the entity's extrinsic entries from its worn accessories (ref: src/worn.c setworn(),
  * setnotworn()) and, for the hero, her artifacts worn, wielded or carried (see
@@ -467,9 +477,16 @@ export function updateWornProps(state: GameState, defs: Registry, id: EntityId):
     if (extra) want.add(wornKey(extra));
   }
   const props = e.c.props;
+  const lost: string[] = [];
   for (const k of Object.keys(props ?? {}).sort()) {
-    if (k.endsWith(':worn') && !want.has(k) && props) delete props[k];
+    if (k.endsWith(':worn') && !want.has(k) && props) {
+      delete props[k];
+      lost.push(k.slice(0, -':worn'.length));
+    }
   }
+  // if the hero removed an extrinsic-granting item, nearby monsters will notice and attempt
+  // attacks of that type again (ref: src/worn.c setworn(), setnotworn() monstunseesu_prop())
+  if (hero && lostWornProp) for (const p of lost) lostWornProp({ state, defs }, p);
   for (const k of [...want].sort()) {
     const p = (e.c.props ??= {});
     p[k] ??= { intrinsic: true, timeout: 0 };

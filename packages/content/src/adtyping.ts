@@ -98,7 +98,14 @@ import {
   type Attr,
 } from './attrib';
 import { unaware } from './aware';
-import { haseyes, resistsBlnd, resistsBlndByArti } from './musestate';
+import {
+  M_SEEN,
+  haseyes,
+  monstseesu,
+  monstunseesu,
+  resistsBlnd,
+  resistsBlndByArti,
+} from './musestate';
 
 export { haseyes, resistsBlnd, resistsBlndByArti };
 import { couldSeduce, findgold, isAnimal, isNymph, steal, stealamulet, stealgold } from './steal';
@@ -760,8 +767,9 @@ function adElec(ctx: Ctx, magr: Entity, _atk: AttackDef, mdef: Entity, mhm: Mhm,
       say(ctx, 'mhitu.zapped');
       if (hasProp(mdef, P.SHOCK_RES)) {
         say(ctx, 'mhitu.zap_no_shock');
+        monstseesu(ctx, M_SEEN.elec); // ref: src/uhitm.c mhitm_ad_elec()
         mhm.damage = 0;
-      }
+      } else monstunseesu(ctx, M_SEEN.elec);
       if ((magr.c.monster?.level ?? 0) > ctx.rng.rn2(20))
         destroyItems(ctx, mdef.id, 'elec', damage);
     } else mhm.damage = 0;
@@ -816,13 +824,15 @@ function adFire(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: Mhm, 
       if (form !== null && completelyburns(form)) {
         // paper or straw golem: this is okay with unchanging
         say(ctx, 'golem.you_go_up_in_flames');
+        monstunseesu(ctx, M_SEEN.fire); // ref: src/uhitm.c mhitm_ad_fire()
         rehumanize(ctx);
         return;
       }
       if (hasProp(mdef, P.FIRE_RES)) {
         say(ctx, 'mhitu.fire_not_hot');
+        monstseesu(ctx, M_SEEN.fire);
         mhm.damage = 0;
-      }
+      } else monstunseesu(ctx, M_SEEN.fire);
       if ((magr.c.monster?.level ?? 0) > ctx.rng.rn2(20)) {
         destroyItems(ctx, mdef.id, 'fire', damage);
         igniteItems(ctx, mdef.id);
@@ -883,8 +893,9 @@ function adCold(ctx: Ctx, magr: Entity, _atk: AttackDef, mdef: Entity, mhm: Mhm,
       say(ctx, 'mhitu.frost');
       if (hasProp(mdef, P.COLD_RES)) {
         say(ctx, 'mhitu.frost_not_cold');
+        monstseesu(ctx, M_SEEN.cold); // ref: src/uhitm.c mhitm_ad_cold()
         mhm.damage = 0;
-      }
+      } else monstunseesu(ctx, M_SEEN.cold);
       if ((magr.c.monster?.level ?? 0) > ctx.rng.rn2(20))
         destroyItems(ctx, mdef.id, 'cold', damage);
     } else mhm.damage = 0;
@@ -914,10 +925,12 @@ function adAcid(ctx: Ctx, magr: Entity, _atk: AttackDef, mdef: Entity, mhm: Mhm,
     if (!isCancelled(ctx, magr.id) && ctx.rng.rn2(3) === 0) {
       if (hasProp(mdef, P.ACID_RES)) {
         say(ctx, 'mhitu.acid_harmless');
+        monstseesu(ctx, M_SEEN.acid); // ref: src/uhitm.c mhitm_ad_acid()
         mhm.damage = 0;
       } else {
         say(ctx, 'mhitu.acid_burns');
         exercise(ctx, 'str', false);
+        monstunseesu(ctx, M_SEEN.acid);
       }
     } else mhm.damage = 0;
     return;
@@ -952,7 +965,12 @@ function adSlee(ctx: Ctx, magr: Entity, _atk: AttackDef, mdef: Entity, mhm: Mhm,
   }
   if (mdef.id === ctx.state.playerId) {
     if (!mdef.c.helpless && ctx.rng.rn2(5) === 0 && !mgcAtkNegated(ctx, magr, true)) {
-      if (hasProp(mdef, P.SLEEP_RES)) return;
+      // ref: src/uhitm.c mhitm_ad_slee()
+      if (hasProp(mdef, P.SLEEP_RES)) {
+        monstseesu(ctx, M_SEEN.sleep);
+        return;
+      }
+      monstunseesu(ctx, M_SEEN.sleep);
       // ref: src/timeout.c fall_asleep(-rnd(10), TRUE)
       stopOccupation(ctx);
       nomulNow(ctx, ctx.rng.rnd(10), 'helpless.asleep', { key: 'eat.wake_up' });

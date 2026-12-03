@@ -14,8 +14,7 @@
 //
 // A cancelled caster (`mcan`) only curses. An invisible hero is where the caster thinks she is
 // (`ap`, C's mux/muy: apparxy.ts), so a directed spell may go "at thin air". Not ported (see
-// DEVIATIONS.md "Monster spellcasting"): reading the M_SEEN resistance memory (`m_seenres()`;
-// the AD_FIRE/AD_COLD casts record it), the hero's displacement, Norep,
+// DEVIATIONS.md "Monster spellcasting"): the hero's displacement, Norep,
 // shieldeff(). The AD_FIRE and AD_COLD AT_MAGC attacks (Asmodeus's) envelop her in flames or
 // cover her in frost; the AD_MAGM one (a shower of missiles) scuffs the engraving under her
 // (mon_spell_hits_spot()).
@@ -57,7 +56,7 @@ import { nhData } from './items';
 import { touchOfDeath } from './rider';
 import { igniteItems } from './light';
 import { mdamageu } from './mhitu';
-import { M_SEEN, monstseesu, monstunseesu } from './musestate';
+import { M_SEEN, cvtAdtypToMseenres, mSeenres, monstseesu, monstunseesu } from './musestate';
 import {
   aggravate,
   isCancelled,
@@ -367,8 +366,13 @@ export function castmu(
     if (cnt === 0) return false;
   }
 
-  // monster unable to cast spells?
-  if (isCancelled(ctx, monId) || mspecUsed(ctx, monId) || !ml) {
+  // monster unable to cast spells? (or it has seen her resist the attack's damage type)
+  if (
+    isCancelled(ctx, monId) ||
+    mspecUsed(ctx, monId) ||
+    !ml ||
+    mSeenres(ctx, monId, cvtAdtypToMseenres(atk.ad))
+  ) {
     cursetxt(ctx, mon, isUndirectedSpell(spellnum), aim);
     return false;
   }
@@ -430,8 +434,12 @@ export function castmu(
     say(ctx, 'mcastu.missiles');
     if (hasProp(getPlayer(ctx.state), P.ANTIMAGIC)) {
       say(ctx, 'mcastu.missiles_bounce');
+      monstseesu(ctx, M_SEEN.magr);
       dmg = 0;
-    } else dmg = ctx.rng.d(Math.trunc(ml / 2) + 1, 6);
+    } else {
+      dmg = ctx.rng.d(Math.trunc(ml / 2) + 1, 6);
+      monstunseesu(ctx, M_SEEN.magr);
+    }
     // shower of magic missiles scuffs an engraving
     if (hp) monSpellHitsSpot(ctx, 'magic_missile', hp.x, hp.y);
   } else if (isSpellAttack(atk)) {
@@ -457,7 +465,10 @@ function mCureSelf(ctx: Ctx, mon: Entity, dmg: number): number {
 
 /** ref: src/mcastu.c mcast_psi_bolt(): magic resistance halves it */
 function mcastPsiBolt(ctx: Ctx, dmg: number): number {
-  if (hasProp(getPlayer(ctx.state), P.ANTIMAGIC)) dmg = Math.trunc((dmg + 1) / 2);
+  if (hasProp(getPlayer(ctx.state), P.ANTIMAGIC)) {
+    monstseesu(ctx, M_SEEN.magr);
+    dmg = Math.trunc((dmg + 1) / 2);
+  } else monstunseesu(ctx, M_SEEN.magr);
   if (dmg <= 5) say(ctx, 'mcastu.psi.slight');
   else if (dmg <= 10) say(ctx, 'mcastu.psi.fire');
   else if (dmg <= 20) say(ctx, 'mcastu.psi.aches');
@@ -470,6 +481,7 @@ function mcastStunYou(ctx: Ctx): void {
   const hero = getPlayer(ctx.state);
   const stunned = hasProp(hero, P.STUNNED);
   if (hasProp(hero, P.ANTIMAGIC) || hasProp(hero, P.FREE_ACTION)) {
+    monstseesu(ctx, M_SEEN.magr);
     if (!stunned) youFeel(ctx, 'mcastu.disoriented');
     makeStunned(ctx, 1, false);
   } else {
@@ -479,12 +491,14 @@ function mcastStunYou(ctx: Ctx): void {
       ctx.rng.d((hero.c.attributes?.dex ?? 10) < 12 ? 6 : 4, 4),
     );
     makeStunned(ctx, timeoutLeft(ctx.state, hero, P.STUNNED) + dmg, false);
+    monstunseesu(ctx, M_SEEN.magr);
   }
 }
 
 /** ref: src/mcastu.c mcast_weaken_you(): drains rnd(m_lev - 6) Str (at least 1) */
 function mcastWeakenYou(ctx: Ctx, mon: Entity): void {
   if (hasProp(getPlayer(ctx.state), P.ANTIMAGIC)) {
+    monstseesu(ctx, M_SEEN.magr);
     youFeel(ctx, 'mcastu.momentarily_weakened');
     return;
   }
@@ -493,6 +507,7 @@ function mcastWeakenYou(ctx: Ctx, mon: Entity): void {
   if (dmg < 1) dmg = 1; // paranoia since only chosen when m_lev is high
   dmg = maybeHalfSpell(ctx.state, dmg);
   losestr(ctx, ctx.rng.rnd(dmg), '@killer.strength_loss');
+  monstunseesu(ctx, M_SEEN.magr);
 }
 
 /**
@@ -513,7 +528,10 @@ function mcastFirePillar(ctx: Ctx): number {
   const hero = getPlayer(ctx.state);
   say(ctx, 'mcastu.fire_pillar');
   const origDmg = ctx.rng.d(8, 6);
-  const dmg = maybeHalfSpell(ctx.state, hasProp(hero, P.FIRE_RES) ? 0 : origDmg);
+  const fireRes = hasProp(hero, P.FIRE_RES);
+  if (fireRes) monstseesu(ctx, M_SEEN.fire);
+  else monstunseesu(ctx, M_SEEN.fire);
+  const dmg = maybeHalfSpell(ctx.state, fireRes ? 0 : origDmg);
   burnAwaySlime(ctx);
   erodeArmor(ctx, hero.id, 'burn'); // burnarmor()
   // item destruction dmg
@@ -535,8 +553,16 @@ function mcastLightning(ctx: Ctx): number {
   say(ctx, 'mcastu.lightning');
   const reflects = ureflects(ctx, 'mcastu.bounces');
   const origDmg = ctx.rng.d(8, 6);
-  if (reflects) return 0;
-  const dmg = maybeHalfSpell(ctx.state, hasProp(hero, P.SHOCK_RES) ? 0 : origDmg);
+  if (reflects) {
+    monstseesu(ctx, M_SEEN.refl);
+    return 0;
+  }
+  const shockRes = hasProp(hero, P.SHOCK_RES);
+  if (shockRes) {
+    monstunseesu(ctx, M_SEEN.refl);
+    monstseesu(ctx, M_SEEN.elec);
+  } else monstunseesu(ctx, M_SEEN.elec | M_SEEN.refl);
+  const dmg = maybeHalfSpell(ctx.state, shockRes ? 0 : origDmg);
   destroyItems(ctx, hero.id, 'elec', origDmg);
   if (ctx.state.gameOver) return 0;
   const p = hero.c.pos;
@@ -636,11 +662,13 @@ function mcastParalyze(ctx: Ctx, mon: Entity): number {
   const helpless = hero.c.helpless;
   let dmg: number;
   if (hasProp(hero, P.ANTIMAGIC) || hasProp(hero, P.FREE_ACTION)) {
+    monstseesu(ctx, M_SEEN.magr);
     if (!helpless) say(ctx, 'mcastu.stiffen');
     dmg = 1; // to produce nomul(-1), not actual damage
   } else {
     if (!helpless) say(ctx, 'mcastu.frozen');
     dmg = maybeHalfSpell(ctx.state, 4 + (mon.c.monster?.level ?? 0));
+    monstunseesu(ctx, M_SEEN.magr);
   }
   const finish = { key: 'eat.can_move_again' };
   if (!helpless) nomulNow(ctx, dmg, 'helpless.paralyzed_monster', finish);
@@ -664,6 +692,7 @@ function mcastParalyze(ctx: Ctx, mon: Entity): number {
 function mcastConfuseYou(ctx: Ctx, mon: Entity): void {
   const hero = getPlayer(ctx.state);
   if (hasProp(hero, P.ANTIMAGIC)) {
+    monstseesu(ctx, M_SEEN.magr);
     youFeel(ctx, 'mcastu.dizzy');
     return;
   }
@@ -672,11 +701,15 @@ function mcastConfuseYou(ctx: Ctx, mon: Entity): void {
   makeConfused(ctx, timeoutLeft(ctx.state, hero, P.CONFUSION) + dmg, true);
   if (hasProp(hero, P.HALLUC)) youFeel(ctx, oldprop ? 'mcastu.trippier' : 'mcastu.trippy');
   else youFeel(ctx, oldprop ? 'mcastu.more_confused' : 'mcastu.confused');
+  monstunseesu(ctx, M_SEEN.magr);
 }
 
 /** ref: src/mcastu.c mcast_open_wounds(): magic resistance halves it */
 function mcastOpenWounds(ctx: Ctx, dmg: number): number {
-  if (hasProp(getPlayer(ctx.state), P.ANTIMAGIC)) dmg = Math.trunc((dmg + 1) / 2);
+  if (hasProp(getPlayer(ctx.state), P.ANTIMAGIC)) {
+    monstseesu(ctx, M_SEEN.magr);
+    dmg = Math.trunc((dmg + 1) / 2);
+  } else monstunseesu(ctx, M_SEEN.magr);
   if (dmg <= 5) say(ctx, 'mcastu.wounds.itches');
   else if (dmg <= 10) say(ctx, 'mcastu.wounds.appear');
   else if (dmg <= 20) say(ctx, 'mcastu.wounds.severe');

@@ -14,7 +14,8 @@ import { animateStatue, registerStatues } from './statue';
 import { registerShuffle } from './o_init';
 import { registerStone } from './stone';
 import { nameItem } from './objnam';
-import { registerProps } from './props';
+import { registerProps, setLostWornProp } from './props';
+import { monstunseesuProp } from './musestate';
 import { registerDeaf } from './deaf';
 import { registerArtiGlow } from './artiglow';
 import { registerPerception } from './perception';
@@ -268,6 +269,7 @@ export const vanillaMod: Mod = {
     setReviveNewcham((ctx, mon, form) => void newcham(ctx, mon, form)); // cant_revive()'s doppelganger
     setReviveCorpse(reviveCorpse); // a Rider's corpse handled (rider_corpse_revival())
     setPrayAnimateStatue((ctx, st, x, y) => animateStatue(ctx, st, x, y, 'spell').mon !== null); // pray_revive()
+    setLostWornProp(monstunseesuProp); // setworn()/setnotworn()'s monstunseesu_prop()
     registerSounds(api); // dosounds() before do_storms(), as moveloop_core()
     registerStorms(api); // do_storms() before gethungry(), as moveloop_core()
     registerHunger(api);

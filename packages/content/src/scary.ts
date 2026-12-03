@@ -4,9 +4,9 @@
 // teleport.
 // ref: src/monmove.c onscary()
 //
-// Not ported: minions and the Riders (none exist),
-// the endgame (none), goodpos_onscary() for new monsters and enexto() (GP_CHECKSCARY: only
-// rloc_pos_ok() checks).
+// goodposOnscary()/scaryOn() are goodpos()'s GP_CHECKSCARY for a new monster's type (makemon()
+// and enexto() in generation.ts).
+// ref: src/teleport.c goodpos_onscary()
 import {
   cellIndex,
   getLevel,
@@ -14,6 +14,7 @@ import {
   type DefId,
   type Entity,
   type Level,
+  type MonsterDef,
   type Pos,
   floorItemsOn,
   entitiesAt,
@@ -33,6 +34,9 @@ import { isLminion } from './emin';
 export const SCR_SCARE_MONSTER: DefId = 'nh:scroll_of_scare_monster';
 
 const MINOTAUR: DefId = 'nh:minotaur';
+
+/** ref: include/mondata.h is_rider() */
+const RIDERS: readonly DefId[] = ['nh:death', 'nh:pestilence', 'nh:famine'];
 
 /** Directly resistant to any scaring (is_lminion(), the Angel, the Riders; Rodney: iswiz). */
 const RESISTS_ALL: readonly DefId[] = ['nh:angel', 'nh:death', 'nh:pestilence', 'nh:famine'];
@@ -135,4 +139,55 @@ export function onscary(
     inHell(ctx.state, level) ||
     inEndgame(ctx.state, level)
   );
+}
+
+/**
+ * Whether (x, y) of `level` scares a new monster of type `def` (no monster yet, so a simpler test
+ * than onscary()): never humans, Angels, the Riders or uniques; an altar scares a vampire; a
+ * scroll of scare monster scares the rest; then Elbereth (not in Gehennom or the endgame, not
+ * minotaurs or eyeless kinds), wherever it is engraved. `cells` may pass scareCells() of `level`.
+ * ref: src/teleport.c goodpos_onscary()
+ */
+export function goodposOnscary(
+  ctx: Pick<Ctx, 'state'>,
+  level: Level,
+  x: number,
+  y: number,
+  def: MonsterDef,
+  cells?: Set<number>,
+): boolean {
+  const ch = def.glyph.ch;
+  // onscary() checks Angels and lawful minions; this oversimplifies
+  if (ch === '@' || ch === 'A' || RIDERS.includes(def.id) || def.genFlags.includes('uniq'))
+    return false;
+  // onscary() checks for vampshifted vampire bats/fog clouds/wolves too
+  if (ch === 'V' && isAltarAt(ctx, level, x, y)) return true;
+  // scare monster scroll doesn't have any of the below restrictions, being its own source of power
+  if ((cells ?? scareCells(ctx, level)).has(cellIndex(level, x, y))) return true;
+  // engraved Elbereth doesn't work in Gehennom or the end-game
+  if (inHell(ctx.state, level) || inEndgame(ctx.state, level)) return false;
+  // creatures who don't (or can't) fear a written Elbereth and weren't caught by the minions check
+  if (def.id === MINOTAUR || def.flags.includes('noeyes')) return false;
+  return sengrAt(ctx, ELBERETH, level, x, y, true) !== null;
+}
+
+/**
+ * goodposOnscary() on `level` as a predicate for type `def`, or null when nothing there could
+ * scare it (no scroll of scare monster, no Elbereth, and it is no vampire that might fear an
+ * altar). The level is looked at once (at the first type asked about), for every type.
+ */
+export function scaryOn(
+  ctx: Pick<Ctx, 'state'>,
+  level: Level,
+): (def: MonsterDef) => ((x: number, y: number) => boolean) | null {
+  let cells: Set<number> | null = null;
+  let any = false;
+  return (def) => {
+    if (!cells) {
+      cells = scareCells(ctx, level);
+      any = anyScare(ctx, level, cells);
+    }
+    const c = cells;
+    return !any && def.glyph.ch !== 'V' ? null : (x, y) => goodposOnscary(ctx, level, x, y, def, c);
+  };
 }

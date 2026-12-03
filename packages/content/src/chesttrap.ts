@@ -29,6 +29,7 @@ import { dofiretrap } from './magictrap';
 import { xnameOf, zorkmids } from './objnam';
 import { P, hasProp, makeHallucinated, makeStunned, timeoutLeft } from './props';
 import { makeAngryShk, stolenValue } from './shk';
+import { M_SEEN, monstseesu, monstunseesu } from './musestate';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -96,8 +97,9 @@ export function chestTrap(ctx: Ctx, box: Entity, part: BodyPart, disarm: boolean
       say(ctx, 'ctrap.jolted');
       if (hasProp(hero, P.SHOCK_RES)) {
         say(ctx, 'ctrap.not_affected'); // no shieldeff()
+        monstseesu(ctx, M_SEEN.elec);
         dmg = 0;
-      }
+      } else monstunseesu(ctx, M_SEEN.elec);
       destroyItems(ctx, hero.id, 'elec', orig);
       if (dmg && !ctx.state.gameOver) losehp(ctx, dmg, '@killer.electric_shock');
     } else if (n >= 3) {

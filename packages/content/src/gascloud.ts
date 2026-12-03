@@ -25,8 +25,7 @@
 // form (themerms.lua's cloud room: a harmless cloud that never ages).
 // ref: src/region.c create_gas_cloud_selection(); src/sp_lev.c lspo_gas_cloud()
 //
-// Not ported: monstseesu() (monsters do not learn her resistances); body_part()
-// (always "eyes" and "lungs").
+// Not ported: body_part() (always "eyes" and "lungs").
 import { youSee } from './hear';
 import { deaf } from './deaf';
 import {
@@ -79,6 +78,7 @@ import {
   type GasCloud,
 } from './region';
 import { heroForm } from './upoly';
+import { M_SEEN, monstseesu, monstunseesu } from './musestate';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -300,9 +300,11 @@ function heroInside(ctx: Ctx, cloud: GasCloud): void {
     let dam = maybeHalfPhys(ctx.state, ctx.rng.rnd(cloud.damage) + 5);
     if (halfGasDamage(ctx.state)) dam = Math.trunc((dam + 1) / 2); // worn towel
     losehp(ctx, dam, '@killer.gas_cloud');
+    monstunseesu(ctx, M_SEEN.poison);
   } else {
     say(ctx, 'gascloud.cough');
     wakeNearto(ctx, u.x, u.y, 2);
+    monstseesu(ctx, M_SEEN.poison);
   }
 }
 

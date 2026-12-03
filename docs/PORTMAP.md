@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-283 NetHack files, 7615 citations.
+283 NetHack files, 7632 citations.
 
 ## dat/Arc-fila.lua
 
@@ -815,7 +815,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `is_placeholder()`: `packages/content/src/newcham.ts`
 - `is_prince()`: `packages/content/src/mondata.ts`
 - `is_reviver()`: `packages/content/src/revive.ts`
-- `is_rider()`: `packages/content/src/mondata.ts`, `packages/content/src/omonst.ts`
+- `is_rider()`: `packages/content/src/mondata.ts`, `packages/content/src/omonst.ts`, `packages/content/src/scary.ts`
 - `is_shapeshifter()`: `packages/content/src/chamstate.ts`
 - `is_silent()`: `packages/content/src/potionhit.ts`
 - `is_swimmer()`: `packages/content/src/mondata.ts`
@@ -892,6 +892,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `m_ap_type()`: `packages/content/src/mimicstate.ts`
 - `monmax_difficulty()`: `packages/content/src/generation.ts`
 - `monmin_difficulty()`: `packages/content/src/generation.ts`
+- `monstunseesu_prop()`: `packages/content/src/musestate.ts`
 - `vampshifted()`: `packages/content/src/chamstate.ts`
 
 ## include/monsters.h
@@ -2690,7 +2691,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `can_blow()`: `packages/content/src/music.ts`
 - `can_chant()`: `packages/content/src/turn.ts`
 - `can_track()`: `packages/content/src/monmove.ts`
-- `cvt_adtyp_to_mseenres()`: `packages/content/src/mthrowu.ts`
+- `cvt_adtyp_to_mseenres()`: `packages/content/src/musestate.ts`
+- `cvt_prop_to_mseenres()`: `packages/content/src/musestate.ts`
 - `defended()`: `packages/content/src/artidef.ts`
 - `dmgtype()`: `packages/content/src/omonst.ts`
 - `gender()`: `packages/content/src/gender.ts`
@@ -3785,6 +3787,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `enexto()`: `packages/content/src/generation.ts`, `packages/core/src/engine.ts`
 - `enexto_core()`: `packages/content/src/generation.ts`
 - `goodpos()`: `packages/content/src/dokick.ts`, `packages/content/src/generation.ts`, `packages/content/src/liquid.ts`, `packages/content/src/teleport.ts`, `packages/content/src/uwater.ts`, `packages/core/src/engine.ts`, `packages/testkit/src/invariants.ts`
+- `goodpos_onscary()`: `packages/content/src/scary.ts`
 - `level_tele()`: `packages/content/src/trap.en.ts`, `packages/content/src/trap.ts`, `packages/content/src/wizard/levelport.ts`
 - `level_tele_trap()`: `packages/content/src/trap.en.ts`, `packages/content/src/trap.ts`
 - `m_blocks_teleporting()`: `packages/content/src/teleport.ts`
@@ -3951,6 +3954,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `trapeffect_pit()`: `packages/content/src/trap.en.ts`, `packages/content/src/trap.ts`
 - `trapeffect_poly_trap()`: `packages/content/src/polyself.en.ts`, `packages/content/src/polyself.ts`
 - `trapeffect_rolling_boulder_trap()`: `packages/content/src/rollboulder.ts`, `packages/content/src/trap.en.ts`
+- `trapeffect_slp_gas_trap()`: `packages/content/src/trap.ts`
 - `trapeffect_statue_trap()`: `packages/content/src/statue.ts`
 - `trapeffect_vibrating_square()`: `packages/content/src/trap.en.ts`, `packages/content/src/trap.ts`
 - `trapeffect_web()`: `packages/content/src/trap.ts`
@@ -4035,18 +4039,23 @@ whole. A missing function may still be ported under a citation this parser canno
 - `known_hitum()`: `packages/content/src/combat.ts`
 - `m_slips_free()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_()`: `packages/content/src/adtyping.en.ts`, `packages/content/src/mhitm.en.ts`, `packages/content/src/resist.en.ts`
+- `mhitm_ad_acid()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_blnd()`: `packages/content/src/adtyping.ts`, `packages/content/src/mstate.ts`
+- `mhitm_ad_cold()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_deth()`: `packages/content/src/adtyping.ts`, `packages/content/src/rider.en.ts`
 - `mhitm_ad_dgst()`: `packages/content/src/adtyping.ts`, `packages/content/src/dog.ts`, `packages/content/src/rider.en.ts`
 - `mhitm_ad_drin()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_drli()`: `packages/content/src/adtyping.ts`
+- `mhitm_ad_elec()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_famn()`: `packages/content/src/adtyping.ts`, `packages/content/src/rider.en.ts`
+- `mhitm_ad_fire()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_halu()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_heal()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_legs()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_pest()`: `packages/content/src/adtyping.ts`, `packages/content/src/rider.en.ts`
 - `mhitm_ad_phys()`: `packages/content/src/adtyping.en.ts`, `packages/content/src/combat.ts`, `packages/content/src/silver.ts`
 - `mhitm_ad_samu()`: `packages/content/src/adtyping.ts`
+- `mhitm_ad_slee()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_slim()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_ssex()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_ston()`: `packages/content/src/adtyping.ts`, `packages/content/src/stoning.en.ts`
@@ -4255,6 +4264,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mon_adjust_speed()`: `packages/content/src/mcalcmove.ts`, `packages/content/src/mstate.ts`
 - `mon_break_armor()`: `packages/content/src/breakarm.ts`
 - `mon_set_minvis()`: `packages/content/src/invis.ts`
+- `monstunseesu_prop()`: `packages/content/src/props.ts`
+- `setnotworn()`: `packages/content/src/props.ts`
 - `setworn()`: `packages/content/src/jewelry.ts`, `packages/content/src/props.ts`, `packages/content/src/quiver.ts`, `packages/content/src/roleplay.ts`, `packages/content/src/wield.ts`
 - `update_mon_extrinsics()`: `packages/content/src/invis.ts`, `packages/content/src/mcalcmove.ts`
 - `w_blocks()`: `packages/content/src/props.ts`

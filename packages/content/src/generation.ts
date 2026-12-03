@@ -40,8 +40,11 @@ import {
   isEarthLevel,
   isFireLevel,
   isHomeElemental,
+  isKnox,
   isRogueLevel,
+  isStronghold,
   isWaterLevel,
+  inVladsTower,
   madeLevelFlags,
   strongholdDepth,
 } from './levelflags';
@@ -53,7 +56,8 @@ import { BELL_OF_OPENING, CANDELABRUM, uHave } from './uhave';
 import { isQuestLeader, isQuestNemesis, questGender, questMonDef, questRole } from './questmon';
 import { setQuest } from './queststate';
 import { monLearnsTraps } from './trapstate';
-import { protFromShapeChangers } from './props';
+import { P, hasProp, protFromShapeChangers } from './props';
+import { scaryOn } from './scary';
 import { setMinvis } from './invis';
 import { mInAir, monLiquidOk } from './liquid';
 import {
@@ -76,7 +80,7 @@ import {
   upperSym,
 } from './mondata';
 import { noOfWizards, setIsWiz, WIZARD_OF_YENDOR } from './wizstate';
-import { setMspeed, setStrat } from './mstate';
+import { setMspeed, setStrat, setWandExp } from './mstate';
 import { setMonFemale } from './gender';
 import { setEmin } from './emin';
 import type { Aligntyp } from './aligntyp';
@@ -418,10 +422,14 @@ export function gpMon(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity | MonsterDef
   return { def: mon, inAir: isFlyer(mon) || isFloater(mon) };
 }
 
+/** GP_CHECKSCARY's test for one type (scary.ts goodposOnscary()), or null for no check. */
+type ScaryFn = ((x: number, y: number) => boolean) | null;
+
 /**
  * ref: src/teleport.c goodpos(): nobody (and no boulder) there, passable and not a closed door.
  * Water and lava take a creature only as monLiquidOk() says (an eel out of water draws its
  * `rn2(13)`); with no creature (C's null `mtmp`) they are never good (not ACCESSIBLE()).
+ * `scary` is GP_CHECKSCARY: a creature is not put where it would be scared.
  */
 function goodpos(
   ctx: Pick<Ctx, 'rng' | 'defs'>,
@@ -431,6 +439,7 @@ function goodpos(
   x: number,
   y: number,
   mon: GpMon | null,
+  scary: ScaryFn = null,
 ): boolean {
   if (!inBounds(level, x, y)) return false;
   const i = cellIndex(level, x, y);
@@ -438,6 +447,8 @@ function goodpos(
   const t = level.cells[i] ?? 0;
   if (mon) {
     if (!monLiquidOk(ctx, level, x, y, mon.def, mon.inAir)) return false;
+    // avoid onscary() if caller has specified that restriction
+    if (scary?.(x, y)) return false;
   } else if ((rules.liquid[t] ?? null) !== null) return false;
   return rules.passable[t] === true && !rules.closedDoor[t];
 }
@@ -483,15 +494,16 @@ export function rlocPos(
 
 /**
  * The nearest good square to `from`: rings of increasing Chebyshev radius, each searched in
- * random order. ref: src/teleport.c enexto_core() (collect_coords)
+ * random order; `scary` as goodpos(). ref: src/teleport.c enexto_core() (collect_coords)
  */
-function enexto(
+function enextoCore(
   ctx: Ctx,
   level: Level,
   rules: CellRules,
   taken: Set<number>,
   from: Pos,
   mon: GpMon | null,
+  scary: ScaryFn = null,
 ): Pos | null {
   const maxR = Math.max(level.width, level.height);
   for (let r = 1; r <= maxR; r++) {
@@ -505,9 +517,28 @@ function enexto(
       ring[i] = ring[j] as Pos;
       ring[j] = t;
     }
-    for (const p of ring) if (goodpos(ctx, level, rules, taken, p.x, p.y, mon)) return p;
+    for (const p of ring) if (goodpos(ctx, level, rules, taken, p.x, p.y, mon, scary)) return p;
   }
   return null;
+}
+
+/**
+ * enexto(): the nearest good square, first one where the creature would not be scared, then any.
+ * ref: src/teleport.c enexto() (enexto_core() with GP_CHECKSCARY, then without)
+ */
+function enexto(
+  ctx: Ctx,
+  level: Level,
+  rules: CellRules,
+  taken: Set<number>,
+  from: Pos,
+  mon: GpMon | null,
+): Pos | null {
+  const scary = mon ? scaryOn(ctx, level)(mon.def) : null;
+  return (
+    (scary ? enextoCore(ctx, level, rules, taken, from, mon, scary) : null) ??
+    enextoCore(ctx, level, rules, taken, from, mon)
+  );
 }
 
 /**
@@ -539,7 +570,9 @@ export function mnextoPos(
  * A random square for a new monster, out of the hero's sight.
  * ref: src/makemon.c makemon_rnd_goodpos(): 50 random tries, then a scan of the whole map
  * (first skipping visible squares, then not). Coordinates exclude the outermost columns/rows
- * like NetHack's rn1(COLNO-3, 2) / rn2(ROWNO).
+ * like NetHack's rn1(COLNO-3, 2) / rn2(ROWNO). The tries keep the creature off squares that would
+ * scare it (`scary`, GP_CHECKSCARY); the scans do not, unless the level is being made or she is
+ * blind (`keepScary`: then only the second scan runs).
  */
 function randomGoodPos(
   ctx: Ctx,
@@ -547,6 +580,8 @@ function randomGoodPos(
   rules: CellRules,
   taken: Set<number>,
   mon: GpMon | null,
+  scary: ScaryFn = null,
+  keepScary = false,
 ): Pos | null {
   const sees = (x: number, y: number): boolean =>
     level.id === ctx.state.currentLevel && isVisible(ctx.state, cellIndex(level, x, y));
@@ -555,15 +590,18 @@ function randomGoodPos(
   for (let tries = 0; tries < 50; tries++) {
     nx = 1 + ctx.rng.rn2(Math.max(1, level.width - 3));
     ny = ctx.rng.rn2(level.height);
-    if (!sees(nx, ny) && goodpos(ctx, level, rules, taken, nx, ny, mon)) return { x: nx, y: ny };
+    if (!sees(nx, ny) && goodpos(ctx, level, rules, taken, nx, ny, mon, scary))
+      return { x: nx, y: ny };
   }
-  for (let pass = 0; pass < 2; pass++) {
+  // "perhaps should be a 3rd pass"
+  const scanScary = keepScary ? scary : null;
+  for (let pass = keepScary ? 1 : 0; pass < 2; pass++) {
     for (let dx = 0; dx < level.width; dx++)
       for (let dy = 0; dy < level.height; dy++) {
         const x = (dx + nx) % level.width;
         const y = (dy + ny) % level.height;
         if (pass === 0 && sees(x, y)) continue;
-        if (goodpos(ctx, level, rules, taken, x, y, mon)) return { x, y };
+        if (goodpos(ctx, level, rules, taken, x, y, mon, scanScary)) return { x, y };
       }
   }
   return null;
@@ -648,6 +686,10 @@ export function makemon(
 
   // goodpos() for the given type (`fakemon`), or none for a random one: no water or lava
   const gm = def ? gpMon(ctx, def) : null;
+  // GP_CHECKSCARY: a new monster is not put where it would be scared (a random spot's tries, the
+  // spot next to a taken one, a random type's fit), where the level lets that matter
+  const scaryOf = scaryOn(ctx, level);
+  const scary = def ? scaryOf(def) : null;
   // goodpos()'s GP_AVOID_MONPOS: the exclusion areas count as taken (not for MON_AT() below)
   const avoid = withExclusions(ctx, level, taken);
   let at: Pos;
@@ -658,6 +700,8 @@ export function makemon(
       rules,
       withSokobanTraps(level, withBoulders(ctx, level, avoid, gm)),
       gm,
+      scary,
+      opts.inMklev === true || hasProp(getPlayer(ctx.state), P.BLINDED),
     );
     if (!p) return null;
     at = p;
@@ -666,7 +710,14 @@ export function makemon(
     !(opts.onHero && onlyHeroAt(ctx, level, pos))
   ) {
     if (!opts.adjacentOk) return null;
-    const p = enexto(ctx, level, rules, withBoulders(ctx, level, avoid, gm), pos, gm);
+    // with GP_CHECKSCARY; next to her (not while the level is made) also without
+    const near = withBoulders(ctx, level, avoid, gm);
+    const hp = getPlayer(ctx.state).c.pos;
+    const byyou =
+      hp?.level === level.id && hp.x === pos.x && hp.y === pos.y && opts.inMklev !== true;
+    const p =
+      enextoCore(ctx, level, rules, near, pos, gm, scary) ??
+      (byyou && scary ? enextoCore(ctx, level, rules, near, pos, gm) : null);
     if (!p) return null;
     at = p;
   } else at = pos;
@@ -690,7 +741,7 @@ export function makemon(
     } while (
       ++tryct <= 50 &&
       ((tryct === 1 && throwsRocks(mdef) && inSokoban) ||
-        !goodpos(ctx, level, rules, avoid, at.x, at.y, gpMon(ctx, mdef)))
+        !goodpos(ctx, level, rules, avoid, at.x, at.y, gpMon(ctx, mdef), scaryOf(mdef)))
     );
   }
   if (!mdef) return null;
@@ -727,8 +778,26 @@ export function makemon(
   // (leader_m_id); quest leaders and nemeses know about all trap types
   const qdef = questMonDef(ctx.state, mdef);
   if (isQuestLeader(ctx.state, mdef.id)) setQuest(ctx, { leaderId: id });
+  // know about traps in Sokoban, about trap doors in the Castle (ref: makemon())
+  const mindless = mdef.flags.includes('mindless');
+  if (level.dungeon === SOKOBAN_BRANCH && !mindless) {
+    monLearnsTraps(ctx, id, 'nh:pit');
+    monLearnsTraps(ctx, id, 'nh:hole');
+  }
+  const stronghold = isStronghold(ctx.state, level);
+  if (stronghold && !mindless) monLearnsTraps(ctx, id, 'nh:trap_door');
   if (qdef.sound === 'leader' || qdef.sound === 'nemesis')
     for (const t of ctx.defs.traps) monLearnsTraps(ctx, id, t.id);
+  // locations where monsters are already experienced with wands (ref: makemon())
+  if (
+    stronghold ||
+    isKnox(level) ||
+    inEndgame(ctx.state, level) ||
+    inHell(ctx.state, level) ||
+    inVladsTower(ctx.state, level) ||
+    inQuest(ctx.state, level)
+  )
+    setWandExp(ctx, id);
 
   // ref: makemon() switch (ptr->mlet): a mimic takes a disguise (set_mimic_sym()); snakes and
   // spiders made with the level get an object on their square and hide under it (hideunder()),

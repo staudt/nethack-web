@@ -85,6 +85,7 @@ import { deaf, makeDeaf } from './deaf';
 import { exercise } from './exercise';
 import { riding } from './steedstate';
 import { healLegs } from './legs';
+import { M_SEEN, monstseesu, monstunseesu } from './musestate';
 
 /**
  * ref: src/potion.c healup(): heals `nhp` and, if that goes past the maximum, raises the maximum
@@ -238,9 +239,12 @@ function peffectBooze(ctx: Ctx, p: Entity): Effect {
 function peffectSleeping(ctx: Ctx, p: Entity): Effect {
   const hero = heroEntity(ctx);
   const buc = p.c.item?.buc ?? 'uncursed';
-  if (hasProp(hero, P.SLEEP_RES) || hasProp(hero, P.FREE_ACTION)) msg(ctx, 'potion.yawn');
-  else {
+  if (hasProp(hero, P.SLEEP_RES) || hasProp(hero, P.FREE_ACTION)) {
+    monstseesu(ctx, M_SEEN.sleep);
+    msg(ctx, 'potion.yawn');
+  } else {
     msg(ctx, 'potion.fall_asleep');
+    monstunseesu(ctx, M_SEEN.sleep);
     const turns = ctx.rng.rn2(10) + 25 - 12 * bcsign(buc); // rn1(10, 25 - 12 * bcsign(otmp))
     nomulNow(ctx, turns, 'helpless.asleep', { key: 'eat.wake_up' });
   }

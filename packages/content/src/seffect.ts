@@ -83,6 +83,7 @@ import { losespells } from './spell';
 import { surfaceKey } from './terrain';
 import { pwOf, setPw, setUspell, uspellOf } from './uenergy';
 import { heroForm } from './upoly';
+import { M_SEEN, monstseesu, monstunseesu } from './musestate';
 
 const READ_ID: DefId = 'nh:read';
 
@@ -665,8 +666,10 @@ export function seffectFire(
     if (uinwater(ctx)) {
       say(ctx, 'scroll.fire.vaporize_little');
     } else if (hasProp(h, P.FIRE_RES)) {
+      monstseesu(ctx, M_SEEN.fire); // ref: src/read.c seffect_fire()
       say(ctx, blind(ctx) ? 'scroll.fire.pleasant_warmth' : 'scroll.fire.pretty_fire');
     } else {
+      monstunseesu(ctx, M_SEEN.fire);
       say(ctx, 'scroll.fire.burn_hands');
       losehp(ctx, 1, '@killer.scroll_of_fire');
     }

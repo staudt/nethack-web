@@ -91,6 +91,8 @@ export const prayMessagesEn: Record<string, string> = {
   'pray.water.some_of': 'Some of the potions on the altar glow {color} for a moment.',
   'pray.then_die': '"Then die, mortal!"',
   'pray.lightning': 'Suddenly, a bolt of lightning strikes you!',
+  'pray.reflect_unaffected': "For some reason you're unaffected.",
+  'pray.reflects': 'It reflects from your {what}.',
   // ref: src/pray.c desecrate_altar()
   'pray.air_charged': 'You feel the air around you grow charged...',
   'pray.noticed_you': 'Suddenly, you realize that {god} has noticed you...',

@@ -276,14 +276,15 @@ describe('the Plane of Fire', () => {
       expect(t).toContain('It is hot here.');
       const level = getLevel(state);
       expect(levelTemperature({ state, defs: engine.registry }, level)).toBe(1);
-      const heard: string[] = [];
+      const turns: string[][] = [];
       for (let i = 0; i < 30; i++) {
-        heard.push(
-          ...texts(engine.step(state, { type: 'mod', action: 'nh:waitanyway' }).events).filter(
-            (l) => l.includes('whoosh'),
+        turns.push(
+          texts(engine.step(state, { type: 'mod', action: 'nh:waitanyway' }).events).filter((l) =>
+            l.includes('whoosh'),
           ),
         );
       }
+      const heard = turns.flat();
       // the poison clouds (a steam vortex's vapor aside) rose from the lava
       const list = levelClouds(state, level.id).filter((c) => c.damage > 0);
       expect(list.length).toBeGreaterThan(0);
@@ -296,7 +297,8 @@ describe('the Plane of Fire', () => {
       }
       expect(heard.length).toBeGreaterThan(0);
       // Norep(): the same whoosh is not said on two turns running
-      expect(heard.length).toBeLessThan(30);
+      for (let i = 1; i < turns.length; i++)
+        for (const l of turns[i]!) expect(turns[i - 1]).not.toContain(l);
     }
   });
 });

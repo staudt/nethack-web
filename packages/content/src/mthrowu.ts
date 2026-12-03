@@ -39,7 +39,7 @@ import { flooreffects } from './flooreffects';
 import { stopOccupation } from './eat';
 import { gazemu, mdamageu } from './mhitu';
 import { cursetxt } from './mcastu';
-import { M_SEEN, mSeenres } from './musestate';
+import { M_SEEN, cvtAdtypToMseenres, mSeenres, monstseesu, monstunseesu } from './musestate';
 import {
   addToInventory,
   mksobj,
@@ -188,6 +188,7 @@ export function thitu(
   const isAcid = obj.def === ACID_VENOM;
   if (isAcid && hasProp(hero, P.ACID_RES)) {
     say(ctx, 'mthrow.acid_no_hurt');
+    monstseesu(ctx, M_SEEN.acid);
     return true;
   }
   if (ctx.defs.object(obj.def).class === 'potion') {
@@ -201,7 +202,10 @@ export function thitu(
     silverSearsYou(ctx);
     exercise(ctx, 'con', false);
   }
-  if (isAcid) say(ctx, 'mthrow.acid_burns');
+  if (isAcid) {
+    say(ctx, 'mthrow.acid_burns');
+    monstunseesu(ctx, M_SEEN.acid);
+  }
   mdamageu(ctx, dam, `@${obj.def}`); // losehp(dam, killer_xname(obj), KILLED_BY)
   exercise(ctx, 'str', false);
   return true;
@@ -988,8 +992,8 @@ function linedTarget(
  * (always against a monster, 1 time in 3 against the hero), and a sleep breath that will put
  * the hero to sleep waits rnd(20) more. Returns true when the attack counts as a hit.
  * AD_RBRE (the Chromatic Dragon) picks its type first (get_atkdam_type()).
- * ref: src/mthrowu.c breamm(), breamu(). Not ported: the monster's memory of her resistances and
- * reflection (m_seenres()), a pet's hunger.
+ * One that has seen her resist the breath's type or reflect does not bother (a hit for the caller).
+ * ref: src/mthrowu.c breamm(), breamu(). Not ported: a pet's hunger.
  */
 export function breamm(
   ctx: Ctx,
@@ -1013,6 +1017,13 @@ export function breamm(
     }
     return false;
   }
+  // if we've seen the actual resistance, don't bother, or if we're close by and they reflect,
+  // just jump the player
+  if (
+    utarget &&
+    (mSeenres(ctx, monId, cvtAdtypToMseenres(typ)) || mSeenres(ctx, monId, M_SEEN.refl))
+  )
+    return true;
   if (mspecUsed(ctx, monId) || !ctx.rng.rn2(3)) return false;
   const ray = BREATH_RAY[typ];
   if (!ray) return true; // impossible("Breath weapon %d used")
@@ -1090,18 +1101,6 @@ const BUZZ_RAY: Readonly<Partial<Record<AttackDef['ad'], Ray>>> = {
   elec: 'lightning',
 };
 
-/** ref: src/mondata.c cvt_adtyp_to_mseenres() */
-const MSEEN_OF: Readonly<Partial<Record<AttackDef['ad'], number>>> = {
-  magm: M_SEEN.magr,
-  fire: M_SEEN.fire,
-  cold: M_SEEN.cold,
-  slee: M_SEEN.sleep,
-  disn: M_SEEN.disint,
-  elec: M_SEEN.elec,
-  drst: M_SEEN.poison,
-  acid: M_SEEN.acid,
-};
-
 /** ref: src/mondata.c get_atkdam_type() rnd_breath_typ[]: AD_RBRE's random breath, in order */
 const RND_BREATH: readonly AttackDef['ad'][] = [
   'magm',
@@ -1128,7 +1127,7 @@ export function rangedAttkAvailable(ctx: Ctx, monId: EntityId, def: MonsterDef):
   for (const a of def.attacks) {
     if (!distanceAttk(a.at)) continue;
     const typ = a.ad === 'rbre' ? (RND_BREATH[ctx.rng.rn2(RND_BREATH.length)] ?? a.ad) : a.ad;
-    if (!mSeenres(ctx, monId, MSEEN_OF[typ] ?? 0)) return true;
+    if (!mSeenres(ctx, monId, cvtAdtypToMseenres(typ))) return true;
   }
   return false;
 }
@@ -1153,7 +1152,7 @@ export function buzzmuAvailable(ctx: Pick<Ctx, 'state'>, monId: EntityId, atk: A
   return (
     atk.at === 'magic' &&
     BUZZ_RAY[atk.ad] !== undefined &&
-    !mSeenres(ctx, monId, MSEEN_OF[atk.ad] ?? 0)
+    !mSeenres(ctx, monId, cvtAdtypToMseenres(atk.ad))
   );
 }
 
@@ -1177,7 +1176,7 @@ export function buzzmu(
   const mpos = mon?.c.pos;
   const hpos = getPlayer(ctx.state).c.pos;
   if (!ray || !mon || !mpos || !hpos) return false;
-  if (isCancelled(ctx, monId) || mSeenres(ctx, monId, MSEEN_OF[atk.ad] ?? 0)) {
+  if (isCancelled(ctx, monId) || mSeenres(ctx, monId, cvtAdtypToMseenres(atk.ad))) {
     cursetxt(ctx, mon, false, aim ?? { x: hpos.x, y: hpos.y });
     return false;
   }

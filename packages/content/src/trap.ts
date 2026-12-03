@@ -180,6 +180,7 @@ import { vaultRoom } from './vaultstate';
 import { isSwapWep, swapWep, uTwoweap } from './wield';
 import { exercise } from './exercise';
 import { recbranchMapseen } from './mapseen';
+import { M_SEEN, monstseesu, monstunseesu } from './musestate';
 
 /** The vanilla trap ids. */
 export const TRAP = {
@@ -1011,11 +1012,15 @@ function webYou(ctx: Ctx, levelId: string, trap: Trap, forced: boolean, msgok: b
 
 function sleepGasYou(ctx: Ctx, trap: Trap): void {
   seetrap(trap);
-  if (hasProp(heroEnt(ctx), P.SLEEP_RES)) say(ctx, 'trap.gas.enveloped');
-  else {
+  // ref: src/trap.c trapeffect_slp_gas_trap()
+  if (hasProp(heroEnt(ctx), P.SLEEP_RES)) {
+    say(ctx, 'trap.gas.enveloped');
+    monstseesu(ctx, M_SEEN.sleep);
+  } else {
     say(ctx, 'trap.gas.sleep');
     // ref: src/timeout.c fall_asleep(-rnd(25), TRUE)
     nomulNow(ctx, ctx.rng.rnd(25), 'helpless.asleep', { key: 'eat.wake_up' });
+    monstunseesu(ctx, M_SEEN.sleep);
   }
   steedintrap(ctx, trap, null); // her steed breathes it too
 }

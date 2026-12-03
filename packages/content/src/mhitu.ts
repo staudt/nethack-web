@@ -54,7 +54,14 @@ import { wakeNearto } from './noise';
 import { monNam, someMonNam } from './perception';
 import { dismountSteed, uSteed } from './steedstate';
 import { canseemon, monVisible } from './invis';
-import { monReflects } from './musestate';
+import {
+  M_SEEN,
+  cvtAdtypToMseenres,
+  mSeenres,
+  monReflects,
+  monstseesu,
+  monstunseesu,
+} from './musestate';
 import { rehumanize, uPolyStoneGolem, upolyd } from './upoly';
 import { exercise } from './exercise';
 import {
@@ -136,9 +143,10 @@ export function couldsee(ctx: Ctx, mon: Entity): boolean {
  * attack sequence. Medusa's gaze turns her to stone unless she cannot see it or resists (an
  * amulet of reflection turns it back on Medusa). ref: src/mhitu.c gazemu(). Not ported: the
  * AD_SLEE and AD_SLOW gazes (C compiles them only with PM_BEHOLDER,
- * which 3.7 does not define), the monster's memory of her resistances (m_seenres()).
+ * which 3.7 does not define). One that has seen her resist the gaze's damage type does not gaze.
  */
 export function gazemu(ctx: Ctx, mon: Entity, atk: AttackDef): number {
+  if (mSeenres(ctx, mon.id, cvtAdtypToMseenres(atk.ad))) return M_ATTK.MISS;
   const hero = getPlayer(ctx.state);
   const seen = canseemon(ctx, mon);
   const mcanseeu = seen && couldsee(ctx, mon) && mcansee(ctx, mon.id);
@@ -259,9 +267,10 @@ export function gazemu(ctx: Ctx, mon: Entity, atk: AttackDef): number {
           stopOccupation(ctx);
           if (hasProp(hero, P.FIRE_RES)) {
             say(ctx, 'mhitu.fire_not_hot');
+            monstseesu(ctx, M_SEEN.fire);
             ugolemeffects(ctx, 'fire', ctx.rng.d(12, 6));
             dmg = 0;
-          }
+          } else monstunseesu(ctx, M_SEEN.fire);
           burnAwaySlime(ctx);
           if (lev > ctx.rng.rn2(20)) erodeArmor(ctx, hero.id, 'burn'); // burnarmor()
           if (lev > ctx.rng.rn2(20)) {
@@ -484,10 +493,14 @@ export function gulpmu(ctx: Ctx, mon: Entity, atk: AttackDef): number {
     case 'acid':
       if (hasProp(hero, P.ACID_RES)) {
         say(ctx, 'engulf.harmless_goo');
+        // the monst[un]seesu calls in gulpmu are no-ops since the hero must be currently
+        // swallowed for the attack to hit
+        monstseesu(ctx, M_SEEN.acid);
         tmp = 0;
       } else {
         say(ctx, hasProp(hero, P.HALLUC) ? 'engulf.slimed' : 'engulf.slime_burns');
         exercise(ctx, 'str', false);
+        monstunseesu(ctx, M_SEEN.acid);
       }
       break;
     case 'blnd':
@@ -504,27 +517,36 @@ export function gulpmu(ctx: Ctx, mon: Entity, atk: AttackDef): number {
         say(ctx, 'engulf.crackles');
         if (hasProp(hero, P.SHOCK_RES)) {
           say(ctx, 'engulf.seem_unhurt');
+          monstseesu(ctx, M_SEEN.elec);
           ugolemeffects(ctx, 'elec', tmp);
           tmp = 0;
-        }
+        } else monstunseesu(ctx, M_SEEN.elec);
       } else tmp = 0;
       break;
     case 'cold':
       if (!mcan && ctx.rng.rn2(2)) {
         if (hasProp(hero, P.COLD_RES)) {
           youFeel(ctx, 'engulf.mildly_chilly');
+          monstseesu(ctx, M_SEEN.cold);
           ugolemeffects(ctx, 'cold', tmp);
           tmp = 0;
-        } else say(ctx, 'engulf.freezing');
+        } else {
+          say(ctx, 'engulf.freezing');
+          monstunseesu(ctx, M_SEEN.cold);
+        }
       } else tmp = 0;
       break;
     case 'fire':
       if (!mcan && ctx.rng.rn2(2)) {
         if (hasProp(hero, P.FIRE_RES)) {
           youFeel(ctx, 'engulf.mildly_hot');
+          monstseesu(ctx, M_SEEN.fire);
           ugolemeffects(ctx, 'fire', tmp);
           tmp = 0;
-        } else say(ctx, 'engulf.burning');
+        } else {
+          say(ctx, 'engulf.burning');
+          monstunseesu(ctx, M_SEEN.fire);
+        }
         burnAwaySlime(ctx);
       } else tmp = 0;
       break;

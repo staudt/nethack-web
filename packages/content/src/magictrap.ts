@@ -65,6 +65,7 @@ import { atQuestEntrance, inQuest, isQstart } from './levelflags';
 import { polyGender } from './gender';
 import { deaf, incrDeaf } from './deaf';
 import { youHear } from './hear';
+import { M_SEEN, monstseesu, monstunseesu } from './musestate';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -114,8 +115,10 @@ export function dofiretrap(ctx: Ctx, box?: Entity): void {
   if (box) say(ctx, 'fire.tower_bursts', { box: xnameOf(ctx.state, ctx.defs, box) });
   else say(ctx, 'fire.tower_erupts', { surface: surfaceKey(ctx, level, p.x, p.y) });
   if (hasProp(hero, P.FIRE_RES)) {
+    monstseesu(ctx, M_SEEN.fire); // ref: src/trap.c dofiretrap()
     num = ctx.rng.rn2(2); // shieldeff() is not shown
   } else if (upolyd(ctx.state)) {
+    monstunseesu(ctx, M_SEEN.fire);
     num = origDmg;
     const mh = hero.c.hp;
     const form = heroForm(ctx);
@@ -136,6 +139,7 @@ export function dofiretrap(ctx: Ctx, box?: Entity): void {
     }
   } else {
     const hp = hero.c.hp;
+    monstunseesu(ctx, M_SEEN.fire);
     num = ctx.rng.d(2, 4);
     if (hp) {
       const uhpmin = Math.max(hero.c.experience?.level ?? 1, 1); // minuhpmax(1)

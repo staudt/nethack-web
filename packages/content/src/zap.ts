@@ -120,7 +120,7 @@ import {
   setCancelled,
   setMblinded,
 } from './mstate';
-import { mcureblindness } from './musestate';
+import { M_SEEN, mcureblindness, monstseesu, monstunseesu } from './musestate';
 import { wakeNearto } from './noise';
 import { discover, isKnown } from './o_init';
 import { moreExperienced } from './urexp';
@@ -2218,13 +2218,16 @@ export function zapyourself(ctx: Ctx, src: ZapSource, ordinary = true): number {
     case WAN.striking:
     case SPE.forceBolt:
       learnIt = true;
-      if (antimagic(ctx)) say(ctx, 'zap.boing');
-      else {
+      if (antimagic(ctx)) {
+        say(ctx, 'zap.boing');
+        monstseesu(ctx, M_SEEN.magr);
+      } else {
         if (ordinary) {
           say(ctx, 'zap.self.bash');
           damage = ctx.rng.d(2, 12);
         } else damage = ctx.rng.d(1 + speOf(src), 6);
         exercise(ctx, 'str', false);
+        monstunseesu(ctx, M_SEEN.magr);
       }
       break;
     case WAN.lightning: {
@@ -2234,8 +2237,10 @@ export function zapyourself(ctx: Ctx, src: ZapSource, ordinary = true): number {
         say(ctx, 'zap.self.shock');
         damage = orig;
         exercise(ctx, 'con', false);
+        monstunseesu(ctx, M_SEEN.elec);
       } else {
         say(ctx, 'zap.self.unharmed');
+        monstseesu(ctx, M_SEEN.elec);
         ugolemeffects(ctx, 'elec', orig);
       }
       destroyItems(ctx, h.id, 'elec', orig);
@@ -2248,10 +2253,12 @@ export function zapyourself(ctx: Ctx, src: ZapSource, ordinary = true): number {
       const orig = ctx.rng.d(12, 6);
       if (hasProp(h, P.FIRE_RES)) {
         say(ctx, 'zap.self.warm');
+        monstseesu(ctx, M_SEEN.fire);
         ugolemeffects(ctx, 'fire', orig);
       } else {
         say(ctx, 'zap.self.afire');
         damage = orig;
+        monstunseesu(ctx, M_SEEN.fire);
       }
       burnAwaySlime(ctx);
       erodeArmor(ctx, h.id, 'burn'); // burnarmor()
@@ -2264,20 +2271,25 @@ export function zapyourself(ctx: Ctx, src: ZapSource, ordinary = true): number {
       const orig = ctx.rng.d(12, 6);
       if (hasProp(h, P.COLD_RES)) {
         say(ctx, 'zap.self.chill');
+        monstseesu(ctx, M_SEEN.cold);
         ugolemeffects(ctx, 'cold', orig);
       } else {
         say(ctx, 'zap.self.popsicle');
         damage = orig;
+        monstunseesu(ctx, M_SEEN.cold);
       }
       destroyItems(ctx, h.id, 'cold', orig);
       break;
     }
     case WAN.magicMissile:
       learnIt = true;
-      if (antimagic(ctx)) say(ctx, 'zap.self.missiles_bounce');
-      else {
+      if (antimagic(ctx)) {
+        say(ctx, 'zap.self.missiles_bounce');
+        monstseesu(ctx, M_SEEN.magr);
+      } else {
         damage = ctx.rng.d(4, 6);
         say(ctx, 'zap.self.idiot');
+        monstunseesu(ctx, M_SEEN.magr);
       }
       break;
     case WAN.speed:
@@ -2288,9 +2300,12 @@ export function zapyourself(ctx: Ctx, src: ZapSource, ordinary = true): number {
     case WAN.sleep:
     case SPE.sleep:
       learnIt = true;
-      if (hasProp(h, P.SLEEP_RES)) say(ctx, 'zap.self.not_sleepy');
-      else {
+      if (hasProp(h, P.SLEEP_RES)) {
+        say(ctx, 'zap.self.not_sleepy');
+        monstseesu(ctx, M_SEEN.sleep);
+      } else {
         say(ctx, ordinary ? 'zap.self.sleep_ray' : 'zap.self.fall_asleep');
+        monstunseesu(ctx, M_SEEN.sleep);
         nomulNow(ctx, ctx.rng.rnd(50), 'helpless.asleep', { key: 'eat.wake_up' }); // fall_asleep()
       }
       break;

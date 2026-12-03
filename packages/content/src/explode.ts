@@ -56,6 +56,7 @@ import { setmangry, wakeup } from './peaceful';
 import { P, hasProp } from './props';
 import { rehumanize, upolyd } from './upoly';
 import { exercise } from './exercise';
+import { cvtAdtypToMseenres, monstseesu, monstunseesu } from './musestate';
 import { payForDamage } from './shkpay';
 import { urole } from './urole';
 
@@ -389,6 +390,9 @@ export function explode(
       hp.cur -= damu;
       ctx.interrupt();
     }
+    // you resisted the damage, lets not keep that to ourselves
+    if (uhurt === 1) monstseesu(ctx, cvtAdtypToMseenres(adtyp));
+    else monstunseesu(ctx, cvtAdtypToMseenres(adtyp));
     if (hp && hp.cur <= 0 && upolyd(ctx.state)) {
       rehumanize(ctx);
       if (ctx.state.gameOver) return;

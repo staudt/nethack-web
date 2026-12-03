@@ -20,6 +20,7 @@ import { P, hasProp, makeStunned } from './props';
 import { ureflects } from './reflect';
 import { drainItem } from './adtyping';
 import { mcansee } from './mstate';
+import { M_SEEN, monstseesu, monstunseesu } from './musestate';
 import { changeLuck } from './luck';
 import { monNam } from './perception';
 import { xnameOf } from './objnam';
@@ -144,7 +145,10 @@ export function passive(
   } else if (atk.ad === 'acid') {
     if (mhit && ctx.rng.rn2(2) !== 0) {
       say(ctx, 'passive.splashed', { mon: shown });
-      if (!hasProp(hero, P.ACID_RES)) mdamageu(ctx, tmp, killer, killerMon);
+      if (!hasProp(hero, P.ACID_RES)) {
+        mdamageu(ctx, tmp, killer, killerMon);
+        monstunseesu(ctx, M_SEEN.acid);
+      } else monstseesu(ctx, M_SEEN.acid);
       if (ctx.state.gameOver) return;
       if (ctx.rng.rn2(30) === 0) erodeArmor(ctx, hero.id, 'corrode');
     }
@@ -172,11 +176,14 @@ export function passive(
       }
     }
   } else if (atk.ad === 'magm') {
-    // wrath of gods for attacking Oracle (no shieldeff or monstseesu here)
-    if (hasProp(hero, P.ANTIMAGIC)) say(ctx, 'passive.magm_miss');
-    else {
+    // wrath of gods for attacking Oracle (shieldeff() is display only)
+    if (hasProp(hero, P.ANTIMAGIC)) {
+      monstseesu(ctx, M_SEEN.magr);
+      say(ctx, 'passive.magm_miss');
+    } else {
       say(ctx, 'passive.magm_hit');
       mdamageu(ctx, tmp, killer, killerMon);
+      monstunseesu(ctx, M_SEEN.magr);
     }
     if (ctx.state.gameOver) return;
   }
@@ -216,8 +223,10 @@ export function passive(
     case 'cold': // brown mold or blue jelly
       if (hasProp(hero, P.COLD_RES)) {
         say(ctx, 'passive.mild_chill');
+        monstseesu(ctx, M_SEEN.cold);
         break;
       }
+      monstunseesu(ctx, M_SEEN.cold);
       say(ctx, 'passive.very_cold');
       mdamageu(ctx, tmp, killer, killerMon);
       {
@@ -243,16 +252,20 @@ export function passive(
     case 'fire':
       if (hasProp(hero, P.FIRE_RES)) {
         say(ctx, 'passive.mildly_warm');
+        monstseesu(ctx, M_SEEN.fire);
         break;
       }
+      monstunseesu(ctx, M_SEEN.fire);
       say(ctx, 'passive.very_hot');
       mdamageu(ctx, tmp, killer, killerMon);
       break;
     case 'elec':
       if (hasProp(hero, P.SHOCK_RES)) {
         say(ctx, 'passive.mild_tingle');
+        monstseesu(ctx, M_SEEN.elec);
         break;
       }
+      monstunseesu(ctx, M_SEEN.elec);
       say(ctx, 'passive.jolted');
       mdamageu(ctx, tmp, killer, killerMon);
       break;

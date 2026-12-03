@@ -98,6 +98,8 @@ import { revive } from './revive';
 import { STATUE } from './statuestate';
 import { losehp } from './hp';
 import { rehumanize } from './upoly';
+import { M_SEEN, monstseesu, monstunseesu } from './musestate';
+import { ureflects } from './reflect';
 
 export const PRAY_ID: DefId = 'nh:pray';
 const PRAYER_DONE: DefId = 'nh:prayer_done';
@@ -538,7 +540,7 @@ export function fryByGod(ctx: Ctx, align: number, disint: boolean): void {
  * The god's lightning, then the disintegration beam; a hero who lives through both (life saving,
  * shock and disintegration resistance) on a high altar's level (the Sanctum, the Astral Plane)
  * is sent three minions: "Thou cannot escape my wrath, mortal!". ref: src/pray.c god_zaps_you()
- * (no reflection; worn armor is not disintegrated)
+ * (worn armor is not disintegrated); reflection stops the lightning
  */
 function godZapsYou(ctx: Ctx, align: number): void {
   // swallowed, the engulfer takes the bolt (and she gets the experience: "It takes guts to
@@ -566,10 +568,19 @@ function godZapsYou(ctx: Ctx, align: number): void {
     zapped(e1, 'pray.strikes_mon', ctx.defs.monster(e1.def).resists.includes('elec'), false);
   } else {
     say(ctx, 'pray.lightning');
-    if (hasProp(hero(ctx), P.SHOCK_RES)) say(ctx, 'pray.not_affected');
-    else {
+    if (hasProp(hero(ctx), P.REFLECTING)) {
+      // (shieldeff() is display only)
+      if (hasProp(hero(ctx), P.BLINDED)) say(ctx, 'pray.reflect_unaffected');
+      else ureflects(ctx, 'pray.reflects');
+      monstseesu(ctx, M_SEEN.refl);
+    } else if (hasProp(hero(ctx), P.SHOCK_RES)) {
+      say(ctx, 'pray.not_affected');
+      monstseesu(ctx, M_SEEN.elec);
+      monstunseesu(ctx, M_SEEN.refl);
+    } else {
       fryByGod(ctx, align, false);
       if (ctx.state.gameOver) return; // life-saved: the god goes on
+      monstunseesu(ctx, M_SEEN.refl | M_SEEN.elec);
     }
   }
   say(ctx, 'pray.not_deterred', { god: alignGname(ctx.state, align) });
@@ -582,9 +593,11 @@ function godZapsYou(ctx: Ctx, align: number): void {
   if (!hasProp(hero(ctx), P.DISINT_RES)) {
     fryByGod(ctx, align, true);
     if (ctx.state.gameOver) return;
+    monstunseesu(ctx, M_SEEN.disint);
   } else {
     say(ctx, 'pray.bask', { color: hcolor(ctx, 'black') });
     godvoice(ctx, align, 'pray.believe_it_not');
+    monstseesu(ctx, M_SEEN.disint);
   }
   if (isAstral(ctx.state) || isSanctum(ctx.state)) {
     // one more try for high altars

@@ -6,7 +6,7 @@ import { getPlayer, type DefId, type GameState } from '@nh/core';
 import { describe, expect, test } from 'vitest';
 import { breamm, mattackRanged, spitmm } from '../src/mthrowu';
 import { P, hasProp, makeBlinded, setIntrinsic } from '../src/props';
-import { mblinded, mspecUsed, setCancelled, setMspecUsed } from '../src/mstate';
+import { mblinded, mspecUsed, setCancelled, setMspecUsed, setSeenRes } from '../src/mstate';
 import { defs } from './itemHelpers';
 import { alive, atk, heroHp, keys, mon, room } from './m9helpers';
 
@@ -67,6 +67,7 @@ describe('breath (breamu, breamm)', () => {
     let n = 0;
     for (let i = 0; i < 300; i++) {
       setMspecUsed(s.ctx, w.id, 0);
+      setSeenRes(s.ctx, w.id, 0); // it forgets that she (a Valkyrie) resists cold
       s.ctx.events.length = 0;
       breamm(s.ctx, w.id, frost, s.state.playerId, clear);
       if (!keys(s.ctx).includes('mthrow.breathes')) continue;
