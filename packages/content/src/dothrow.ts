@@ -57,6 +57,7 @@ import {
   dbonU,
   dmgval,
   dmgvalSized,
+  hitvalVs,
   isBig,
   monsterIdAt,
   ridingTerm,
@@ -325,7 +326,7 @@ export function thitmonst(
       tmp -= 2; // metal
     else if (gloves.def === 'nh:gauntlets_of_fumbling') tmp -= 3;
   }
-  tmp += omonAdj(mon, mdef, obj, odef, isUball(ctx.state, obj.id));
+  tmp += omonAdj(mon, mdef, obj, odef, isUball(ctx.state, obj.id), hitvalVs(ctx, mon));
   // omon_adj() -> hitval(): `if (otmp->oartifact) tmp += spec_abon(otmp, mon)`
   if ((odef.class === 'weapon' || odef.class === 'gem' || !!odef.weapon) && obj.c.item.artifact)
     tmp += specAbon(ctx, obj, monId);

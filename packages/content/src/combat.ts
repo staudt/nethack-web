@@ -3,13 +3,13 @@ import { youHear, youFeel } from './hear';
 import { bumpConduct, conductOf, setConduct } from './conduct';
 import { breaktest, isWeptool, releaseCameraDemonLate } from './material';
 import { levelDifficulty } from './levdiff';
-import { isVampshifter, monHatesSilver } from './chamstate';
+import { isVampshifter, monHatesBlessings, monHatesSilver } from './chamstate';
 import { isPool } from './liquid';
-import { isEel, isSwimmer } from './mondata';
+import { isEel, isSwimmer, passesWalls } from './mondata';
 import { uinwater } from './uwater';
 import { EGG } from './eggstate';
 import { mAt, wormRec } from './wormstate';
-import { isAxe } from './mdig';
+import { isAxe, isPick } from './mdig';
 import { hitWithEgg } from './egghit';
 import { doStoneU, minstapetrify } from './stoning';
 import { corpseName, petrifyingCorpse } from './stonetouch';
@@ -204,23 +204,63 @@ export function acValue(rng: Rng, ac: number): number {
 /** ref: src/weapon.c kebabable[]: S_XORN, S_DRAGON, S_JABBERWOCK, S_NAGA, S_GIANT (by glyph letter). */
 const KEBABABLE = 'XDJNH';
 
+/** hitval()'s target state that its MonsterDef doesn't carry. */
+export interface HitvalVs {
+  /** mon_hates_blessings(): undead, demons and vampire shapeshifters (for her, her form) */
+  blessHater?: boolean;
+  /** is_pool() at the target's square */
+  inPool?: boolean;
+}
+
+/** hitval()'s target state for a monster. */
+export function hitvalVs(ctx: Ctx, mon: Entity): HitvalVs {
+  const p = mon.c.pos;
+  const lv = p ? ctx.state.levels[p.level] : undefined;
+  return {
+    blessHater: monHatesBlessings(ctx, mon),
+    inPool: !!p && !!lv && isPool(ctx, lv, p.x, p.y),
+  };
+}
+
+/** hitval()'s target state for her (`&youmonst`: her form, the pool at her square). */
+export function heroHitvalVs(ctx: Ctx): HitvalVs {
+  const p = ctx.state.entities[ctx.state.playerId]?.c.pos;
+  const lv = p ? ctx.state.levels[p.level] : undefined;
+  return {
+    blessHater: formHatesBlessings(ctx),
+    inPool: !!p && !!lv && isPool(ctx, lv, p.x, p.y),
+  };
+}
+
 /**
- * ref: src/weapon.c hitval(): enchantment (weapons only), the object's own to-hit bonus, the
- * spear bonus against kebabable monsters and, given `arti` (who is hit), an artifact's
- * spec_abon() (drawn). Not ported: blessed vs undead/demons, trident vs swimmers, picks vs xorns.
- * The hero's melee adds spec_abon() itself (find_roll_to_hit()).
+ * ref: src/weapon.c hitval(): enchantment (weapons only), the object's own to-hit bonus, +2 for
+ * a blessed weapon against undead and demons (`vs.blessHater`), the spear bonus against
+ * kebabable monsters, a trident against swimmers (+4 in a pool, `vs.inPool`, else +2 against
+ * eels and snakes), picks against xorns and earth elementals (+2) and, given `arti` (who is hit),
+ * an artifact's spec_abon() (drawn). The hero's melee adds spec_abon() itself (find_roll_to_hit()).
  */
 export function hitval(
   item: Entity,
   def: ObjectDef,
   mon: MonsterDef | null,
   arti?: { ctx: Ctx; target: EntityId },
+  vs: HitvalVs = {},
 ): number {
   let tmp = 0;
   const w = def.weapon;
+  const isWeapon = def.class === 'weapon' || isWeptool(def);
   if (w) tmp += item.c.item?.spe ?? 0;
   tmp += w?.hitBonus ?? 0;
+  // Blessed weapons used against undead or demons
+  if (isWeapon && item.c.item?.buc === 'blessed' && vs.blessHater === true) tmp += 2;
   if (w?.skill === 'spear' && mon && KEBABABLE.includes(mon.glyph.ch)) tmp += 2;
+  // trident is highly effective against swimmers
+  if (def.id === 'nh:trident' && mon && isSwimmer(mon)) {
+    if (vs.inPool === true) tmp += 4;
+    else if (isEel(mon) || mon.glyph.ch === 'S') tmp += 2;
+  }
+  // Picks used against xorns and earth elementals
+  if (isPick(def) && mon && passesWalls(mon) && mon.flags.includes('thick_hide')) tmp += 2;
   // Check specially named weapon "to hit" bonuses
   if (arti && item.c.item?.artifact !== undefined) tmp += specAbon(arti.ctx, item, arti.target);
   return tmp;
@@ -316,7 +356,7 @@ export interface HeroCombatStats {
 export function heroToHit(
   hero: HeroCombatStats,
   def: MonsterDef,
-  target: { asleep: boolean; stunned?: boolean; frozen?: boolean },
+  target: { asleep: boolean; stunned?: boolean; frozen?: boolean } & HitvalVs,
   weapon: HeroWeapon | null,
   mac: number = def.ac,
 ): number {
@@ -335,7 +375,7 @@ export function heroToHit(
   if (enc !== 0) tmp -= enc * 2 - 1;
   if (hero.weaponBonus === false) return tmp;
   if (weapon) {
-    tmp += hitval(weapon.item, weapon.def, def);
+    tmp += hitval(weapon.item, weapon.def, def, undefined, target);
     tmp += weapon.twoweap
       ? twoWeaponHitBonus(weapon.skill)
       : weaponHitBonus(weapon.skill, weapon.def);
@@ -580,7 +620,12 @@ export function findRollToHit(
     heroToHit(
       stats,
       def,
-      { asleep: mon.asleep, stunned: isMStunned(ctx, targetId), frozen: isFrozen(ctx, targetId) },
+      {
+        asleep: mon.asleep,
+        stunned: isMStunned(ctx, targetId),
+        frozen: isFrozen(ctx, targetId),
+        ...hitvalVs(ctx, target),
+      },
       weapon,
       findMac(ctx.state, ctx.defs, targetId),
     ) +
@@ -1587,7 +1632,7 @@ export function hitmu(
       ctx.defs.object(mwep.def),
       false,
       formHatesSilver(ctx),
-      false,
+      heroForm(ctx)?.id === 'nh:wood_golem', // is_wooden(youmonst.data)
       {
         blessHater: formHatesBlessings(ctx),
         hatesLight: heroForm(ctx)?.id === 'nh:gremlin',
@@ -1857,10 +1902,13 @@ export function monsterAttack(ctx: Ctx, monId: EntityId, ap?: Pos): void {
         const mwep = monWep(ctx, monId);
         let attackTmp = tmp;
         if (mwep) {
-          attackTmp += hitval(mwep, ctx.defs.object(mwep.def), null, {
-            ctx,
-            target: hero.id,
-          });
+          attackTmp += hitval(
+            mwep,
+            ctx.defs.object(mwep.def),
+            heroForm(ctx),
+            { ctx, target: hero.id },
+            heroHitvalVs(ctx),
+          );
           if (mon.c.pos && heroSees(ctx, mon.c.pos)) mswings(ctx, mon, mwep);
         }
         const j = ctx.rng.rnd(20 + i); // gm.mhitu_dieroll

@@ -31,7 +31,7 @@ import {
   type Msg,
   reindex,
 } from '@nh/core';
-import { getmattk, hitval, mhitmKnockback } from './combat';
+import { getmattk, hitval, hitvalVs, mhitmKnockback } from './combat';
 import { mondead, monkilled, mondied } from './mondeath';
 import { monExplodes } from './explode';
 
@@ -789,10 +789,13 @@ export function mattackm(ctx: Ctx, magrId: EntityId, mdefId: EntityId): number {
                 mdef: monNam(ctx, mdef),
               });
             }
-            tmp += hitval(mwep, ctx.defs.object(mwep.def), ctx.defs.monster(mdef.def), {
-              ctx,
-              target: mdefId,
-            });
+            tmp += hitval(
+              mwep,
+              ctx.defs.object(mwep.def),
+              ctx.defs.monster(mdef.def),
+              { ctx, target: mdefId },
+              hitvalVs(ctx, mdef),
+            );
           }
         }
         if (atk.at === 'kick' && mtrappedInPit(ctx, magrId)) continue;
@@ -805,10 +808,13 @@ export function mattackm(ctx: Ctx, magrId: EntityId, mdefId: EntityId): number {
         // KMH -- don't accumulate to-hit bonuses
         // (C's second hitval() draws the artifact's spec_abon() again)
         if (mwep)
-          tmp -= hitval(mwep, ctx.defs.object(mwep.def), ctx.defs.monster(mdef.def), {
-            ctx,
-            target: mdefId,
-          });
+          tmp -= hitval(
+            mwep,
+            ctx.defs.object(mwep.def),
+            ctx.defs.monster(mdef.def),
+            { ctx, target: mdefId },
+            hitvalVs(ctx, mdef),
+          );
         if (strike) {
           // for eel AT_TUCH+AD_WRAP attack: can't grab an unsolid target
           if (unsolid(ctx, mdef) && failedGrab(ctx, magr, mdef, atk, vis)) {

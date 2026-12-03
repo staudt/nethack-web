@@ -33,7 +33,8 @@ import {
   type PosComponent,
   rnl,
 } from '@nh/core';
-import { dmgval, dmgvalSized, hitval, monsterIdAt } from './combat';
+import { heroForm } from './upoly';
+import { dmgval, dmgvalSized, hitval, hitvalVs, monsterIdAt, type HitvalVs } from './combat';
 import { monTouchArtifact, specAbon } from './artifact';
 import { monFloorEffects } from './align';
 import { flooreffects } from './flooreffects';
@@ -141,6 +142,7 @@ export function omonAdj(
   obj: Entity,
   odef: ObjectDef,
   isUball = false,
+  vs: HitvalVs = {},
 ): number {
   let tmp = SIZE[mdef.size] - MZ_MEDIUM; // -2..+5
   if (mon.c.monster?.asleep) tmp += 2;
@@ -148,7 +150,8 @@ export function omonAdj(
   if (odef.class === 'ball') {
     if (!isUball) tmp += 2;
   } else if (odef.boulder === true) tmp += 6;
-  else if (odef.class === 'weapon' || odef.class === 'gem') tmp += hitval(obj, odef, mdef);
+  else if (odef.class === 'weapon' || odef.class === 'gem')
+    tmp += hitval(obj, odef, mdef, undefined, vs);
   return tmp;
 }
 
@@ -323,7 +326,10 @@ export function ohitmon(
   const odef = ctx.defs.object(obj.def);
   const vis = isVisible(ctx.state, cellOf(ctx, at));
   const missile = xnameOf(ctx.state, ctx.defs, obj);
-  let tmp = 5 + findMac(ctx.state, ctx.defs, monId) + omonAdj(mon, mdef, obj, odef);
+  let tmp =
+    5 +
+    findMac(ctx.state, ctx.defs, monId) +
+    omonAdj(mon, mdef, obj, odef, false, hitvalVs(ctx, mon));
   // High level monsters will be more likely to hit. This check applies only if this monster is
   // the target the archer was aiming at.
   const marcher = opts.archer ? ctx.state.entities[String(opts.archer.id)] : undefined;
@@ -557,9 +563,17 @@ function mThrow(
         let hitv = 3 - mdist;
         if (hitv < -4) hitv = -4;
         hitv += 8 + obj.c.item.spe;
-        let dam = dmgvalSized(ctx.rng, obj, odef, false, formHatesSilver(ctx), false, {
-          blessHater: formHatesBlessings(ctx),
-        });
+        let dam = dmgvalSized(
+          ctx.rng,
+          obj,
+          odef,
+          false,
+          formHatesSilver(ctx),
+          heroForm(ctx)?.id === 'nh:wood_golem',
+          {
+            blessHater: formHatesBlessings(ctx),
+          },
+        );
         if (dam < 1) dam = 1;
         if (obj.def !== ACID_VENOM) dam = maybeHalfPhys(ctx.state, dam);
         const lifesaving = hasProp(hero, P.LIFESAVED); // oldumort = u.umortality
@@ -959,9 +973,17 @@ export function thrwmu(
         item: xnameOf(ctx.state, ctx.defs, obj),
       });
     }
-    let dam = dmgvalSized(ctx.rng, obj, odef, false, formHatesSilver(ctx), false, {
-      blessHater: formHatesBlessings(ctx),
-    });
+    let dam = dmgvalSized(
+      ctx.rng,
+      obj,
+      odef,
+      false,
+      formHatesSilver(ctx),
+      heroForm(ctx)?.id === 'nh:wood_golem',
+      {
+        blessHater: formHatesBlessings(ctx),
+      },
+    );
     let hitv = 3 - distmin(hpos.x, hpos.y, mpos.x, mpos.y);
     if (hitv < -4) hitv = -4;
     // (the hero is never a big monster here)

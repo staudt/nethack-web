@@ -4,8 +4,9 @@
 // ref: src/lock.c pick_lock(), picklock(), lock_action(), reset_pick(), maybe_reset_pick(),
 // autokey(); src/allmain.c interrupt_occupation / stop_occupation()
 //
-// Not ported (see DEVIATIONS.md): the Master Key of Thievery's trap finding, shop doors,
-// levitation, pits, polymorphed forms without hands.
+// The Master Key of Thievery (non-cursed for a Rogue, blessed for others) is autokey()'s first
+// skeleton key, finds the lock's trap and disarms it for sure.
+// Not ported (see DEVIATIONS.md): shop doors, levitation, pits, polymorphed forms without hands.
 import { mAt } from './wormstate';
 import { apAsThing } from './mimicstate';
 import { stumbleOnDoorMimic } from './mimic';
@@ -42,12 +43,22 @@ import { T, setTerrain } from './terrain';
 import { HERE } from './priority';
 import { markApplied, speakAfter, wasApplied } from './artispeak';
 import { KEY, PICKLOCK_ID, lockAction, lockData, xlockOf, type Xlock } from './lockstate';
-import { doorTrapped, isBoxTrapped, pruneBoxTraps, pruneDoorTraps } from './btrapstate';
+import {
+  boxTknown,
+  doorTrapped,
+  isBoxTrapped,
+  pruneBoxTraps,
+  pruneDoorTraps,
+  setBoxTknown,
+  setBoxTrapped,
+  setDoorTrapped,
+} from './btrapstate';
 import { bTrapped, blowDoor } from './btrapped';
 import { SHOP_DOOR_COST } from './shopdamage';
 import { chestTrap } from './chesttrap';
 import { roleIs } from './urole';
 import { exercise } from './exercise';
+import { isMagicKey } from './artifact';
 
 export { KEY, PICKLOCK_ID };
 
@@ -97,8 +108,8 @@ function heroItem(ctx: Ctx, id: unknown): Entity | null {
 /**
  * The tool used to unlock without asking which (a key, else a lock pick, else a credit card when
  * `opening`); another role's quest artifact (the Master Key of Thievery, the Platinum Yendorian
- * Express Card) only when nothing else of that rank or better is there.
- * ref: src/lock.c autokey() (no magic key: a skeleton key is never preferred to another)
+ * Express Card) only when nothing else of that rank or better is there; a skeleton key that works
+ * as the Master Key of Thievery is taken before the other skeleton keys. ref: src/lock.c autokey()
  */
 export function autokey(ctx: Ctx, opening: boolean): Entity | null {
   let key: Entity | null = null;
@@ -113,8 +124,9 @@ export function autokey(ctx: Ctx, opening: boolean): Entity | null {
       if (o.def === KEY.skeleton) akey ??= o;
       else if (o.def === KEY.pick) apick ??= o;
       else if (o.def === KEY.card) acard ??= o;
-    } else if (o.def === KEY.skeleton) key ??= o;
-    else if (o.def === KEY.pick) pick ??= o;
+    } else if (o.def === KEY.skeleton) {
+      if (!key || isMagicKey(ctx, ctx.state.playerId, o)) key = o;
+    } else if (o.def === KEY.pick) pick ??= o;
     else if (o.def === KEY.card) card ??= o;
   }
   if (!opening) card = acard = null;
@@ -125,11 +137,15 @@ export function autokey(ctx: Ctx, opening: boolean): Entity | null {
   return key ?? pick ?? card;
 }
 
+/** picklock()'s outcome: still busy, done (the occupation ends) or asking to disarm a trap. */
+type PickTurn = boolean | 'asked';
+
 /**
- * One turn of working on the lock; returns true while still busy.
- * ref: src/lock.c picklock() (no traps, no magic key)
+ * One turn of working on the lock; returns true while still busy, 'asked' when the Master Key
+ * found a trap and asks whether to disarm it (the answer ends the attempt).
+ * ref: src/lock.c picklock()
  */
-function picklock(ctx: Ctx): boolean {
+function picklock(ctx: Ctx): PickTurn {
   const x = xlockOf(ctx);
   if (!x) return false;
   const p = heroPos(ctx);
@@ -168,6 +184,25 @@ function picklock(ctx: Ctx): boolean {
   }
   if (ctx.rng.rn2(100) >= x.chance) return true; // still busy
 
+  // using the Master Key of Thievery finds traps if its bless/curse state is adequate
+  // (non-cursed for rogues, blessed for others; checked when setting up 'xlock')
+  const doorLv = x.door ? levelOf(ctx, x.door.level) : undefined;
+  const trapped = x.door
+    ? !!doorLv && doorTrapped(ctx, doorLv.id, x.door.x, x.door.y)
+    : x.box !== undefined && isBoxTrapped(ctx.state, x.box);
+  if (trapped && x.magicKey) {
+    x.chance += 20; // less effort needed next time
+    if (x.box !== undefined && !x.door) {
+      if (!boxTknown(ctx.state, x.box)) say(ctx, 'lock.find_trap');
+      setBoxTknown(ctx, x.box, true);
+    }
+    x.usedtime = 0;
+    ctx.ask({ id: 'lock-disarm', kind: 'yn', key: 'lock.disarm_q', cancellable: true }, LOCK_ID, {
+      stage: 'disarm',
+    } as unknown as Json);
+    return 'asked';
+  }
+
   say(ctx, 'lock.succeed', { action: lockAction(ctx, x) });
   x.usedtime = 0;
   if (x.door) {
@@ -203,9 +238,47 @@ function startPicking(ctx: Ctx, x: Xlock): number {
 
 /** set_occupation(picklock): the first move runs now, the next ones are `continue`s. */
 function occupationTurn(ctx: Ctx): number {
-  if (picklock(ctx)) {
+  const r = picklock(ctx);
+  if (r === 'asked') return NOTHING; // the answer takes the move
+  if (r) {
     ctx.state.occupation = { action: { type: 'mod', action: PICKLOCK_ID }, data: { lock: true } };
   }
+  return NORMAL_SPEED;
+}
+
+/**
+ * The answer to "Do you want to try to disarm it?": disarming while using the magic key always
+ * succeeds ("You succeed in disarming the trap.  The chest is still locked."); 'n' stops.
+ * ref: src/lock.c picklock()
+ */
+function answerDisarm(ctx: Ctx, yes: boolean): number {
+  const x = xlockOf(ctx);
+  if (!x) return NOTHING;
+  x.usedtime = 0;
+  if (!yes) {
+    say(ctx, 'lock.stop', { action: lockAction(ctx, x) });
+    exercise(ctx, 'wis', false);
+    return NORMAL_SPEED;
+  }
+  let what: string;
+  let unlocked: boolean;
+  if (x.door) {
+    const lv = levelOf(ctx, x.door.level);
+    if (lv) setDoorTrapped(ctx, lv.id, x.door.x, x.door.y, false);
+    what = 'door';
+    unlocked = (lv ? terrainAt(ctx, lv, x.door.x, x.door.y) : null)?.door !== 'locked';
+  } else {
+    const box = x.box === undefined ? undefined : ctx.state.entities[String(x.box)];
+    if (!box) return NOTHING;
+    setBoxTrapped(ctx, box.id, false);
+    setBoxTknown(ctx, box.id, true); // known not trapped
+    what = box.def === 'nh:chest' ? 'chest' : 'box';
+    unlocked = !box.c.item?.locked;
+  }
+  say(ctx, unlocked ? 'lock.disarmed_unlocked' : 'lock.disarmed_locked', {
+    what: { key: `lock.what.${what}` },
+  });
+  exercise(ctx, 'wis', true);
   return NORMAL_SPEED;
 }
 
@@ -261,18 +334,25 @@ const LOCK_DIRECTIONS: PromptOption[] = [
 ];
 
 interface AskData {
-  stage: 'dir' | 'box' | 'door' | 'auto';
-  pick: EntityId;
+  stage: 'dir' | 'box' | 'door' | 'auto' | 'disarm';
+  /** The tool (absent for 'disarm' asked by the occupation). */
+  pick?: EntityId;
   /** Boxes still to ask about (stage 'box'), the current one first. */
   boxes?: EntityId[];
   dir?: Dir;
 }
+
+/** xlock.magic_key = is_magic_key(&youmonst, pick) */
+const magicKeyOf = (ctx: Ctx, pick: Entity): { magicKey?: true } =>
+  isMagicKey(ctx, ctx.state.playerId, pick) ? { magicKey: true } : {};
 
 /** Resuming an interrupted attempt with the same kind of tool. ref: pick_lock() */
 function tryResume(ctx: Ctx, pick: Entity): number | null {
   const x = xlockOf(ctx);
   if (!x || !x.usedtime || x.picktyp !== pick.def) return null;
   say(ctx, 'lock.resume', { action: lockAction(ctx, x) });
+  if (isMagicKey(ctx, ctx.state.playerId, pick)) x.magicKey = true;
+  else delete x.magicKey;
   return occupationTurn(ctx);
 }
 
@@ -342,6 +422,7 @@ function chooseBox(ctx: Ctx, pick: Entity, box: Entity): number {
     chance: boxChance(ctx, pick.def, box),
     picktyp: pick.def,
     usedtime: 0,
+    ...magicKeyOf(ctx, pick),
   });
 }
 
@@ -414,6 +495,7 @@ function beginDoor(ctx: Ctx, pick: Entity, dir: Dir): number {
     chance: doorChance(ctx, pick.def),
     picktyp: pick.def,
     usedtime: 0,
+    ...magicKeyOf(ctx, pick),
   });
 }
 
@@ -458,7 +540,12 @@ function answerLock(ctx: Ctx, value: Json, raw: Json): number {
   if (!wasApplied(raw)) return res;
   const pp = ctx.state.pendingPrompt;
   if (pp) {
-    if (pp.handler === LOCK_ID) markApplied(pp);
+    if (pp.handler === LOCK_ID) {
+      markApplied(pp);
+      const d = pp.data as { [k: string]: Json };
+      const pick = (raw as unknown as AskData).pick;
+      if (d['pick'] === undefined && pick !== undefined) d['pick'] = pick; // the disarm question
+    }
     return res;
   }
   return speakAfter(ctx, (raw as unknown as AskData).pick, res);
@@ -467,6 +554,7 @@ function answerLock(ctx: Ctx, value: Json, raw: Json): number {
 /** The answers to the lock prompts (direction, box and door questions). */
 function answerLockQ(ctx: Ctx, value: Json, raw: Json): number {
   const data = raw as unknown as AskData;
+  if (data.stage === 'disarm') return answerDisarm(ctx, value === true);
   const pick = heroItem(ctx, data.pick);
   if (!pick) return NOTHING;
   switch (data.stage) {
@@ -566,8 +654,9 @@ const picklockAction: ActionDef = {
   offer: () => [],
   perform(ctx) {
     if (!busy(ctx)) return NOTHING;
-    if (!picklock(ctx)) ctx.state.occupation = null;
-    return NORMAL_SPEED;
+    const r = picklock(ctx);
+    if (r !== true) ctx.state.occupation = null;
+    return r === 'asked' ? NOTHING : NORMAL_SPEED;
   },
   continues: (ctx) => continuesPicking(ctx),
 };

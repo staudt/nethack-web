@@ -16,8 +16,8 @@
 // A magic marker writes graffiti (MARK), at most two letters a charge, spending half the
 // action's rate in ink each action (5.0's engrave()), and dries out mid-text. A towel writes
 // nothing: it wipes out a dust, blood or graffiti engraving (and dries a little doing so).
-// Not ported: Fire Brand's burning (left out of m20: it engraves as any blade), the literate
-// conduct (no conducts), body_part() (always "fingertip" and "hand").
+// Fire Brand burns (BURN), without dulling. Not ported: the literate conduct (no conducts),
+// body_part() (always "fingertip" and "hand").
 import { deaf } from './deaf';
 import { bumpConduct } from './conduct';
 import {
@@ -530,8 +530,9 @@ function sfxItem(ctx: Ctx, stylus: Entity | null, type: EngrType, frosted: boole
       }
       break;
     case 'weapon':
-      // Fire Brand would BURN (left out of m20: it engraves as any blade)
-      if (isBlade(def)) {
+      if (stylus.c.item?.artifact === 'nh:fire_brand') {
+        s.type = 'burn'; // doesn't dull weapon
+      } else if (isBlade(def)) {
         // non-blade, welded or too dull: the type stays DUST; only blades say so
         if (welded(ctx, stylus))
           say(ctx, 'engr.only_scratch', {

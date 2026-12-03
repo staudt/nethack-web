@@ -31,6 +31,8 @@ export interface Xlock {
   usedtime: number;
   /** #force: prying with a blade or bashing with a blunt weapon (C's picktyp 1 or 0). */
   force?: 'blade' | 'blunt';
+  /** The tool works as the Master Key of Thievery: it finds the lock's trap (xlock.magic_key). */
+  magicKey?: true;
 }
 
 interface LockData {

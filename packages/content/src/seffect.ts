@@ -73,7 +73,7 @@ import { setmangry } from './peaceful';
 import { heroName } from './plname';
 import { canSpotMon } from './perception';
 import { isSteed, steedId, withSteedAt } from './steedstate';
-import { P, hasProp, makeConfused, makeStunned, timeoutLeft } from './props';
+import { P, hasProp, makeConfused, makeStunned, maybeHalfPhys, timeoutLeft } from './props';
 import { askPosition, positionAnswer } from './getpos';
 import { createGasCloud } from './gascloud';
 import { validCloudPos } from './region';
@@ -1001,7 +1001,7 @@ function rechargeTool(ctx: Ctx, obj: Entity, isCursed: boolean, isBlessed: boole
   }
 }
 
-/** ref: src/read.c wand_explode(): d(spe + chg, k) damage and the wand is gone */
+/** ref: src/read.c wand_explode(): d(spe + chg, k) damage (halved by Half_physical_damage) and the wand is gone */
 export function wandExplode(ctx: Ctx, obj: Entity, chg: number): void {
   const it = obj.c.item;
   if (!it) return;
@@ -1031,7 +1031,7 @@ export function wandExplode(ctx: Ctx, obj: Entity, chg: number): void {
   const dmg = ctx.rng.d(n, k);
   say(ctx, expl, { item: xnameOf(ctx.state, ctx.defs, obj) });
   useup(ctx, obj.id);
-  losehp(ctx, dmg, '@killer.exploding_wand');
+  losehp(ctx, maybeHalfPhys(ctx.state, dmg), '@killer.exploding_wand');
   // obscure side-effect
   if (!ctx.state.gameOver) exercise(ctx, 'str', false);
 }
