@@ -64,10 +64,12 @@ import {
   splitStack,
 } from './items';
 import { snuffLit } from './light';
-import { autokey, autounlock } from './lock';
+import { autokey, autounlock, floorBoxes } from './lock';
+import { FORCE_ID, uHaveForceableWeapon } from './force';
+import { autounlockHas } from './opt';
 import { checkCapacity } from './magic';
 import { nearCapacity } from './stats';
-import { xnameOf } from './objnam';
+import { doname, xnameOf } from './objnam';
 import { P, heroHas } from './props';
 import { setSwapWep, swapWep } from './wield';
 import { HERE } from './priority';
@@ -673,9 +675,23 @@ function doloot(ctx: Ctx, box: Entity): number {
       box: xnameOf(ctx.state, ctx.defs, box),
     });
     setLknown(ctx, box.id, true);
-    // flags.autounlock (default apply-key): offer to unlock it with a carried tool
-    const tool = autokey(ctx, true);
-    return tool ? autounlock(ctx, tool, box) : 0;
+    // ref: do_loot_cont(): flags.autounlock (default apply-key): offer to unlock it with a
+    // carried tool; else, with force and a single box here, #force it (its own question)
+    const tool = autounlockHas(ctx, 'apply-key') ? autokey(ctx, true) : null;
+    if (tool) return autounlock(ctx, tool, box);
+    if (autounlockHas(ctx, 'force') && floorBoxes(ctx).length === 1 && uHaveForceableWeapon(ctx))
+      ctx.ask(
+        {
+          id: 'force-box',
+          kind: 'yn',
+          key: 'force.confirm_box',
+          params: { box: doname(ctx.state, ctx.defs, box) },
+          cancellable: true,
+        },
+        FORCE_ID,
+        { box: box.id },
+      );
+    return 0;
   }
   setLknown(ctx, box.id, true); // floor container, so no need for update_inventory()
   if (box.def === BAG_OF_TRICKS) return bagBite(ctx, box);

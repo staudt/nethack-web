@@ -8,6 +8,8 @@
 import { getPlayer, type ActionDef, type DefId } from '@nh/core';
 import { setEndHow } from './endstate';
 import { LAST } from './priority';
+import { paranoid } from './opt';
+import { paranoidQuery } from './paranoid';
 
 export const QUIT_ID: DefId = 'nh:quit';
 
@@ -21,8 +23,10 @@ const quit: ActionDef = {
       ? [{ action: { type: 'mod', action: QUIT_ID }, labelKey: 'action.nh:quit', priority: LAST }]
       : [],
   perform(ctx) {
-    ctx.ask(
-      { id: 'quit-confirm', kind: 'yn', key: 'end.quit_confirm', cancellable: true },
+    paranoidQuery(
+      ctx,
+      paranoid(ctx, 'quit'),
+      { id: 'quit-confirm', key: 'end.quit_confirm' },
       QUIT_ID,
       null,
     );

@@ -1,5 +1,7 @@
 import type { ActionDef, Ctx, GameOver, Json } from '@nh/core';
 import { setUgraveArise } from '../ugrave';
+import { paranoid } from '../opt';
+import { paranoidQuery } from '../paranoid';
 
 export const WIZ_DIE = 'wiz:die';
 
@@ -26,11 +28,11 @@ const wizData = (ctx: Ctx): WizData => {
  * death as it was, no says "OK, so you don't die." Only deaths ask, not escaping the dungeon,
  * and an amulet of life saving comes first (done() does not reach the hook then).
  * ref: src/end.c done(): `(wizard || discover) && how <= GENOCIDED &&
- * !paranoid_query(ParanoidDie, "Die?")`
+ * !paranoid_query(ParanoidDie, "Die?")` (a typed "yes" with paranoid_confirmation:die)
  */
 export function wizBeforeGameOver(ctx: Ctx, over: GameOver): 'continue' | 'cancel' {
   if (over.kind !== 'died' || wizData(ctx).dieConfirmed === true) return 'continue';
-  ctx.ask({ id: 'die', kind: 'yn', key: 'wiz.die.prompt' }, WIZ_DIE, {
+  paranoidQuery(ctx, paranoid(ctx, 'die'), { id: 'die', key: 'wiz.die.prompt' }, WIZ_DIE, {
     over,
   } as unknown as Json);
   return 'cancel';

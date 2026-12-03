@@ -89,6 +89,7 @@ export const chestTrapMessagesEn: Record<string, string> = {
   'force.pry': 'You force your {weapon} into a crack and pry.',
   'force.bash': 'You start bashing it with your {weapon}.',
   'force.decide_not': 'You decide not to force the issue.',
+  'force.confirm_box': 'There is {box|an} here; force its lock?', // m33: autounlock force
   'force.give_up': 'You give up your attempt to force the lock.',
   'force.broke': 'Your {weapon} broke!',
   'force.one_broke': 'One of your {weapon} broke!',

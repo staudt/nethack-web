@@ -1440,6 +1440,13 @@ const kick: ActionDef = {
     const step = (raw as { step?: unknown } | null)?.step;
     // "Kick your steed?": no means no time (ECMD_OK)
     if (step === 'steed') return value === true && riding(ctx.state) ? kickYourSteed(ctx) : 0;
+    // m33: autounlock's "Kick it?" at a locked door: yes is the #kick in that direction
+    // (ref: src/lock.c doopen_indir() cmdq_add_ec(CQ_CANNED, dokick), cmdq_add_dir())
+    if (step === 'auto') {
+      const dir = DIR_LIST.find((d) => d === (raw as { dir?: unknown }).dir);
+      if (value !== true || !dir || !formCanKick(ctx) || !canKick(ctx)) return 0;
+      return getdirKick(ctx, dir);
+    }
     if (step === 'confirm') {
       const dir = DIR_LIST.find((d) => d === (raw as { dir?: unknown }).dir);
       // declining the query costs nothing (context.move = 0)

@@ -78,6 +78,9 @@ function forceable(ctx: Ctx, w: Entity | null): boolean {
   return def.class === 'rock';
 }
 
+/** ref: src/lock.c u_have_forceable_weapon() */
+export const uHaveForceableWeapon = (ctx: Ctx): boolean => forceable(ctx, uwep(ctx));
+
 const heroAt = (ctx: Ctx): { level: string; x: number; y: number } | null =>
   getPlayer(ctx.state).c.pos ?? null;
 
@@ -284,6 +287,17 @@ const force: ActionDef = {
     }
     say(ctx, 'force.decide_not');
     return NORMAL_SPEED;
+  },
+  // m33: autounlock's force at a locked box (#loot): C's doforce() question "There is a chest
+  // here; force its lock?" (ref: src/pickup.c do_loot_cont() cmdq_add_ec(CQ_CANNED, doforce))
+  answer(ctx, value, raw) {
+    if (value === null) return 0; // 'q'
+    const box = (raw as { box?: unknown } | null)?.box;
+    if (value !== true || typeof box !== 'number') {
+      say(ctx, 'force.decide_not');
+      return 0;
+    }
+    return force.perform(ctx, { type: 'mod', action: FORCE_ID, args: { box } });
   },
   continues: (ctx) => continuesForcing(ctx),
 };

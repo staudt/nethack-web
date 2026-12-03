@@ -89,6 +89,8 @@ import { heroClouds, levelClouds, regionDanger, removeCloud } from './region';
 import { safeTeledsPos } from './teleport';
 import { teleds } from './trap';
 import { riding, uSteed } from './steedstate';
+import { paranoid } from './opt';
+import { paranoidQuery } from './paranoid';
 
 export const PRAY_ID: DefId = 'nh:pray';
 const PRAYER_DONE: DefId = 'nh:prayer_done';
@@ -1014,10 +1016,14 @@ const pray: ActionDef = {
     target.kind === 'self'
       ? [{ action: { type: 'mod', action: PRAY_ID }, labelKey: 'action.nh:pray' }]
       : [],
-  // ref: src/pray.c dopray(): paranoid_confirmation:pray is on by default
+  // ref: src/pray.c dopray(): ParanoidPray (on by default) asks "Are you sure you want to
+  // pray?", a typed "yes" with ParanoidConfirm too; without it she prays at once
   perform(ctx) {
-    ctx.ask(
-      { id: 'pray-confirm', kind: 'yn', key: 'pray.confirm', cancellable: true },
+    if (!paranoid(ctx, 'pray')) return dopray(ctx);
+    paranoidQuery(
+      ctx,
+      paranoid(ctx, 'Confirm'),
+      { id: 'pray-confirm', key: 'pray.confirm' },
       PRAY_ID,
       null,
     );
@@ -1025,20 +1031,25 @@ const pray: ActionDef = {
   },
   answer(ctx, value) {
     if (value !== true) return 0; // declined: no time passes
-    bumpConduct(ctx, 'gnostic'); // (even a demon's prayer breaks it, as C)
-    const data = canPray(ctx);
-    say(ctx, 'pray.begin', { god: alignGname(ctx.state, data.pAlign) });
-    // nomul(-3), "praying", "You finish your prayer.", then prayer_done()
-    const extra = nomul(ctx, 3, 'helpless.praying', { key: 'pray.finish' });
-    ctx.schedule(4, PRAYER_DONE, data as unknown as Json);
-    if (data.pType === 3 && !inHell(ctx.state)) {
-      // if you've been true to your god you can't die while you pray
-      if (!hasProp(hero(ctx), P.BLINDED)) say(ctx, 'pray.shimmering');
-      setU(ctx, { uinvulnerable: true });
-    }
-    return NORMAL_SPEED + extra;
+    return dopray(ctx);
   },
 };
+
+/** dopray() past the confirmation. */
+function dopray(ctx: Ctx): number {
+  bumpConduct(ctx, 'gnostic'); // (even a demon's prayer breaks it, as C)
+  const data = canPray(ctx);
+  say(ctx, 'pray.begin', { god: alignGname(ctx.state, data.pAlign) });
+  // nomul(-3), "praying", "You finish your prayer.", then prayer_done()
+  const extra = nomul(ctx, 3, 'helpless.praying', { key: 'pray.finish' });
+  ctx.schedule(4, PRAYER_DONE, data as unknown as Json);
+  if (data.pType === 3 && !inHell(ctx.state)) {
+    // if you've been true to your god you can't die while you pray
+    if (!hasProp(hero(ctx), P.BLINDED)) say(ctx, 'pray.shimmering');
+    setU(ctx, { uinvulnerable: true });
+  }
+  return NORMAL_SPEED + extra;
+}
 
 export const PRAY_ACTIONS: readonly ActionDef[] = [pray];
 

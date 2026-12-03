@@ -61,6 +61,7 @@ import { flying, isMtrapped, isPit, levitating, uLocomotion } from './trapstate'
 import { heroForm, uPassesWalls, uThrowsRocks } from './upoly';
 import { verysmall } from './mondata';
 import { disturbBuriedZombies } from './zombify';
+import { OPT, optBool } from './opt';
 
 /**
  * A boulder pushed onto a rolling boulder trap rolls away (rollboulder.ts, which sits above
@@ -136,19 +137,22 @@ export function couldMoveOntoBoulder(ctx: Ctx, sx?: number, sy?: number): boolea
 
 /**
  * Rushing and running (not the Shift run) stop in front of a boulder the hero cannot squeeze
- * onto, unless she is blind or hallucinating; travel too. Nothing is said without mention_walls.
+ * onto, unless she is blind or hallucinating; travel too. mention_walls says "A boulder blocks
+ * your path."
  * ref: src/hack.c test_move() `context.run >= 2 && !(Blind || Hallucination) &&
  * !could_move_onto_boulder()`
  */
 export function boulderStops(ctx: Ctx, run: number, to: Pos): boolean {
   const hero = getPlayer(ctx.state);
-  return (
+  const stops =
     run >= 2 &&
     boulderAt(ctx, ctx.state.currentLevel, to.x, to.y) !== null &&
     !heroBlind(ctx.defs, ctx.state) &&
     !hasProp(hero, P.HALLUC) &&
-    !couldMoveOntoBoulder(ctx, to.x, to.y)
-  );
+    !couldMoveOntoBoulder(ctx, to.x, to.y);
+  if (stops && optBool(ctx, OPT.mentionWalls))
+    ctx.emit({ type: 'msg', key: 'move.boulder_blocks' });
+  return stops;
 }
 
 /** ref: src/do_name.c surface(): "ground" in corridors, "floor" in rooms and doorways */

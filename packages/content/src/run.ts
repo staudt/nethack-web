@@ -11,6 +11,7 @@ import {
   type Ctx,
   type Dir,
   type Json,
+  type Msg,
   type PlayerAction,
   type PromptOption,
   type Pos,
@@ -24,6 +25,8 @@ import { T } from './terrain';
 import { flying, levitating } from './trapstate';
 import { knownWwalking } from './uwater';
 import { VIBRATING_SQUARE } from './invocation';
+import { OPT, optBool } from './opt';
+import { monNam } from './perception';
 import {
   beginSession,
   disturbed,
@@ -75,7 +78,7 @@ const obstructed = (t: TerrainDef): boolean => !t.passable && t.door === undefin
  * Running stops in front of water or lava she could fall into (the same terrain as hers, or a
  * shift-run over water or while in the air, is safe when she knows she won't fall in; walls of
  * water and lava always stop her), when she remembers the square. ref: src/hack.c
- * avoid_moving_on_liquid() (no Known_lwalking; flags.mention_walls is off: no message)
+ * avoid_moving_on_liquid() (no Known_lwalking; mention_walls' message is lookaround()'s)
  */
 function avoidMovingOnLiquid(ctx: Ctx, run: number, x: number, y: number): boolean {
   const level = getLevel(ctx.state);
@@ -102,6 +105,11 @@ function avoidMovingOnLiquid(ctx: Ctx, run: number, x: number, y: number): boole
  */
 function lookaround(ctx: Ctx, s: Session, run: number): boolean {
   const level = getLevel(ctx.state);
+  // m33: mention_walls says why she stops
+  const mention = optBool(ctx, OPT.mentionWalls);
+  const say = (key: string, params?: Msg['params']): void => {
+    if (mention) ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
+  };
   const { x: ux, y: uy } = heroPos(ctx);
   let x0 = 0;
   let y0 = 0;
@@ -122,8 +130,10 @@ function lookaround(ctx: Ctx, s: Session, run: number): boolean {
         mon &&
         visibleMonsterAt(ctx, { x, y }) &&
         ((run !== 1 && !isSafemon(ctx, mon)) || infront)
-      )
+      ) {
+        say('run.blocks_path', { mon: monNam(ctx, mon) });
         return true;
+      }
 
       const t = terrainAt(ctx, x, y);
       if (t.id === 'nh:stone') continue; // stone is never interesting
@@ -133,19 +143,28 @@ function lookaround(ctx: Ctx, s: Session, run: number): boolean {
       // square is implemented as a trap but treated as if it were a type of terrain")
       const trap = trapAt(level, x, y);
       const knownTrap = trap?.seen === true && trap.def !== VIBRATING_SQUARE;
-      if (knownTrap && run !== 1 && infront) return true;
+      if (knownTrap && run !== 1 && infront) {
+        say('run.stop_trap', { trap: `@${trap.def}` }); // avoid_moving_on_trap()
+        return true;
+      }
       if (knownTrap && run === 1) {
         corridor = true; // goto bcorr: "if you must"
       } else if (obstructed(t) || t.id === 'nh:floor') {
         continue; // more uninteresting terrain
       } else if (t.door === 'closed' || t.door === 'locked') {
         if (x !== ux && y !== uy) continue; // ignore if diagonal
-        if (run !== 1) return true; // "You stop in front of the door."
+        if (run !== 1) {
+          say('run.stop_door');
+          return true;
+        }
         corridor = true; // orthogonal to a closed door, consider it a corridor
       } else if (t.id === 'nh:corr') {
         corridor = true;
       } else if (t.liquid !== undefined) {
-        if (infront && avoidMovingOnLiquid(ctx, run, x, y)) return true;
+        if (infront && avoidMovingOnLiquid(ctx, run, x, y)) {
+          say(t.liquid === 'lava' ? 'run.stop_lava' : 'run.stop_water');
+          return true;
+        }
         continue;
       } else {
         // e.g. stairs, an open door or a doorway
@@ -177,7 +196,10 @@ function lookaround(ctx: Ctx, s: Session, run: number): boolean {
     }
   }
 
-  if (corrct > 1 && run === 2) return true; // "The corridor widens here."
+  if (corrct > 1 && run === 2) {
+    say('run.corridor_widens');
+    return true;
+  }
   if (
     (run === 1 || run === 3) &&
     !noturn &&

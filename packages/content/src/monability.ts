@@ -35,7 +35,8 @@ import { igniteItems } from './light';
 import { heroInvisible, perceives, seeInvisible, monInvisible } from './invis';
 import { aggravate, isCancelled, isMConfused, isMStunned, mcansee, setMConfused } from './mstate';
 import { nomul } from './nomul';
-import { askReallyAttack, setmangry, wakeup } from './peaceful';
+import { setmangry, wakeup } from './peaceful';
+import { OPT, optBool } from './opt';
 import { monNam } from './perception';
 import { splitU } from './passiveum';
 import { P, hasProp, isStrangled } from './props';
@@ -223,13 +224,13 @@ function gazeFrom(
         say(ctx, 'monability.gaze_cant_see_where', { mon: monNam(ctx, mon) });
         continue;
       }
-      if (m.tame && !confused) {
+      if (m.tame && !confused && optBool(ctx, OPT.safePet)) {
         // flags.safe_dog
         say(ctx, 'monability.avoid_gaze', { mon: monNam(ctx, mon) });
         continue;
       }
-      if (m.peaceful && !confused) {
-        // flags.confirm: "Really attack the gnome?"
+      if (m.peaceful && !confused && optBool(ctx, OPT.confirm)) {
+        // flags.confirm: "Really attack the gnome?" (a plain y_n(), not paranoid_query())
         const data: GazeData = { ability: 'gaze', ad, at: id, looked };
         if (ad === 'conf')
           ctx.ask(
@@ -243,7 +244,18 @@ function gazeFrom(
             MONSTER_ID,
             data as unknown as Json,
           );
-        else askReallyAttack(ctx, id, MONSTER_ID, data as unknown as Json);
+        else
+          ctx.ask(
+            {
+              id: 'attack-peaceful',
+              kind: 'yn',
+              key: 'attack.confirm',
+              cancellable: true,
+              params: { mon: monNam(ctx, mon) },
+            },
+            MONSTER_ID,
+            data as unknown as Json,
+          );
         return 0;
       }
     }

@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-283 NetHack files, 7431 citations.
+283 NetHack files, 7463 citations.
 
 ## dat/Arc-fila.lua
 
@@ -659,7 +659,8 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/flag.h
 
-- (file): `packages/content/src/generation.ts`, `packages/content/src/knoxstate.ts`, `packages/content/src/magic.ts`
+- (file): `packages/content/src/generation.ts`, `packages/content/src/knoxstate.ts`, `packages/content/src/magic.ts`, `packages/content/src/opt.ts`
+- `AUTOUNLOCK_()`: `packages/content/src/opt.ts`
 
 ## include/global.h
 
@@ -670,7 +671,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/hack.h
 
-- (file): `packages/content/src/adtyping.ts`, `packages/content/src/bones.ts`, `packages/content/src/endstate.ts`, `packages/content/src/explode.ts`, `packages/content/src/items.ts`, `packages/content/src/price.ts`, `packages/content/src/stats.ts`, `packages/content/src/wish.ts`
+- (file): `packages/content/src/adtyping.ts`, `packages/content/src/bones.ts`, `packages/content/src/endstate.ts`, `packages/content/src/explode.ts`, `packages/content/src/items.ts`, `packages/content/src/options.ts`, `packages/content/src/price.ts`, `packages/content/src/stats.ts`, `packages/content/src/wish.ts`
 - `AC_MAX()`: `packages/content/src/attributes.ts`
 - `AC_VALUE()`: `packages/content/src/combat.ts`
 - `ARM_BONUS()`: `packages/content/src/material.ts`
@@ -695,6 +696,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `MON_POLE_DIST()`: `packages/content/src/mthrowu.ts`
 - `Maybe_Half_Phys()`: `packages/content/src/props.ts`
 - `NODIAG()`: `packages/content/src/monmove.ts`
+- `PL_PSIZ()`: `packages/content/src/options.ts`
 - `POLY_CONTROLLED()`: `packages/content/src/polyself.ts`
 - `POTHIT_HERO_THROW()`: `packages/content/src/potionhit.ts`
 - `POTION_OCCUPANT_CHANCE()`: `packages/content/src/bottle.ts`
@@ -945,6 +947,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/material.ts`, `packages/core/src/types/entity.ts`, `packages/core/src/types/mod.ts`
 - `Is_container()`: `packages/core/src/types/mod.ts`
+- `def_oc_syms()`: `packages/content/src/options.ts`
 - `is_corrodeable()`: `packages/content/src/material.ts`
 - `is_crackable()`: `packages/content/src/material.ts`
 - `is_damageable()`: `packages/content/src/material.ts`
@@ -997,7 +1000,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/optlist.h
 
-- (file): `packages/core/src/options.ts`, `packages/core/src/types/mod.ts`
+- (file): `packages/content/src/options.en.ts`, `packages/content/src/options.ts`, `packages/core/src/options.ts`, `packages/core/src/types/mod.ts`
 
 ## include/permonst.h
 
@@ -1357,7 +1360,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/cmd.c
 
-- (file): `packages/app/src/keys.ts`, `packages/app/src/main.ts`, `packages/content/src/actions.ts`, `packages/content/src/dosit.ts`, `packages/content/src/engrave.ts`, `packages/content/src/quit.ts`, `packages/content/src/wizard/index.ts`, `packages/ui/src/host.ts`
+- (file): `packages/app/src/keys.ts`, `packages/app/src/main.ts`, `packages/content/src/actions.ts`, `packages/content/src/dosit.ts`, `packages/content/src/engrave.ts`, `packages/content/src/options.en.ts`, `packages/content/src/quit.ts`, `packages/content/src/wizard/index.ts`, `packages/ui/src/host.ts`
 - `NHKF_GETPOS_VALID_NEXT()`: `packages/ui/src/getpos.ts`
 - `commands_init()`: `packages/app/src/keys.ts`
 - `confdir()`: `packages/content/src/dig.ts`, `packages/content/src/hackmove.ts`
@@ -1365,11 +1368,14 @@ whole. A missing function may still be ported under a citation this parser canno
 - `do_rush()`: `packages/content/src/run.ts`
 - `dokeylist()`: `packages/ui/src/help.ts`
 - `domonability()`: `packages/content/src/monability.en.ts`, `packages/content/src/monability.ts`
+- `domouseaction()`: `packages/content/src/travel.ts`
 - `donull()`: `packages/content/src/actions.ts`
 - `dotravel()`: `packages/content/src/travel.ts`
 - `extcmdlist()`: `packages/app/src/keys.ts`
 - `getdir()`: `packages/content/src/dig.ts`, `packages/content/src/dokick.ts`, `packages/content/src/hackmove.ts`, `packages/content/src/zap.ts`
 - `here_cmd_menu()`: `packages/content/src/untrap.ts`
+- `paranoid_query()`: `packages/content/src/paranoid.ts`
+- `paranoid_ynq()`: `packages/content/src/paranoid.ts`
 - `set_move_cmd()`: `packages/content/src/run.ts`
 - `set_occupation()`: `packages/content/src/force.ts`, `packages/content/src/tins.ts`
 - `there_cmd_menu_next2u()`: `packages/content/src/untrap.ts`
@@ -2003,6 +2009,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `Known_wwalking()`: `packages/content/src/uwater.ts`
 - `accessible()`: `packages/content/src/muse.ts`
 - `air_turbulence()`: `packages/content/src/bubbles.ts`, `packages/content/src/messages.en.ts`
+- `avoid_moving_on_trap()`: `packages/content/src/messages.en.ts`
 - `avoid_trap_andor_region()`: `packages/content/src/actions.ts`, `packages/content/src/trap.ts`
 - `bad_rock()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.ts`, `packages/content/src/drown.ts`, `packages/content/src/monmove.ts`, `packages/content/src/steed.ts`
 - `calc_capacity()`: `packages/content/src/stats.ts`
@@ -2037,7 +2044,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `inv_weight()`: `packages/content/src/stats.ts`
 - `invocation_message()`: `packages/content/src/invocation.ts`, `packages/content/src/steed.en.ts`, `packages/content/src/trap.en.ts`
 - `invocation_pos()`: `packages/content/src/invocation.ts`
-- `lookaround()`: `packages/content/src/run.ts`, `packages/content/src/travel.ts`
+- `lookaround()`: `packages/content/src/messages.en.ts`, `packages/content/src/run.ts`, `packages/content/src/travel.ts`
 - `losehp()`: `packages/content/src/hp.ts`
 - `may_dig()`: `packages/content/src/mdig.ts`
 - `may_passwall()`: `packages/content/src/mdig.ts`
@@ -2046,6 +2053,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `money_cnt()`: `packages/content/src/detectobj.ts`, `packages/content/src/dosit.ts`, `packages/content/src/stats.ts`
 - `monster_nearby()`: `packages/content/src/eat.ts`
 - `monstinroom()`: `packages/content/src/zoo.ts`
+- `move_out_of_bounds()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.en.ts`
 - `move_update()`: `packages/content/src/rooms.ts`, `packages/content/src/urooms.ts`
 - `moverock()`: `packages/content/src/landmine.ts`, `packages/content/src/moverock.ts`, `packages/content/src/rollboulder.ts`, `packages/content/src/trap.en.ts`
 - `moverock_core()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.en.ts`, `packages/content/src/moverock.ts`
@@ -2187,10 +2195,12 @@ whole. A missing function may still be ported under a citation this parser canno
 - `boxlock()`: `packages/content/src/zap.en.ts`, `packages/content/src/zap.ts`
 - `breakchestlock()`: `packages/content/src/force.ts`
 - `chest_shatter_msg()`: `packages/content/src/force.ts`, `packages/content/src/potionhit.ts`
+- `cmdq_add_dir()`: `packages/content/src/dokick.ts`
+- `cmdq_add_ec()`: `packages/content/src/dokick.ts`
 - `doclose()`: `packages/content/src/door.en.ts`, `packages/content/src/door.ts`
 - `doforce()`: `packages/content/src/force.ts`
 - `doopen()`: `packages/content/src/actions.ts`
-- `doopen_indir()`: `packages/content/src/actions.ts`, `packages/content/src/door.en.ts`, `packages/content/src/door.ts`, `packages/content/src/lock.ts`
+- `doopen_indir()`: `packages/content/src/actions.ts`, `packages/content/src/dokick.ts`, `packages/content/src/door.en.ts`, `packages/content/src/door.ts`, `packages/content/src/lock.ts`, `packages/content/src/messages.en.ts`
 - `doorlock()`: `packages/content/src/rogue.en.ts`, `packages/content/src/zap.en.ts`, `packages/content/src/zap.ts`
 - `forcelock()`: `packages/content/src/force.ts`
 - `lock_action()`: `packages/content/src/lock.en.ts`, `packages/content/src/lock.ts`, `packages/content/src/lockstate.ts`
@@ -2937,8 +2947,12 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/options.c
 
 - (file): `packages/app/src/options.ts`, `packages/core/src/options.ts`, `packages/core/src/types/mod.ts`
+- `burdentype()`: `packages/content/src/options.en.ts`
 - `def_inv_order()`: `packages/content/src/disclose.ts`, `packages/ui/src/inventory.ts`
 - `doset()`: `packages/core/src/engine.ts`, `packages/core/src/types/action.ts`, `packages/ui/src/options.ts`
+- `initoptions_init()`: `packages/content/src/options.ts`
+- `paranoia()`: `packages/content/src/opt.ts`, `packages/content/src/options.en.ts`, `packages/content/src/options.ts`
+- `unlocktypes()`: `packages/content/src/options.en.ts`, `packages/content/src/options.ts`
 
 ## src/pager.c
 
@@ -2960,9 +2974,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `boh_loss()`: `packages/content/src/container.ts`
 - `carry_count()`: `packages/content/src/itemactions.ts`
 - `check_here()`: `packages/content/src/itemactions.ts`
+- `cmdq_add_ec()`: `packages/content/src/force.ts`
 - `container_at()`: `packages/content/src/door.ts`
 - `do_boh_explosion()`: `packages/content/src/container.ts`
-- `do_loot_cont()`: `packages/content/src/bagtricks.ts`, `packages/content/src/container.ts`, `packages/content/src/lock.ts`, `packages/content/src/pickup.en.ts`
+- `do_loot_cont()`: `packages/content/src/bagtricks.ts`, `packages/content/src/container.ts`, `packages/content/src/force.ts`, `packages/content/src/lock.ts`, `packages/content/src/pickup.en.ts`
 - `doloot_core()`: `packages/content/src/container.ts`, `packages/content/src/pickup.en.ts`, `packages/content/src/saddling.ts`
 - `encumber_msg()`: `packages/content/src/itemactions.ts`
 - `fatal_corpse_mistake()`: `packages/content/src/stonetouch.ts`

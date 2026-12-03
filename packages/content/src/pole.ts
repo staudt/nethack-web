@@ -45,6 +45,7 @@ import { P_BASIC, P_SKILLED, isPole, skillLevel } from './skills';
 import { T, isFurnitureId } from './terrain';
 import { TRAP } from './trap';
 import { uWipeEngr } from './engr';
+import { OPT, optBool } from './opt';
 
 export const POLE_ID: DefId = 'nh:pole';
 
@@ -176,8 +177,12 @@ function findPoleableMon(ctx: Ctx, level: Level, range: PoleRange): Pos | null {
     for (let y = Math.max(u.y - rt, 0); y <= Math.min(u.y + rt, level.height - 1); ++y) {
       if (!validPolePos(ctx, level, range, x, y)) continue;
       const mon = shownMonster(ctx, level, x, y);
-      // (flags.confirm is always on)
-      if (!impaired && mon && (mon.c.monster?.tame || mon.c.monster?.peaceful)) continue;
+      if (
+        !impaired &&
+        mon &&
+        (mon.c.monster?.tame || (mon.c.monster?.peaceful && optBool(ctx, OPT.confirm)))
+      )
+        continue;
       if (poleable(ctx, level, x, y) && (!shownStatue(ctx, level, x, y) || impaired)) {
         if (found) return null; // more than one candidate location
         found = { x, y };

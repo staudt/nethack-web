@@ -20,6 +20,7 @@ import type {
 import { contents } from '@nh/core';
 import { bknownOf, isCandle, objKnown, rknown } from './items';
 import { roleIs } from './urole';
+import { OPT, optOf } from './opt';
 import { JAPANESE_ITEMS } from './kittab';
 import { burnRec } from './burnstate';
 import { EGG, knowsEgg } from './eggstate';
@@ -312,7 +313,7 @@ export function xnameOf(
  * `{count}{buc}{eaten}{erosion}{spe}{name}{charges}{worn}`. Each piece is '' or carries its own spacing
  * (count and prefixes end with a space, suffixes start with one). The name has no article; the
  * UI adds it with the `{item|an}` modifier, which must not add one when the text starts with a
- * digit (a counted stack). ref: src/objnam.c doname_base(), with implicit_uncursed on, no
+ * digit (a counted stack). ref: src/objnam.c doname_base() (implicit_uncursed as set), with no
  * prices, and `dknown` always true.
  */
 export function doname(
@@ -364,16 +365,14 @@ export function doname(
     params.count = 'the ';
   // A wand or a charged tool is oc_charged: once its charges are known, "uncursed" is implied.
   // For a Priest "uncursed" is always implied (`&& !Role_if(PM_CLERIC)`).
+  // With implicit_uncursed off "uncursed" is always printed (`!flags.implicit_uncursed || ...`).
   const charged = def.class === 'wand' || CHARGED_TOOLS.has(def.id);
+  const implicit = optOf(state, defs, OPT.implicitUncursed) === true;
   const impliedUncursed =
-    ((charged && it.known.spe) || roleIs(state, 'priest')) && it.buc === 'uncursed';
-  if (
-    bknown &&
-    def.class !== 'coin' &&
-    !holyWater &&
-    !((fake || real) && it.buc === 'uncursed') &&
-    !impliedUncursed
-  )
+    implicit &&
+    it.buc === 'uncursed' &&
+    ((charged && it.known.spe) || roleIs(state, 'priest') || fake || real);
+  if (bknown && def.class !== 'coin' && !holyWater && !impliedUncursed)
     params.buc = { key: `obj.buc.${it.buc}` };
 
   if (def.class === 'food' && it.eaten) params.eaten = { key: 'obj.eaten' };

@@ -126,6 +126,17 @@ const fkExtra = (api: Parameters<Mod['register']>[0]): void => {
     continues: () => ctl.walks < ctl.walkMax,
     answer: () => 12,
   });
+  // m33: an action without `continues` that starts fk:walk's occupation (autodig's pattern)
+  api.defineAction({
+    id: 'fk:startwalk',
+    labelKey: 'a.startwalk',
+    handles: 'mod',
+    offer: () => [],
+    perform(ctx) {
+      ctx.state.occupation = { action: { type: 'mod', action: 'fk:walk' }, data: null };
+      return 12;
+    },
+  });
   api.defineAction({
     id: 'fk:goto',
     labelKey: 'a.goto',
@@ -688,6 +699,19 @@ describe('multi-turn actions', () => {
     engine.step(s, CONT);
     expect(ctl.walks).toBe(2);
     expect(s.occupation).toBeNull();
+  });
+
+  test("an action without continues keeps the occupation it started, by that action's continues", () => {
+    ctl.walkMax = 2;
+    const s = fresh();
+    expect(engine.step(s, mod('fk:startwalk')).continuing).toBe(true);
+    engine.step(s, CONT);
+    engine.step(s, CONT);
+    expect(ctl.walks).toBe(2);
+    expect(s.occupation).toBeNull();
+    ctl.walkMax = 0; // its continues() says no at once
+    const s2 = fresh();
+    expect(engine.step(s2, mod('fk:startwalk')).continuing).toBe(false);
   });
 
   test('the occupation ends when the move cost nothing', () => {

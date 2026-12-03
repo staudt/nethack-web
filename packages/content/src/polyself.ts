@@ -110,6 +110,8 @@ import {
 import { counterWere, isWere, ulycn, wereBeastie } from './werestate';
 import { genoKiller, isGenocided, setGenoKiller, ugenocided } from './vanquished';
 import { exercise } from './exercise';
+import { paranoid } from './opt';
+import { paranoidQuery } from './paranoid';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -921,14 +923,10 @@ export function youWere(ctx: Ctx): void {
   if (hasProp(h, P.UNCHANGING) || heroFormId(ctx.state) === lycn) return;
   if (controllablePoly(ctx)) {
     if (ctx.state.pendingPrompt !== null) return; // (paranoid_query()'s no)
-    ctx.ask(
-      {
-        id: 'poly-were',
-        kind: 'yn',
-        key: 'polyself.were_prompt',
-        params: { beast: `@were.beast.${lycn}` },
-        cancellable: true,
-      },
+    paranoidQuery(
+      ctx,
+      paranoid(ctx, 'Were-change'),
+      { id: 'poly-were', key: 'polyself.were_prompt', params: { beast: `@were.beast.${lycn}` } },
       POLYSELF_ID,
       { stage: 'were', cap: false } as unknown as Json,
     );
@@ -953,8 +951,10 @@ function unwereForm(ctx: Ctx): void {
       return;
     }
     if (ctx.state.pendingPrompt === null) {
-      ctx.ask(
-        { id: 'poly-remain', kind: 'yn', key: 'polyself.remain_beast', cancellable: true },
+      paranoidQuery(
+        ctx,
+        paranoid(ctx, 'Were-change'),
+        { id: 'poly-remain', key: 'polyself.remain_beast' },
         POLYSELF_ID,
         { stage: 'remain', cap: false } as unknown as Json,
       );

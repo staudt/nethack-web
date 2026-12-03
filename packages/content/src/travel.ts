@@ -29,6 +29,7 @@ import { unmapInvisible } from './invis';
 import { flying, levitating } from './trapstate';
 import { heroForm } from './upoly';
 import { VIBRATING_SQUARE } from './invocation';
+import { OPT, optBool } from './opt';
 
 export function heroPos(ctx: Ctx): Pos {
   const pos = getPlayer(ctx.state).c.pos;
@@ -411,6 +412,14 @@ const travel: ActionDef = {
     const { x, y } = target.pos;
     if (!inBounds(getLevel(ctx.state), x, y)) return [];
     if (Math.max(Math.abs(x - here.x), Math.abs(y - here.y)) <= 1) return []; // own or adjacent cell
+    // m33: with the travel option off a tap does not travel: one step toward the spot instead
+    // (ref: src/cmd.c domouseaction() `if (flags.travelcmd)`); the command itself still works
+    if (!optBool(ctx, OPT.travel)) {
+      const dir = DIR_LIST.find(
+        (d) => DIRS[d].x === Math.sign(x - here.x) && DIRS[d].y === Math.sign(y - here.y),
+      );
+      return dir ? [{ action: { type: 'move', dir }, labelKey: 'action.step_toward' }] : [];
+    }
     // Any other cell: a target that cannot be reached makes the hero walk toward it as far as
     // she knows the way (the "guess" of findtravelpath()).
     return [

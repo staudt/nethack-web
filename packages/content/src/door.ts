@@ -4,8 +4,7 @@
 // ref: src/lock.c doopen_indir(), obstructed(), doclose(), stumble_on_door_mimic(); src/hack.c
 // test_move() (the closed door)
 //
-// Not ported (see DEVIATIONS.md "Doors"): the autoopen and autounlock options (always C's
-// defaults: on, "apply-key"), autounlock's untrap and kick choices, the newsym()/feel_location()
+// Not ported (see DEVIATIONS.md "Doors"): autounlock's untrap choice, the newsym()/feel_location()
 // "learned something" turn, a broken door (the port makes it a doorway), oozing under a door.
 import {
   DIRS,
@@ -28,6 +27,7 @@ import {
   type PromptOption,
 } from '@nh/core';
 import { autokey, autounlockDoor } from './lock';
+import { OPT, autounlockHas, optBool } from './opt';
 import { doorTrapped } from './btrapstate';
 import { bTrapped, blowDoor } from './btrapped';
 import { SHOP_DOOR_COST } from './shopdamage';
@@ -163,10 +163,19 @@ export function doopenIndir(ctx: Ctx, at: Pos): number {
       ctx,
       door === 'doorway' ? 'door.no_door' : door === 'open' ? 'door.already_open' : 'door.locked',
     );
-    if (door === 'locked') {
-      const tool = autokey(ctx, true);
-      const dir = DIR_LIST.find((d) => DIRS[d].x === at.x - here.x && DIRS[d].y === at.y - here.y);
-      if (tool && dir) return autounlockDoor(ctx, tool, dir) || res;
+    // ref: doopen_indir(): `if (locked && flags.autounlock)`: apply-key first, else kick
+    const dir = DIR_LIST.find((d) => DIRS[d].x === at.x - here.x && DIRS[d].y === at.y - here.y);
+    if (door === 'locked' && dir) {
+      const tool = autounlockHas(ctx, 'apply-key') ? autokey(ctx, true) : null;
+      if (tool) return autounlockDoor(ctx, tool, dir) || res;
+      // "Kick it?": yes kicks the door now (C queues the #kick and its direction; kicking is
+      // different when mounted)
+      if (autounlockHas(ctx, 'kick') && !uSteed(ctx.state))
+        ctx.ask(
+          { id: 'door-kick', kind: 'yn', key: 'door.kick_it', cancellable: true },
+          'nh:kick',
+          { step: 'auto', dir },
+        );
     }
     return res;
   }
@@ -214,13 +223,14 @@ export function doorBump(ctx: Ctx, from: Pos, to: Pos): number {
 }
 
 /**
- * Walking into a closed (or locked) door: C's autoopen opens it unless she is running or
+ * Walking into a closed (or locked) door: autoopen (on by default) opens it unless she is running or
  * travelling, confused, stunned or fumbling; then the bump. Opening takes the turn either way
  * (DEVIATIONS "Doors": 5.0's test_move() gives it back). ref: src/hack.c test_move()
  */
 export function closedDoorMove(ctx: Ctx, from: Pos, to: Pos): number {
   const h = getPlayer(ctx.state);
   if (
+    optBool(ctx, OPT.autoopen) &&
     !running(ctx) &&
     !hasProp(h, P.CONFUSION) &&
     !hasProp(h, P.STUNNED) &&

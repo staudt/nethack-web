@@ -130,9 +130,10 @@ const isLavawall = (level: Level, x: number, y: number): boolean =>
  * confused. NetHack refuses the move ("You avoid stepping into the water.") and lets the `m`
  * prefix step in; here she is asked instead (DEVIATIONS "Water"). Returns the name of the
  * liquid (a message key) or null; under water, water and walls of water are no danger.
+ * Without `paranoidSwim` (paranoid_confirmation:swim off) only a wall of water or lava is.
  * ref: src/hack.c swim_move_danger() (no Known_lwalking: nothing makes lava walking known)
  */
-export function swimMoveDanger(ctx: Ctx, to: Pos): string | null {
+export function swimMoveDanger(ctx: Ctx, to: Pos, paranoidSwim = true): string | null {
   const { level, x: ux, y: uy } = heroAt(ctx);
   const { x, y } = to;
   if (!inBounds(level, x, y)) return null;
@@ -147,6 +148,7 @@ export function swimMoveDanger(ctx: Ctx, to: Pos): string | null {
   const pool = isPool(ctx, level, x, y);
   const lava = isLava(ctx, level, x, y);
   if (!pool && !lava && !liquidWall) return null;
+  if (!paranoidSwim && !liquidWall) return null; // `ParanoidSwim || liquid_wall`
   if ((pool && !knownWwalking(ctx)) || (lava && !isLava(ctx, level, ux, uy)) || liquidWall)
     return waterbodyName(ctx, level, x, y);
   return null;

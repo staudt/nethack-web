@@ -786,13 +786,19 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
     for (const h of registry.hooks('afterAction')) h.fn(ctx, act);
     advanceTime(ctx);
     refreshVision(state);
+    // m33: an action without `continues` may start another action's occupation (autodig's
+    // walk into rock starts the dig): that action's `continues` decides, as after an answer
+    const occ = state.occupation;
+    const goesOn = def.continues
+      ? def.continues(ctx, act)
+      : occ !== null && (findHandler(occ.action).continues?.(ctx, occ.action) ?? false);
     const keep =
       state.occupation !== null &&
       cost > 0 &&
       !ctx.interrupted &&
       !state.gameOver &&
       !state.pendingPrompt &&
-      (def.continues?.(ctx, act) ?? false);
+      goesOn;
     if (!keep) state.occupation = null;
     return result(state, events, io);
   }

@@ -1,6 +1,8 @@
 import { meltIce, registerIce } from './ice';
 import type { Mod } from '@nh/core';
 import { ACTIONS } from './actions';
+import { registerOptions } from './options';
+import { registerParanoid, withParanoidAnswers } from './paranoid';
 import { DOOR_ACTIONS } from './door';
 import { initrack, settrack } from './track';
 import { BRAINS } from './brains';
@@ -143,7 +145,11 @@ export const CONTENT_VERSION = 1;
 export const vanillaMod: Mod = {
   id: 'nh',
   version: '0.1.0',
-  register(api) {
+  register(rawApi) {
+    // m33: answers of paranoid questions asked as a typed "yes" reach their handlers (paranoid.ts)
+    const api = withParanoidAnswers(rawApi);
+    registerOptions(api);
+    registerParanoid(api);
     for (const t of TERRAIN) api.defineTerrain(t);
     for (const l of LEVELS) api.defineLevel(l);
     for (const s of SYMSETS) api.defineSymset(s);

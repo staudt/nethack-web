@@ -76,6 +76,7 @@ import { heroForm, uThrowsRocks } from './upoly';
 import { aAlign, alignGname, alignStr, altarAlign, doaltarobj } from './align';
 import { nomul } from './nomul';
 import { setSwapWep, setTwoweap, swapWep, twoweaponOk, untwoweapon, uTwoweap } from './wield';
+import { OPT, optBool } from './opt';
 import { fingersOrGloves, glovesSimpleName, isGlib } from './glib';
 import { actualNameKey, descNameKey, xnameOf } from './objnam';
 import { artiAlign, discoveredArtifacts } from './artistate';
@@ -1228,7 +1229,10 @@ const wield: ActionDef = {
       ctx.emit({ type: 'msg', key: 'wield.cannot' });
       return 0;
     }
-    return readyWeapon(ctx, wep);
+    const result = readyWeapon(ctx, wep);
+    // ref: dowield(): `if (flags.pushweapon && oldwep && uwep != oldwep) setuswapwep(oldwep)`
+    if (optBool(ctx, OPT.pushweapon) && cur && wielded(ctx)?.id !== cur.id) setSwapWep(ctx, cur.id);
+    return result;
   },
 };
 
@@ -1320,7 +1324,7 @@ function swapWeapons(ctx: Ctx): number {
  * is swapped in; a cursed one welds (ready_weapon()), else "You now wield a pick-axe.". True when
  * it is wielded now (the move is used). A form that can't wield can't hold it. Wielding it ends
  * two-weapon combat (silently, as setuwep() does; ready_weapon()'s line for a cursed one). Not
- * ported: worn objects (a tool is never worn here), the quiver, `pushweapon`.
+ * ported: worn objects (a tool is never worn here), the quiver.
  * ref: src/wield.c wield_tool()
  */
 export function wieldTool(ctx: Ctx, obj: Entity, verb: 'swing' | 'rub' | 'use'): boolean {
@@ -1357,18 +1361,22 @@ export function wieldTool(ctx: Ctx, obj: Entity, verb: 'swing' | 'rub' | 'use'):
   if (swapWep(ctx)?.id === obj.id) {
     swapWeapons(ctx);
     if (swapWep(ctx)?.id === obj.id) return false; // doswapweapon might fail
-  } else if (obj.c.item?.buc === 'cursed') {
-    readyWeapon(ctx, obj); // will_weld(): "welds itself to your hand!"
   } else {
-    const it = obj.c.item;
-    if (!it) return false;
-    ctx.emit({
-      type: 'msg',
-      key: 'wield.now_wield',
-      params: { item: ctx.defs.itemName(ctx.state, obj) },
-    });
-    if (cur?.c.item) cur.c.item.equipped = null;
-    it.equipped = 'weapon'; // setuwep()
+    if (obj.c.item?.buc === 'cursed') {
+      readyWeapon(ctx, obj); // will_weld(): "welds itself to your hand!"
+    } else {
+      const it = obj.c.item;
+      if (!it) return false;
+      ctx.emit({
+        type: 'msg',
+        key: 'wield.now_wield',
+        params: { item: ctx.defs.itemName(ctx.state, obj) },
+      });
+      if (cur?.c.item) cur.c.item.equipped = null;
+      it.equipped = 'weapon'; // setuwep()
+    }
+    // ref: wield_tool(): `if (flags.pushweapon && oldwep && uwep != oldwep) setuswapwep(oldwep)`
+    if (optBool(ctx, OPT.pushweapon) && cur && wielded(ctx)?.id !== cur.id) setSwapWep(ctx, cur.id);
   }
   if (wielded(ctx)?.id !== obj.id) return false;
   // applying weapon or tool that gets wielded ends two-weapon combat

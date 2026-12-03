@@ -93,6 +93,7 @@ import { mkroomMessagesEn } from './mkroom.en';
 import { vaultMessagesEn } from './vault.en';
 import { scrollMessagesEn } from './scroll.en';
 import { liquidMessagesEn } from './liquid.en';
+import { optionMessagesEn } from './options.en';
 import { dbridgeMessagesEn } from './dbridge.en';
 import { roleMessagesEn } from './role.en';
 import { bonesMessagesEn } from './bones.en';
@@ -109,6 +110,7 @@ export const messagesEn: Record<string, string> = {
   ...vaultMessagesEn,
   ...scrollMessagesEn,
   ...liquidMessagesEn,
+  ...optionMessagesEn,
   ...dbridgeMessagesEn,
   ...itemMessagesEn,
   ...magicMessagesEn,
@@ -203,6 +205,7 @@ export const messagesEn: Record<string, string> = {
   'welcome.who.gender': '{gender} {race} {role}',
   'door.opens': 'The door opens.',
   'door.locked': 'This door is locked.',
+  'door.kick_it': 'Kick it?', // m33: autounlock kick (ref: src/lock.c doopen_indir())
   'door.nohands': "You can't open anything -- you have no hands!",
   'door.none': 'You see no door there.',
   'door.already_open': 'This door is already open.',
@@ -264,8 +267,17 @@ export const messagesEn: Record<string, string> = {
   'action.stop_levitating': 'Stop levitating',
   'action.up': 'Go up',
   'action.travel': 'Travel here',
+  'action.step_toward': 'Step toward here', // m33: the travel option off
   'action.run': 'Run',
   'run.direction': 'In what direction?',
+  // m33: mention_walls while running (ref: src/hack.c lookaround(), avoid_moving_on_trap(),
+  // avoid_moving_on_liquid())
+  'run.blocks_path': '{mon|An} blocks your path.',
+  'run.stop_trap': 'You stop in front of {trap|an}.',
+  'run.stop_door': 'You stop in front of the door.',
+  'run.stop_water': 'You stop at the edge of the water.',
+  'run.stop_lava': 'You stop at the edge of the lava.',
+  'run.corridor_widens': 'The corridor widens here.',
   'travel.unsure': 'You stop, unsure which way to go.',
   'door.closed': 'That door is closed.',
   'search.found_door': 'You find a hidden door.',

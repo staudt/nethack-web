@@ -43,12 +43,18 @@ import { uRooms } from './urooms';
 import { ghodHitsu } from './priest';
 import { eshkOf, uShops } from './eshk';
 import { hotPursuit } from './shk';
+import { OPT, optBool, paranoid } from './opt';
+import { paranoidQuery } from './paranoid';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
 
-/** The confirmation's condition: `flags.confirm && mtmp->mpeaceful && !Confusion && ...`. */
+/**
+ * The confirmation's condition: `flags.confirm && mtmp->mpeaceful && !Confusion && ...` (with
+ * confirm off, Stormbringer's override is not needed either).
+ */
 function peacefulToConfirm(ctx: Ctx, id: EntityId): Entity | null {
+  if (!optBool(ctx, OPT.confirm)) return null;
   const mon = ctx.state.entities[String(id)];
   if (!mon?.c.monster?.peaceful || !mon.c.pos) return null;
   if (engulfingU(ctx, id)) return null; // attack_checks(): `if (engulfing_u(mtmp)) return FALSE`
@@ -160,12 +166,12 @@ export function attackChecksUnseen(ctx: Ctx, mon: Entity, x: number, y: number):
  */
 export function askReallyAttack(ctx: Ctx, id: EntityId, handler: DefId, data: Json): void {
   const mon = ctx.state.entities[String(id)];
-  ctx.ask(
+  paranoidQuery(
+    ctx,
+    paranoid(ctx, 'attack'),
     {
       id: 'attack-peaceful',
-      kind: 'yn',
       key: 'attack.confirm',
-      cancellable: true,
       params: { mon: mon ? monNam(ctx, mon) : '@pronoun.it' },
     },
     handler,

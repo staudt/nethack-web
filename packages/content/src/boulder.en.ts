@@ -67,6 +67,13 @@ export const boulderMessagesEn: Record<string, string> = {
   'move.carrying_too_much': 'You are carrying too much to get through.',
   'move.obstacle': 'There is an obstacle there.',
   'move.diagonal_doorway': "You can't move diagonally into an intact doorway.",
+  // m33: mention_walls (ref: src/hack.c test_move(), move_out_of_bounds())
+  'move.diagonal_out_doorway': "You can't move diagonally out of an intact doorway.",
+  'move.bars': 'You cannot pass through the bars.',
+  'move.boulder_blocks': 'A boulder blocks your path.',
+  'move.solid_stone': "It's solid stone.",
+  'move.its': "It's {what|an}.",
+  'move.as_far_as_possible': 'You have already gone as far {dir} as possible.',
   'move.cannot_pass': 'You cannot pass that way.',
   'fight.harmless_obj': 'You harmlessly attack {what|an}.',
 };

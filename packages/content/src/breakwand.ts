@@ -5,7 +5,7 @@
 // Above zap.ts and dig.ts; imported by apply.ts only.
 // A shop's walls and doors dug by a broken wand of digging are damage to pay for.
 // Not ported (see DEVIATIONS.md): liquid flow into the pits (no pools),
-// ice, the paranoid_confirmation option (always a y/n question), a hero without hands.
+// ice, a hero without hands.
 import { fillholetyp, liquidFlow } from './liquidflow';
 import { mAt } from './wormstate';
 import {
@@ -50,6 +50,8 @@ import {
 } from './zap';
 import { ustuck } from './hackmove';
 import { zapsetup, zapwrapup } from './polyobj';
+import { paranoid } from './opt';
+import { paranoidQuery } from './paranoid';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -113,8 +115,11 @@ export function doBreakWand(ctx: Ctx, wand: Entity, handler: DefId): number {
     say(ctx, 'break.too_weak', { item });
     return 0;
   }
-  ctx.ask(
-    { id: 'break-wand', kind: 'yn', key: 'break.confirm', params: { item }, cancellable: true },
+  // a typed "yes" with paranoid_confirmation:wand-break
+  paranoidQuery(
+    ctx,
+    paranoid(ctx, 'wand-break'),
+    { id: 'break-wand', key: 'break.confirm', params: { item } },
     handler,
     { breakWand: wand.id } as Json,
   );

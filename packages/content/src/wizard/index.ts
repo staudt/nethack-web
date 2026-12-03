@@ -4,6 +4,7 @@ import { wizBorn } from './born';
 import { wizBury } from './bury';
 import { wizCast } from './cast';
 import { wizBeforeGameOver, wizDie } from './die';
+import { withParanoidAnswers } from '../paranoid';
 import { wizGenesis } from './genesis';
 import { wizIdentify } from './identify';
 import { wizLevelchange } from './levelchange';
@@ -37,7 +38,7 @@ export const wizardMod: Mod = {
     api.defineAction(wizLevelchange);
     api.defineAction(wizPolyself);
     api.defineAction(wizCast);
-    api.defineAction(wizDie);
+    withParanoidAnswers(api).defineAction(wizDie); // "Die?" may be a typed "yes"
     api.defineAction(wizMkroom);
     api.defineAction(wizBorn);
     api.defineAction(wizThemerm);

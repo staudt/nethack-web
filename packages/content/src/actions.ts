@@ -62,6 +62,7 @@ import { losehp } from './hp';
 import { selftouch } from './stonetouch';
 import { T, isSdoorId, setTerrain, surfaceKey, terrainIdAt } from './terrain';
 import { cvtSdoorToDoor, isWaterLevel } from './levelflags';
+import { isPick } from './mdig';
 import { questDescentBlocked } from './questgate';
 import { isLadder, ladderArrival } from './ladder';
 import { markStairsTraversed, noteStairsArrival } from './stairs';
@@ -117,6 +118,8 @@ import { VIBRATING_SQUARE, invocationMessage } from './invocation';
 import { askGehennomGate, enterGehennomGate } from './gehennom';
 import { exercise } from './exercise';
 import { regDamg, visibleRegionAt } from './region';
+import { OPT, optBool, paranoid } from './opt';
+import { paranoidQuery } from './paranoid';
 
 /** The `_float`/`_fly` suffix of a u_locomotion() message, '' when she steps. */
 const uLoco = (ctx: Ctx): string => {
@@ -139,12 +142,13 @@ function dirTo(from: Pos, to: Pos): Dir | null {
 }
 
 /**
- * A monster the hero won't attack by walking into it: peaceful (pets are too), seen, and she is
- * not confused, hallucinating or stunned. ref: include/display.h is_safemon() (safe_dog on)
+ * A monster the hero won't attack by walking into it: with safe_pet on, peaceful (pets are too),
+ * seen, and she is not confused, hallucinating or stunned. ref: include/display.h is_safemon()
  */
 export function isSafemon(ctx: Ctx, mon: Entity): boolean {
   const hero = getPlayer(ctx.state);
   return (
+    optBool(ctx, OPT.safePet) &&
     mon.c.monster?.peaceful === true &&
     canSpotMon(ctx, mon) &&
     !hasProp(hero, P.CONFUSION) &&
@@ -749,19 +753,19 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region', nopick = false)
   const from = { x: pos.x, y: pos.y };
   const to = { x: from.x + DIRS[dir].x, y: from.y + DIRS[dir].y };
   const check = checkStep(level, cellRules(level, ctx.defs), from, dir);
-  if (!confirmed && check.ok) {
+  // ref: domove_core(): `if (ParanoidTrap) avoid_trap_andor_region()`, each question a
+  // paranoid_query(ParanoidConfirm, ...)
+  const trapBit = paranoid(ctx, 'trap');
+  const yes = paranoid(ctx, 'Confirm');
+  if (!confirmed && check.ok && trapBit) {
     // ref: avoid_trap_andor_region(): "treat entering a visible gas cloud region like entering a
     // trap", asked first; only into a cloud from outside one, or from vapor into poison gas
     const cloud = cloudToConfirm(ctx, pos.level, from, to);
     if (cloud) {
-      ctx.ask(
-        {
-          id: 'region-confirm',
-          kind: 'yn',
-          key: `gascloud.confirm${uLoco(ctx)}`,
-          params: { kind: cloud },
-          cancellable: true,
-        },
+      paranoidQuery(
+        ctx,
+        yes,
+        { id: 'region-confirm', key: `gascloud.confirm${uLoco(ctx)}`, params: { kind: cloud } },
         'nh:move',
         { trapDir: dir, region: true },
       );
@@ -770,17 +774,16 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region', nopick = false)
     }
   }
   if (confirmed !== true && check.ok) {
-    // ref: avoid_trap_andor_region(): paranoid_confirm:trap is on by default
-    const t = trapToConfirm(ctx, to);
+    const t = trapBit ? trapToConfirm(ctx, to) : null;
     if (t) {
-      ctx.ask(
+      paranoidQuery(
+        ctx,
+        yes,
         {
           id: 'trap-confirm',
-          kind: 'yn',
           // "Really float into..." while levitating (u_locomotion("step"))
           key: `${intoTrap(t.def) ? 'trap.confirm_into' : 'trap.confirm_onto'}${uLoco(ctx)}`,
           params: { trap: `@${t.def}` },
-          cancellable: true,
         },
         'nh:move',
         { trapDir: dir },
@@ -788,18 +791,15 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region', nopick = false)
       ctx.interrupt(); // nomul(0)
       return 0;
     }
-    // ref: swim_move_danger(): paranoid_confirm:swim is on by default; C refuses and the `m`
-    // prefix steps in, here she is asked
-    const water = swimMoveDanger(ctx, to);
+    // ref: swim_move_danger(): with ParanoidSwim (on by default) or into a wall of liquid C
+    // refuses and the `m` prefix steps in; here she is asked (as the trap question: typed with
+    // ParanoidConfirm); without it she steps into water or lava
+    const water = swimMoveDanger(ctx, to, paranoid(ctx, 'swim'));
     if (water) {
-      ctx.ask(
-        {
-          id: 'swim-confirm',
-          kind: 'yn',
-          key: `liquid.confirm${uLoco(ctx)}`,
-          params: { water: `@${water}` },
-          cancellable: true,
-        },
+      paranoidQuery(
+        ctx,
+        yes,
+        { id: 'swim-confirm', key: `liquid.confirm${uLoco(ctx)}`, params: { water: `@${water}` } },
         'nh:move',
         { trapDir: dir },
       );
@@ -885,14 +885,71 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region', nopick = false)
       return closedDoorMove(ctx, from, to);
     case 'blocked':
     case 'diagonalDoor': {
-      // ref: src/hack.c domove() context.move = 0; nothing is printed without mention_walls
       const id = level.palette[level.cells[cellIndex(level, to.x, to.y)] ?? 0];
+      const t = id === undefined ? undefined : ctx.defs.terrain(id);
+      // ref: test_move(): autodig into rock or a wall while wielding a pick (not running, not
+      // with the `m` prefix): use_pick_axe2() in that direction
+      if (t && !t.passable && t.door === undefined && t.id !== T.iron_bars && !nopick) {
+        const dug = autodig(ctx, dir);
+        if (dug !== null) return dug;
+      }
+      // ref: src/hack.c domove() context.move = 0; nothing is printed without mention_walls
+      if (t && optBool(ctx, OPT.mentionWalls)) mentionWall(ctx, level, from, t);
       if (id !== undefined) ctx.emit({ type: 'blocked', pos: to, terrain: id });
       return 0;
     }
     case 'bounds':
+      // ref: src/hack.c move_out_of_bounds() (mention_walls)
+      if (optBool(ctx, OPT.mentionWalls)) {
+        let { x: dx, y: dy } = DIRS[dir];
+        // only as far as possible diagonally if in very corner; otherwise just report whichever
+        // of the cardinal directions has reached its limit
+        if (dx && dy) {
+          if (inBounds(level, from.x + dx, from.y)) dx = 0;
+          else if (inBounds(level, from.x, from.y + dy)) dy = 0;
+        }
+        const d = DIR_LIST.find((k) => DIRS[k].x === dx && DIRS[k].y === dy) ?? dir;
+        ctx.emit({ type: 'msg', key: 'move.as_far_as_possible', params: { dir: `@dir.${d}` } });
+      }
+      ctx.interrupt(); // nomul(0)
       return 0;
   }
+}
+
+/**
+ * mention_walls on a refused step: "You cannot pass through the bars.", "It's solid stone.",
+ * "It's a wall." (the terrain as the map shows it: a secret door is a wall), or the doorway
+ * diagonals. ref: src/hack.c test_move() (mode == DO_MOVE && flags.mention_walls)
+ */
+function mentionWall(ctx: Ctx, level: Level, from: Pos, t: TerrainDef): void {
+  const say = (key: string, params?: Msg['params']): void =>
+    ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
+  if (!t.passable && t.door === undefined) {
+    if (t.id === T.iron_bars) return say('move.bars');
+    const shown = t.looksLike !== undefined ? ctx.defs.terrain(t.looksLike) : t;
+    if (shown.nameKey === 'terrain.stone') return say('move.solid_stone');
+    return say('move.its', { what: `@${shown.nameKey}` });
+  }
+  // a diagonal into a doorway with a door, or out of one
+  const fid = level.palette[level.cells[cellIndex(level, from.x, from.y)] ?? 0];
+  const fromDoor = fid !== undefined && ctx.defs.terrain(fid).door !== undefined;
+  say(t.door === undefined && fromDoor ? 'move.diagonal_out_doorway' : 'move.diagonal_doorway');
+}
+
+/**
+ * autodig: walking into rock or a wall while wielding a pick-axe or mattock digs there, unless
+ * she is running or travelling; null when it does not apply (the dig action's swing otherwise).
+ * ref: src/hack.c test_move() `flags.autodig && !context.run && !context.nopick && uwep &&
+ * is_pick(uwep)` -> use_pick_axe2(uwep)
+ */
+function autodig(ctx: Ctx, dir: Dir): number | null {
+  if (!optBool(ctx, OPT.autodig) || ctx.state.occupation !== null) return null;
+  const w = wornIn(ctx.state, ctx.state.playerId, 'weapon');
+  if (!w || !isPick(ctx.defs.object(w.def))) return null;
+  const dig = ctx.defs.actions.find((a) => a.id === 'nh:dig');
+  return dig
+    ? dig.perform(ctx, { type: 'mod', action: 'nh:dig', args: { item: w.id, dir } })
+    : null;
 }
 
 /**
@@ -1274,9 +1331,18 @@ const down: ActionDef = {
     const hole = terrainUnderHero(ctx).stairs === 'down' ? null : seenHoleHere(ctx);
     if (hole) return plunge(ctx, hole);
     if (terrainUnderHero(ctx).stairs !== 'down') {
-      // ref: dodown(): "You can't go down here%s.", " yet" on the vibrating square
       const p = playerAt(ctx);
       const t = trapAt(getLevel(ctx.state), p.x, p.y);
+      // ref: dodown(): autodig while wielding a pick digs down (use_pick_axe2())
+      const w = wornIn(ctx.state, ctx.state.playerId, 'weapon');
+      const dig = ctx.defs.actions.find((a) => a.id === 'nh:dig');
+      if (optBool(ctx, OPT.autodig) && w && isPick(ctx.defs.object(w.def)) && dig)
+        return dig.perform(ctx, {
+          type: 'mod',
+          action: 'nh:dig',
+          args: { item: w.id, dir: 'down' },
+        });
+      // ref: dodown(): "You can't go down here%s.", " yet" on the vibrating square
       ctx.emit({
         type: 'msg',
         key: t?.def === VIBRATING_SQUARE ? 'stairs.cant_down_yet' : 'stairs.cant_down',
