@@ -205,6 +205,7 @@ export const chatMessagesEn: Record<string, string> = {
   'chat.moans': '{mon|The} moans.',
   'chat.huh': '"Huh?"',
   'chat.what': '"What?"',
+  'chat.cant_see': '"I can\'t see!"',
   'chat.eh': '"Eh?"',
   'chat.trapped': '"I\'m trapped!"',
   'chat.potion': '{mon|The} asks for a potion of healing.',

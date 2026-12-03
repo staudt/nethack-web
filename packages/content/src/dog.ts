@@ -53,6 +53,7 @@ import {
   forgetMState,
   isFrozen,
   isMConfused,
+  mcansee,
   mstratOf,
   paralyzeMonst,
 } from './mstate';
@@ -264,6 +265,8 @@ export function dogfood(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity, obj: Enti
     const herbi = herbivorous(mdef);
     if (!carni && !herbi) return cursed ? UNDEF : APPORT;
     const starving = isTame(mon) && (edogOf(ctx, mon.id)?.mhpmaxPenalty ?? 0) > 0;
+    // even carnivores will eat carrots if they're temporarily blind
+    const mblind = !mcansee(ctx, mon.id) && !mdef.flags.includes('noeyes');
     switch (obj.def) {
       case 'nh:tripe_ration':
       case 'nh:meatball':
@@ -303,7 +306,7 @@ export function dogfood(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity, obj: Enti
       case 'nh:apple':
         return herbi ? DOGFOOD : starving ? ACCFOOD : MANFOOD;
       case 'nh:carrot':
-        return herbi ? DOGFOOD : starving ? ACCFOOD : MANFOOD;
+        return herbi || mblind ? DOGFOOD : starving ? ACCFOOD : MANFOOD;
       case 'nh:banana':
         // monkeys and apes (tamable) plus sasquatch prefer these, yetis will only eat them if
         // starving

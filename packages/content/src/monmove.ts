@@ -125,6 +125,7 @@ import {
 import { gettrack, hastrack } from './track';
 import { isMtrapped, monKnowsTraps } from './trapstate';
 import { isWatch, watchOnDuty } from './watch';
+import { isMindFlayer, mindBlast } from './mindblast';
 import { maybeSpinWeb } from './web';
 import {
   canHideUnderObj,
@@ -539,13 +540,14 @@ export function mfndpos(
     level.rooms.some((r) => r.type === TEMPLE) &&
     templeOccupied(level, inRooms(level, pos.x, pos.y)) === null;
   // ref: mon_allowflags() ALLOW_SSM: pets, peacefuls, shopkeepers, priests, humans and minotaurs
-  // (and a confused monster's ALLOW_ALL) may step onto a scroll of scare monster
+  // (and a confused monster's ALLOW_ALL, and a blind one) may step onto a scroll of scare monster
   const scare = scareCells(ctx, level);
   // (an altar scares a vampire: onscary() is asked for one even with no scroll or Elbereth)
   const scary = anyScare(ctx, level, scare) || altarScares(ctx, e);
   const displaced = onHerLevel && heroHas(ctx.state, P.DISPLACED);
   const allowSSM =
     conf ||
+    !mcansee(ctx, id) || // mfndpos(): `if (!mon->mcansee) flag |= ALLOW_SSM`
     (m.tame ?? 0) > 0 ||
     m.peaceful ||
     eshkOf(ctx, id) !== null ||
@@ -1679,6 +1681,18 @@ export function dochug(
 
   // ref: dochug(): "the watch will look around and see if you are up to no good :-)"
   if (isWatch(def.id)) watchOnDuty(ctx, id);
+  // "mind flayers can make psychic attacks!", then set_apparxy() and distfleeck() again
+  else if (isMindFlayer(def.id) && !ctx.rng.rn2(20)) {
+    const me = ctx.state.entities[String(id)];
+    if (me) {
+      mindBlast(ctx, me);
+      if (ctx.state.gameOver) return;
+      const again = ctx.state.entities[String(id)];
+      if (!again?.c.monster) return;
+      ap = setApparxy(ctx, again);
+      distfleeck();
+    }
+  }
 
   // ref: dochug(): "If monster is nearby you, and has to wield a weapon, do so. This costs the
   // monster a move, of course."

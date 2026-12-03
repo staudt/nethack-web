@@ -131,7 +131,7 @@ import { isCrackable, isMetallic, isRustprone } from './material';
 import { monkilled } from './mondeath';
 import { minvent, monWep, whichArmor } from './mongear';
 import { clearPath } from './clearpath';
-import { clearStrat, isFrozen, mstratOf, paralyzeMonst, setMConfused } from './mstate';
+import { clearStrat, isFrozen, mcansee, mstratOf, paralyzeMonst, setMConfused } from './mstate';
 import { flaming, isWhirly } from './engulfstate';
 import { doname, xnameOf } from './objnam';
 import { canSpotMon, monNam, telepathSenses, yMonnam } from './perception';
@@ -1220,7 +1220,7 @@ export function monsSeeTrap(ctx: Ctx, levelId: string, trap: Trap): void {
     if (!mon?.c.monster || !p || p.level !== levelId) continue;
     const def = ctx.defs.monster(mon.def);
     if (def.flags.includes('animal') || def.flags.includes('mindless')) continue;
-    if (def.flags.includes('noeyes')) continue; // !haseyes()
+    if (def.flags.includes('noeyes') || !mcansee(ctx, id)) continue; // !haseyes() || !mcansee
     if ((p.x - trap.x) ** 2 + (p.y - trap.y) ** 2 > maxdist) continue;
     if (!clearPath(level, opaque, p.x, p.y, trap.x, trap.y, blocked)) continue; // m_cansee()
     monLearnsTraps(ctx, id, trap.def);

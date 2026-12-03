@@ -47,7 +47,15 @@ import { isLminion } from './emin';
 import { demonTalk } from './demontalk';
 import { isFleeing } from './monflee';
 import { moneyCnt } from './money';
-import { aggravate, clearWaitMask, isCancelled, isFrozen, isMConfused, isMStunned } from './mstate';
+import {
+  aggravate,
+  clearWaitMask,
+  isCancelled,
+  isFrozen,
+  isMConfused,
+  isMStunned,
+  mcansee,
+} from './mstate';
 import { isWeptool } from './material';
 import { whichArmor } from './mongear';
 import { wakeNearto } from './noise';
@@ -397,6 +405,10 @@ export function domonnoise(ctx: Ctx, id: EntityId): ChatResult {
         say(ctx, !ctx.rng.rn2(3) ? 'chat.huh' : ctx.rng.rn2(2) ? 'chat.what' : 'chat.eh');
         return NORMAL_SPEED;
       }
+      if (!mcansee(ctx, id)) {
+        say(ctx, 'chat.cant_see');
+        return NORMAL_SPEED;
+      }
       if (isMtrapped(ctx, id)) {
         const p = mon.c.pos;
         const t = p ? getLevel(ctx.state).traps.find((tr) => tr.x === p.x && tr.y === p.y) : null;
@@ -481,8 +493,9 @@ function chatDir(ctx: Ctx, want: ChatDir): ChatResult {
   // a hiding monster, or a mimic posing as an object or furniture, does not answer
   if (isUndetected(ctx, id) || apAsThing(ctx, id)) return 0;
   const m = mon.c.monster;
-  // sleeping monsters won't talk, except priests (who wake up)
-  if ((m.asleep || isFrozen(ctx, id)) && !epriOf(ctx, id)) {
+  // sleeping monsters won't talk, except priests (who wake up); a blind one does not notice her
+  // (5.0's responsive_mon_at(): `!mtmp->mcansee` "blind monst")
+  if (((m.asleep || isFrozen(ctx, id)) && !epriOf(ctx, id)) || !mcansee(ctx, id)) {
     if (canSpotMon(ctx, mon)) say(ctx, 'chat.not_notice', { mon: monNam(ctx, mon) });
     return 0;
   }

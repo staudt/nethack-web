@@ -98,6 +98,9 @@ import {
   type Attr,
 } from './attrib';
 import { unaware } from './aware';
+import { haseyes, resistsBlnd, resistsBlndByArti } from './musestate';
+
+export { haseyes, resistsBlnd, resistsBlndByArti };
 import { couldSeduce, findgold, isAnimal, isNymph, steal, stealamulet, stealgold } from './steal';
 import { doseduce } from './seduce';
 import { monflee } from './monflee';
@@ -395,45 +398,6 @@ function sleepMonst(ctx: Ctx, mdef: Entity, amt: number): boolean {
   if (isFrozen(ctx, mdef.id)) return false;
   paralyzeMonst(ctx, mdef.id, amt);
   return true;
-}
-
-/** ref: include/mondata.h haseyes() */
-export const haseyes = (ctx: Ctx, mon: Entity): boolean =>
-  mon.id === ctx.state.playerId
-    ? !heroForm(ctx)?.flags.includes('noeyes')
-    : !ctx.defs.monster(mon.def).flags.includes('noeyes');
-
-/**
- * The defender (the hero or a monster) cannot be blinded: already blind, unconscious, eyeless,
- * asleep, a monster with a blinding explosion or gaze of its own, or one protected by an
- * artifact (Sunsword wielded). ref: src/mondata.c resists_blnd()
- */
-export function resistsBlnd(ctx: Ctx, mon: Entity): boolean {
-  if (mon.id === ctx.state.playerId) {
-    if (hasProp(mon, P.BLINDED) || unaware(ctx)) return true;
-  } else if (
-    !mcansee(ctx, mon.id) ||
-    !haseyes(ctx, mon) ||
-    mon.c.monster?.asleep === true // msleeping
-  )
-    return true;
-  // a form (or monster) with a blinding explosion or gaze of its own
-  const def = mon.id === ctx.state.playerId ? heroForm(ctx) : ctx.defs.monster(mon.def);
-  if (def?.attacks.some((a) => a.ad === 'blnd' && (a.at === 'explode' || a.at === 'gaze')))
-    return true;
-  // Sunsword
-  return resistsBlndByArti(ctx, mon);
-}
-
-/**
- * The defender is protected against light-induced blindness by the artifact it wields (Sunsword)
- * or by one it carries. ref: src/mondata.c resists_blnd_by_arti()
- */
-export function resistsBlndByArti(ctx: Pick<Ctx, 'state'>, mon: Entity): boolean {
-  const inv = inventoryOf(ctx.state, mon.id);
-  const o = inv.find((x) => x.c.item?.equipped === 'weapon');
-  if (o?.c.item?.artifact !== undefined && defends('blnd', o)) return true;
-  return inv.some((x) => defendsWhenCarried('blnd', x));
 }
 
 /**

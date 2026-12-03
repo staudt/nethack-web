@@ -115,7 +115,7 @@ import { whichArmor } from './mongear';
 import { encumberMsg } from './itemactions';
 import { needsAttackConfirm, askReallyAttack, setmangry, wakeup } from './peaceful';
 import { passive, type PassiveTarget } from './uhitm_passive';
-import { isCancelled, isFrozen } from './mstate';
+import { isCancelled, isFrozen, isMConfused, isMStunned, mcansee } from './mstate';
 import { P, hasProp, heroHas, ringBonus } from './props';
 import { breakmsg, breaktest } from './material';
 import { acurrstr, invWeight, nearCapacity, weightCap } from './stats';
@@ -1179,8 +1179,14 @@ function kickMonster(ctx: Ctx, monId: EntityId, x: number, y: number): void {
   if (
     ctx.rng.rn2(clumsy ? 3 : 4) === 0 &&
     (clumsy || !bigmonst(def)) &&
+    mcansee(ctx, monId) &&
+    !isMtrapped(ctx, monId) &&
     !thickSkinned(def) &&
+    def.glyph.ch !== ';' && // S_EEL
     !def.flags.includes('noeyes') &&
+    !isFrozen(ctx, monId) && // mcanmove
+    !isMStunned(ctx, monId) &&
+    !isMConfused(ctx, monId) &&
     !mon.asleep &&
     def.speed >= 12
   ) {

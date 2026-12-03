@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-283 NetHack files, 7611 citations.
+283 NetHack files, 7615 citations.
 
 ## dat/Arc-fila.lua
 
@@ -676,7 +676,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `AC_VALUE()`: `packages/content/src/combat.ts`
 - `ARM_BONUS()`: `packages/content/src/material.ts`
 - `A_CG_CONVERT()`: `packages/content/src/dowear.ts`
-- `BOLT_LIM()`: `packages/content/src/covetous.ts`, `packages/content/src/dip.ts`, `packages/content/src/dothrow.ts`, `packages/content/src/invis.ts`, `packages/content/src/mhitu.ts`, `packages/content/src/monmove.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/muse.ts`, `packages/content/src/perception.ts`, `packages/content/src/priest.ts`, `packages/content/src/shapeshift.ts`, `packages/content/src/shkpay.ts`, `packages/content/src/trap.ts`, `packages/content/src/turn.ts`
+- `BOLT_LIM()`: `packages/content/src/covetous.ts`, `packages/content/src/dip.ts`, `packages/content/src/dothrow.ts`, `packages/content/src/invis.ts`, `packages/content/src/mhitu.ts`, `packages/content/src/mindblast.ts`, `packages/content/src/monmove.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/muse.ts`, `packages/content/src/perception.ts`, `packages/content/src/priest.ts`, `packages/content/src/shapeshift.ts`, `packages/content/src/shkpay.ts`, `packages/content/src/trap.ts`, `packages/content/src/turn.ts`
 - `BZ_OFS_AD()`: `packages/content/src/mthrowu.ts`
 - `BZ_VALID_ADTYP()`: `packages/content/src/mthrowu.ts`
 - `Blindfolded_only()`: `packages/content/src/dip.ts`
@@ -786,7 +786,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `grounded()`: `packages/content/src/liquid.ts`
 - `has_head()`: `packages/content/src/mondata.ts`
 - `has_horns()`: `packages/content/src/mondata.ts`
-- `haseyes()`: `packages/content/src/adtyping.ts`, `packages/content/src/muse.ts`, `packages/content/src/musestate.ts`
+- `haseyes()`: `packages/content/src/muse.ts`, `packages/content/src/musestate.ts`
 - `helpless()`: `packages/content/src/mhitm.ts`
 - `herbivorous()`: `packages/content/src/dog.ts`, `packages/content/src/mondata.ts`
 - `hides_under()`: `packages/content/src/hidestate.ts`
@@ -809,6 +809,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `is_longworm()`: `packages/content/src/wormstate.ts`
 - `is_lord()`: `packages/content/src/mondata.ts`
 - `is_mercenary()`: `packages/content/src/mongear.ts`, `packages/content/src/muse.ts`
+- `is_mind_flayer()`: `packages/content/src/mindblast.ts`
 - `is_mplayer()`: `packages/content/src/mondata.ts`
 - `is_ndemon()`: `packages/content/src/mondata.ts`
 - `is_placeholder()`: `packages/content/src/newcham.ts`
@@ -856,7 +857,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `slithy()`: `packages/content/src/adtyping.ts`, `packages/content/src/dosit.ts`, `packages/content/src/mondata.ts`
 - `sticks()`: `packages/content/src/mondata.ts`, `packages/content/src/polyself.ts`
 - `strongmonst()`: `packages/content/src/mondata.ts`
-- `telepathic()`: `packages/content/src/givit.ts`, `packages/content/src/polyself.ts`, `packages/content/src/price.ts`
+- `telepathic()`: `packages/content/src/givit.ts`, `packages/content/src/mindblast.ts`, `packages/content/src/polyself.ts`, `packages/content/src/price.ts`
 - `thick_skinned()`: `packages/content/src/dokick.ts`
 - `throws_rocks()`: `packages/content/src/mondata.ts`, `packages/content/src/muse.ts`, `packages/content/src/upoly.ts`
 - `touch_petrifies()`: `packages/content/src/stonestate.ts`
@@ -2681,7 +2682,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/mondata.c
 
-- (file): `packages/content/src/eggstate.ts`, `packages/content/src/mondata.ts`, `packages/content/src/zap.ts`
+- (file): `packages/content/src/eggstate.ts`, `packages/content/src/mondata.ts`
 - `Resists_Elem()`: `packages/content/src/mresist.ts`
 - `big_to_little()`: `packages/content/src/eggstate.ts`
 - `breakarm()`: `packages/content/src/mondata.ts`
@@ -2718,8 +2719,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `on_fire()`: `packages/content/src/adtyping.ts`, `packages/content/src/minliquid.ts`
 - `pronoun_gender()`: `packages/content/src/pronoun.ts`
 - `resist_conflict()`: `packages/content/src/props.ts`
-- `resists_blnd()`: `packages/content/src/adtyping.ts`, `packages/content/src/buzz.ts`
-- `resists_blnd_by_arti()`: `packages/content/src/adtyping.ts`
+- `resists_blnd()`: `packages/content/src/buzz.ts`, `packages/content/src/musestate.ts`
+- `resists_blnd_by_arti()`: `packages/content/src/musestate.ts`
 - `resists_drli()`: `packages/content/src/exper.ts`, `packages/content/src/mresist.ts`
 - `resists_magm()`: `packages/content/src/buzz.ts`
 - `rnd_breath_typ()`: `packages/content/src/mthrowu.ts`
@@ -2757,6 +2758,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `magical()`: `packages/content/src/mongear.ts`
 - `maybe_spin_web()`: `packages/content/src/web.ts`
 - `mb_trapped()`: `packages/content/src/btrapped.ts`
+- `mind_blast()`: `packages/content/src/mindblast.ts`, `packages/content/src/slime.en.ts`
 - `mon_regen()`: `packages/content/src/mstate.ts`
 - `mon_track_add()`: `packages/content/src/monmove.ts`
 - `mon_track_clear()`: `packages/content/src/monflee.ts`

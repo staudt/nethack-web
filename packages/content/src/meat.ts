@@ -25,7 +25,9 @@ import { setMeating } from './dog';
 import { mksobj, splitStack, weight } from './items';
 import { isMetallic, isRustprone, objResists } from './material';
 import { heroSees } from './mongear';
-import { isFrozen, mcansee, setMStunned, unblindMonst } from './mstate';
+import { isFrozen, mcansee, setMStunned } from './mstate';
+import { mcureblindness } from './musestate';
+import { canseemon } from './invis';
 import { doname } from './objnam';
 import { canSpotMon, monNam } from './perception';
 import { ICE_BOX, removedFromIcebox } from './icebox';
@@ -78,7 +80,7 @@ function mConsumeObj(ctx: Ctx, mon: Entity, obj: Entity): void {
   }
   const eyes = obj.def === 'nh:carrot';
   ctx.remove(obj.id); // delobj(): munch
-  if (eyes && !mcansee(ctx, mon.id)) unblindMonst(ctx, mon.id);
+  if (eyes && !mcansee(ctx, mon.id)) mcureblindness(ctx, mon, canseemon(ctx, mon));
 }
 
 /**

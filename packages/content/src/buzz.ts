@@ -45,7 +45,7 @@ import { isMplayer, isRider, nonliving } from './mondata';
 import { completelyburns } from './golem';
 import { ugolemeffects } from './golemfx';
 import { heroSees, monWep } from './mongear';
-import { frozenTime, healmon, isFrozen, paralyzeMonst } from './mstate';
+import { frozenTime, healmon, isFrozen, mblinded, paralyzeMonst, setMblinded } from './mstate';
 import { xnameOf } from './objnam';
 import { igniteItems } from './light';
 import { monNam, revealUnseenAt } from './perception';
@@ -64,7 +64,7 @@ import { cvtSdoorToDoor, isRogueLevel } from './levelflags';
 import { draftMessage } from './mdig';
 import { setMtrapped, setUtrap, utrap } from './trapstate';
 import { canseemon } from './invis';
-import { M_SEEN, monReflects, monstseesu, monstunseesu } from './musestate';
+import { M_SEEN, monReflects, monstseesu, monstunseesu, resistsBlnd } from './musestate';
 import { objResists } from './material';
 import { defends, defendsWhenCarried } from './artidef';
 import { uSteed, withSteedAt } from './steedstate';
@@ -426,7 +426,10 @@ export function zhitm(
     case 'lightning': {
       tmp = bonus(ctx.rng.d(nd, 6));
       const orig = tmp;
-      if (res('elec')) tmp = 0; // (monsters are not blinded: no monster blindness yet)
+      if (res('elec')) tmp = 0; // can still blind the monster
+      // "sufficiently powerful lightning blinds monsters" (not the engulfer she zaps from inside)
+      if (!resistsBlnd(ctx, mon) && uswallow(ctx)?.mon !== mon.id && nd > 2)
+        setMblinded(ctx, mon.id, mblinded(ctx, mon.id) + ctx.rng.rnd(50));
       if (!ctx.rng.rn2(3)) tmp += destroyItems(ctx, mon.id, 'elec', orig);
       break;
     }

@@ -135,9 +135,14 @@ describe('shapeshifter soak', () => {
   // without them too; 752 replaced 697 in m33 step 7, whose safe_wait refuses the bot's waits
   // next to a hostile: 697 died at turn 717 and reaches 2000 with safe_wait neutralised; of 697,
   // 704, 711 and 752 only 752 reaches 2000 with it (704 died at 940, 711 at 783), and 697, 704
-  // and 752 do without it
+  // and 752 do without it; 697 replaced 746 in m34 step 3, whose mind flayers' `!rn2(20)` blast
+  // draw (a chameleon in mind flayer form) moves the stream: 746 died at turn 1116 (totally
+  // digested by a purple worm) and reaches 2000 with the blast gated off; of 694..799, 697, 698,
+  // 701, 706, 709, 714, 718, 721, 722, 731, 736, 739, 741, 743, 748, 751, 752, 756, 764, 767,
+  // 769, 777, 779, 787, 791 and 793 reach 2000 with it, and 697, 698, 701, 706, 709 and 714 (those
+  // checked) do without it
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 746 runs in soak.shapeshift2.test.ts, on another worker)
+  // (seed 697 runs in soak.shapeshift2.test.ts, on another worker)
   shapeshiftSoaks([752]);
 });

@@ -1,7 +1,8 @@
 // English text for sliming, the nurse's healing and mind flayers. ref: src/timeout.c
 // slime_texts[], burn_away_slime(), slimed_to_death(); src/uhitm.c mhitm_ad_slim(),
 // mhitm_ad_heal(), mhitm_ad_drin(); src/eat.c eat_brains(); src/pray.c fix_worst_trouble();
-// src/polyself.c polymon(), newman(); src/sounds.c MS_NURSE; src/insight.c (enlightenment)
+// src/polyself.c polymon(), newman(); src/sounds.c MS_NURSE; src/insight.c (enlightenment);
+// src/monmove.c mind_blast()
 export const slimeMessagesEn: Record<string, string> = {
   // slime_dialogue()
   'slime.dialogue.4': 'You are turning a little {color}.',
@@ -49,4 +50,14 @@ export const slimeMessagesEn: Record<string, string> = {
   'drin.still_gone': 'Unfortunately your brain is still gone.',
   'drin.scarecrow': 'You feel like a scarecrow.',
   'killer.brainlessness': 'brainlessness',
+  // ref: src/monmove.c mind_blast()
+  'mindblast.concentrates': '{mon|The} concentrates.',
+  'mindblast.faint': 'You sense a faint wave of psychic energy.',
+  'mindblast.pours': 'A wave of psychic energy pours over you!',
+  'mindblast.soothing': 'It feels quite soothing.',
+  'mindblast.locks_telepathy': 'It locks on to your telepathy!',
+  'mindblast.locks_latent': 'It locks on to your latent telepathy!',
+  'mindblast.locks_mind': 'It locks on to your mind!',
+  'mindblast.locks_on': 'It locks on to {mon|the}.',
+  'killer.psychic_blast': 'a psychic blast',
 };

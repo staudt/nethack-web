@@ -109,7 +109,18 @@ import { losehp } from './hp';
 import { nomulNow } from './hunger';
 import { checkCapacity, useupall } from './magic';
 import { heroSees, minvent } from './mongear';
-import { isCancelled, isFrozen, monAdjustSpeed, mspeed, setCancelled } from './mstate';
+import {
+  isCancelled,
+  isFrozen,
+  isMConfused,
+  isMStunned,
+  mcansee,
+  monAdjustSpeed,
+  mspeed,
+  setCancelled,
+  setMblinded,
+} from './mstate';
+import { mcureblindness } from './musestate';
 import { wakeNearto } from './noise';
 import { discover, isKnown } from './o_init';
 import { moreExperienced } from './urexp';
@@ -120,7 +131,7 @@ import { ugolemeffects } from './golemfx';
 import { msize, nohands, nonliving } from './mondata';
 import { mIsSteadfast, mhurtle } from './mhurtle';
 import { abuseDog } from './dog';
-import { drainItem, resistsDrli } from './adtyping';
+import { drainItem, resistsBlnd, resistsDrli } from './adtyping';
 import { losexp } from './exper';
 import { heroForm, heroFormId, polymonLate, rehumanize, upolyd } from './upoly';
 import { wakeup } from './peaceful';
@@ -537,6 +548,9 @@ function monStatus(ctx: Ctx, mon: Entity): Msg {
   if (sp) flags.push(sp);
   if (monInvisible(ctx, mon)) flags.push('invisible');
   if (isCancelled(ctx, mon.id)) flags.push('cancelled');
+  if (isMConfused(ctx, mon.id)) flags.push('confused');
+  if (!mcansee(ctx, mon.id)) flags.push('blind'); // mblinded || !mcansee
+  if (isMStunned(ctx, mon.id)) flags.push('stunned');
   if (isFrozen(ctx, mon.id)) flags.push('cant_move');
   else if (m?.asleep) flags.push('asleep');
   if (isSteed(ctx.state, mon.id)) {
@@ -793,11 +807,11 @@ function rogueDoorlock(ctx: Ctx, level: Level, x: number, y: number): boolean {
 const speOf = (src: ZapSource): number => (src.kind === 'wand' ? (src.item.c.item?.spe ?? 0) : 0);
 
 /**
- * A broken wand of light or a camera flashes at the monster: a sleeper with eyes wakes ("The flash awakens
- * X."), one that can see is blinded (only the message: monster blindness is not modelled),
- * angered, and may flee when within dist2 9; true when the hero noticed something.
- * ref: src/uhitm.c flash_hits_mon() (no mimics, gremlins or Sunsword), src/mondata.c
- * resists_blnd()
+ * A broken wand of light or a camera flashes at the monster: a sleeper with eyes wakes ("The flash
+ * awakens X."), one that can be blinded (resists_blnd()) is blinded, angered and may flee when
+ * within dist2 9: blind for good within dist2 3, else for `rnd(1 + 50 / dist2)` turns; true when
+ * the hero noticed something. ref: src/uhitm.c flash_hits_mon() (no mimics; no gremlin: no
+ * light_hits_gremlin()), src/mondata.c resists_blnd()
  */
 export function flashHitsMon(ctx: Ctx, mon: Entity): boolean {
   const m = mon.c.monster;
@@ -813,11 +827,7 @@ export function flashHitsMon(ctx: Ctx, mon: Entity): boolean {
     return true;
   }
   if (def.glyph.ch === 'y') return false; // S_LIGHT
-  const resistsBlnd =
-    !haseyes ||
-    m.asleep === true ||
-    def.attacks.some((a) => a.ad === 'blnd' && (a.at === 'explode' || a.at === 'gaze'));
-  if (resistsBlnd) {
+  if (resistsBlnd(ctx, mon)) {
     if (useeit) {
       const level = levelOf(ctx);
       say(ctx, level.lit[cellIndex(level, p.x, p.y)] ? 'zap.flash_shines' : 'zap.illuminated', {
@@ -826,6 +836,7 @@ export function flashHitsMon(ctx: Ctx, mon: Entity): boolean {
     }
     return false;
   }
+  // dist2() from the flash's source: the camera or broken wand is at her square (otmp->ox)
   const hp = heroPos(ctx);
   const tmp = (hp.x - p.x) ** 2 + (hp.y - p.y) ** 2;
   if (useeit) say(ctx, 'zap.blinded_by_flash', { mon: monNam(ctx, mon) });
@@ -833,7 +844,8 @@ export function flashHitsMon(ctx: Ctx, mon: Entity): boolean {
     setmangry(ctx, mon.id, true); // !context.mon_moving
     if (tmp < 9 && !eshkOf(ctx, mon.id) && ctx.rng.rn2(4))
       monflee(ctx, mon.id, ctx.rng.rn2(4) ? ctx.rng.rnd(100) : 0, false, true);
-    // mcansee = 0, mblinded = ...: monster blindness is not modelled
+    // mcansee = 0; mblinded = (tmp < 3) ? 0 : rnd(1 + 50 / tmp)
+    setMblinded(ctx, mon.id, tmp < 3 ? 0 : ctx.rng.rnd(1 + Math.trunc(50 / tmp)));
   }
   return useeit;
 }
@@ -901,8 +913,7 @@ function releaseSaddle(ctx: Ctx, mon: Entity, saddle: Entity, at: Pos): void {
 }
 
 /**
- * ref: src/zap.c bhitm(): the monster is hit by the wand's or spell's effect. No Pestilence or
- * monster blindness exist (healing never hurts and cures no blindness).
+ * ref: src/zap.c bhitm(): the monster is hit by the wand's or spell's effect.
  */
 export function bhitm(ctx: Ctx, mon: Entity, src: ZapSource, at: Pos): void {
   let wake = true;
@@ -948,8 +959,10 @@ export function bhitm(ctx: Ctx, mon: Entity, src: ZapSource, at: Pos): void {
       const hp = mon.c.hp;
       const delta = hp ? hp.max - hp.cur : 0;
       if (hp) hp.cur = hp.cur + healamt > hp.max ? hp.max : hp.cur + healamt;
-      // plain healing must be blessed to cure blindness, extra healing always cures it: no
-      // monster blindness yet
+      // "plain healing must be blessed to cure blindness; extra healing only needs to not be
+      // cursed, so spell always cures" (skilled_spell: a blessed spellbook's spell)
+      if ((src.kind === 'spell' && src.blessed) || otyp === SPE.extraHealing)
+        mcureblindness(ctx, mon, canseemon(ctx, mon));
       if (canseemon(ctx, mon))
         say(ctx, otyp === SPE.extraHealing ? 'zap.looks_much_better' : 'zap.looks_better', {
           mon: monNam(ctx, mon),

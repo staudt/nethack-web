@@ -22,7 +22,10 @@ import {
 } from '@nh/core';
 import { mCanSeeU } from './apparxy';
 import { uswallow } from './engulfstate';
-import { artiReflects } from './artidef';
+import { artiReflects, defends, defendsWhenCarried } from './artidef';
+import { unaware } from './aware';
+import { P, hasProp } from './props';
+import { heroForm } from './upoly';
 import { epriOf } from './epri';
 import { eshkOf } from './eshk';
 import { monInvisible, invisBlocked, seeInvisible } from './invis';
@@ -48,9 +51,45 @@ import { isGuard } from './vaultstate';
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
 
-/** ref: include/mondata.h haseyes(): not M1_NOEYES */
-const haseyes = (ctx: Pick<Ctx, 'defs'>, mon: Entity): boolean =>
-  !ctx.defs.monster(mon.def).flags.includes('noeyes');
+/** ref: include/mondata.h haseyes(): not M1_NOEYES (her form's for the hero) */
+export const haseyes = (ctx: Ctx, mon: Entity): boolean =>
+  mon.id === ctx.state.playerId
+    ? !heroForm(ctx)?.flags.includes('noeyes')
+    : !ctx.defs.monster(mon.def).flags.includes('noeyes');
+
+/**
+ * The defender (the hero or a monster) cannot be blinded: already blind, unconscious, eyeless,
+ * asleep, a monster with a blinding explosion or gaze of its own, or one protected by an
+ * artifact (Sunsword wielded). ref: src/mondata.c resists_blnd()
+ * (here, below adtyping.ts, so that rays and flashes can ask)
+ */
+export function resistsBlnd(ctx: Ctx, mon: Entity): boolean {
+  if (mon.id === ctx.state.playerId) {
+    if (hasProp(mon, P.BLINDED) || unaware(ctx)) return true;
+  } else if (
+    !mcansee(ctx, mon.id) ||
+    !haseyes(ctx, mon) ||
+    mon.c.monster?.asleep === true // msleeping
+  )
+    return true;
+  // a form (or monster) with a blinding explosion or gaze of its own
+  const def = mon.id === ctx.state.playerId ? heroForm(ctx) : ctx.defs.monster(mon.def);
+  if (def?.attacks.some((a) => a.ad === 'blnd' && (a.at === 'explode' || a.at === 'gaze')))
+    return true;
+  // Sunsword
+  return resistsBlndByArti(ctx, mon);
+}
+
+/**
+ * The defender is protected against light-induced blindness by the artifact it wields (Sunsword)
+ * or by one it carries. ref: src/mondata.c resists_blnd_by_arti()
+ */
+export function resistsBlndByArti(ctx: Pick<Ctx, 'state'>, mon: Entity): boolean {
+  const inv = inventoryOf(ctx.state, mon.id);
+  const o = inv.find((x) => x.c.item?.equipped === 'weapon');
+  if (o?.c.item?.artifact !== undefined && defends('blnd', o)) return true;
+  return inv.some((x) => defendsWhenCarried('blnd', x));
+}
 
 /**
  * A blinded monster can see again: "The hill orc can see again." when `verbose` and it has eyes.

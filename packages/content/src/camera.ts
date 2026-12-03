@@ -4,7 +4,7 @@
 //
 // Not ported: see_monster_closeup() (no monster
 // encyclopedia), the light shown along the beam, a gremlin hero's light damage (as the broken
-// wand of light), monster blindness (flash_hits_mon() as zap.ts has it).
+// wand of light).
 import {
   DIRS,
   NORMAL_SPEED,
