@@ -108,7 +108,7 @@ export function shkFixesDamage(ctx: Ctx, shk: EntityId): void {
   discardDamage(ctx, ctx.state.currentLevel, dam);
 }
 
-/** ref: litter[] flags */
+/** ref: src/shk.c repair_damage() (its litter[] flags) */
 const LITTER_UPDATE = 1;
 const LITTER_OPEN = 2;
 const LITTER_INSHOP = 4;

@@ -1,7 +1,8 @@
 // m35 step 2: punishment. The scroll of punishment chains her (the ball and chain at her feet,
 // the chain on top), a second one makes the ball heavier, an amorphous or whirly form lets them
 // fall away; an angry god's case 6 punishes; prayer (TROUBLE_PUNISHED) and remove curse free her;
-// she cannot pick up the chain; the ball and chain go with her down the stairs; a bones level
+// she cannot pick up the chain; the ball and chain go with her down the stairs (step 3: a
+// carried ball is let go of unless welded); a bones level
 // keeps no record; enlightenment and far look say "chained to a heavy iron ball". Seeds are
 // searched for angrygods()'s roll; outcomes are asserted.
 // ref: src/read.c punish(), unpunish(), seffect_punishment(), seffect_remove_curse(); src/ball.c
@@ -225,13 +226,23 @@ describe('between levels', () => {
     return { state, ctx, down };
   }
 
-  test('the ball and chain come down at her feet; a carried ball stays carried', () => {
+  test('the ball and chain come down at her feet; a welded ball stays carried', () => {
     for (const carry of [false, true]) {
       const { state, down } = atStairs(3);
+      const hero = getPlayer(state);
+      if (hero.c.hp) hero.c.hp = { cur: 500, max: 500 }; // the ball drags her down the stairs
       const ball = uball(state)!;
       const chain = uchain(state)!;
       expect(at(chain)).toEqual({ x: down.x, y: down.y });
-      if (carry) engine.step(state, { type: 'mod', action: 'nh:pickup' as DefId });
+      if (carry) {
+        engine.step(state, { type: 'mod', action: 'nh:pickup' as DefId });
+        // wielded and cursed: welded, she cannot let go of it (ballrelease())
+        const bit = ball.c.item!;
+        for (const e of inventoryOf(state, state.playerId))
+          if (e.c.item?.equipped === 'weapon') e.c.item.equipped = null;
+        bit.equipped = 'weapon';
+        bit.buc = 'cursed';
+      }
       expect(ball.c.item?.carriedBy === state.playerId).toBe(carry);
       engine.step(state, { type: 'mod', action: 'nh:down' as DefId });
       expect(state.currentLevel).toBe('dlvl2');

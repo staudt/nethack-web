@@ -145,3 +145,87 @@ export function setPlacebc(fn: PlacebcFn): void {
 
 /** placebc() (ball.ts), late-bound. */
 export const placebcLate = (ctx: Ctx): void => placebcFn?.(ctx);
+
+/** ref: src/ball.c BC_BALL, BC_CHAIN (drag_ball()'s `bc_control` bits) */
+export const BC_BALL = 1;
+export const BC_CHAIN = 2;
+
+/**
+ * What drag_ball() decided for a move to (x, y): which of the two move (`control`), where they go
+ * (`ballx`.. `chainy`, put down by moveBc() after the hero moved) and whether the drag costs her
+ * two more moves (`causeDelay`). ref: src/ball.c drag_ball() (its out parameters)
+ */
+export interface DragResult {
+  control: number;
+  ballx: number;
+  bally: number;
+  chainx: number;
+  chainy: number;
+  causeDelay: boolean;
+}
+
+/**
+ * The dragging functions for the modules below drag.ts and dragdown.ts (trap.ts, drown.ts,
+ * hurtle.ts; actions.ts for dragdown.ts), registered at load (dragdown.ts's by index.ts).
+ */
+export interface DragFns {
+  dragBall: (ctx: Ctx, x: number, y: number, allowDrag: boolean) => DragResult | null;
+  moveBc: (ctx: Ctx, before: boolean, d: DragResult) => void;
+  ballfall: (ctx: Ctx, ox?: { x: number; y: number }) => void;
+  ballrelease: (ctx: Ctx, showmsg: boolean) => void;
+  dragDown: (ctx: Ctx) => void;
+  unplacebc: (ctx: Ctx) => void;
+}
+const dragFns: Partial<DragFns> = {};
+
+/** drag.ts, dragdown.ts and ball.ts hand their functions down. */
+export function setDragFns(fns: Partial<DragFns>): void {
+  Object.assign(dragFns, fns);
+}
+
+/** drag_ball() (drag.ts), late-bound: null when the move is refused. */
+export const dragBallLate = (
+  ctx: Ctx,
+  x: number,
+  y: number,
+  allowDrag: boolean,
+): DragResult | null => (dragFns.dragBall ? dragFns.dragBall(ctx, x, y, allowDrag) : null);
+
+/** move_bc() (drag.ts), late-bound. */
+export const moveBcLate = (ctx: Ctx, before: boolean, d: DragResult): void =>
+  dragFns.moveBc?.(ctx, before, d);
+
+/** ballfall() (dragdown.ts), late-bound. */
+export const ballfallLate = (ctx: Ctx, ox?: { x: number; y: number }): void =>
+  dragFns.ballfall?.(ctx, ox);
+
+/** ballrelease() (dragdown.ts), late-bound. */
+export const ballreleaseLate = (ctx: Ctx, showmsg: boolean): void =>
+  dragFns.ballrelease?.(ctx, showmsg);
+
+/** drag_down() (dragdown.ts), late-bound. */
+export const dragDownLate = (ctx: Ctx): void => dragFns.dragDown?.(ctx);
+
+/** unplacebc() (ball.ts), late-bound. */
+export const unplacebcLate = (ctx: Ctx): void => dragFns.unplacebc?.(ctx);
+
+/**
+ * C's `uball->where != OBJ_FREE`: punished and the ball is carried or lies on a square (not
+ * between levels, not inside an engulfer).
+ */
+export function ballPlaced(state: Readonly<GameState>): boolean {
+  const b = uball(state);
+  return b !== null && (b.c.pos !== undefined || b.c.item?.carriedBy === state.playerId);
+}
+
+/**
+ * welded(uball): she wields the cursed ball (will_weld(): a heavy iron ball is an erodeable
+ * weapon); learns it is cursed. ref: src/wield.c welded()
+ */
+export function ballWelded(state: GameState): boolean {
+  const it = uball(state)?.c.item;
+  if (!it || it.carriedBy !== state.playerId || it.equipped !== 'weapon' || it.buc !== 'cursed')
+    return false;
+  it.known.buc = true;
+  return true;
+}

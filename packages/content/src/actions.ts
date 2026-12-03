@@ -132,6 +132,17 @@ import {
   type NullCmd,
 } from './donull';
 import { paranoidQuery } from './paranoid';
+import {
+  ballWelded,
+  ballreleaseLate,
+  bcUnplaced,
+  dragDownLate,
+  punished,
+  type DragResult,
+} from './ballstate';
+import { dragBall, moveBc, setDragSpoteffects } from './drag';
+import { placebc, unplacebc } from './ball';
+import { nomul } from './nomul';
 
 /** The `_float`/`_fly` suffix of a u_locomotion() message, '' when she steps. */
 const uLoco = (ctx: Ctx): string => {
@@ -368,6 +379,7 @@ function swapWithPet(ctx: Ctx, mon: Entity, from: Pos, to: Pos, dir: Dir): numbe
   heroTread(ctx, to);
   checkLeashFrom(ctx, from.x, from.y); // ref: domove_core(): check_leash(u.ux0, u.uy0)
   invocationMessage(ctx); // ref: domove_core(): invocation_message() before spoteffects()
+  putBackBc(ctx); // ref: domove_core(): `if (Punished) move_bc(0, ...)` before spoteffects()
   // ref: src/hack.c spoteffects(): pooleffects() first, then the room, the things, the trap
   if (pooleffects(ctx, true, from) || ctx.state.gameOver) return NORMAL_SPEED;
   checkSpecialRoom(ctx, false, from);
@@ -972,15 +984,23 @@ function walk(
     ctx.interrupt();
     return 0;
   }
-  // ref: domove_core(): the tentative move of the hero plus steed trains riding ("if move
-  // attempt ends up being blocked, should training count?")
-  if (check.ok) exerciseSteed(ctx);
-  // test_move() still applies: no swapping diagonally through a doorway
-  if (vmon && displaceu && check.ok)
-    return smudged(ctx, level, from, to, displacerSwap(ctx, level, vmon, from, to, nopick));
-  if (vmon && isSafemon(ctx, vmon) && check.ok)
-    return smudged(ctx, level, from, to, swapWithPet(ctx, vmon, from, to, dir));
-  if (check.ok) return smudged(ctx, level, from, to, stepTo(ctx, level, from, to, nopick));
+  if (check.ok) {
+    // ref: domove_core(): `if (Punished) if (!drag_ball(x, y, ...)) return;` -- a refused drag
+    // (too much to carry, jerked back by the ball) spends the move
+    let drag: DragResult | null = null;
+    if (punished(ctx.state) && !bcUnplaced(ctx.state)) {
+      drag = dragBall(ctx, to.x, to.y, true);
+      if (!drag) return NORMAL_SPEED;
+    }
+    pendingBc = drag;
+    const cost = stepOnto(ctx, level, vmon, from, to, dir, nopick, displaceu);
+    putBackBc(ctx); // a swap that did not happen
+    // delay next move because of ball dragging; must come after we finished picking up, in
+    // spoteffects() (nomul(-2), "dragging an iron ball", no message when it ends)
+    if (drag?.causeDelay && !ctx.state.gameOver)
+      return cost + nomul(ctx, 2, 'helpless.dragging_ball', null);
+    return cost;
+  }
   if (underwaterObstacle(ctx, level, to, check.reason)) return 0;
   // ref: test_move(): closed_door() is tested before the diagonal rule, so a closed door is
   // opened (or bumped) diagonally too
@@ -1025,6 +1045,45 @@ function walk(
       ctx.interrupt(); // nomul(0)
       return 0;
   }
+}
+
+/**
+ * The step itself once test_move() passed: the tentative move trains riding, then she swaps with
+ * a displacer beast or a pet (or peaceful) in the way, or steps onto the square.
+ * ref: src/hack.c domove_core()
+ */
+function stepOnto(
+  ctx: Ctx,
+  level: Level,
+  vmon: Entity | undefined,
+  from: Pos,
+  to: Pos,
+  dir: Dir,
+  nopick: boolean,
+  displaceu: boolean,
+): number {
+  // ref: domove_core(): the tentative move of the hero plus steed trains riding ("if move
+  // attempt ends up being blocked, should training count?")
+  exerciseSteed(ctx);
+  // test_move() still applies: no swapping diagonally through a doorway
+  if (vmon && displaceu)
+    return smudged(ctx, level, from, to, displacerSwap(ctx, level, vmon, from, to, nopick));
+  if (vmon && isSafemon(ctx, vmon))
+    return smudged(ctx, level, from, to, swapWithPet(ctx, vmon, from, to, dir));
+  return smudged(ctx, level, from, to, stepTo(ctx, level, from, to, nopick));
+}
+
+/** drag_ball()'s decision for the step in progress, put down by putBackBc(). */
+let pendingBc: DragResult | null = null;
+
+/**
+ * The ball and chain lifted by drag_ball() go down where it said, once she has moved (or the
+ * swap failed). ref: src/hack.c domove_core() `if (Punished) move_bc(0, bc_control, ...)`
+ */
+function putBackBc(ctx: Ctx): void {
+  const d = pendingBc;
+  pendingBc = null;
+  if (d) moveBc(ctx, false, d);
 }
 
 /**
@@ -1119,15 +1178,26 @@ function stepTo(ctx: Ctx, level: Level, from: Pos, to: Pos, nopick = false): num
   heroTread(ctx, to);
   checkLeashFrom(ctx, from.x, from.y); // ref: domove_core(): check_leash(u.ux0, u.uy0)
   invocationMessage(ctx); // ref: domove_core(): invocation_message() before spoteffects()
-  // ref: src/hack.c spoteffects(): pooleffects() first; when she moved (crawled out, saved)
-  // the rest is skipped
-  if (pooleffects(ctx, true, from) || ctx.state.gameOver) return NORMAL_SPEED;
+  putBackBc(ctx); // ref: domove_core(): `if (Punished) move_bc(0, ...)` before spoteffects()
+  spoteffects(ctx, from, nopick);
+  return NORMAL_SPEED;
+}
+
+/**
+ * What she finds on the square she now stands on, having come from `from`: water first (when
+ * she crawls out or is saved the rest is skipped), the room, a sink while levitating, then the
+ * objects and the trap ("If not a pit, pickup before triggering trap. If pit, trigger trap
+ * before pickup."), then a monster dropping from the ceiling. `nopick`: the `m` prefix.
+ * ref: src/hack.c spoteffects(TRUE)
+ */
+export function spoteffects(ctx: Ctx, from: Pos, nopick = false): void {
+  if (pooleffects(ctx, true, from) || ctx.state.gameOver) return;
   checkSpecialRoom(ctx, false, from); // ref: src/hack.c spoteffects() (before the pickup and trap)
   sinkSpot(ctx); // ref: spoteffects(): a sink under her while she levitates (dosinkfall())
-  if (ctx.state.gameOver) return NORMAL_SPEED;
-  // ref: spoteffects(): "If not a pit, pickup before triggering trap. If pit, trigger trap
-  // before pickup."
-  const t = trapAt(level, to.x, to.y);
+  if (ctx.state.gameOver) return;
+  const p = getPlayer(ctx.state).c.pos;
+  if (!p) return;
+  const t = trapAt(getLevel(ctx.state, p.level), p.x, p.y);
   if (t && isPit(t.def)) {
     spotTrap(ctx, from);
     if (!ctx.state.gameOver) lookHere(ctx, nopick);
@@ -1136,7 +1206,6 @@ function stepTo(ctx: Ctx, level: Level, from: Pos, to: Pos, nopick = false): num
     spotTrap(ctx); // ref: spoteffects() -> dotrap()
   }
   if (!ctx.state.gameOver) fallingMonster(ctx);
-  return NORMAL_SPEED;
 }
 
 /**
@@ -1542,8 +1611,11 @@ function goDownStairs(ctx: Ctx): number {
  * Arriving down the stairs (or a ladder): flying, "You fly down the stairs." ("along the
  * ladder"); burdened or fumbling, "You fall down the stairs.": a rider falls off her steed (the
  * fall's own damage), else `rnd(3)` ("tumbling down a flight of stairs", "falling off a ladder"),
- * then a wielded cockatrice corpse is touched ("Falling, you touch ...").
- * ref: src/do.c goto_level() (at_stairs, down; no Punished, no ordinary descent line)
+ * then a wielded cockatrice corpse is touched ("Falling, you touch ..."). Punished she always
+ * falls: the ball drags her down (drag_down()) and, unless welded to her hand, she lets go of it
+ * (ballrelease()); the ball and chain then go down at her feet (C places them after the fall:
+ * here they come off the map for it).
+ * ref: src/do.c goto_level() (at_stairs, down; no ordinary descent line)
  */
 function stairsFall(ctx: Ctx, ladder: boolean): void {
   if (flying(ctx)) {
@@ -1551,8 +1623,38 @@ function stairsFall(ctx: Ctx, ladder: boolean): void {
     return;
   }
   const h = getPlayer(ctx.state);
-  if (nearCapacity(ctx.state, ctx.defs, h.id) === 0 && !hasProp(h, P.FUMBLING)) return;
+  const chained = punished(ctx.state);
+  if (nearCapacity(ctx.state, ctx.defs, h.id) === 0 && !chained && !hasProp(h, P.FUMBLING)) return;
   ctx.emit({ type: 'msg', key: ladder ? 'stairs.fall_ladder' : 'stairs.fall' });
+  if (chained) {
+    unplacebc(ctx); // goto_level() places them only after the stairs
+    dragDownLate(ctx);
+    if (!ballWelded(ctx.state)) ballreleaseLate(ctx, false);
+    if (ctx.state.gameOver) {
+      placebc(ctx);
+      return;
+    }
+  }
+  stairsFallDamage(ctx, ladder);
+  if (chained) placebc(ctx); // ref: goto_level(): `if (Punished) placebc()`
+}
+
+/**
+ * Up the stairs (or a ladder) punished and not floating: "With great effort, you climb up the
+ * stairs." ("fly up along the ladder"); the port has no verbose "You climb up the stairs." line.
+ * ref: src/do.c goto_level() great_effort
+ */
+function greatEffort(ctx: Ctx, ladder: boolean): void {
+  if (!punished(ctx.state) || levitating(ctx)) return;
+  const fly = flying(ctx);
+  ctx.emit({
+    type: 'msg',
+    key: `ball.great_effort${fly ? '_fly' : ''}${ladder ? '_ladder' : ''}`,
+  });
+}
+
+/** The fall's damage and touch. ref: src/do.c goto_level() */
+function stairsFallDamage(ctx: Ctx, ladder: boolean): void {
   if (riding(ctx.state))
     dismountSteed(ctx, 'fell'); // falling off steed has its own losehp() call
   else
@@ -1600,9 +1702,11 @@ const up: ActionDef = {
     // prev_level(): the stairs she takes are traversed
     markStairsTraversed(ctx, level, here.x, here.y);
     const branch = branchUnderHero(ctx);
+    const onLadder = isLadder(terrainIdAt(level, here.x, here.y));
     if (branch) {
       recbranchMapseen(ctx, branch.to); // goto_level(at_stairs)
       ctx.goToLevel(branch.to, 'branch');
+      greatEffort(ctx, onLadder);
       noteStairsArrival(ctx, level);
       return NORMAL_SPEED;
     }
@@ -1616,10 +1720,9 @@ const up: ActionDef = {
         ctx.goToLevel(force.to, 'random');
         return NORMAL_SPEED;
       }
-      const ladder = isLadder(terrainIdAt(level, here.x, here.y))
-        ? ladderArrival(ctx, to, true)
-        : null;
+      const ladder = onLadder ? ladderArrival(ctx, to, true) : null;
       ctx.goToLevel(to, ladder ?? 'down');
+      greatEffort(ctx, onLadder);
       noteStairsArrival(ctx, level);
       return NORMAL_SPEED;
     }
@@ -1654,3 +1757,5 @@ export const ACTIONS: readonly ActionDef[] = [
   anyway('wait'),
   anyway('search'),
 ];
+
+setDragSpoteffects(spoteffects);

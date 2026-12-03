@@ -827,6 +827,19 @@ function checkPunish(state: GameState, errs: string[]): Set<number> {
       else out.add(ball.id);
     }
   }
+  // ref: src/ball.c bc_sanity_check(): a placed chain is under or next to her, a placed ball on
+  // or next to the chain (or carried)
+  const cp = chain.c.pos;
+  const hp = state.entities[String(state.playerId)]?.c.pos;
+  if (cp && hp && !state.gameOver) {
+    const near = (a: { x: number; y: number }, b: { x: number; y: number }): boolean =>
+      Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
+    const bp = bi.carriedBy === state.playerId ? hp : ball.c.pos;
+    if (cp.level !== hp.level || !near(cp, hp) || !bp || bp.level !== cp.level || !near(bp, cp))
+      errs.push(
+        `punish: b&c distance: you@<${hp.x},${hp.y}>, chain@<${cp.x},${cp.y}>, ball@<${String(bp?.x)},${String(bp?.y)}>`,
+      );
+  }
   return out;
 }
 

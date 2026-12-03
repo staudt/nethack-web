@@ -133,7 +133,7 @@ import { monkilled } from './mondeath';
 import { minvent, monWep, whichArmor } from './mongear';
 import { clearPath } from './clearpath';
 import { clearStrat, isFrozen, mcansee, mstratOf, paralyzeMonst, setMConfused } from './mstate';
-import { flaming, isWhirly } from './engulfstate';
+import { flaming, isWhirly, uswallow } from './engulfstate';
 import { doname, xnameOf } from './objnam';
 import { canSpotMon, monNam, telepathSenses, yMonnam } from './perception';
 import {
@@ -147,7 +147,20 @@ import {
 } from './props';
 import { endgameUpdest } from './endgame';
 import { MAGIC_PORTAL, portalDest } from './portal';
-import { findAc, findMac } from './stats';
+import { findAc, findMac, nearCapacity } from './stats';
+import {
+  ballCarried,
+  ballPlaced,
+  ballWelded,
+  ballfallLate,
+  dragBallLate,
+  moveBcLate,
+  placebcLate,
+  punished,
+  uball,
+  uchain,
+  unplacebcLate,
+} from './ballstate';
 import { isSokoban, maybeFinishSokoban } from './sokoban';
 import { canseemon as canseemonInvis } from './invis';
 import {
@@ -903,6 +916,13 @@ function pitYou(
       ctx.rng.rnd(adj ? 3 : 6),
       plunged ? '@killer.trap.plunged_pit' : '@killer.trap.pit',
     );
+  // the ball might fall on her (into the pit)
+  if (!ctx.state.gameOver && punished(ctx.state) && !ballCarried(ctx.state)) {
+    const bp = uball(ctx.state)?.c.pos;
+    unplacebcLate(ctx);
+    ballfallLate(ctx, bp ? { x: bp.x, y: bp.y } : undefined);
+    placebcLate(ctx);
+  }
   exercise(ctx, 'str', false);
   exercise(ctx, 'dex', false);
 }
@@ -1208,7 +1228,20 @@ export function fallToLevel(ctx: Ctx, level: Readonly<Level>, dst: LevelRef, fal
   const dist = depthOf(ctx.state, dst) - level.depth;
   if (questDescentBlocked(ctx, dst)) return; // goto_level()'s quest gate (Home 1 is hardfloor)
   recbranchMapseen(ctx, dst); // goto_level(falling): the Castle's trap doors into Gehennom
+  // ballfall() compares C's stale `uball->ox, oy` with her new square: the ball's square up
+  // here, or hers when she carries it
+  const hp = heroPos(ctx);
+  const bp = uball(ctx.state)?.c.pos;
+  const ballAt = bp && !ballCarried(ctx.state) ? { x: bp.x, y: bp.y } : { x: hp.x, y: hp.y };
   ctx.goToLevel(dst, 'random');
+  // ref: goto_level(): `if (falling) { if (Punished && !welded(uball)) ballfall(); ...}`, the
+  // ball and chain still off the map (placebc() comes after)
+  if (falling && punished(ctx.state) && !ballWelded(ctx.state)) {
+    unplacebcLate(ctx);
+    ballfallLate(ctx, ballAt);
+    placebcLate(ctx);
+    if (ctx.state.gameOver) return;
+  }
   if (falling) losehp(ctx, ctx.rng.d(Math.max(dist, 1), 6), '@killer.trap.mine_shaft');
   if (!ctx.state.gameOver) lookHere(ctx);
 }
@@ -2398,23 +2431,65 @@ function couldsee(ctx: Ctx, x: number, y: number): boolean {
  * ref: src/teleport.c teleds() (no ball and chain, engulfing or regions; the steed has no square
  * to move: steedstate.ts), src/hack.c spoteffects() (`!gi.in_steed_dismounting`)
  */
+/** ref: include/hack.h SLT_ENCUMBER (burdened) */
+const SLT_ENCUMBER = 1;
+
 export function teleds(
   ctx: Ctx,
   x: number,
   y: number,
-  opts: { teleport?: boolean; dismounting?: boolean } = {},
+  opts: { teleport?: boolean; dismounting?: boolean; allowDrag?: boolean } = {},
 ): void {
   const h = heroEnt(ctx);
   const p = heroPos(ctx);
   const lvl = getLevel(ctx.state, p.level);
   const vaultGuard = vaultOccupied(lvl, uRooms(ctx)) !== null ? findgd(ctx.state) : null;
+  // the ball and chain: within reach of the ball the chain is moved (drag_ball() "drags" it even
+  // when teleporting), a step (TELEDS_ALLOW_DRAG, not burdened beyond burdened) drags the ball,
+  // else they come off the map and go down at her new square
+  let ballActive = punished(ctx.state) && ballPlaced(ctx.state);
+  let allowDrag = opts.allowDrag === true;
+  if (
+    !ballActive ||
+    nearCapacity(ctx.state, ctx.defs, h.id) > SLT_ENCUMBER ||
+    Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) > 1
+  )
+    allowDrag = false;
+  let ballInRange = false;
+  if (ballActive) {
+    const bp = uball(ctx.state)?.c.pos;
+    if (!ballCarried(ctx.state) && bp && Math.max(Math.abs(x - bp.x), Math.abs(y - bp.y)) <= 2)
+      ballInRange = true; // don't have to move the ball
+    else if (!allowDrag) unplacebcLate(ctx); // have to move the ball
+  }
   const u = utrap(ctx);
   if (u) setUtrap(ctx, 0, u.type); // reset_utrap(FALSE)
+  const wasSwallowed = uswallow(ctx) !== null; // set_ustuck(Null) clears uswallow
   setUstuck(ctx, null);
   const from = { x: p.x, y: p.y }; // u.ux0, u.uy0
+  if (wasSwallowed && punished(ctx.state)) {
+    // ball&chain are off map while swallowed: put them on the map at her new square
+    ballActive = true;
+    ballInRange = allowDrag = false;
+  }
+  if (ballActive && (ballInRange || allowDrag)) {
+    const d = dragBallLate(ctx, x, y, allowDrag);
+    if (d) moveBcLate(ctx, false, d);
+    else {
+      // dragging fails if hero is encumbered beyond 'burdened'; uball might've been cleared via
+      // drag_ball -> spoteffects -> dotrap -> magic trap unpunishment
+      ballActive = punished(ctx.state) && ballPlaced(ctx.state);
+      if (ballActive) unplacebcLate(ctx); // to match placebc() below
+    }
+  }
+  // must set u.ux, u.uy after drag_ball(), which may need to know the old position
+  const q = heroPos(ctx);
+  const from2 = { x: q.x, y: q.y }; // a jerk back by the ball moved her
   h.c.pos = { level: p.level, x, y }; // u_on_newpos()
   reindex(ctx.state, h);
-  ctx.emit({ type: 'moved', id: h.id, from, to: { x, y } });
+  ctx.emit({ type: 'moved', id: h.id, from: from2, to: { x, y } });
+  // put back the ball&chain if they were taken off map
+  if (ballActive && uchain(ctx.state) && !uchain(ctx.state)?.c.pos) placebcLate(ctx);
   ctx.interrupt(); // nomul(0)
   if (opts.teleport)
     say(ctx, x === from.x && y === from.y ? 'tele.materialize_same' : 'tele.materialize_different');
@@ -2447,11 +2522,11 @@ export function teleds(
  * The hero teleports to a random safe spot of her level; false when there is none.
  * ref: src/teleport.c safe_teleds(TELEDS_TELEPORT)
  */
-export function safeTeleds(ctx: Ctx): boolean {
+export function safeTeleds(ctx: Ctx, allowDrag = false): boolean {
   const level = getLevel(ctx.state, heroPos(ctx).level);
   const to = safeTeledsPos(ctx, level);
   if (!to) return false;
-  teleds(ctx, to.x, to.y, { teleport: true });
+  teleds(ctx, to.x, to.y, { teleport: true, allowDrag });
   return true;
 }
 

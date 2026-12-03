@@ -131,14 +131,22 @@ const MZ_MEDIUM = 2;
 
 /**
  * ref: src/dothrow.c omon_adj(): size, sleeping, immobility and the object's own hit bonus (+6
- * for a boulder).
+ * for a boulder, +2 for a heavy iron ball that is not her attached one: `isUball`).
  * (`mon_notices`, which may wake a frozen target, is not ported: no monster is ever frozen.)
  */
-export function omonAdj(mon: Entity, mdef: MonsterDef, obj: Entity, odef: ObjectDef): number {
+export function omonAdj(
+  mon: Entity,
+  mdef: MonsterDef,
+  obj: Entity,
+  odef: ObjectDef,
+  isUball = false,
+): number {
   let tmp = SIZE[mdef.size] - MZ_MEDIUM; // -2..+5
   if (mon.c.monster?.asleep) tmp += 2;
   if (mdef.speed === 0) tmp += 4; // immobile
-  if (odef.boulder === true) tmp += 6;
+  if (odef.class === 'ball') {
+    if (!isUball) tmp += 2;
+  } else if (odef.boulder === true) tmp += 6;
   else if (odef.class === 'weapon' || odef.class === 'gem') tmp += hitval(obj, odef, mdef);
   return tmp;
 }

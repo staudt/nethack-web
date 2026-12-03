@@ -73,6 +73,7 @@ import {
   reindex,
 } from '@nh/core';
 import { BOULDER, blockersOf, boulderAt } from './boulder';
+import { isBallOrChain } from './ballstate';
 import { setTerrain } from './actions';
 import { doorTrapped } from './btrapstate';
 import { bTrapped, blowDoor } from './btrapped';
@@ -711,8 +712,8 @@ function bhitKicked(
  * with thitmonst().
  */
 function reallyKickObject(ctx: Ctx, pile: Entity, x: number, y: number, dir: Dir): boolean {
-  // a boulder does not move: the kick hurts (kick_ouch())
-  if (pile.def === BOULDER) return false;
+  // a boulder (or her ball or chain) does not move: the kick hurts (kick_ouch())
+  if (pile.def === BOULDER || isBallOrChain(ctx.state, pile.id)) return false;
   const trap = trapAt(getLevel(ctx.state), x, y);
   if (trap) {
     // ("You can't kick something that's in a pit!"; a wall-walking form reaches into it)

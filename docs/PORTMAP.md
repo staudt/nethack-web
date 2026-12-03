@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-284 NetHack files, 7732 citations.
+284 NetHack files, 7759 citations.
 
 ## dat/Arc-fila.lua
 
@@ -708,7 +708,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `SHOP_HOLE_COST()`: `packages/content/src/shopdamage.ts`
 - `SHOP_PIT_COST()`: `packages/content/src/shopdamage.ts`
 - `SHOP_WALL_COST()`: `packages/content/src/shopdamage.ts`
-- `SLT_ENCUMBER()`: `packages/content/src/bubbles.ts`, `packages/content/src/dokick.ts`, `packages/content/src/drown.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/steed.ts`
+- `SLT_ENCUMBER()`: `packages/content/src/bubbles.ts`, `packages/content/src/dokick.ts`, `packages/content/src/drag.ts`, `packages/content/src/drown.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/steed.ts`, `packages/content/src/trap.ts`
 - `TAINT_AGE()`: `packages/content/src/corpses.ts`
 - `TROLL_REVIVE_CHANCE()`: `packages/content/src/corpses.ts`
 - `VAULT_GUARD_TIME()`: `packages/content/src/vaultstate.ts`
@@ -1339,8 +1339,17 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/ball.c
 
+- (file): `packages/content/src/dragdown.ts`
+- `BC_BALL()`: `packages/content/src/ballstate.ts`
+- `ballfall()`: `packages/content/src/dragdown.ts`
+- `ballrelease()`: `packages/content/src/dragdown.ts`
 - `bc_order()`: `packages/content/src/ballstate.ts`
-- `litter()`: `packages/content/src/shkdamage.ts`
+- `bc_sanity_check()`: `packages/testkit/src/invariants.ts`
+- `drag_ball()`: `packages/content/src/ballstate.ts`, `packages/content/src/drag.ts`
+- `drag_down()`: `packages/content/src/dragdown.ts`
+- `drop_ball()`: `packages/content/src/drag.ts`
+- `litter()`: `packages/content/src/dragdown.ts`
+- `move_bc()`: `packages/content/src/drag.ts`
 - `placebc()`: `packages/content/src/ball.ts`
 - `placebc_core()`: `packages/content/src/ball.ts`
 - `unplacebc()`: `packages/content/src/ball.ts`
@@ -1558,7 +1567,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - (file): `packages/content/src/endgame.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/items.ts`, `packages/content/src/sink.en.ts`, `packages/content/src/trap.en.ts`
 - `assign_graphics()`: `packages/content/src/rogue.ts`, `packages/core/src/types/mod.ts`
 - `boulder_hits_pool()`: `packages/content/src/dbstate.ts`, `packages/content/src/flooreffects.ts`
-- `canletgo()`: `packages/content/src/itemactions.ts`, `packages/content/src/muse.ts`
+- `canletgo()`: `packages/content/src/dragdown.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/muse.ts`
 - `cmd_safety_prevention()`: `packages/content/src/actions.ts`, `packages/content/src/donull.ts`, `packages/content/src/messages.en.ts`
 - `danger_uprops()`: `packages/content/src/donull.ts`
 - `deferred_goto()`: `packages/content/src/quest.ts`
@@ -4236,7 +4245,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `setuswapwep()`: `packages/content/src/wield.ts`
 - `untwoweapon()`: `packages/content/src/twoweapon.en.ts`, `packages/content/src/wield.ts`
 - `uqwepgone()`: `packages/content/src/items.ts`, `packages/content/src/quiver.ts`
-- `welded()`: `packages/content/src/dothrow.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/pray.ts`, `packages/content/src/untrap.ts`
+- `welded()`: `packages/content/src/ballstate.ts`, `packages/content/src/dothrow.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/pray.ts`, `packages/content/src/untrap.ts`
 - `weldmsg()`: `packages/content/src/dothrow.ts`, `packages/content/src/itemactions.ts`
 - `wield_tool()`: `packages/content/src/itemactions.ts`
 - `will_weld()`: `packages/content/src/itemactions.ts`, `packages/content/src/pray.ts`

@@ -15,6 +15,8 @@
 // A shop door she blows up is scheduled for repair, free (C: "probably ought to charge
 // for this").
 import { CAN_OF_GREASE } from './greasestate';
+import { punished } from './ballstate';
+import { dragBall, moveBc } from './drag';
 import { setPoisoned } from './poisonstate';
 import { levelDifficulty } from './levdiff';
 import { hasMagicKey } from './artifact';
@@ -238,8 +240,8 @@ const intoVsOnto = (def: DefId): boolean =>
 
 /**
  * "Whoops..." while disarming an adjacent trap: she moves onto it and sets it off (unless the
- * move is not possible: "Fortunately, you don't move onto it."). ref: src/trap.c move_into_trap()
- * (no ball and chain or steed)
+ * move is not possible, or the ball cannot be dragged: "Fortunately, you don't move onto it.").
+ * ref: src/trap.c move_into_trap() (no steed)
  */
 function moveIntoTrap(ctx: Ctx, level: Level, t: Trap): void {
   const h = hero(ctx);
@@ -248,13 +250,17 @@ function moveIntoTrap(ctx: Ctx, level: Level, t: Trap): void {
   const dir = DIR_LIST.find(
     (d) => DIRS[d].x === Math.sign(t.x - from.x) && DIRS[d].y === Math.sign(t.y - from.y),
   );
-  if (!dir || !checkStep(level, cellRules(level, ctx.defs), from, dir).ok) {
+  // test_move() && (!Punished || drag_ball(x, y, ...)): a refused drag keeps her here
+  const ok = !!dir && checkStep(level, cellRules(level, ctx.defs), from, dir).ok;
+  const drag = ok && punished(ctx.state) ? dragBall(ctx, t.x, t.y, true) : null;
+  if (!ok || (punished(ctx.state) && !drag)) {
     say(ctx, intoVsOnto(t.def) ? 'untrap.fortunately_into' : 'untrap.fortunately_onto');
     return;
   }
   h.c.pos = { level: pos.level, x: t.x, y: t.y }; // u_on_newpos()
   reindex(ctx.state, h);
   ctx.emit({ type: 'moved', id: h.id, from, to: { x: t.x, y: t.y } });
+  if (drag) moveBc(ctx, false, drag); // `if (Punished) move_bc(0, ...)`
   checkSpecialRoom(ctx, false, from);
   // marking the trap unseen makes dotrap() treat it as a new discovery
   t.seen = false;

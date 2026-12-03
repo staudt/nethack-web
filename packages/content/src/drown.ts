@@ -62,6 +62,7 @@ import { noteleportLevel, goodposHero, SOKOBAN_DUNGEON } from './teleport';
 import { isAirLevel, isWaterLevel } from './levelflags';
 import { T, surfaceKey, terrainIdAt } from './terrain';
 import { safeTeleds, teleds } from './trap';
+import { placebcLate, punished, unplacebcLate } from './ballstate';
 import { XDIR, YDIR, flying, levitating, setUtrap, takeUmoved, utrap } from './trapstate';
 import { pwOf, setPw } from './uenergy';
 import { heroForm, heroFormId } from './upoly';
@@ -364,7 +365,8 @@ function emergencyDisrobe(ctx: Ctx): { ok: boolean; lost: boolean } {
   const id = ctx.state.playerId;
   let invc = inventoryOf(ctx.state, id).length;
   let lost = false;
-  while (nearCapacity(ctx.state, ctx.defs, id) > SLT_ENCUMBER) {
+  // punished, she must be unencumbered to drag the ball out too
+  while (nearCapacity(ctx.state, ctx.defs, id) > (punished(ctx.state) ? 0 : SLT_ENCUMBER)) {
     let otmp: Entity | null = null;
     if (invc > 0) {
       let i = ctx.rng.rn2(invc);
@@ -501,6 +503,11 @@ export function drown(ctx: Ctx, from?: Pos): boolean {
       if (!isWaterLevel(ctx.state, level))
         say(ctx, hasProp(h, P.HALLUC) ? 'liquid.keel' : 'liquid.touch_bottom');
     }
+    // the ball and chain sink with her: down at her square
+    if (punished(ctx.state)) {
+      unplacebcLate(ctx);
+      placebcLate(ctx);
+    }
     setUinwater(ctx, true);
     return false;
   }
@@ -527,7 +534,7 @@ export function drown(ctx: Ctx, from?: Pos): boolean {
     if (lost) say(ctx, 'liquid.dump_gear');
     if (ok) {
       say(ctx, 'liquid.pheew');
-      teleds(ctx, to.x, to.y);
+      teleds(ctx, to.x, to.y, { allowDrag: true });
       return true;
     }
     // still too much weight
@@ -541,7 +548,7 @@ export function drown(ctx: Ctx, from?: Pos): boolean {
     done(ctx, drownKiller(ctx), 'drowning');
     if (ctx.state.gameOver) return true;
     // oops, we're still alive.  better get out of the water.
-    if (safeTeleds(ctx)) break; // successful life-save
+    if (safeTeleds(ctx, true)) break; // successful life-save
     // nowhere safe to land; repeat drowning loop...
     say(ctx, 'liquid.still_drowning');
   }
@@ -678,7 +685,7 @@ export function lavaEffects(ctx: Ctx): boolean {
         inLavaEffects--;
         return true;
       }
-      if (safeTeleds(ctx)) break; // successful life-save
+      if (safeTeleds(ctx, true)) break; // successful life-save
       say(ctx, 'lava.still_burning'); // nowhere safe to land; repeat burning loop
     }
     inLavaEffects--;
@@ -744,7 +751,7 @@ export function sinkIntoLava(ctx: Ctx, umoved: boolean): void {
     // can only get here via life-saving; try to get away from lava
     setUtrap(ctx, 0, 'lava'); // reset_utrap(TRUE)
     // levitation or flight have become unblocked, otherwise Tport
-    if (!levitating(ctx) && !flying(ctx)) safeTeleds(ctx);
+    if (!levitating(ctx) && !flying(ctx)) safeTeleds(ctx, true);
   } else if (!umoved) {
     setUtrap(ctx, n + ctx.rng.rnd(4), 'lava');
     if (isSlimed(ctx.state) && ctx.rng.rnd(10 - 1) >= timeoutLeft(ctx.state, h, P.SLIMED)) {

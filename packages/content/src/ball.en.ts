@@ -1,5 +1,7 @@
 // English text for punishment. ref: src/read.c punish(), seffect_punishment(); src/pray.c
-// fix_worst_trouble(); src/objnam.c xname(), doname_base(); src/insight.c; src/pager.c
+// fix_worst_trouble(); src/objnam.c xname(), doname_base(); src/insight.c; src/pager.c;
+// src/ball.c ballrelease(), ballfall(), drag_ball(), drop_ball(), litter(), drag_down(); src/do.c
+// goto_level(); src/dothrow.c hurtle()
 export const ballMessagesEn: Record<string, string> = {
   'punish.punished': 'You are being punished for your misbehavior!',
   'punish.heavier': 'Your iron ball gets heavier.',
@@ -11,4 +13,33 @@ export const ballMessagesEn: Record<string, string> = {
   'obj.attached_to_you': ' (attached to you)',
   'enl.chained_to': 'chained to {item|an}',
   'look.chained_to': ', chained to {item|an}',
+  'ball.cannot_drag': 'You cannot drag the heavy iron ball.',
+  'ball.cannot_carry_drag': 'You cannot carry all that and also drag the heavy iron ball.',
+  'ball.tug': 'You feel a tug from the iron ball.',
+  'ball.jerked_back': 'You are jerked back by the iron ball!',
+  'ball.pulls_out.pit': 'The ball pulls you out of the pit!',
+  'ball.pulls_out.web': 'The ball pulls you out of the web!',
+  'ball.pulls_out.lava': 'The ball pulls you out of the lava!',
+  'ball.pulls_out.beartrap': 'The ball pulls you out of the bear trap!',
+  'ball.web_destroyed': 'The web is destroyed!',
+  'ball.leg_damaged_left': 'Your left leg is severely damaged.',
+  'ball.leg_damaged_right': 'Your right leg is severely damaged.',
+  'killer.ball.beartrap_leg': 'leg damage from being pulled out of a bear trap',
+  'ball.startled_drop': 'Startled, you drop the iron ball.',
+  'ball.falls_on_head': 'The iron ball falls on your head.',
+  'ball.hard_helmet': 'Fortunately, you are wearing a hard helmet.',
+  'ball.helmet_no_protect': '{helm|C} does not protect you.',
+  'killer.ball.crunched': 'crunched in the head by an iron ball',
+  'ball.lose_grip': 'You lose your grip on the iron ball.',
+  'ball.drags_downstairs': 'The iron ball drags you downstairs!',
+  'killer.ball.dragged_downstairs': 'dragged downstairs by an iron ball',
+  'ball.smacks': 'The iron ball smacks into you!',
+  'killer.ball.collision': 'an iron ball collision',
+  'ball.litter': 'You drop {item} and it falls down the stairs with you.',
+  'ball.litter_pl': 'You drop {item} and they fall down the stairs with you.',
+  'ball.great_effort': 'With great effort, you climb up the stairs.',
+  'ball.great_effort_ladder': 'With great effort, you climb up the ladder.',
+  'ball.great_effort_fly': 'With great effort, you fly up the stairs.',
+  'ball.great_effort_fly_ladder': 'With great effort, you fly up along the ladder.',
+  'helpless.dragging_ball': 'dragging an iron ball',
 };

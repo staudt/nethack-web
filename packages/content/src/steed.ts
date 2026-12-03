@@ -387,7 +387,7 @@ export function mountSteed(
   if (wasStealthy && !heroStealthy(ctx)) say(ctx, 'steed.not_stealthy');
   // remove_monster(): off the map (a departure: the entity index needs nothing)
   delete mon.c.pos;
-  teleds(ctx, mp.x, mp.y);
+  teleds(ctx, mp.x, mp.y, { allowDrag: true });
   return true;
 }
 
@@ -675,7 +675,7 @@ function dismountSteedImpl(
       // No need to move the player if the steed died.
       if (alive() && !ctx.state.gameOver) {
         // Keep steed here, move the player to the spot (teleds() clears u.utrap)
-        teleds(ctx, spot.x, spot.y, { dismounting: true });
+        teleds(ctx, spot.x, spot.y, { dismounting: true, allowDrag: true });
         if (boulderAt(ctx, level.id, spot.x, spot.y)) sokobanGuilt(ctx);
         // Put your steed in your trap
         if (saveUtrap && alive()) mintrap(ctx, steedId);

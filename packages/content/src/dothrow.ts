@@ -79,7 +79,9 @@ import { theXname, xnameOf } from './objnam';
 import { isArt, isQuestArtifact } from './artistate';
 import { alignGname } from './gods';
 import { isAirLevel, uInvoked } from './levelflags';
-import { levitating } from './trapstate';
+import { levitating, utrap } from './trapstate';
+import { ballOwt, isUball } from './ballstate';
+import { dropBall } from './drag';
 import { hurtle } from './hurtle';
 import { finishQuest } from './quest';
 import { questStatus } from './queststate';
@@ -246,7 +248,8 @@ function leaderCatches(ctx: Ctx, mon: Entity, obj: Entity): boolean | null {
  * fumbling (-3) hinder a bow. An egg hits if Dex > rnd(25) (egghit.ts). A gem (not a rock or
  * gray stone, not slung) thrown at a unicorn is caught (gem_accept(): unicorn.ts), her quest
  * artifact or a relic thrown at her leader by him (leaderCatches()). A poisoned missile (or
- * Grimtooth, d20 at most 5) poisons the monster (hmonPoison()). Not ported: boomerangs and balls,
+ * Grimtooth, d20 at most 5) poisons the monster (hmonPoison()). A heavy iron ball as a boulder
+ * (its own dmgval()). Not ported: boomerangs,
  * cream pies, taming with food, passive responses, knockback. A
  * Knight's or Samurai's conduct is checked once the die is rolled (checkCaitiff()), and a Rogue's
  * applied polearm stabs a fleeing or helpless monster in the back (+rnd(level)). A potion that
@@ -294,7 +297,7 @@ export function thitmonst(
       tmp -= 2; // metal
     else if (gloves.def === 'nh:gauntlets_of_fumbling') tmp -= 3;
   }
-  tmp += omonAdj(mon, mdef, obj, odef);
+  tmp += omonAdj(mon, mdef, obj, odef, isUball(ctx.state, obj.id));
   // omon_adj() -> hitval(): `if (otmp->oartifact) tmp += spec_abon(otmp, mon)`
   if ((odef.class === 'weapon' || odef.class === 'gem' || !!odef.weapon) && obj.c.item.artifact)
     tmp += specAbon(ctx, obj, monId);
@@ -361,6 +364,28 @@ export function thitmonst(
     if (tmp >= dieroll) {
       exercise(ctx, 'dex', true);
       hmonThrownHit(ctx, mon, uBoulderDmg(ctx), missile, shot);
+    } else tmiss(ctx, mon, missile, shot);
+    return false;
+  }
+
+  // ref: thitmonst(): a heavy iron ball exercises Str, and Dex when it hits; hmon() with its
+  // dmgval() (the "very heavy" rnd(4 * wt) of a heavier one) and the damage bonuses
+  if (odef.class === 'ball') {
+    exercise(ctx, 'str', true);
+    if (tmp >= dieroll) {
+      exercise(ctx, 'dex', true);
+      let dmg = dmgval(
+        ctx.rng,
+        obj,
+        odef,
+        mdef,
+        isVampshifter(ctx, mon),
+        undefined,
+        ballOwt(ctx.state, obj, odef.weight),
+      );
+      if (dmg > 0) dmg += ringBonus(ctx.state, 'nh:ring_of_increase_damage');
+      dmg += dbonU(ctx);
+      hmonThrownHit(ctx, mon, dmg < 1 ? 1 : dmg, missile, shot);
     } else tmiss(ctx, mon, missile, shot);
     return false;
   }
@@ -648,9 +673,10 @@ export function spitVenom(ctx: Ctx, otyp: DefId, dir: Dir): void {
  * she is in it) it is dropped there (dropy(): flooreffects()); else "The X hits the floor." (on
  * an altar doaltarobj() instead), an egg, a pie, a melon or a potion may break, then dropz(obj,
  * TRUE): flooreffects() (lava), a container's impact, sold without asking on a costly spot.
- * ref: src/dothrow.c hitfloor() (verbosely; no ship_object(), no trap door "surface" names)
+ * `verbosely` false (litter()): no "hits the floor" line.
+ * ref: src/dothrow.c hitfloor() (no ship_object(), no trap door "surface" names)
  */
-export function hitfloor(ctx: Ctx, obj: Entity): void {
+export function hitfloor(ctx: Ctx, obj: Entity, verbosely = true): void {
   const hero = heroEntity(ctx);
   const pos = hero.c.pos;
   const it = obj.c.item;
@@ -665,7 +691,7 @@ export function hitfloor(ctx: Ctx, obj: Entity): void {
   }
   // "It hits the floor." (on an altar doaltarobj() instead) then it lands at the hero's feet
   if (aAlign(ctx, pos.x, pos.y) !== null) doaltarobj(ctx, obj);
-  else
+  else if (verbosely)
     msg(ctx, `throw.floor${it.quantity !== 1 ? '_pl' : ''}`, {
       item: ctx.defs.itemName(ctx.state, obj),
     });
@@ -753,6 +779,9 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
     const engulfer = ctx.state.entities[String(sw.mon)];
     if (engulfer && thitmonst(ctx, sw.mon, objId, shot)) return; // used up
     if (returning && returnToHero(ctx, obj, impaired, []) === 'done') return;
+    // swallowit(): the attached ball stays off the map with the chain (placebc() when she is
+    // expelled)
+    if (isUball(ctx.state, objId)) return;
     if (ctx.state.entities[String(sw.mon)]?.c.monster && isSwallowed(ctx)) {
       const o = ctx.state.entities[String(objId)];
       if (o) mpickobj(ctx, sw.mon, o);
@@ -772,7 +801,15 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
   // range = ACURRSTR / 2 - weight / 40, at least 1; a crossbow's range does not depend on Str
   const crossbowing = launched && odef.weapon?.skill === 'crossbow';
   let urange = Math.trunc((crossbowing ? 18 : acurrstr(hero.c.attributes?.str ?? 10)) / 2);
-  let range = urange - Math.trunc(weight(ctx.defs, obj, ctx.state) / 40);
+  // balls are easy to throw or at least roll; also, this insures the maximum range of a ball
+  // is greater than 1, so the effects from throwing attached balls are actually possible
+  let range =
+    urange - Math.trunc(weight(ctx.defs, obj, ctx.state) / (odef.class === 'ball' ? 100 : 40));
+  const attached = isUball(ctx.state, objId);
+  if (attached) {
+    if (ustuck(ctx) !== null) range = 1;
+    else if (range >= 5) range = 5;
+  }
   if (range < 1) range = 1;
   if (isAmmo(odef)) {
     if (launched) {
@@ -794,7 +831,9 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
   }
   if (obj.def === BOULDER)
     range = 20; // you must be giant
-  else if (isArt(obj, 'nh:mjollnir')) range = Math.trunc((range + 1) / 2); // it's heavy
+  else if (isArt(obj, 'nh:mjollnir'))
+    range = Math.trunc((range + 1) / 2); // it's heavy
+  else if (attached && utrap(ctx)?.type === 'infloor') range = 1;
   if (uinwater(ctx)) range = 1;
 
   // ref: src/zap.c bhit() for THROWN_WEAPON: a monster stops it; so does anything that is not
@@ -870,6 +909,13 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
   // initiated the throw. ref: throwit() `!IS_SOFT()`
   const t = terrainIdAt(level, x, y);
   const soft = isPool(ctx, level, x, y) || t === T.air || t === T.cloud;
+  if (attached) {
+    // the attached ball is never the shop's; it pulls her after it (drop_ball())
+    placeObject(ctx, objId, pos.level, x, y);
+    if (!soft) impactDisturbsZombies(ctx, obj, x, y, true);
+    dropBall(ctx, x, y, dx, dy);
+    return;
+  }
   // charge for items thrown out of shop; shk takes possession for items thrown into one
   if (uShops(ctx).length > 0 || isUnpaid(ctx.state, obj)) {
     placeObject(ctx, objId, pos.level, x, y);

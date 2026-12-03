@@ -24,6 +24,7 @@ import {
   getLevel,
   getPlayer,
   inventoryOf,
+  reindex,
   trapAt,
   type Ctx,
   type Entity,
@@ -54,7 +55,20 @@ import {
 import { isAirLevel, isWaterLevel } from './levelflags';
 import { isSokoban } from './sokoban';
 import { T, surfaceKey, terrainIdAt } from './terrain';
-import { flying, levAtWillFlag, levitating, setLevAtWill, setUtrap, utrap } from './trapstate';
+import {
+  flying,
+  isHole,
+  isPit,
+  levAtWillFlag,
+  levitating,
+  setLevAtWill,
+  setUtrap,
+  utrap,
+} from './trapstate';
+import { ballCarried, punished, uball, uchain } from './ballstate';
+import { placeObject } from './items';
+import { maybeUnhideAt } from './hide';
+import { mAt } from './wormstate';
 import { isPool } from './liquid';
 import { isFloater, isFlyer } from './mondata';
 import { dismountSteed, uSteed } from './steedstate';
@@ -220,6 +234,29 @@ export function floatDown(ctx: Ctx, timed = false, arti = false, saddle = false)
     return false;
   }
   ctx.interrupt(); // nomul(0)
+  // the ball lying in water, a pit or a hole (no monster there) pulls her down onto its square,
+  // the chain with her
+  const ball = uball(ctx.state);
+  const chain = uchain(ctx.state);
+  const bp = ball?.c.pos;
+  const hp0 = h.c.pos;
+  if (punished(ctx.state) && ball && chain && bp && hp0 && !ballCarried(ctx.state)) {
+    const lv = getLevel(ctx.state, bp.level);
+    const bt = trapAt(lv, bp.x, bp.y);
+    if (
+      !mAt(ctx.state, bp.level, bp.x, bp.y) &&
+      (isPool(ctx, lv, bp.x, bp.y) || (bt && (isPit(bt.def) || isHole(bt.def))))
+    ) {
+      const from = { x: hp0.x, y: hp0.y };
+      h.c.pos = { level: bp.level, x: bp.x, y: bp.y };
+      reindex(ctx.state, h);
+      ctx.emit({ type: 'moved', id: h.id, from, to: { x: bp.x, y: bp.y } });
+      // movobj(uchain, uball->ox, uball->oy)
+      const cp = chain.c.pos;
+      placeObject(ctx, chain.id, bp.level, bp.x, bp.y);
+      if (cp) maybeUnhideAt(ctx, cp.level, cp.x, cp.y);
+    }
+  }
   let noMsg = false;
   if (!flying(ctx)) {
     const stuck: EntityId | null = ustuck(ctx);

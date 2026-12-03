@@ -5,7 +5,8 @@
 // src/hack.c test_move() (TEST_MOVE)
 //
 // Jumping (jump.ts) flies through hurtleStep() with `viaJumping` (C's hurtle_jump(): water
-// walking for the flight). Not ported: ball and chain (`Punished`), regions (`in_out_region()`),
+// walking for the flight). Punished she is held by a ball on the floor, and a flight drags the
+// chain (drag.ts, late-bound). Not ported: regions (`in_out_region()`),
 // switch_terrain() (no terrain here blocks levitation), the per-step display delay.
 import {
   DIRS,
@@ -28,6 +29,7 @@ import {
   type Pos,
 } from '@nh/core';
 import { boulderAt, sokobanBoulder } from './boulder';
+import { ballCarried, bcUnplaced, dragBallLate, moveBcLate, punished } from './ballstate';
 import { M_ATTK } from './adtyping';
 import { monsterIdAt, setKnockback } from './combat';
 import { drown } from './drown';
@@ -280,6 +282,13 @@ export function hurtleStep(
     return false;
   }
 
+  // caller has already determined that dragging the ball is allowed; if ball is carried we
+  // might still need to drag the chain
+  if (punished(ctx.state) && !bcUnplaced(ctx.state)) {
+    const d = dragBallLate(ctx, x, y, true);
+    if (d) moveBcLate(ctx, false, d);
+  }
+
   // u_on_newpos(): she (and her steed) is over (x, y)
   const h = hero(ctx);
   const from = { x: u.x, y: u.y };
@@ -344,7 +353,8 @@ function unhurtleHelpless(ctx: Ctx): void {
 }
 
 /**
- * The hero moves through the air for `range` squares toward (dx, dy) (signs taken): held in a
+ * The hero moves through the air for `range` squares toward (dx, dy) (signs taken): punished
+ * with the ball on the floor she feels "a tug from the iron ball." and stays; held in a
  * trap she is "anchored by the web" (or lava, the floor, the trap) instead; held by a monster or
  * with no direction nothing happens. Otherwise she is helpless for `range` moves ("moving through
  * the air", no message when it ends), `verbose` says "You hurtle in the opposite direction."
@@ -359,6 +369,13 @@ export function hurtle(
   verbose: boolean,
   endMultishot?: () => void,
 ): void {
+  // The chain is stretched vertically, so you shouldn't be able to move very far diagonally;
+  // rather than bother with the slack, assume that there is none
+  if (punished(ctx.state) && !ballCarried(ctx.state)) {
+    say(ctx, 'ball.tug');
+    ctx.interrupt(); // nomul(0)
+    return;
+  }
   const ut = utrap(ctx);
   if (ut) {
     const u = heroPos(ctx);

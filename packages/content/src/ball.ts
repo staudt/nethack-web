@@ -2,9 +2,9 @@
 // ref: src/read.c punish(), unpunish(); src/ball.c placebc_core(), unplacebc_core(), placebc(),
 // unplacebc(); src/do.c goto_level() (unplacebc() before leaving, placebc() on arrival)
 //
-// The record and its reads are ballstate.ts's (a leaf). Not ported here (m35 step 3): dragging
-// (drag_ball(), move_bc(), drop_ball(), drag_down(), ballfall(), ballrelease(), litter()); the
-// chain stays where it was placed until then. C's `bcrestriction` pin
+// The record and its reads are ballstate.ts's (a leaf); dragging is drag.ts's (drag_ball(),
+// move_bc(), drop_ball()) and dragdown.ts's (drag_down(), ballfall(), ballrelease(), litter()).
+// C's `bcrestriction` pin
 // (unplacebc_and_covet_placebc(), lift_covet_and_placebc()) has no caller yet. Feeling the ball
 // and chain while blind (set_bc(), u.bc_felt, the remembered glyphs) is not modelled (m35 Q5).
 import { getPlayer, reindex, type Ctx, type Entity, type ModApi } from '@nh/core';
@@ -14,6 +14,7 @@ import {
   ballOwt,
   punished,
   setBallOwt,
+  setDragFns,
   setPlacebc,
   setPunishState,
   uball,
@@ -161,3 +162,4 @@ export function registerBall(api: ModApi): void {
 }
 
 setPlacebc(placebc);
+setDragFns({ unplacebc });

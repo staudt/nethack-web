@@ -129,6 +129,8 @@ import { registerShopDamage } from './shkdamage';
 import { getbones } from './bonesload';
 import { registerObjDelivery } from './rloco';
 import { registerBall } from './ball';
+import { setDragFns } from './ballstate';
+import { ballfall, ballrelease, dragDown } from './dragdown';
 import { setFractureBill } from './boulder';
 import { fractureShopBill } from './shk';
 import { shkDamageAction } from './shkpay';
@@ -231,6 +233,7 @@ export const vanillaMod: Mod = {
     registerMState(api);
     registerLeaveShops(api); // before the pets follow, as goto_level()'s check_special_room(TRUE)
     registerBall(api); // placebc() on arrival, before obj_delivery(), as goto_level()
+    setDragFns({ ballfall, ballrelease, dragDown }); // goto_level()'s and the traps' falls
     registerObjDelivery(api); // obj_delivery() before losedogs(), as goto_level()
     registerDog(api);
     registerLeash(api);
