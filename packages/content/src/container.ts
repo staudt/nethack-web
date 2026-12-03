@@ -110,10 +110,10 @@ const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
 const hero = (ctx: Pick<Ctx, 'state'>): Entity => getPlayer(ctx.state);
 
 /** A bag of holding. ref: include/obj.h `otyp == BAG_OF_HOLDING` */
-const isBoh = (ctx: Pick<Ctx, 'defs'>, e: Entity): boolean =>
+export const isBoh = (ctx: Pick<Ctx, 'defs'>, e: Entity): boolean =>
   ctx.defs.object(e.def).container?.holding === true;
 /** ref: include/obj.h Is_mbag(): a bag of holding or of tricks */
-const isMbag = (ctx: Pick<Ctx, 'defs'>, e: Entity): boolean =>
+export const isMbag = (ctx: Pick<Ctx, 'defs'>, e: Entity): boolean =>
   isBoh(ctx, e) || e.def === BAG_OF_TRICKS;
 const isBox = (ctx: Pick<Ctx, 'defs'>, e: Entity): boolean =>
   ctx.defs.object(e.def).container?.box === true;
@@ -151,7 +151,7 @@ function freehand(ctx: Ctx): boolean {
  * charged bag of tricks or wand of cancellation, or one inside it.
  * ref: src/pickup.c mbag_explodes()
  */
-function mbagExplodes(ctx: Ctx, obj: Entity, depthin: number): boolean {
+export function mbagExplodes(ctx: Ctx, obj: Entity, depthin: number): boolean {
   const cancel = obj.def === 'nh:wand_of_cancellation';
   // these won't cause an explosion when they're empty
   if ((cancel || obj.def === BAG_OF_TRICKS) && (obj.c.item?.spe ?? 0) <= 0) return false;
@@ -163,10 +163,10 @@ function mbagExplodes(ctx: Ctx, obj: Entity, depthin: number): boolean {
 }
 
 /** ref: src/pickup.c is_boh_item_gone() */
-const bohItemGone = (ctx: Ctx): boolean => !ctx.rng.rn2(13);
+export const bohItemGone = (ctx: Ctx): boolean => !ctx.rng.rn2(13);
 
 /** An object inside a cursed bag of holding is destroyed. ref: src/pickup.c mbag_item_gone() */
-function mbagItemGone(ctx: Ctx, item: Entity, silent: boolean): void {
+export function mbagItemGone(ctx: Ctx, item: Entity, silent: boolean): void {
   if (!silent) {
     const pl = (item.c.item?.quantity ?? 1) !== 1;
     say(ctx, pl ? 'loot.vanished_pl' : 'loot.vanished', {
@@ -181,7 +181,7 @@ function mbagItemGone(ctx: Ctx, item: Entity, silent: boolean): void {
  * the hero's square (`scatter(u.ux, u.uy, 4, MAY_HIT | MAY_DESTROY, otmp)`).
  * ref: src/pickup.c do_boh_explosion()
  */
-function bohExplosion(ctx: Ctx, boh: Entity): void {
+export function bohExplosion(ctx: Ctx, boh: Entity): void {
   const p = hero(ctx).c.pos;
   for (const o of contents(ctx.state, boh.id)) {
     takeOut(ctx.state, o.id);
@@ -209,7 +209,7 @@ function bohLoss(ctx: Ctx, box: Entity): boolean {
 // in and out
 
 /** Adds a detached object to the container, merging with a stack there. ref: add_to_container() */
-function addToContainer(ctx: Ctx, box: Entity, obj: Entity): void {
+export function addToContainer(ctx: Ctx, box: Entity, obj: Entity): void {
   for (const o of contents(ctx.state, box.id)) if (merged(ctx, o, obj)) return;
   putIn(ctx.defs, ctx.state, box.id, obj.id);
 }

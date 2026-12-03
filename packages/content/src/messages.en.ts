@@ -54,6 +54,7 @@ import { digMessagesEn } from './dig.en';
 import { enlightenmentMessagesEn } from './enlightenment.en';
 import { jumpMessagesEn } from './jump.en';
 import { turnMessagesEn } from './turn.en';
+import { tipMessagesEn } from './tip.en';
 import { steedMessagesEn } from './steed.en';
 import { djinniMessagesEn } from './djinni.en';
 import { tinMessagesEn } from './tin.en';
@@ -166,6 +167,7 @@ export const messagesEn: Record<string, string> = {
   ...enlightenmentMessagesEn,
   ...jumpMessagesEn,
   ...turnMessagesEn,
+  ...tipMessagesEn,
   ...steedMessagesEn,
   ...djinniMessagesEn,
   ...tinMessagesEn,

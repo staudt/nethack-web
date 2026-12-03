@@ -1,5 +1,5 @@
 // The horn of plenty applied: food or drink spills out of it into her hands.
-// ref: src/mkobj.c hornoplenty() (not tipping: #tip is not ported); src/invent.c
+// ref: src/mkobj.c hornoplenty() (tipping: tip.ts passes where each object goes); src/invent.c
 // consume_obj_charge(); src/apply.c doapply() HORN_OF_PLENTY
 import { getPlayer, type Ctx, type DefId, type Entity, type Msg } from '@nh/core';
 import { fixupOil, POT_OIL } from './dilute';
@@ -59,9 +59,13 @@ function oopsWhere(ctx: Ctx): 'reach' | 'away' | 'floor' {
  * one becomes booze, fruit juice, acid, oil or water) or food (a food ration is royal jelly 1 time
  * in 7), with the horn's BUC: "Some food spills out." / "A potion spills out.". An unpaid horn's
  * gift goes on her bill. She holds it, or "Oops!  The X slips to the floor!". The horn is known.
- * Returns how many objects came out. ref: src/mkobj.c hornoplenty()
+ * Returns how many objects came out.
+ *
+ * `tipping` (#tip, emptying it entirely): no usage fee per charge (tip.ts charges the whole
+ * emptying once), the gift is billed silently, and `tipping` places it (a container or the floor)
+ * instead of her hands. ref: src/mkobj.c hornoplenty()
  */
-export function hornoplenty(ctx: Ctx, horn: Entity): number {
+export function hornoplenty(ctx: Ctx, horn: Entity, tipping?: (obj: Entity) => void): number {
   const hit = horn.c.item;
   if (!hit || horn.def !== HORN_OF_PLENTY) return 0;
   if (hit.spe < 1) {
@@ -69,8 +73,8 @@ export function hornoplenty(ctx: Ctx, horn: Entity): number {
     setObjKnown(ctx, 'cknown', horn.id, true);
     return 0;
   }
-  // consume_obj_charge(horn, TRUE)
-  checkUnpaid(ctx, horn);
+  // consume_obj_charge(horn, !tipping)
+  if (!tipping) checkUnpaid(ctx, horn);
   hit.spe -= 1;
   let id: number | null;
   let what: 'potion' | 'potions' | 'food';
@@ -97,7 +101,12 @@ export function hornoplenty(ctx: Ctx, horn: Entity): number {
   obj.c.item.buc = hit.buc;
   // using a shop's horn of plenty entails a usage fee and also confers ownership of the created
   // item to the shopkeeper
-  if (hit.unpaid) addtobill(ctx, obj, false, false, false);
+  if (hit.unpaid) addtobill(ctx, obj, false, false, !!tipping);
+  if (tipping) {
+    tipping(obj);
+    discover(ctx, HORN_OF_PLENTY); // dknown is always set here
+    return 1;
+  }
   const n = obj.c.item.quantity;
   const where = oopsWhere(ctx);
   holdAnotherObject(ctx, id, {

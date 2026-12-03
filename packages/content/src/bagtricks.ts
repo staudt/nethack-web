@@ -3,13 +3,12 @@
 // ref: src/makemon.c bagotricks(); src/pickup.c do_loot_cont() (the bite); src/apply.c doapply()
 // BAG_OF_TRICKS
 //
-// Not ported: #tip (tipcontainer(): the port has no #tip, so neither its "It's empty." nor its
-// emptying fee).
+// #tip empties it with `tipping` (tip.ts: tipcontainer_checks()).
 import { NORMAL_SPEED, getPlayer, type Ctx, type DefId, type Entity, type Msg } from '@nh/core';
 import { makemon } from './generation';
 import { losehp } from './hp';
 import { canseemon } from './invis';
-import { setObjKnown } from './items';
+import { objKnown, setObjKnown } from './items';
 import { mApType } from './mimicstate';
 import { consumeObjCharge } from './music';
 import { discover, isKnown } from './o_init';
@@ -27,18 +26,27 @@ const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
  * when its type is known); else a charge is used (a usage fee in a shop) and one monster, 1 time
  * in 23 two to eight, is made next to her. Seeing one makes the bag known; seeing none, "Nothing
  * happens." when none was made, else "Nothing seems to happen.". Returns how many were made.
- * ref: src/makemon.c bagotricks() (not tipping)
+ *
+ * `tipping` (#tip, emptying it entirely): a bag known to be empty is "It's empty.", no usage fee
+ * per charge and no "Nothing (seems to) happen(s)." (tip.ts says it once); `seen` counts the
+ * monsters seen. ref: src/makemon.c bagotricks()
  */
-export function bagotricks(ctx: Ctx, bag: Entity): number {
+export function bagotricks(ctx: Ctx, bag: Entity, tipping = false, seen?: { n: number }): number {
   const it = bag.c.item;
   if (!it || bag.def !== BAG_OF_TRICKS) return 0;
   if (it.spe < 1) {
-    say(ctx, 'bag.nothing_happens');
+    // if tipping known empty bag, give normal empty container message
+    say(
+      ctx,
+      tipping && objKnown(ctx.state, 'cknown', bag.id) ? 'bag.empty' : 'bag.nothing_happens',
+    );
     // now known to be empty if sufficiently discovered (dknown is always set here)
     if (isKnown(ctx.state, ctx.defs, BAG_OF_TRICKS)) setObjKnown(ctx, 'cknown', bag.id, true);
     return 0;
   }
-  consumeObjCharge(ctx, bag); // consume_obj_charge(bag, TRUE)
+  // consume_obj_charge(bag, !tipping)
+  if (tipping) it.spe -= 1;
+  else consumeObjCharge(ctx, bag);
   let creatcnt = 1;
   let moncount = 0;
   let seecount = 0;
@@ -55,8 +63,10 @@ export function bagotricks(ctx: Ctx, bag: Entity): number {
         ++seecount;
     }
   } while (--creatcnt > 0);
-  if (seecount) discover(ctx, BAG_OF_TRICKS);
-  else say(ctx, moncount ? 'bag.nothing_seems' : 'bag.nothing_happens');
+  if (seecount) {
+    if (seen) seen.n += seecount;
+    discover(ctx, BAG_OF_TRICKS);
+  } else if (!tipping) say(ctx, moncount ? 'bag.nothing_seems' : 'bag.nothing_happens');
   return moncount;
 }
 

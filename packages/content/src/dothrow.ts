@@ -642,6 +642,50 @@ export function spitVenom(ctx: Ctx, otyp: DefId, dir: Dir): void {
 // the flight
 
 /**
+ * A (detached) object falls from her hands to the floor at her feet: into water (IS_SOFT(), or
+ * she is in it) it is dropped there (dropy(): flooreffects()); else "The X hits the floor." (on
+ * an altar doaltarobj() instead), an egg, a pie, a melon or a potion may break, then dropz(obj,
+ * TRUE): flooreffects() (lava), a container's impact, sold without asking on a costly spot.
+ * ref: src/dothrow.c hitfloor() (verbosely; no ship_object(), no trap door "surface" names)
+ */
+export function hitfloor(ctx: Ctx, obj: Entity): void {
+  const hero = heroEntity(ctx);
+  const pos = hero.c.pos;
+  const it = obj.c.item;
+  const level = pos ? ctx.state.levels[pos.level] : undefined;
+  if (!pos || !it || !level) return;
+  const odef = ctx.defs.object(obj.def);
+  const objId = obj.id;
+  if (isPool(ctx, level, pos.x, pos.y) || uinwater(ctx)) {
+    if (!flooreffects(ctx, obj, pos.x, pos.y, 'drop'))
+      placeOnFloor(ctx, objId, pos.level, pos.x, pos.y);
+    return;
+  }
+  // "It hits the floor." (on an altar doaltarobj() instead) then it lands at the hero's feet
+  if (aAlign(ctx, pos.x, pos.y) !== null) doaltarobj(ctx, obj);
+  else
+    msg(ctx, `throw.floor${it.quantity !== 1 ? '_pl' : ''}`, {
+      item: ctx.defs.itemName(ctx.state, obj),
+    });
+  // hero_breaks(obj, u.ux, u.uy, BRK_FROM_INV): an egg, a pie, a melon or a potion breaks on the
+  // floor
+  if (
+    (obj.def === EGG || obj.def === CREAM_PIE || obj.def === MELON || odef.class === 'potion') &&
+    breaktest(ctx, obj)
+  ) {
+    heroBreaks(ctx, obj, pos.x, pos.y, !hasProp(hero, P.BLINDED));
+    return;
+  }
+  // dropy() -> dropz(): flooreffects() (lava), a container's impact (dropz(obj, TRUE)), then
+  // sold without asking on a costly spot (stackobj() comes after)
+  if (flooreffects(ctx, obj, pos.x, pos.y, 'drop')) return;
+  containerImpactDmg(ctx, obj, pos.x, pos.y, false);
+  impactDisturbsZombies(ctx, obj, pos.x, pos.y, true);
+  sellobj(ctx, obj, pos.x, pos.y, sellobjState('normal'));
+  placeOnFloor(ctx, objId, pos.level, pos.x, pos.y);
+}
+
+/**
  * Flies the (detached) object from the hero in direction `dir`, hits what is in the way and
  * leaves it on the floor. ref: src/dothrow.c throwit(), src/zap.c bhit(), src/dothrow.c hitfloor()
  */
@@ -707,35 +751,7 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
   if (dz) {
     // (throwit()'s potion thrown down at her steed, `rn2(6)` -> potionhit(u.usteed): unreachable,
     // a throw goes down here only by a cursed missile's slip, never a potion)
-    // ref: src/dothrow.c hitfloor(): into water (IS_SOFT(), or she is in it) it is dropped
-    // there (dropy(): flooreffects())
-    if (isPool(ctx, level, pos.x, pos.y) || uinwater(ctx)) {
-      if (!flooreffects(ctx, obj, pos.x, pos.y, 'drop'))
-        placeOnFloor(ctx, objId, pos.level, pos.x, pos.y);
-      return;
-    }
-    // "It hits the floor." (on an altar doaltarobj() instead) then it lands at the hero's feet
-    if (aAlign(ctx, pos.x, pos.y) !== null) doaltarobj(ctx, obj);
-    else
-      msg(ctx, `throw.floor${it.quantity !== 1 ? '_pl' : ''}`, {
-        item: ctx.defs.itemName(ctx.state, obj),
-      });
-    // hero_breaks(obj, u.ux, u.uy, BRK_FROM_INV): an egg, a pie, a melon or a potion breaks on the
-    // floor
-    if (
-      (obj.def === EGG || obj.def === CREAM_PIE || obj.def === MELON || odef.class === 'potion') &&
-      breaktest(ctx, obj)
-    ) {
-      heroBreaks(ctx, obj, pos.x, pos.y, !hasProp(hero, P.BLINDED));
-      return;
-    }
-    // dropy() -> dropz(): flooreffects() (lava), a container's impact (dropz(obj, TRUE)), then
-    // sold without asking on a costly spot (stackobj() comes after)
-    if (flooreffects(ctx, obj, pos.x, pos.y, 'drop')) return;
-    containerImpactDmg(ctx, obj, pos.x, pos.y, false);
-    impactDisturbsZombies(ctx, obj, pos.x, pos.y, true);
-    sellobj(ctx, obj, pos.x, pos.y, sellobjState('normal'));
-    placeOnFloor(ctx, objId, pos.level, pos.x, pos.y);
+    hitfloor(ctx, obj);
     return;
   }
 

@@ -40,4 +40,4 @@ Milestone 33 is **options, the quiver and the missing commands**: the game-side 
 
 ## Status
 
-Not started. Golden at the start `0af152059634351716e365d8a90f` (742 actions, bot seed 4, 400 turns: the m32 tip).
+**Done** (steps 1-9 on branch `m33`, one commit each). Golden at the start `0af152059634351716e365d8a90f` (742 actions, bot seed 4, 400 turns: the m32 tip); it moved in step 1 (`"options":{}` and `version` 13: `02aced13936ea31b8f35b6c12463`) and step 6 (the bot's fire readies the stack: `108dc422e2c368146b649c2c6308`, 792 actions), and held in steps 2-5 and 7-9 (step 3's `howLost` writes and step 7's safe_wait never reach the final state; the new self offers are left out of the bot's random choice). Phone check in TESTPLAN "33 options, the quiver and the commands"; leftovers in ROADMAP "From m33".

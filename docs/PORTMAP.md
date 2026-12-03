@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-283 NetHack files, 7572 citations.
+283 NetHack files, 7582 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1554,8 +1554,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dowipe()`: `packages/content/src/creampie.ts`
 - `drop()`: `packages/content/src/itemactions.ts`
 - `dropx()`: `packages/content/src/itemactions.ts`, `packages/content/src/items.ts`
-- `dropy()`: `packages/content/src/itemactions.ts`
-- `dropz()`: `packages/content/src/itemactions.ts`, `packages/content/src/items.ts`
+- `dropy()`: `packages/content/src/itemactions.ts`, `packages/content/src/tip.ts`
+- `dropz()`: `packages/content/src/itemactions.ts`, `packages/content/src/items.ts`, `packages/content/src/tip.ts`
 - `engulfer_digests_food()`: `packages/content/src/digestfood.ts`
 - `familiar_level_msg()`: `packages/content/src/bones.en.ts`, `packages/content/src/bonesopt.ts`
 - `final_level()`: `packages/content/src/harass.ts`
@@ -2509,7 +2509,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `fixup_oil()`: `packages/content/src/dilute.ts`
 - `get_obj_location()`: `packages/content/src/light.ts`, `packages/content/src/price.ts`
 - `hellprobs()`: `packages/content/src/mkobj.ts`
-- `hornoplenty()`: `packages/content/src/horn.ts`, `packages/content/src/tin.en.ts`
+- `hornoplenty()`: `packages/content/src/horn.ts`, `packages/content/src/tin.en.ts`, `packages/content/src/tip.ts`
 - `is_flammable()`: `packages/content/src/material.ts`
 - `is_rottable()`: `packages/content/src/material.ts`
 - `item_on_ice()`: `packages/content/src/glob.ts`
@@ -2999,8 +2999,8 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/pickup.c
 
-- (file): `packages/content/src/itemactions.ts`
-- `able_to_loot()`: `packages/content/src/container.ts`, `packages/content/src/pickup.en.ts`
+- (file): `packages/content/src/itemactions.ts`, `packages/content/src/tip.ts`
+- `able_to_loot()`: `packages/content/src/container.ts`, `packages/content/src/pickup.en.ts`, `packages/content/src/tip.ts`
 - `autopick()`: `packages/content/src/itemactions.ts`
 - `autopick_testobj()`: `packages/content/src/itemactions.ts`
 - `boh_loss()`: `packages/content/src/container.ts`
@@ -3012,6 +3012,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `do_boh_explosion()`: `packages/content/src/container.ts`
 - `do_loot_cont()`: `packages/content/src/bagtricks.ts`, `packages/content/src/container.ts`, `packages/content/src/force.ts`, `packages/content/src/lock.ts`, `packages/content/src/pickup.en.ts`
 - `doloot_core()`: `packages/content/src/container.ts`, `packages/content/src/pickup.en.ts`, `packages/content/src/saddling.ts`
+- `dotip()`: `packages/content/src/tip.en.ts`, `packages/content/src/tip.ts`
 - `encumber_msg()`: `packages/content/src/itemactions.ts`
 - `fatal_corpse_mistake()`: `packages/content/src/stonetouch.ts`
 - `in_container()`: `packages/content/src/container.ts`, `packages/content/src/icebox.ts`, `packages/content/src/uhave.ts`, `packages/testkit/src/invariants.ts`
@@ -3027,7 +3028,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `pickup_object()`: `packages/content/src/itemactions.ts`
 - `removed_from_icebox()`: `packages/content/src/icebox.ts`
 - `rider_corpse_revival()`: `packages/content/src/rider.ts`
-- `u_handsy()`: `packages/content/src/saddling.ts`
+- `tipcontainer()`: `packages/content/src/tip.en.ts`, `packages/content/src/tip.ts`
+- `tipcontainer_checks()`: `packages/content/src/tip.ts`
+- `tipcontainer_gettarget()`: `packages/content/src/tip.en.ts`, `packages/content/src/tip.ts`
+- `u_handsy()`: `packages/content/src/saddling.ts`, `packages/content/src/tip.ts`
 - `use_container()`: `packages/content/src/container.ts`
 
 ## src/pline.c

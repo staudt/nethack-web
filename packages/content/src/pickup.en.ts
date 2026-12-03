@@ -47,6 +47,7 @@ export const pickupMessagesEn: Record<string, string> = {
   // the bag of tricks. ref: src/makemon.c bagotricks(); src/pickup.c do_loot_cont()
   'bag.nothing_happens': 'Nothing happens.',
   'bag.nothing_seems': 'Nothing seems to happen.',
+  'bag.empty': "It's empty.",
   'bag.carefully_open': 'You carefully open {item|the}...',
   'bag.bites': 'It develops a huge set of teeth and bites you!',
   'killer.carnivorous_bag': 'a carnivorous bag',

@@ -28,6 +28,7 @@ import { registerGenocide } from './genocide';
 import { registerLuck } from './luck';
 import { PRAY_ACTIONS, registerPray } from './pray';
 import { turnAction } from './turn';
+import { tipAction } from './tip';
 import { registerStats } from './stats';
 import { ITEM_ACTIONS } from './itemactions';
 import { registerNomul } from './nomul';
@@ -192,6 +193,7 @@ export const vanillaMod: Mod = {
     for (const a of WIPE_ACTIONS) api.defineAction(a);
     for (const a of DIG_ACTIONS) api.defineAction(a);
     for (const a of LOOT_ACTIONS) api.defineAction(a);
+    api.defineAction(tipAction); // #tip
     for (const a of FORCE_ACTIONS) api.defineAction(a);
     for (const a of UNTRAP_ACTIONS) api.defineAction(a);
     api.defineAction(shkDamageAction);
@@ -533,6 +535,7 @@ export {
 export type { UState } from './luck';
 export { PRAY_ACTIONS, PRAY_ID, inTrouble, invulnerable } from './pray';
 export { TURN_ID, doturn, turnAction } from './turn';
+export { TIP_ID, tipAction } from './tip';
 export { OFFER_ACTIONS, OFFER_ID, evalOffering, mkArtifactByAlign, sacrificeValue } from './offer';
 export { givit, shouldGivit, corpseIntrinsic, cpostfxOf } from './givit';
 export {

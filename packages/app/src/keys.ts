@@ -17,6 +17,8 @@ const PICK_KEYS: [string, string][] = [
   ['R', 'nh:remove'],
   // #loot: floor containers come as self offers, so the picker lists each one
   ['Alt+l', 'nh:loot'],
+  // #tip: floor containers (self offers) and carried containers, a horn of plenty, grease
+  ['Alt+T', 'nh:tip'],
   // #dip: "Wash your hands" (on a fountain or pool) comes as a self offer, then the items
   ['Alt+d', 'nh:dip'],
   // #rub: lamps, the lantern and royal jelly

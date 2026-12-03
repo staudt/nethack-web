@@ -774,6 +774,8 @@ export function soak(mods: readonly Mod[], opts: SoakOptions): SoakResult {
           !isMod(o.action, 'nh:pray') &&
           // #turn (m33 step 8) costs a move and makes her helpless: kept out like praying
           !isMod(o.action, 'nh:turn') &&
+          // #tip (m33 step 9) spills what #loot would show: kept out so the golden run holds
+          !isMod(o.action, 'nh:tip') &&
           !isMod(o.action, 'nh:chat') &&
           !isMod(o.action, 'nh:fight'),
       );
