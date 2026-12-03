@@ -69,7 +69,8 @@ import { digests, enfolds, flaming } from './engulfstate';
 import { engulfTarget } from './engulf';
 import { snuffLit } from './light';
 import { touchPetrifies } from './stonestate';
-import { instapetrify } from './stonetouch';
+import { instapetrify, petrifyingCorpse } from './stonetouch';
+import { mselftouch } from './stoning';
 import { holdAnotherObject } from './wish';
 import { possiblyUnwield } from './were';
 import { doname } from './objnam';
@@ -249,7 +250,11 @@ function gulpum(ctx: Ctx, mdef: Entity, mattk: AttackDef): number {
   // dealing with that when it dies: "You swallow it, then regurgitate it.  It turns into a
   // vampire."
   const cham = chamOf(ctx, mdef.id);
-  if (isVampshifter(ctx, mdef) && cham && newcham(ctx, mdef, ctx.defs.monster(cham))) {
+  if (
+    isVampshifter(ctx, mdef) &&
+    cham &&
+    newcham(ctx, mdef, ctx.defs.monster(cham), { byHero: true })
+  ) {
     say(ctx, `uhitm.gulp_shifter.${expelVerb}`);
     const p = mdef.c.pos;
     if (canSpotMon(ctx, mdef)) say(ctx, 'uhitm.gulp_shifter.turns_into', { into: `@${mdef.def}` });
@@ -391,8 +396,9 @@ const canBlndEngulf = (ctx: Ctx, mdef: Entity): boolean =>
  * A nymph form's theft: one item from the monster's inventory (never its gold), or, when she
  * can seduce it and it can move, everything, its suit last ("You seduce the gnome lord and he
  * starts to take off his clothes."). Each item comes to her pack ("You steal: ...") or drops at
- * her feet. ref: src/uhitm.c steal_it() (no artifacts; no cockatrice corpses: theft_petrifies(),
- * mselftouch())
+ * her feet; a cockatrice corpse taken bare-handed stones her (theft_petrifies()), and a monster
+ * robbed of its gloves may touch the one it wields (mselftouch()). ref: src/uhitm.c steal_it()
+ * (no artifacts)
  */
 function stealIt(ctx: Ctx, mdef: Entity, mattk: AttackDef): void {
   const gold0 = findgold(ctx, mdef.id);
@@ -432,6 +438,7 @@ function stealIt(ctx: Ctx, mdef: Entity, mattk: AttackDef): void {
     const otmp = rest.find((o) => o.id !== ustealo?.id) ?? rest[0];
     if (!otmp) break;
     const wasWielded = otmp.c.item?.equipped === 'weapon';
+    const wasGloves = otmp.c.item?.equipped === 'gloves';
     removeFromInventory(ctx, otmp.id); // extract_from_minvent()
     if (ustealo && otmp.id === ustealo.id)
       say(ctx, 'uhitm.finishes_suit', { mon: monNam(ctx, mdef), his: mhis(ctx, mdef) });
@@ -441,9 +448,35 @@ function stealIt(ctx: Ctx, mdef: Entity, mattk: AttackDef): void {
       { key: 'uhitm.snatched_dropped', params: { item: doname(ctx.state, ctx.defs, otmp) } },
       { key: 'uhitm.you_steal' },
     );
-    if (wasWielded) possiblyUnwield(ctx, mdef); // stole wielded weapon
+    // might have dropped otmp, and it might have broken or left level
+    if (ctx.state.entities[String(otmp.id)]?.c.item?.carriedBy !== ctx.state.playerId) continue;
+    if (theftPetrifies(ctx, otmp)) break; // stop thieving even though hero survived
+    if (wasWielded)
+      possiblyUnwield(ctx, mdef); // stole wielded weapon
+    else if (wasGloves) {
+      // stole worn gloves
+      mselftouch(ctx, mdef, null, true);
+      if (!ctx.state.entities[String(mdef.id)]?.c.monster) break; // it's now a statue
+    }
     if (!ustealo) break; // only taking one item
   }
+}
+
+/**
+ * Stealing a cockatrice corpse without gloves is fatal: true when she touched it (she may have
+ * been life-saved). ref: src/uhitm.c theft_petrifies()
+ */
+function theftPetrifies(ctx: Ctx, otmp: Entity): boolean {
+  if (
+    whichArmor(ctx, ctx.state.playerId, 'gloves') ||
+    !petrifyingCorpse(ctx, otmp) ||
+    hasProp(getPlayer(ctx.state), P.STONE_RES)
+  )
+    return false;
+  // stealing this corpse is fatal...
+  instapetrify(ctx, `@killer.ston.stolen.${otmp.c.item?.corpseOf ?? ''}`);
+  // apparently wasn't fatal after all...
+  return true;
 }
 
 /** The verb of a blow that passes through a shade, by attack type (others: "attack"). */

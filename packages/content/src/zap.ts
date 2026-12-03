@@ -1053,7 +1053,10 @@ export function bhitm(ctx: Ctx, mon: Entity, src: ZapSource, at: Pos): void {
         const name = monNam(ctx, mon); // before possible polymorph
         let mesg: string;
         // turn stone golem into flesh golem
-        if (mon.def === 'nh:stone_golem' && newcham(ctx, mon, ctx.defs.monster('nh:flesh_golem')))
+        if (
+          mon.def === 'nh:stone_golem' &&
+          newcham(ctx, mon, ctx.defs.monster('nh:flesh_golem'), { byHero: true })
+        )
           mesg = 'golem.stf.turns_to_flesh';
         else if (mon.def === 'nh:flesh_golem') mesg = 'golem.stf.fleshier';
         else mesg = 'golem.stf.rather_fleshy';
@@ -1084,12 +1087,16 @@ export function bhitm(ctx: Ctx, mon: Entity, src: ZapSource, at: Pos): void {
           // no corpse after system shock
           killedByHero(ctx, mon, true);
         } else if (
-          newcham(ctx, mon, null, { polyspot: true, msg: giveMsg }) ||
+          newcham(ctx, mon, null, { polyspot: true, msg: giveMsg, byHero: true }) ||
           // if shapechange failed because there aren't enough eligible candidates (most likely
           // for vampshifter), try reverting to original form
           (cham !== null &&
             ctx.defs.isMonster(cham) &&
-            newcham(ctx, mon, ctx.defs.monster(cham), { polyspot: true, msg: giveMsg }))
+            newcham(ctx, mon, ctx.defs.monster(cham), {
+              polyspot: true,
+              msg: giveMsg,
+              byHero: true,
+            }))
         ) {
           if (giveMsg && (canSpotMon(ctx, mon) || engulfingU(ctx, mon.id))) learnIt = true;
         }

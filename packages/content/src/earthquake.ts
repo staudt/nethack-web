@@ -3,9 +3,10 @@
 // the hero fall in. ref: src/music.c do_earthquake(), do_pit(), generic_lvl_desc()
 //
 // Not ported (see DEVIATIONS.md "Instruments"): a pit in a doorway (core keeps traps off doors:
-// the doorless doorway stays pitless), the buried ball's chain, selftouch() and mselftouch() (no
-// cockatrice corpse is touched by falling), Half_physical_damage, sinks and the high
+// the doorless doorway stays pitless), the buried ball's chain, Half_physical_damage, sinks and the high
 // altars (none exist), the Astral and endgame planes and Vlad's Tower in the level's description.
+import { mselftouch } from './stoning';
+import { selftouch } from './stonetouch';
 import { youHear } from './hear';
 import { isHighAltar } from './highaltar';
 import {
@@ -32,7 +33,7 @@ import { undestroyableTrap } from './invocation';
 import { placeObject } from './items';
 import { fillholetyp, liquidFlow } from './liquidflow';
 import { luckOf } from './luck';
-import { humanoid, isClinger, isFlyer } from './mondata';
+import { humanoid, isClinger, isFlyer, nolimbs } from './mondata';
 import { monsterDied } from './mondeath';
 import { wakeup } from './peaceful';
 import { monNam } from './perception';
@@ -142,9 +143,10 @@ export function doPit(ctx: Ctx, x: number, y: number, tuPit: boolean): void {
           say(ctx, 'music.mon_falls_chasm', { mon: monNam(ctx, mtmp) });
         else if (humanoid(def)) youHear(ctx, 'music.hear_scream');
       }
-      // (mselftouch(): no corpses are wielded by falling monsters here)
+      // "Falling is okay for falling down within a pit from jostling too"
+      mselftouch(ctx, mtmp, 'falling', true);
       const mhp = mtmp.c.hp;
-      if (mhp) {
+      if (mhp && ctx.state.entities[String(mtmp.id)]?.c.monster) {
         mhp.cur -= ctx.rng.rnd(already ? 4 : 6);
         if (mhp.cur < 1) {
           if (!cansee(ctx, level.id, x, y)) say(ctx, 'music.it_destroyed');
@@ -173,6 +175,7 @@ export function doPit(ctx: Ctx, x: number, y: number, tuPit: boolean): void {
     say(ctx, 'music.fall_chasm');
     setUtrap(ctx, ctx.rng.rn2(6) + 2, 'pit'); // rn1(6, 2)
     losehp(ctx, ctx.rng.rnd(6), '!@killer.chasm.fell');
+    if (!ctx.state.gameOver) selftouch(ctx, 'stone.falling_you');
   } else {
     const h = getPlayer(ctx.state);
     const fumbling = hasProp(h, P.FUMBLING) && ctx.rng.rn2(5) !== 0;
@@ -185,6 +188,13 @@ export function doPit(ctx: Ctx, x: number, y: number, tuPit: boolean): void {
     setUtrap(ctx, ctx.rng.rn2(6) + 2, 'pit');
     losehp(ctx, ctx.rng.rnd(keepfooting ? 2 : 4), '!@killer.chasm.hurt');
     if (keepfooting) exercise(ctx, 'dex', true);
+    else if (!ctx.state.gameOver)
+      selftouch(
+        ctx,
+        form !== null && (form.flags.includes('slithy') || nolimbs(form))
+          ? 'stone.shaken_you'
+          : 'stone.falling_down_you',
+      );
   }
 }
 

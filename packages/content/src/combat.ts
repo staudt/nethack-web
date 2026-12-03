@@ -11,9 +11,9 @@ import { EGG } from './eggstate';
 import { mAt, wormRec } from './wormstate';
 import { isAxe } from './mdig';
 import { hitWithEgg } from './egghit';
-import { minstapetrify } from './stoning';
+import { doStoneU, minstapetrify } from './stoning';
 import { corpseName, petrifyingCorpse } from './stonetouch';
-import { munstone, resistsSton } from './stonestate';
+import { isStoned, munstone, resistsSton } from './stonestate';
 import {
   NORMAL_SPEED,
   getPlayer,
@@ -1473,7 +1473,23 @@ export function hitmu(
   const weaponHit = atk.at === 'weapon' && mwep !== null && atk.ad === 'phys';
   let artiMsg = false;
   if (weaponHit) {
-    // ref: src/uhitm.c mhitm_ad_phys() "hand to hand weapon": damage += dmgval(otmp, hero)
+    // ref: src/uhitm.c mhitm_ad_phys() "hand to hand weapon": a cockatrice corpse does 1 and,
+    // unless she is already turning to stone, starts her stoning (do_stone_u()): that is the
+    // whole hit; then damage += dmgval(otmp, hero)
+    const corpseOf = mwep.def === 'nh:corpse' ? mwep.c.item?.corpseOf : undefined;
+    if (
+      corpseOf !== undefined &&
+      ctx.defs.isMonster(corpseOf) &&
+      touchPetrifies(ctx.defs.monster(corpseOf))
+    ) {
+      dmg = 1;
+      ctx.emit({
+        type: 'msg',
+        key: 'combat.mon_hits_you_with_corpse',
+        params: { mon: name, pm: `@${corpseOf}` },
+      });
+      if (!isStoned(ctx.state) && doStoneU(ctx, mon)) return M_ATTK.HIT;
+    }
     const heroId = ctx.state.playerId;
     dmg += dmgvalSized(
       ctx.rng,

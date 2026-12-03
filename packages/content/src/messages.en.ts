@@ -397,6 +397,8 @@ export const messagesEn: Record<string, string> = {
   'combat.mon_touches_again': '{mon|The} touches you again!',
   'combat.mon_hits': '{mon|The} hits!',
   'combat.mon_hits_again': '{mon|The} hits again!',
+  // ref: src/uhitm.c mhitm_ad_phys(): a monster wielding a cockatrice corpse
+  'combat.mon_hits_you_with_corpse': '{mon|The} hits you with the {pm} corpse.',
   // Def ids double as display-name keys (the UI's look command translates '@' + def id).
   'nh:stone': 'stone',
   'nh:vwall': 'wall',

@@ -73,6 +73,7 @@ import { makeHappyShk } from './shk';
 import { mhis } from './pronoun';
 import { GLOB_OF_GREEN_SLIME } from './globstate';
 import { slimeproof } from './slimestate';
+import { isMetallic, isOrganic, isRustprone } from './material';
 
 /** ref: include/dog.h dogfood() results, best first */
 export const DOGFOOD = 0;
@@ -234,7 +235,7 @@ const AFTER_SLIME_MOLD = new Set([
 /**
  * How much the monster wants the object, DOGFOOD (best) to TABU. ref: src/dog.c dogfood().
  * Not ported: artifacts other than her quest artifact, ghouls, royal jelly,
- * slime, polymorph food, metallivores' other metal.
+ * polymorph food.
  */
 export function dogfood(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity, obj: Entity): number {
   const mdef = ctx.defs.monster(mon.def);
@@ -328,9 +329,19 @@ export function dogfood(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity, obj: Enti
             : MANFOOD;
     }
   }
-  if (odef.material === 'silver' && monHatesSilver(ctx, mon)) return TABU;
   // boulders and rocks: ROCK_CLASS
   if (obj.def === 'nh:boulder' || obj.def === 'nh:statue') return UNDEF;
+  if (obj.def === 'nh:amulet_of_strangulation' || obj.def === 'nh:ring_of_slow_digestion')
+    return TABU;
+  if (odef.material === 'silver' && monHatesSilver(ctx, mon)) return TABU;
+  if (mdef.id === 'nh:gelatinous_cube' && isOrganic(odef)) return ACCFOOD;
+  if (
+    mdef.flags.includes('metallivore') &&
+    isMetallic(odef) &&
+    (isRustprone(odef) || mdef.id !== 'nh:rust_monster')
+  )
+    // non-rustproofed ferrous-based metals are preferred
+    return isRustprone(odef) && !obj.c.item?.erodeproof ? DOGFOOD : ACCFOOD;
   return cursed ? UNDEF : APPORT;
 }
 

@@ -10,8 +10,7 @@
 // changers. ref: src/mon.c pick_animal(), mon_animal_list(); src/topten.c tt_doppel()
 // On the Rogue level the random picks prefer monsters drawn with an uppercase letter.
 // Not ported: the Riders' immunity has no monster to apply to but is kept, wizard-mode form control,
-// long worms, mimics, hiding monsters, leashes, monsters wielding cockatrice corpses
-// (mselftouch()), liquid under a form that can no longer swim or fly (no pools), set_apparxy() and fleeing from a scary square (an Elbereth)
+// long worms, mimics, hiding monsters, leashes, liquid under a form that can no longer swim or fly (no pools), set_apparxy() and fleeing from a scary square (an Elbereth)
 // after a change during the monsters' move (newcham() is not told it is the monsters' move).
 import { questRole } from './questmon';
 import { questStatus } from './queststate';
@@ -77,7 +76,7 @@ import { ustuck } from './hackmove';
 import { setAdNewcham } from './adtyping';
 import { canseemon, newchamInvis } from './invis';
 import { isGolem } from './golem';
-import { setMonToStone } from './stoning';
+import { mselftouch, setMonToStone } from './stoning';
 import { placeOnFloor } from './items';
 import { minvent, setMonFlag, whichArmor } from './mongear';
 import { canSpotMon, monNam } from './perception';
@@ -342,6 +341,8 @@ export interface NewchamFlags {
   polyspot?: boolean;
   /** NC_SHOW_MSG: "The jackal turns into a gnome!" */
   msg?: boolean;
+  /** C's `!context.mon_moving`: her doing (a stoning from mselftouch() is her kill) */
+  byHero?: boolean;
 }
 
 /**
@@ -486,6 +487,9 @@ export function newcham(
 
   possiblyUnwield(ctx, mon, polyspot); // might lose use of weapon
   monBreakArmor(ctx, mon, polyspot);
+  if (!whichArmor(ctx, mon.id, 'gloves'))
+    mselftouch(ctx, mon, 'no_longer_resistant', flags.byHero === true);
+  if (!ctx.state.entities[String(mon.id)]?.c.monster) return true; // now a statue
   setMonFlag(ctx, 'gearchk', mon.id, true); // check_gear_next_turn()
 
   // former giants can't continue carrying boulders

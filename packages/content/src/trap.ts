@@ -9,6 +9,7 @@
 // src/pager.c doidtrap(). Also the teleport moves, which the trap code and teleds() share:
 // src/teleport.c teleds(), safe_teleds(), tele(), scrolltele(), level_tele(), rloc(),
 // rloc_to_core(), u_teleport_mon() (the spots come from teleport.ts)
+import { mselftouch } from './stoning';
 import { deaf } from './deafstate';
 import { youHear } from './hear';
 import { settrack } from './track';
@@ -1833,8 +1834,8 @@ function bearTrapMon(ctx: Ctx, mon: Entity, trap: Trap): TrapResult {
  * A monster falls into a pit: held (mtrapped) and hurt `rnd(6)` (`rnd(10)` on spikes unless it
  * wears iron shoes). Flyers, floaters and clingers (every level has a ceiling) do not fall in,
  * except in Sokoban, where they are dragged in; "How pitiful.  Isn't that the pits?" for a pit
- * viper or a pit fiend. ref: src/trap.c trapeffect_pit() for a monster (no worms, passes_walls or
- * mselftouch())
+ * viper or a pit fiend; one wielding a cockatrice corpse touches it (mselftouch()).
+ * ref: src/trap.c trapeffect_pit() for a monster (no worms or passes_walls)
  */
 function pitMon(ctx: Ctx, levelId: string, mon: Entity, trap: Trap): TrapResult {
   const def = ctx.defs.monster(mon.def);
@@ -1851,6 +1852,8 @@ function pitMon(ctx: Ctx, levelId: string, mon: Entity, trap: Trap): TrapResult 
     if (mon.def === 'nh:pit_viper' || mon.def === 'nh:pit_fiend') say(ctx, 'trap.pit.pitiful');
     seetrap(trap);
   }
+  mselftouch(ctx, mon, 'falling', false);
+  if (!ctx.state.entities[String(mon.id)]?.c.monster) return 'killed'; // DEADMONSTER(): a statue
   const spikes = trap.def === TRAP.spikedPit && !ironShoes(ctx, mon.id);
   const killed = thitm(ctx, 0, mon, null, ctx.rng.rnd(spikes ? 10 : 6));
   return caughtOr(ctx, mon, killed);

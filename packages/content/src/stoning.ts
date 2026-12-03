@@ -9,8 +9,9 @@
 // Golems turn into stone golems instead (poly_when_stoned(), mon_to_stone(): newcham.ts registers
 // it). Monsters cure themselves with lizard or acidic corpses or acid (munstone(), muse.ts:
 // minstapetrify()'s callers try it first, as C's do). A shifted vampire reverts instead
-// (vamp_stone(): shapeshift.ts registers it). Not ported: selftouch() (falling while wielding a cockatrice corpse), the hero's
-// statue (no bones).
+// (vamp_stone(): shapeshift.ts registers it). A monster wielding a cockatrice corpse touches it
+// when it falls or loses its gloves or its resistance (mselftouch(); the hero's selftouch() is
+// stonetouch.ts's). Not ported: the hero's statue (no bones).
 import { getPlayer, type Ctx, type Entity, type EntityId, type ModApi, type Msg } from '@nh/core';
 import { deafAtLeast5 } from './deaf';
 import { done } from './end';
@@ -21,13 +22,13 @@ import { makeVomiting, nomulNow } from './hunger';
 import { nhData } from './items';
 import { uState } from './luck';
 import { lifesavedMonster, makeStatue, mondead, monsterDied } from './mondeath';
-import { heroSees } from './mongear';
+import { heroSees, monWep, setMonFlag, whichArmor } from './mongear';
 import { monAdjustSpeed } from './mstate';
 import { monNam } from './perception';
 import { xnameOf } from './objnam';
 import { P, hasProp, setIntrinsic, setItimeout, timeoutLeft } from './props';
 import { isSlimed, makeSlimed } from './slimestate';
-import { isStoned, makeStoned, resistsSton, stonedKiller } from './stonestate';
+import { isStoned, makeStoned, resistsSton, stonedKiller, touchPetrifies } from './stonestate';
 import { uPolyStoneGolem } from './upoly';
 import { openingTin, popeye } from './tins';
 import { polyWhenStoned } from './golem';
@@ -89,6 +90,47 @@ export function minstapetrify(ctx: Ctx, mon: Entity, byHero: boolean): void {
   if (mon.c.pos && heroSees(ctx, mon.c.pos)) say(ctx, 'stone.mon_turns', { mon: monNam(ctx, mon) });
   if (byHero) xkilledStoned(ctx, mon);
   else monstone(ctx, mon);
+}
+
+/** mselftouch()'s sentence starts: "Falling, " (a pit, a chasm), "No longer petrify-resistant, " */
+export type MselftouchArg = 'falling' | 'no_longer_resistant' | null;
+
+/**
+ * A monster wielding a cockatrice corpse touches it (falling into a pit or a chasm, its gloves
+ * stolen, a new form that no longer resists): "Falling, the gnome lord touches the cockatrice
+ * corpse." and it turns to stone (minstapetrify(), the hero's kill when `byHero`); life-saved
+ * without gloves or resistance, it no longer wields the corpse (mwepgone()).
+ * ref: src/trap.c mselftouch()
+ */
+export function mselftouch(ctx: Ctx, mon: Entity, arg: MselftouchArg, byHero: boolean): void {
+  const mwep = monWep(ctx, mon.id);
+  const pm = mwep?.def === 'nh:corpse' ? mwep.c.item?.corpseOf : undefined;
+  if (
+    !mwep ||
+    pm === undefined ||
+    !ctx.defs.isMonster(pm) ||
+    !touchPetrifies(ctx.defs.monster(pm)) ||
+    resistsSton(ctx, mon)
+  )
+    return;
+  if (mon.c.pos && heroSees(ctx, mon.c.pos))
+    say(ctx, arg ? `stone.mon_self_touch.${arg}` : 'stone.mon_self_touch', {
+      mon: monNam(ctx, mon),
+      pm: `@${pm}`,
+    });
+  minstapetrify(ctx, mon, byHero);
+  // if life-saved, might not be able to continue wielding
+  if (
+    ctx.state.entities[String(mon.id)]?.c.monster &&
+    !whichArmor(ctx, mon.id, 'gloves') &&
+    !resistsSton(ctx, mon)
+  ) {
+    const it = ctx.state.entities[String(mwep.id)]?.c.item;
+    if (it?.carriedBy === mon.id) {
+      it.equipped = null; // setmnotwielded()
+      setMonFlag(ctx, 'nowep', mon.id, false); // weapon_check = NEED_WEAPON
+    }
+  }
 }
 
 /**

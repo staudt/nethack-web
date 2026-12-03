@@ -1604,6 +1604,22 @@ function postmovMoved(
   return 'moved';
 }
 
+/**
+ * postmov()'s object part for a pet whose dog_move() moved or is done: on objects and able to
+ * move, the eaters (meatmetal(), meatobj(), meatcorpse(): nothing for a pet, which eats in
+ * dog_move()), then mpickstuff(): picking one thing up makes it MMOVE_DONE.
+ * ref: src/monmove.c postmov()
+ */
+function petPostmov(ctx: Ctx, id: EntityId, status: 'moved' | 'done'): MoveStatus {
+  const me = ctx.state.entities[String(id)];
+  const p = me?.c.pos;
+  if (!me?.c.monster || !p) return status; // gone (limbo, another level)
+  if (itemsAt(ctx.defs, ctx.state, p.level, p.x, p.y).length === 0 || isFrozen(ctx, id))
+    return status;
+  if (monEatsHere(ctx, id)) return 'died';
+  return mpickstuff(ctx, id) ? 'done' : status;
+}
+
 /** "if it's a shop door, schedule repair": `add_damage(x, y, 0L)` on the hero's level. */
 function addRepair(ctx: Ctx, level: Level, x: number, y: number): void {
   if (level.id === ctx.state.currentLevel) addShopDamage(ctx, x, y, 0);
@@ -1975,8 +1991,12 @@ export function dochug(
         // a pet that did nothing goes on to phase four, where only Conflict makes it attack her
         // (`if (mtmp->wormno) goto not_special`: a tame worm with a worm number moves as any
         // monster does, keeping its tail)
-        else if ((m.tame ?? 0) > 0 && !wormRec(ctx.state, id)) status = petMove(ctx, id);
-        else status = mMove(ctx, id, heroPos, ap);
+        else if ((m.tame ?? 0) > 0 && !wormRec(ctx.state, id)) {
+          status = petMove(ctx, id);
+          // ref: postmov() after dog_move(): MMOVE_MOVED or MMOVE_DONE on objects (dog_move()'s
+          // trap, door and dig part is in dogmove.ts)
+          if (status === 'moved' || status === 'done') status = petPostmov(ctx, id, status);
+        } else status = mMove(ctx, id, heroPos, ap);
         if (status === 'died') return;
         // ref: m_move() postmov: `maybe_spin_web(mtmp)` after MMOVE_MOVED or MMOVE_DONE (m_move()
         // returns early, skipping postmov, while the hero is swallowed by another monster), then

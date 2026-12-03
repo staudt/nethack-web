@@ -116,7 +116,14 @@ import { dismountSteed, isSteed, riding } from './steedstate';
 import { corpseChanceSwallowed } from './corpses';
 import { edogOf, swallowedNutrition } from './dog';
 import { wakeNearto } from './noise';
-import { doStoneU, minstapetrify, monPolyWhenStoned, monToStone, monstone } from './stoning';
+import {
+  doStoneU,
+  minstapetrify,
+  monPolyWhenStoned,
+  monToStone,
+  monstone,
+  mselftouch,
+} from './stoning';
 import { losexp, resistsDrliHero } from './exper';
 import { isHumanForm, isWere, setUlycn, ulycn } from './werestate';
 import { wereChange } from './were';
@@ -705,6 +712,16 @@ function adPhys(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: Mhm, 
     return;
   }
   if (mwep) {
+    // a cockatrice corpse stones the defender (do_stone_mon())
+    const corpseOf = mwep.def === 'nh:corpse' ? mwep.c.item?.corpseOf : undefined;
+    if (
+      corpseOf !== undefined &&
+      ctx.defs.isMonster(corpseOf) &&
+      touchPetrifies(ctx.defs.monster(corpseOf))
+    ) {
+      doStoneMon(ctx, magr, atk, mdef, mhm, env);
+      if (mhm.done) return;
+    }
     mhm.damage += dmgval(
       ctx.rng,
       mwep,
@@ -1819,7 +1836,15 @@ function adSedu(ctx: Ctx, magr: Entity, atk: AttackDef, mdef: Entity, mhm: Mhm, 
     if (env.vis && onam && canSpotMon(ctx, mdef))
       say(ctx, 'steal.steals_from', { magr: name, item: onam, mdef: mdefnam });
     if (wasWep) setMonFlag(ctx, 'nowep', mdef.id, false); // possibly_unwield()
-    // (no mstrategy; mselftouch(): monsters never wield corpses here)
+    // (no mstrategy) its gloves gone, it may touch the cockatrice corpse it wields
+    const victimLevel = mdef.c.monster?.level ?? 0;
+    mselftouch(ctx, mdef, null, false);
+    if (!alive(ctx, mdef.id)) {
+      const grew = env.growUp ? env.growUp(ctx, magr.id, victimLevel) : true;
+      mhm.hitflags = M_ATTK.DEF_DIED | (grew ? 0 : M_ATTK.AGR_DIED);
+      mhm.done = true;
+      return;
+    }
     if (isNymph(ctx.defs.monster(magr.def)) && !teleRestrict(ctx, magr)) {
       const couldspot = canSpotMon(ctx, magr);
       mhm.hitflags = M_ATTK.AGR_DONE;

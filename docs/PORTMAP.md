@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-284 NetHack files, 7669 citations.
+284 NetHack files, 7677 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1712,7 +1712,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `DOG_HUNGRY()`: `packages/content/src/dogranged.ts`
 - `best_target()`: `packages/content/src/dogranged.ts`
 - `can_reach_location()`: `packages/content/src/dogmove.ts`
-- `could_reach_item()`: `packages/content/src/dogmove.ts`
+- `could_reach_item()`: `packages/content/src/mongear.ts`
 - `dog_eat()`: `packages/content/src/dogmove.ts`, `packages/content/src/monflee.ts`
 - `dog_goal()`: `packages/content/src/dogmove.ts`
 - `dog_hunger()`: `packages/content/src/dogmove.ts`
@@ -1723,6 +1723,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `droppables()`: `packages/content/src/dogmove.ts`
 - `find_friends()`: `packages/content/src/dogranged.ts`
 - `find_targ()`: `packages/content/src/dogranged.ts`
+- `m_consume_obj()`: `packages/content/src/dogmove.ts`
 - `pet_ranged_attk()`: `packages/content/src/dogranged.ts`
 - `score_targ()`: `packages/content/src/dogranged.ts`
 - `wantdoor()`: `packages/content/src/dogmove.ts`
@@ -3950,6 +3951,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mk_trap_statue()`: `packages/content/src/statue.ts`
 - `mkroll_launch()`: `packages/content/src/trap.ts`
 - `move_into_trap()`: `packages/content/src/untrap.en.ts`, `packages/content/src/untrap.ts`
+- `mselftouch()`: `packages/content/src/stoning.en.ts`, `packages/content/src/stoning.ts`
 - `mu_maybe_destroy_web()`: `packages/content/src/trap.ts`
 - `openfallingtrap()`: `packages/content/src/zap.ts`
 - `openholdingtrap()`: `packages/content/src/zap.ts`
@@ -4076,7 +4078,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mhitm_ad_heal()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_legs()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_pest()`: `packages/content/src/adtyping.ts`, `packages/content/src/rider.en.ts`
-- `mhitm_ad_phys()`: `packages/content/src/adtyping.en.ts`, `packages/content/src/combat.ts`, `packages/content/src/silver.ts`
+- `mhitm_ad_phys()`: `packages/content/src/adtyping.en.ts`, `packages/content/src/combat.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/silver.ts`
 - `mhitm_ad_samu()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_slee()`: `packages/content/src/adtyping.ts`
 - `mhitm_ad_slim()`: `packages/content/src/adtyping.ts`
@@ -4098,6 +4100,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `steal_it()`: `packages/content/src/hmonas.ts`, `packages/content/src/uhitm.en.ts`
 - `stumble_onto_mimic()`: `packages/content/src/mimic.ts`
 - `that_is_a_mimic()`: `packages/content/src/mimic.en.ts`, `packages/content/src/mimic.ts`
+- `theft_petrifies()`: `packages/content/src/hmonas.ts`
 
 ## src/vault.c
 
@@ -4159,6 +4162,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `kebabable()`: `packages/content/src/combat.ts`
 - `lose_weapon_skill()`: `packages/content/src/skills.ts`
 - `mon_wield_item()`: `packages/content/src/mongear.ts`
+- `oselect()`: `packages/content/src/mongear.ts`
 - `peaked_skill()`: `packages/content/src/skills.ts`
 - `possibly_unwield()`: `packages/content/src/were.ts`
 - `pwep()`: `packages/content/src/mthrowu.ts`

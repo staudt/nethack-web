@@ -5,8 +5,6 @@
 import { deaf } from './deafstate';
 import { monSound } from './questmon';
 import { findPortal } from './portal';
-import { isLava, isPool } from './liquid';
-import { isSwimmer, likesLava, throwsRocks } from './mondata';
 import { resistsSton, touchPetrifies } from './stonestate';
 import {
   cellIndex,
@@ -48,7 +46,7 @@ import {
 import { addToInventory, isWornSaddle, splitStack } from './items';
 import { M_ATTK, mattackSteed, mattackm, mdisplacem, mondied } from './mhitm';
 import { fleeTime, halveFleeTime, isFleeing } from './monflee';
-import { canCarry, minvent, relobj } from './mongear';
+import { canCarry, couldReachItem, minvent, relobj } from './mongear';
 import { monsterAttack, outOfReachUnderwater } from './combat';
 import {
   MTSZ,
@@ -76,7 +74,9 @@ import { P, conflictOn, heroHas, resistConflict } from './props';
 import { isMinion } from './emin';
 import { loseGuardianAngel } from './minion';
 import { onscary } from './scary';
-import { isFrozen, isMConfused, isMStunned, mcansee, setMConfused } from './mstate';
+import { isFrozen, isMConfused, isMStunned, mcansee, setMConfused, setMStunned } from './mstate';
+import { mConsumeObj } from './meat';
+import { canseemon } from './invis';
 import { monInvisible, perceives } from './invis';
 import { monReflects } from './musestate';
 import { stopOccupation } from './eat';
@@ -108,8 +108,9 @@ const droppables = (ctx: Ctx, id: EntityId): Entity[] =>
 
 /**
  * The pet eats `obj` (on its square): hunger, tameness and the message. Returns 'died' if it
- * died. ref: src/dogmove.c dog_eat(). Not ported: shop costs, rust monsters, royal jelly, the
- * corpse's effects on the pet (mon_givit).
+ * died. A tunneller "digs in"; a rust monster spits a rustproofed object out, stunned, and only
+ * its rustproofing is gone. ref: src/dogmove.c dog_eat(), m_consume_obj(). Not ported: shop
+ * costs, royal jelly, the corpse's effects on the pet (mon_givit).
  */
 export function dogEat(
   ctx: Ctx,
@@ -154,21 +155,35 @@ export function dogEat(
   const sawpet =
     !!level && isVisible(ctx.state, cellIndex(level, from.x, from.y)) && canSpotMon(ctx, mon);
   if (sawpet || (seeobj && canSpotMon(ctx, mon))) {
-    say(ctx, devour ? 'dog.devours' : 'dog.eats', {
-      mon: monNam(ctx, mon),
-      item: doname(ctx.state, ctx.defs, obj) as never,
-    });
+    if (tunnels(ctx.defs.monster(mon.def))) say(ctx, 'dog.digs_in', { mon: monNam(ctx, mon) });
+    else
+      say(ctx, devour ? 'dog.devours' : 'dog.eats', {
+        mon: monNam(ctx, mon),
+        item: doname(ctx.state, ctx.defs, obj) as never,
+      });
   } else if (seeobj) {
     say(ctx, devour ? 'dog.it_devours' : 'dog.it_eats', {
       item: doname(ctx.state, ctx.defs, obj) as never,
     });
   }
+  const it = obj.c.item;
+  if (mon.def === 'nh:rust_monster' && it?.erodeproof) {
+    // the object's rustproofing is gone now
+    delete it.erodeproof;
+    setMStunned(ctx, id, true);
+    if (canseemon(ctx, mon))
+      say(ctx, 'meat.spits', {
+        mon: monNam(ctx, mon),
+        item: doname(ctx.state, ctx.defs, obj) as never,
+      });
+    return 'ate';
+  }
   // a reward if it is DOGFOOD the hero dropped or threw (she had it: it has a letter)
-  if (dogfood(ctx, mon, obj) === DOGFOOD && obj.c.item?.letter) {
+  if (dogfood(ctx, mon, obj) === DOGFOOD && it?.letter) {
     e.apport += Math.trunc(200 / (e.dropdist + now - e.droptime));
     if (e.apport <= 0) e.apport = 1;
   }
-  ctx.remove(obj.id); // m_consume_obj()
+  mConsumeObj(ctx, mon, obj);
   return ctx.state.entities[String(id)]?.c.monster ? 'ate' : 'died';
 }
 
@@ -216,20 +231,6 @@ function dogHunger(ctx: Ctx, mon: Entity, e: Edog): boolean {
     return true;
   }
   return false;
-}
-
-/**
- * The monster could pick up objects at (nx, ny): not under water unless it swims, not in lava
- * unless it likes lava, not under a boulder unless it throws rocks.
- * ref: src/dogmove.c could_reach_item()
- */
-function couldReachItem(ctx: Ctx, mon: Entity, level: Level, nx: number, ny: number): boolean {
-  const def = ctx.defs.monster(mon.def);
-  return (
-    (!isPool(ctx, level, nx, ny) || isSwimmer(def)) &&
-    (!isLava(ctx, level, nx, ny) || likesLava(def)) &&
-    (boulderAt(ctx, level.id, nx, ny) === null || throwsRocks(def))
-  );
 }
 
 /**

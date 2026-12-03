@@ -419,7 +419,7 @@ function potionPolymorph(ctx: Ctx, mon: Entity, obj: Entity, yourFault: boolean)
       learnIt = true;
     }
     killedByHero(ctx, mon, true); // xkilled(XKILL_NOCORPSE)
-  } else if (newcham(ctx, mon, null, { polyspot: false, msg: giveMsg })) {
+  } else if (newcham(ctx, mon, null, { polyspot: false, msg: giveMsg, byHero: true })) {
     if (giveMsg && (canSpotMon(ctx, mon) || engulfingU(ctx, mon.id))) learnIt = true;
   }
   if (learnIt) discover(ctx, obj.def); // learnwand()

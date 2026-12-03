@@ -25,6 +25,7 @@ export const dogMessagesEn: Record<string, string> = {
   'mon.besieged': 'You feel besieged.',
   'dog.eats': '{mon|The} eats {item|an}.',
   'dog.devours': '{mon|The} devours {item|an}.',
+  'dog.digs_in': '{mon|The} digs in.',
   // ref: src/mon.c meatmetal(), meatobj(), meatcorpse()
   'meat.eats': '{mon|The} eats {item|an}!',
   'meat.spits': '{mon|The} spits {item|an} out in disgust!',

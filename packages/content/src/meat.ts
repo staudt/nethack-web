@@ -68,7 +68,7 @@ function objsUnder(ctx: Ctx, mon: Entity): Entity[] {
  * The monster consumes the object: a non-pet heals up to its weight in HP, a gelatinous cube
  * engulfs an eaten container's contents, and the object is gone. ref: src/mon.c m_consume_obj()
  */
-function mConsumeObj(ctx: Ctx, mon: Entity, obj: Entity): void {
+export function mConsumeObj(ctx: Ctx, mon: Entity, obj: Entity): void {
   const hp = mon.c.hp;
   if (!mon.c.monster?.tame && hp && hp.cur < hp.max)
     hp.cur = Math.min(hp.max, hp.cur + ctx.defs.object(obj.def).weight);

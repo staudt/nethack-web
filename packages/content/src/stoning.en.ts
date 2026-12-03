@@ -36,6 +36,15 @@ export const stoningMessagesEn: Record<string, string> = {
   // ref: src/trap.c selftouch()
   'stone.self_touch': '{who} touch the {mon} corpse.',
   'stone.falling_you': 'Falling, you',
+  'stone.shaken_you': 'Shaken, you',
+  'stone.falling_down_you': 'Falling down, you',
+  // ref: src/trap.c mselftouch()
+  'stone.mon_self_touch': '{mon|The} touches the {pm} corpse.',
+  'stone.mon_self_touch.falling': 'Falling, {mon|the} touches the {pm} corpse.',
+  'stone.mon_self_touch.no_longer_resistant':
+    'No longer petrify-resistant, {mon|the} touches the {pm} corpse.',
+  'killer.ston.stolen.nh:cockatrice': 'a stolen cockatrice corpse',
+  'killer.ston.stolen.nh:chickatrice': 'a stolen chickatrice corpse',
   'stone.wield_bare': 'You wield {item|the} in your bare hands.',
   'stone.throw_bare': 'You throw {item|the} with your bare hands.',
   'stone.kick_bare': 'You kick {item|the} with your bare feet.',

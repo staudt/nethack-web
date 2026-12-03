@@ -8,9 +8,10 @@ import { floorEffectsLate } from './floorfx';
 import { egdOf } from './vaultstate';
 import { isEarthLevel, isRogueLevel } from './levelflags';
 import { resistsSton, touchPetrifies } from './stonestate';
-import { isGiant, isRider, isUnicorn, nohands, throwsRocks } from './mondata';
+import { isGiant, isRider, isSwimmer, isUnicorn, likesLava, nohands, throwsRocks } from './mondata';
+import { isLava, isPool } from './liquid';
 import { isSokoban } from './sokoban';
-import { BOULDER } from './boulder';
+import { BOULDER, boulderAt } from './boulder';
 import { monTouchArtifact } from './artifact';
 import {
   cellIndex,
@@ -1076,12 +1077,14 @@ export { sees as heroSees };
 // ---------------------------------------------------------------------------------------------
 // weapons
 
+const CORPSE = 'nh:corpse';
+
 /**
- * Weapons in order of preference. ref: src/weapon.c hwep[], without the cockatrice corpse, the
- * artifacts' runesword-only preference and the worm tooth and crysknife (not in the table: long
- * worms). Entries the table lacks are skipped by the lookup.
+ * Weapons in order of preference, a cockatrice corpse first. ref: src/weapon.c hwep[]. Entries
+ * the table lacks are skipped by the lookup.
  */
 const HWEP: readonly string[] = [
+  CORPSE, // cockatrice corpse
   'nh:tsurugi',
   'nh:runesword',
   'nh:dwarvish_mattock',
@@ -1089,6 +1092,7 @@ const HWEP: readonly string[] = [
   'nh:battle_axe',
   'nh:katana',
   'nh:unicorn_horn',
+  'nh:crysknife',
   'nh:trident',
   'nh:long_sword',
   'nh:elven_broadsword',
@@ -1124,13 +1128,14 @@ const HWEP: readonly string[] = [
   'nh:athame',
   'nh:scalpel',
   'nh:knife',
+  'nh:worm_tooth',
 ];
 
 /**
  * The best hand-to-hand weapon the monster carries. ref: src/weapon.c select_hwep(): an artifact
  * weapon it can touch comes first; giants prefer clubs, the balrog its bullwhip while she wields
- * a weapon; only strong monsters without a shield may use two-handed weapons. Not ported:
- * cockatrice corpses. A silver-hater skips silver.
+ * a weapon; then a cockatrice corpse for a gloved or stoning-resistant monster; only strong
+ * monsters without a shield may use two-handed weapons. A silver-hater skips silver.
  */
 export function selectHwep(ctx: GearCtx, monId: EntityId): Entity | null {
   const { e, def } = monOf(ctx, monId);
@@ -1161,6 +1166,14 @@ export function selectHwep(ctx: GearCtx, monId: EntityId): Entity | null {
     if (whip) return whip;
   }
   for (const id of HWEP) {
+    if (id === CORPSE) {
+      // `hwep[i] == CORPSE && !(mtmp->misc_worn_check & W_ARMG) && !resists_ston(mtmp)`
+      if (!whichArmor(ctx, monId, 'gloves') && !resistsSton(ctx, e)) continue;
+      // oselect(): "never select non-cockatrice corpses"; can_touch_safely()
+      const o = items.find((x) => x.def === CORPSE && oselectCorpse(ctx, monId, x));
+      if (o) return o;
+      continue;
+    }
     const od = objDef(ctx, id);
     if (!od?.weapon) continue;
     if (!((strong && !wearingShield) || !od.weapon.bimanual)) continue;
@@ -1170,6 +1183,18 @@ export function selectHwep(ctx: GearCtx, monId: EntityId): Entity | null {
     if (o) return o;
   }
   return null;
+}
+
+/**
+ * oselect(mtmp, CORPSE)'s test of one corpse: a cockatrice's (touch_petrifies()) that the monster
+ * can touch safely (can_touch_safely(): gloves or stoning resistance, no Rider, an artifact).
+ * ref: src/weapon.c oselect()
+ */
+function oselectCorpse(ctx: GearCtx, monId: EntityId, o: Entity): boolean {
+  const of = o.c.item?.corpseOf;
+  if (of === undefined || !ctx.defs.isMonster(of) || !touchPetrifies(ctx.defs.monster(of)))
+    return false;
+  return !mpickstuffSkipsTouch(ctx, monId, o);
 }
 
 /** ref: include/obj.h mwelded(): a wielded cursed weapon cannot be put down */
@@ -1200,7 +1225,15 @@ export function monWield(ctx: GearCtx, monId: EntityId, obj: Entity, exclaim = t
   // already wielding it (`obj == mw_tmp`; an ordinary stack of the same type counts as the same
   // weapon, an artifact only as itself)
   const arti = (o: Entity): boolean => o.c.item?.artifact !== undefined;
-  if (cur && (cur.id === obj.id || (cur.def === obj.def && !arti(cur) && !arti(obj)))) return false;
+  if (
+    cur &&
+    (cur.id === obj.id ||
+      (cur.def === obj.def &&
+        !arti(cur) &&
+        !arti(obj) &&
+        cur.c.item?.corpseOf === obj.c.item?.corpseOf))
+  )
+    return false;
   const pos = e.c.pos;
   const seen = pos !== undefined && sees(ctx, pos);
   if (cur && welded(cur)) {
@@ -1352,7 +1385,7 @@ export function mpickstuffSkips(
   monId: EntityId,
   o: Entity,
 ): boolean {
-  const { e, def } = monOf(ctx, monId);
+  const { def } = monOf(ctx, monId);
   const of = o.c.item?.corpseOf;
   const pm = o.def === 'nh:corpse' && of && ctx.defs.isMonster(of) ? ctx.defs.monster(of) : null;
   // "let a handful of corpse types thru to can_carry()"
@@ -1362,20 +1395,56 @@ export function mpickstuffSkips(
     !(pm && (touchPetrifies(pm) || pm.id === 'nh:lizard' || pm.flags.includes('acid')))
   )
     return true;
-  // can_touch_safely(): a cockatrice corpse without gloves
+  return mpickstuffSkipsTouch(ctx, monId, o);
+}
+
+/**
+ * Not can_touch_safely(): a cockatrice corpse without gloves or stoning resistance, a Rider's
+ * corpse, silver for a silver-hater (not the covetous with the Bell of Opening: no such object),
+ * an artifact that would blast it. ref: src/mon.c can_touch_safely()
+ */
+function mpickstuffSkipsTouch(
+  ctx: Pick<GearCtx, 'state' | 'defs'>,
+  monId: EntityId,
+  o: Entity,
+): boolean {
+  const { e } = monOf(ctx, monId);
+  const of = o.c.item?.corpseOf;
+  const pm = o.def === 'nh:corpse' && of && ctx.defs.isMonster(of) ? ctx.defs.monster(of) : null;
+  // a cockatrice corpse without gloves
   if (pm && touchPetrifies(pm) && !whichArmor(ctx, monId, 'gloves') && !resistsSton(ctx, e))
     return true;
-  // can_touch_safely(): a Rider's corpse
+  // a Rider's corpse
   if (isRider(pm)) return true;
-  // can_touch_safely(): silver burns a silver-hater; an artifact that would blast it
+  // silver burns a silver-hater; an artifact that would blast it
   if (objDef(ctx, o.def)?.material === 'silver' && monHatesSilver(ctx, e)) return true;
   return !monTouchArtifact(ctx, o, monId);
 }
 
 /**
+ * The monster could pick up objects at (nx, ny): not under water unless it swims, not in lava
+ * unless it likes lava, not under a boulder unless it throws rocks.
+ * ref: src/dogmove.c could_reach_item()
+ */
+export function couldReachItem(
+  ctx: Pick<GearCtx, 'state' | 'defs'>,
+  mon: Entity,
+  level: Level,
+  nx: number,
+  ny: number,
+): boolean {
+  const def = ctx.defs.monster(mon.def);
+  return (
+    (!isPool(ctx, level, nx, ny) || isSwimmer(def)) &&
+    (!isLava(ctx, level, nx, ny) || likesLava(def)) &&
+    (boulderAt(ctx, level.id, nx, ny) === null || throwsRocks(def))
+  );
+}
+
+/**
  * The monster picks up one item stack from the cell it stands on.
  * ref: src/mon.c mpickstuff(). A shopkeeper in his shop never picks up, and other monsters but
- * pets rarely do in a shop. Corpses and untouchable items as mpickstuffSkips(). The monster then
+ * pets rarely do in a shop; nothing it could not reach (could_reach_item()). Corpses and untouchable items as mpickstuffSkips(). The monster then
  * wants to re-check its gear.
  */
 export function mpickstuff(ctx: GearCtx, monId: EntityId): boolean {
@@ -1388,6 +1457,8 @@ export function mpickstuff(ctx: GearCtx, monId: EntityId): boolean {
   const level = ctx.state.levels[pos.level];
   if (!e.c.monster?.tame && level && inAnyShop(level, pos.x, pos.y) && ctx.rng.rn2(25) !== 0)
     return false;
+  // item in a pool, but monster can't swim
+  if (level && !couldReachItem(ctx, e, level, pos.x, pos.y)) return false;
   for (const o of itemsAt(ctx.defs, ctx.state, pos.level, pos.x, pos.y)) {
     if (!monWouldTakeItem(ctx, monId, o)) continue;
     if (mpickstuffSkips(ctx, monId, o)) continue;
