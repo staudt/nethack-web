@@ -1,5 +1,5 @@
 // Throwing objects. ref: src/dothrow.c dothrow(), throw_obj(), throwit(), thitmonst(), tmiss(),
-// hitfloor(), hero_breaks(), breakobj(); src/zap.c bhit() (thrown objects only); src/uhitm.c
+// hitfloor(), hero_breaks(), breakobj(), toss_up(), harmless_missile(); src/zap.c bhit() (thrown objects only); src/uhitm.c
 // hmon_hitmon(); shop goods thrown (check_shop_obj(), in shk.ts)
 import { isGreased } from './greasestate';
 import { setHowLost } from './howlost';
@@ -23,6 +23,7 @@ import {
   DIRS,
   DIR_LIST,
   NORMAL_SPEED,
+  contents,
   inBounds,
   inventoryOf,
   isVisible,
@@ -55,6 +56,8 @@ import {
   cutwormAt,
   dbonU,
   dmgval,
+  dmgvalSized,
+  isBig,
   monsterIdAt,
   ridingTerm,
 } from './combat';
@@ -80,7 +83,7 @@ import { gemAccept, gemForUnicorn } from './unicorn';
 import { theXname, xnameOf } from './objnam';
 import { isArt, isQuestArtifact } from './artistate';
 import { alignGname } from './gods';
-import { isAirLevel, uInvoked } from './levelflags';
+import { inEndgame, isAirLevel, isEarthLevel, uInvoked } from './levelflags';
 import { isHole, isPit, levitating, utrap } from './trapstate';
 import { HEAVY_IRON_BALL, ballOwt, isUball } from './ballstate';
 import { dropBall } from './drag';
@@ -88,10 +91,10 @@ import { hurtle, testMove } from './hurtle';
 import { isSokoban } from './sokoban';
 import { finishQuest } from './quest';
 import { questStatus } from './queststate';
-import { fullyIdentify } from './read';
+import { ceilingKey, fullyIdentify } from './read';
 import { AMULET_OF_YENDOR, isUniqueRelic } from './uhave';
 import { losehp } from './hp';
-import { heroForm, uThrowsRocks } from './upoly';
+import { heroForm, uPassesWalls, uPolyStoneGolem, uThrowsRocks } from './upoly';
 import { exercise } from './exercise';
 import { polydRace, yourRace } from './race';
 import { raceIs, roleIs, urace, urole } from './urole';
@@ -107,10 +110,25 @@ import {
   weaponDamBonus,
   weaponHitBonus,
 } from './skills';
-import { acurrstr, findMac } from './stats';
+import { acurrstr, calcCapacity, findMac } from './stats';
 import { monNam, revealUnseenAt, someMonNam } from './perception';
 import { luckOf, ualignBase } from './luck';
-import { P, hasProp, heroHas, maybeHalfPhys, ringBonus, wornIn } from './props';
+import {
+  P,
+  hasProp,
+  heroHas,
+  makeBlinded,
+  maybeHalfPhys,
+  ringBonus,
+  timeoutLeft,
+  wornIn,
+} from './props';
+import { formHatesBlessings, formHatesSilver, heroHatesSilver } from './silver';
+import { breaktest, hardHelmet } from './material';
+import { addUcreamed } from './creamed';
+import { done } from './end';
+import { touchPetrifies } from './stonestate';
+import { uSteed, withSteedAt } from './steedstate';
 import {
   hmonNoDamage,
   hmonPoison,
@@ -124,7 +142,6 @@ import { specAbon, specDbon } from './artifact';
 import { artifactHitHook } from './artihook';
 import { EGG } from './eggstate';
 import { hitWithEgg } from './egghit';
-import { breaktest } from './material';
 import { breakmsg, breakobj, heroBreaks } from './breakobj';
 import { potionhit } from './potionhit';
 import { dryATowel, isWetTowel } from './glib';
@@ -140,6 +157,13 @@ const CREAM_PIE: DefId = 'nh:cream_pie';
 
 /** ref: include/hack.h BOLT_LIM */
 const BOLT_LIM = 8;
+/** ref: include/hack.h SLT_ENCUMBER: Burdened */
+const SLT_ENCUMBER = 1;
+/** ref: include/weight.h WT_TO_DMG: divisor to convert weight to dmg amt */
+const WT_TO_DMG = 100;
+
+/** A throw's direction: the eight compass directions, up (`<`) or down (`>`). */
+export type ThrowDir = Dir | 'up' | 'down';
 
 const msg = (ctx: Ctx, key: string, params?: Record<string, Msg | string | number>): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -711,6 +735,219 @@ export function hitfloor(ctx: Ctx, obj: Entity, verbosely = true): void {
   placeOnFloor(ctx, objId, pos.level, pos.x, pos.y);
 }
 
+/** Objects that do no harm falling on her head. */
+const HARMLESS: ReadonlySet<DefId> = new Set([
+  'nh:sling',
+  'nh:eucalyptus_leaf',
+  'nh:kelp_frond',
+  'nh:sprig_of_wolfsbane',
+  'nh:fortune_cookie',
+  'nh:pancake',
+]);
+
+/**
+ * Will `obj` cause damage if it falls on her head when thrown upward? Not used for things which
+ * break when they hit; a stone missile against a wall-passing form is handled in tossUp(). This
+ * list is fairly arbitrary: a sling, a few light foods, an uncharged rubber hose or bag of
+ * tricks, an empty sack, any scroll, anything made of cloth. ref: src/dothrow.c harmless_missile()
+ */
+export function harmlessMissile(ctx: Pick<Ctx, 'state' | 'defs'>, obj: Entity): boolean {
+  const it = obj.c.item;
+  if (HARMLESS.has(obj.def)) return true;
+  switch (obj.def) {
+    case 'nh:rubber_hose':
+    case 'nh:bag_of_tricks':
+      return (it?.spe ?? 0) < 1;
+    case 'nh:sack':
+    case 'nh:oilskin_sack':
+    case 'nh:bag_of_holding':
+      return contents(ctx.state, obj.id).length === 0;
+  }
+  const def = ctx.defs.object(obj.def);
+  // scrolls but not all paper objs
+  return def.class === 'scroll' || def.material === 'cloth';
+}
+
+/** "helm" for a hard helmet, else "hat". ref: src/objnam.c helm_simple_name() */
+const helmName = (ctx: Ctx, helm: Entity): string =>
+  hardHelmet(ctx.defs.object(helm.def)) ? '@polyarm.helm' : '@polyarm.hat';
+
+/**
+ * She tosses `obj` (one object, detached) upwards: with no ceiling (the Planes but Earth) it flies
+ * up into the sky (or the water above) and comes back; else it hits the ceiling (`hitsroof`) or
+ * almost does, and what breaks breaks there ("The mirror hits the ceiling." then its breakmsg();
+ * crackable armor that only cracks falls back to the floor); then it falls on her head: a potion
+ * breaks on her (potionhit()), what breaks breaks on her (a cream pie or blinding venom blinds her
+ * `rnd(25)` more, "You've got it all over your face!"; a cockatrice egg petrifies her, a helmet
+ * notwithstanding), a harmless missile "doesn't hurt", anything else does dmgval() (artifact_hit()
+ * with a fake roll; a non-weapon by its weight, at most 6, plus blessed and silver extras), a hard
+ * helmet cutting it to 1, a petrifying corpse turning a bare-headed hero to stone ("elementary
+ * physics"), a stone missile passing through a xorn form "but doesn't hurt" (unless she wears a
+ * helmet). False when the object is gone. ref: src/dothrow.c toss_up()
+ */
+function tossUp(ctx: Ctx, obj: Entity, hitsroof: boolean): boolean {
+  const hero = heroEntity(ctx);
+  const pos = hero.c.pos;
+  const level = pos ? ctx.state.levels[pos.level] : undefined;
+  const it = obj.c.item;
+  if (!pos || !level || !it) return false;
+  const otyp = obj.def;
+  const odef = ctx.defs.object(otyp);
+  const of = it.corpseOf;
+  const petrifier =
+    (otyp === EGG || otyp === 'nh:corpse') &&
+    of !== undefined &&
+    ctx.defs.isMonster(of) &&
+    touchPetrifies(ctx.defs.monster(of));
+  const blind = hasProp(hero, P.BLINDED);
+  const ceiling = { key: ceilingKey(ctx, level, pos.x, pos.y) };
+  const item = ctx.defs.itemName(ctx.state, obj);
+  // has_ceiling(): the endgame's Planes but Earth have none
+  const hasCeiling = !inEndgame(ctx.state) || isEarthLevel(ctx.state);
+  let action: string;
+  if (!hasCeiling) {
+    action = 'throw.up.flies'; // into "the sky" or "the water above"
+  } else if (hitsroof) {
+    if (breaktest(ctx, obj)) {
+      msg(ctx, 'throw.up.hits_ceiling', { item, ceiling });
+      breakmsg(ctx, obj, !blind);
+      // crackable armor will return true for breaktest() but will usually return false for
+      // breakobj()
+      if (!breakobj(ctx, obj, pos.x, pos.y, true, true)) {
+        hitfloor(ctx, obj, false);
+        return true;
+      }
+      return false;
+    }
+    action = 'throw.up.hits';
+  } else {
+    action = 'throw.up.almost';
+  }
+  msg(ctx, 'throw.up.falls', { item, action: { key: action }, ceiling });
+
+  // object now hits you
+  if (odef.class === 'potion') {
+    potionhit(ctx, 'hero', obj, 'hero_thrown');
+    return true;
+  }
+  if (breaktest(ctx, obj)) {
+    // need to check for blindness result prior to destroying obj
+    const blindinc =
+      (otyp === CREAM_PIE || otyp === BLINDING_VENOM) && canBlnd(ctx, hero, hero, 'weapon', obj)
+        ? ctx.rng.rnd(25)
+        : 0;
+    breakmsg(ctx, obj, !blind);
+    const gone = breakobj(ctx, obj, pos.x, pos.y, true, true);
+    let face = otyp === CREAM_PIE || otyp === BLINDING_VENOM;
+    if (otyp === EGG) {
+      if (petrifier && !hasProp(hero, P.STONE_RES) && !uPolyStoneGolem(ctx)) {
+        // egg ends up "all over your face"; perhaps visored helmet should still save you here
+        const uarmh = wornIn(ctx.state, hero.id, 'helm');
+        if (uarmh) msg(ctx, 'throw.up.helm_fails', { helm: helmName(ctx, uarmh) });
+        return petrify(ctx, gone ? null : obj);
+      }
+      face = true;
+    }
+    if (face) {
+      msg(ctx, 'throw.up.all_over_face');
+      if (blindinc) {
+        if (otyp === BLINDING_VENOM && !hasProp(hero, P.BLINDED)) msg(ctx, 'throw.up.it_blinds');
+        addUcreamed(ctx.state, blindinc);
+        makeBlinded(ctx, timeoutLeft(ctx.state, hero, P.BLINDED) + blindinc, false);
+        if (!hasProp(hero, P.BLINDED)) msg(ctx, 'mthrow.vision_clears');
+      }
+    }
+    if (gone) return false;
+    // 'obj' still exists, so drop it and return true
+    hitfloor(ctx, obj, false);
+    return true;
+  }
+  if (harmlessMissile(ctx, obj)) {
+    msg(ctx, 'throw.up.no_hurt');
+    hitfloor(ctx, obj, false);
+    return true;
+  }
+  // neither potion nor other breaking object
+  const isSilver = odef.material === 'silver';
+  const hateSilver = heroHatesSilver(ctx);
+  const uarmh = wornIn(ctx.state, hero.id, 'helm');
+  const lessDamage =
+    uarmh !== null && hardHelmet(ctx.defs.object(uarmh.def)) && (!isSilver || !hateSilver);
+  const form = heroForm(ctx);
+  // stone_missile() against passes_rocks()
+  let harmless =
+    (odef.material === 'gemstone' || odef.material === 'mineral') &&
+    odef.class !== 'ring' &&
+    uPassesWalls(ctx) &&
+    !(form?.flags.includes('unsolid') ?? false);
+  let artimsg = false;
+  const d = {
+    n: dmgvalSized(
+      ctx.rng,
+      obj,
+      odef,
+      form ? isBig(form) : false,
+      formHatesSilver(ctx),
+      form?.id === 'nh:wood_golem',
+      { blessHater: formHatesBlessings(ctx) },
+    ),
+  };
+  // need a fake die roll here; rn1(18,2) avoids 1 and 20
+  if (it.artifact !== undefined && !harmless)
+    artimsg = artifactHitHook(ctx, null, hero.id, obj, d, ctx.rng.rn2(18) + 2);
+  let dmg = d.n;
+  if (!dmg) {
+    // probably wasn't a weapon; base damage on weight
+    dmg = Math.trunc((weight(ctx.defs, obj, ctx.state) + (WT_TO_DMG - 1)) / WT_TO_DMG);
+    dmg = dmg <= 1 ? 1 : ctx.rng.rnd(dmg);
+    if (dmg > 6) dmg = 6;
+    // since obj is a non-weapon, bonuses for silver and blessed haven't been applied (no shade
+    // form exists for her)
+    if (it.buc === 'blessed' && formHatesBlessings(ctx)) dmg += ctx.rng.rnd(4);
+    if (isSilver && hateSilver) dmg += ctx.rng.rnd(20);
+  }
+  if (dmg > 1 && lessDamage) dmg = 1;
+  if (dmg > 0) dmg += ringBonus(ctx.state, 'nh:ring_of_increase_damage'); // u.udaminc
+  if (dmg < 0) dmg = 0; // beware negative rings of increase damage
+  dmg = maybeHalfPhys(ctx.state, dmg);
+
+  if (uarmh) {
+    // note: 'harmless' and 'petrifier' are mutually exclusive
+    if ((lessDamage && dmg < (hero.c.hp?.cur ?? 0)) || harmless) {
+      if (!artimsg) {
+        if (!harmless)
+          msg(ctx, 'trap.rock.hard_helmet'); // !harmless => lessDamage here
+        else msg(ctx, 'throw.up.unfortunately', { helm: helmName(ctx, uarmh) });
+      }
+      // helmet definitely protects you when it blocks petrification
+    } else if (!petrifier) {
+      msg(ctx, 'throw.up.no_protect', { helm: helmName(ctx, uarmh) });
+    }
+    // stone missile against hero in xorn form would have been harmless, but hitting a worn
+    // helmet negates that
+    harmless = false;
+  } else if (petrifier && !hasProp(hero, P.STONE_RES) && !uPolyStoneGolem(ctx)) {
+    return petrify(ctx, obj);
+  }
+  if (isSilver && hateSilver) msg(ctx, 'throw.up.silver_sears');
+  if (harmless) msg(ctx, 'throw.up.hits_no_hurt', { item });
+  hitfloor(ctx, obj, true);
+  if (!harmless) losehp(ctx, dmg, '@killer.falling_object');
+  return true;
+}
+
+/**
+ * What goes up... she turns to stone ("elementary physics"); the object, if any, lands at her
+ * feet (dropy(), bypassing most of hitfloor()). ref: src/dothrow.c toss_up() `petrify:`
+ */
+function petrify(ctx: Ctx, obj: Entity | null): boolean {
+  const pos = heroEntity(ctx).c.pos;
+  msg(ctx, 'stone.you_turn_eat'); // "You turn to stone."
+  if (obj && pos) placeOnFloor(ctx, obj.id, pos.level, pos.x, pos.y);
+  done(ctx, '@killer.ston.physics', 'stoning');
+  return obj !== null;
+}
+
 /**
  * A volley in progress stops after this shot: "You stop firing after the 2nd shot." ("throwing"
  * ... "toss" by hand). ref: src/dothrow.c endmultishot(TRUE)
@@ -730,7 +967,7 @@ function endMultishot(ctx: Ctx, shot: Shot): void {
 function throwit(
   ctx: Ctx,
   objId: EntityId,
-  dir: Dir,
+  dir: ThrowDir,
   shot: Shot,
   wasWielded = false,
   wasQuivered = false,
@@ -742,8 +979,10 @@ function throwit(
   const level = pos ? ctx.state.levels[pos.level] : undefined;
   if (!pos || !obj || !it || !level) return;
   const odef = ctx.defs.object(obj.def);
-  let { x: dx, y: dy } = DIRS[dir];
-  let dz = 0;
+  let dx = 0;
+  let dy = 0;
+  let dz = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
+  if (dir !== 'up' && dir !== 'down') ({ x: dx, y: dy } = DIRS[dir]);
 
   const uwep = heroWielded(ctx);
   const uwdef = uwep ? ctx.defs.object(uwep.def) : null;
@@ -760,9 +999,9 @@ function throwit(
   const returning = wasWielded && isArt(obj, 'nh:mjollnir') && roleIs(ctx.state, 'valkyrie');
 
   // a cursed or greased object may slip (or ammo misfire): it goes off in a random direction (or
-  // just drops); only one that is greased or meant to be thrown slips
+  // just drops); only one that is greased or meant to be thrown slips; never thrown up or down
   const greased = isGreased(ctx.state, obj.id);
-  if ((it.buc === 'cursed' || greased) && ctx.rng.rn2(7) === 0) {
+  if ((it.buc === 'cursed' || greased) && (dx || dy) && ctx.rng.rn2(7) === 0) {
     if (launched) {
       msg(ctx, 'throw.misfires', { item: xnameOf(ctx.state, ctx.defs, obj) });
     } else if (greased || throwingWeapon(odef)) {
@@ -774,6 +1013,23 @@ function throwit(
       if (!dx && !dy) dz = 1;
       impaired = true;
     }
+  }
+  // too weak to throw something heavy: it drops at her feet
+  const hp = hero.c.hp;
+  const owt = weight(ctx.defs, obj, ctx.state);
+  if (
+    (dx || dy || dz < 1) &&
+    calcCapacity(ctx.state, ctx.defs, hero.id, owt) > SLT_ENCUMBER &&
+    hp &&
+    hp.cur < (heroForm(ctx) ? 5 : 10) &&
+    hp.cur !== hp.max &&
+    owt > hp.cur * 2 &&
+    !isAirLevel(ctx.state)
+  ) {
+    msg(ctx, 'throw.little_stamina', { item: theXname(ctx.state, ctx.defs, obj) });
+    exercise(ctx, 'con', false);
+    dx = dy = 0;
+    dz = 1;
   }
 
   // ref: throwit(): `if (u.uswallow) { mon = u.ustuck; bhitpos = mon's square }`: the object
@@ -797,9 +1053,23 @@ function throwit(
   }
 
   if (dz) {
-    // (throwit()'s potion thrown down at her steed, `rn2(6)` -> potionhit(u.usteed): unreachable,
-    // a throw goes down here only by a cursed missile's slip, never a potion)
-    hitfloor(ctx, obj);
+    const steed = uSteed(ctx.state);
+    if (dz < 0 && returning && !impaired) {
+      // Mjollnir must be wielded to be thrown--throwObj() verifies this
+      msg(ctx, 'throw.up.returns', {
+        item: theXname(ctx.state, ctx.defs, obj),
+        ceiling: { key: ceilingKey(ctx, level, pos.x, pos.y) },
+      });
+      returnThrowToInv(ctx, obj, wasWielded, wasQuivered);
+    } else if (dz < 0) {
+      tossUp(ctx, obj, ctx.rng.rn2(5) !== 0 && !uinwater(ctx));
+    } else if (steed && odef.class === 'potion' && ctx.rng.rn2(6)) {
+      // alternative to prayer or wand of opening/spell of knock for dealing with cursed saddle:
+      // throw holy water >
+      withSteedAt(ctx, () => potionhit(ctx, steed, obj, 'hero_thrown'));
+    } else {
+      hitfloor(ctx, obj);
+    }
     return;
   }
 
@@ -1143,7 +1413,7 @@ function weldedHere(ctx: Ctx, e: Entity): boolean {
 }
 
 /** Throws the object (a stack) in a direction; returns the energy used. ref: src/dothrow.c throw_obj() */
-export function throwObj(ctx: Ctx, obj: Entity, dir: Dir): number {
+export function throwObj(ctx: Ctx, obj: Entity, dir: ThrowDir): number {
   const it = obj.c.item;
   if (!it) return 0;
   const def = ctx.defs.object(obj.def);
@@ -1238,6 +1508,27 @@ export const DIRECTION_OPTIONS: PromptOption[] = DIR_LIST.map((d) => ({
 }));
 
 /**
+ * The throw and fire direction prompt: the eight directions, up (`<`) and down (`>`). Throwing
+ * at herself (`.`) is not offered: C only refuses it ("You cannot throw an object at
+ * yourself."). ref: src/dothrow.c throw_obj() getdir()
+ */
+export const THROW_DIRECTIONS: readonly PromptOption[] = [
+  ...DIRECTION_OPTIONS,
+  { value: 'up', key: 'zap.dir.up' },
+  { value: 'down', key: 'zap.dir.down' },
+];
+
+/**
+ * The answer to the throw direction prompt, impaired as getdir() (never up or down); undefined
+ * when it is no direction (cancelled). ref: src/cmd.c getdir()
+ */
+export function throwDirOf(ctx: Ctx, value: Json): ThrowDir | undefined {
+  if (value === 'up' || value === 'down') return value;
+  const d = DIR_LIST.find((x) => x === value);
+  return d === undefined ? undefined : getdirImpaired(ctx, d);
+}
+
+/**
  * A polymorphed form that can't take things or has no hands can't throw: "You are physically
  * incapable of throwing or shooting anything." / "You can't throw or shoot without hands." (no
  * time). ref: src/dothrow.c ok_to_throw()
@@ -1281,7 +1572,7 @@ const throwAction: ActionDef = {
         id: 'throw-direction',
         kind: 'direction',
         key: 'throw.direction',
-        options: DIRECTION_OPTIONS,
+        options: [...THROW_DIRECTIONS],
       },
       THROW_ID,
       { item: e.id },
@@ -1291,9 +1582,9 @@ const throwAction: ActionDef = {
   answer(ctx, value: Json, raw: Json) {
     const id = (raw as { item?: unknown } | null)?.item;
     const e = heroItem(ctx, id);
-    const dir = DIR_LIST.find((d) => d === value);
+    const dir = e ? throwDirOf(ctx, value) : undefined;
     if (!e || !dir) return 0; // cancelled
-    return throwObj(ctx, e, getdirImpaired(ctx, dir));
+    return throwObj(ctx, e, dir);
   },
 };
 

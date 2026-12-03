@@ -42,16 +42,22 @@ const floorAt = (s: Setup, x: number, y: number) =>
 const ROW = ['.............', '......@......', '.............'];
 
 describe('throw: the prompt and discoverability', () => {
-  test('asks for a direction with the eight directions as menu options', () => {
+  test('asks for a direction with the eight directions, up and down as menu options', () => {
     const s = levelSetup(ROW);
     const turn = s.state.turn;
     s.mod('nh:throw', { item: dagger(s) });
     const p = s.state.pendingPrompt?.prompt;
     expect(p?.kind).toBe('direction');
-    expect(p?.options?.map((o) => o.value)).toEqual(['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']);
-    expect(p?.options?.map((o) => o.key)).toEqual(
-      ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map((d) => `dir.${d}`),
-    );
+    expect(p?.options?.map((o) => o.value)).toEqual([
+      ...['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'],
+      'up',
+      'down',
+    ]);
+    expect(p?.options?.map((o) => o.key)).toEqual([
+      ...['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map((d) => `dir.${d}`),
+      'zap.dir.up',
+      'zap.dir.down',
+    ]);
     expect(s.state.turn).toBe(turn); // nothing yet
     engine.step(s.state, { type: 'answer', promptId: p?.id ?? '', value: 'e' });
     expect(s.state.turn).toBe(turn + 1); // one move
@@ -98,7 +104,7 @@ describe('throw: the prompt and discoverability', () => {
     const t2 = levelSetup(ROW);
     t2.mod('nh:throw', { item: dagger(t2) });
     const prompt = t2.state.pendingPrompt?.prompt;
-    engine.step(t2.state, { type: 'answer', promptId: prompt?.id ?? '', value: 'up' });
+    engine.step(t2.state, { type: 'answer', promptId: prompt?.id ?? '', value: 'self' });
     expect(t2.state.entities[String(dagger(t2))]?.c.item?.carriedBy).toBe(t2.state.playerId);
   });
 });

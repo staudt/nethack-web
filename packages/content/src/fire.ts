@@ -2,7 +2,6 @@
 // fire assist; the per-item "Fire" readies that stack first.
 // ref: src/dothrow.c dofire(), autoquiver(), find_launcher(), ok_to_throw(), throw_obj()
 import {
-  DIR_LIST,
   inventoryOf,
   type ActionDef,
   type Ctx,
@@ -13,8 +12,7 @@ import {
   type PlayerAction,
 } from '@nh/core';
 import { isArt } from './artistate';
-import { DIRECTION_OPTIONS, heroItem, okToThrow, throwObj } from './dothrow';
-import { getdirImpaired } from './hackmove';
+import { THROW_DIRECTIONS, heroItem, okToThrow, throwDirOf, throwObj } from './dothrow';
 import {
   dowield,
   invOption,
@@ -172,7 +170,12 @@ function queue(ctx: Ctx, args: FireArgs): void {
 /** "In what direction?" for `obj`; `paid` is the time readying already took. */
 function askDirection(ctx: Ctx, obj: Entity, paid: number): number {
   ctx.ask(
-    { id: 'fire-direction', kind: 'direction', key: 'throw.direction', options: DIRECTION_OPTIONS },
+    {
+      id: 'fire-direction',
+      kind: 'direction',
+      key: 'throw.direction',
+      options: [...THROW_DIRECTIONS],
+    },
     FIRE_ID,
     { step: 'dir', item: obj.id, paid } satisfies FireData as unknown as Json,
   );
@@ -351,9 +354,9 @@ const fireAction: ActionDef = {
     if (d?.step === 'dir') {
       const paid = typeof d.paid === 'number' ? d.paid : 0;
       const e = heroItem(ctx, d.item);
-      const dir = DIR_LIST.find((x) => x === value);
+      const dir = e ? throwDirOf(ctx, value) : undefined;
       if (!e || !dir) return paid; // cancelled: readying may still have taken time
-      const t = throwObj(ctx, e, getdirImpaired(ctx, dir));
+      const t = throwObj(ctx, e, dir);
       return paid > 0 ? 0 : t; // (res == ECMD_TIME) ? res : altres; `paid` is spent already
     }
     // readyItem()'s questions about the wielded or alternate stack

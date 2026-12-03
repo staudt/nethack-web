@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-284 NetHack files, 7839 citations.
+284 NetHack files, 7847 citations.
 
 ## dat/Arc-fila.lua
 
@@ -709,7 +709,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `SHOP_HOLE_COST()`: `packages/content/src/shopdamage.ts`
 - `SHOP_PIT_COST()`: `packages/content/src/shopdamage.ts`
 - `SHOP_WALL_COST()`: `packages/content/src/shopdamage.ts`
-- `SLT_ENCUMBER()`: `packages/content/src/bubbles.ts`, `packages/content/src/dokick.ts`, `packages/content/src/drag.ts`, `packages/content/src/drown.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/steed.ts`, `packages/content/src/trap.ts`
+- `SLT_ENCUMBER()`: `packages/content/src/bubbles.ts`, `packages/content/src/dokick.ts`, `packages/content/src/dothrow.ts`, `packages/content/src/drag.ts`, `packages/content/src/drown.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/steed.ts`, `packages/content/src/trap.ts`
 - `TAINT_AGE()`: `packages/content/src/corpses.ts`
 - `TROLL_REVIVE_CHANCE()`: `packages/content/src/corpses.ts`
 - `VAULT_GUARD_TIME()`: `packages/content/src/vaultstate.ts`
@@ -1125,6 +1125,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `WT_SPLASH_THRESHOLD()`: `packages/content/src/flooreffects.ts`
 - `WT_SQUEEZABLE_INV()`: `packages/content/src/moverock.ts`
 - `WT_TOOMUCH_DIAGONAL()`: `packages/content/src/actions.ts`, `packages/content/src/drown.ts`, `packages/content/src/hurtle.ts`, `packages/content/src/steed.ts`
+- `WT_TO_DMG()`: `packages/content/src/dothrow.ts`
 - `WT_WOUNDEDLEG_REDUCT()`: `packages/content/src/stats.ts`
 
 ## include/you.h
@@ -1419,7 +1420,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dotravel()`: `packages/content/src/travel.ts`
 - `extcmdlist()`: `packages/app/src/keys.ts`
 - `get_count()`: `packages/core/src/types/action.ts`, `packages/ui/src/host.ts`
-- `getdir()`: `packages/content/src/dig.ts`, `packages/content/src/dokick.ts`, `packages/content/src/hackmove.ts`, `packages/content/src/zap.ts`
+- `getdir()`: `packages/content/src/dig.ts`, `packages/content/src/dokick.ts`, `packages/content/src/dothrow.ts`, `packages/content/src/hackmove.ts`, `packages/content/src/zap.ts`
 - `here_cmd_menu()`: `packages/content/src/untrap.ts`
 - `paranoid_query()`: `packages/content/src/paranoid.ts`
 - `paranoid_ynq()`: `packages/content/src/paranoid.ts`
@@ -1804,6 +1805,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `endmultishot()`: `packages/content/src/dothrow.ts`
 - `find_launcher()`: `packages/content/src/fire.ts`
 - `gem_accept()`: `packages/content/src/unicorn.ts`
+- `getdir()`: `packages/content/src/dothrow.ts`
+- `harmless_missile()`: `packages/content/src/dothrow.ts`
 - `hero_breaks()`: `packages/content/src/breakobj.ts`, `packages/content/src/dokick.ts`
 - `hitfloor()`: `packages/content/src/dothrow.ts`
 - `hurtle()`: `packages/content/src/hurtle.en.ts`, `packages/content/src/hurtle.ts`
@@ -1824,6 +1827,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `throwit_mon_hit()`: `packages/content/src/dothrow.ts`
 - `tmiss()`: `packages/content/src/dothrow.ts`
 - `tmp_at()`: `packages/content/src/dothrow.ts`
+- `toss_up()`: `packages/content/src/dothrow.ts`
 - `walk_path()`: `packages/content/src/hurtle.ts`
 - `will_hurtle()`: `packages/content/src/mhurtle.ts`
 
@@ -3023,7 +3027,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `fruit_from_name()`: `packages/content/src/fruit.ts`
 - `fruitname()`: `packages/content/src/fruit.ts`
 - `gloves_simple_name()`: `packages/content/src/glib.ts`
-- `helm_simple_name()`: `packages/content/src/adtyping.ts`, `packages/content/src/polyarmor.ts`, `packages/content/src/seffect.ts`
+- `helm_simple_name()`: `packages/content/src/adtyping.ts`, `packages/content/src/dothrow.ts`, `packages/content/src/polyarmor.ts`, `packages/content/src/seffect.ts`
 - `just_an()`: `packages/ui/src/i18n.ts`
 - `makeplural()`: `packages/ui/src/plural.ts`
 - `makesingular()`: `packages/content/src/singular.ts`
