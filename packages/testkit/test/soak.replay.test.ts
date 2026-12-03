@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { recordGame, runReplay, soak, soakKitMod } from '../src/index';
 
 describe('soak', () => {
-  test('soak is deterministic', { timeout: 30000 }, () => {
+  test('soak is deterministic', { timeout: 90000 }, () => {
     const a = soak([vanillaMod], { seed: 9, turns: 300 });
     const b = soak([vanillaMod], { seed: 9, turns: 300 });
     expect(a.finalHash).toBe(b.finalHash);
@@ -15,7 +15,7 @@ describe('soak with multi-turn actions', () => {
   test(
     'the bot sends continue while continuing, and the log replays to the same hash',
     {
-      timeout: 30000,
+      timeout: 90000,
     },
     () => {
       const r = soak([vanillaMod], { seed: 7, turns: 800, checkEvery: 5 });

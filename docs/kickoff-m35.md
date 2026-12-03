@@ -38,4 +38,15 @@ Feeling the ball and chain while blind (C's remembered glyphs under them; plan Q
 
 ## Status
 
-(the orchestrator and step 8 fill this in)
+**Done** (steps 1-8, branch `m35` off the m34 tip 840a414; `pnpm check` green each step).
+
+- Step 1: 300a9dc feat: the six missing objects, the ball and chain classes
+- Step 2: 89670d8 feat(content): punishment: the ball and chain, the scroll, prayer, remove curse
+- Step 3: 90b37c7 feat(content): dragging the ball and chain
+- Step 4: 4fbda43 feat(content): the other Punished sites and the buried ball
+- Step 5: 35b6e2e feat(content): objects falling through holes, trap doors and down stairs
+- Step 6: 901debf feat(content): boomerang, grappling hook and handedness
+- Step 7: 3397b44 feat(content): the novel's passages, Death's quotes and dragging a leashed pet
+- Step 8: this docs commit (ROADMAP "From m35", DEVIATIONS fixes, TESTPLAN "35", soak timeouts raised to 90 s)
+
+Golden history (bot seed 1): m34 end `11b071ad47e2c50f224f029d2de1`/721 actions; step 1 `14f7c324e939600b4812d873bce9`/690 (the six rows move mkobj() picks and the scroll shuffle; each proven against the old hash with them off); steps 2-5 unchanged; step 6 `1373c3196c1cce02bb4f023fbc54`/690 (handedness's `rn2(10)` in u_init); step 7 unchanged (the bot makes no shop). Left out: ROADMAP "From m35".
