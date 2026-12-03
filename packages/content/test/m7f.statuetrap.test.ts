@@ -26,7 +26,7 @@ import {
 import { describe, expect, test } from 'vitest';
 import { vanillaMod } from '../src/index';
 import { traptypeRnd } from '../src/mklev';
-import { mkTrapStatue, mkcorpstat } from '../src/statue';
+import { animateStatue, mkTrapStatue, mkcorpstat } from '../src/statue';
 import { STATUE } from '../src/statuestate';
 import { makeStoned, isStoned } from '../src/stonestate';
 import { TRAP, mHarmlessTrap, maketrap, mintrap } from '../src/trap';
@@ -34,6 +34,7 @@ import { KEEN } from '../src/spell';
 import { setPw } from '../src/uenergy';
 import { WAN } from '../src/zap';
 import { addMon } from './helpers';
+import { chamOf, DOPPELGANGER } from '../src/chamstate';
 import { defs, engine, levelSetup, plainKit } from './itemHelpers';
 
 type S = ReturnType<typeof levelSetup>;
@@ -217,13 +218,21 @@ describe('setting statue traps off', () => {
     expect(monsters(s).length).toBe(1);
   });
 
-  test("a unique monster's statue does not come to life (no doppelgangers); the trap is gone", () => {
+  test("m34: a unique monster's statue without saved traits comes to life as a doppelganger in its shape; the trap is gone", () => {
     const s = make();
     const st = trappedStatue(s, 'nh:oracle', HX + 1, HY);
     s.step({ type: 'move', dir: 'e' });
-    expect(ent(s, st)).toBeDefined();
-    expect(monsters(s)).toEqual([]);
+    expect(ent(s, st)).toBeUndefined();
+    const ms = monsters(s);
+    expect(ms.length).toBe(1);
+    // (it may already have changed shape on its first move)
+    expect(chamOf(ctxOf(s), ms[0]!.id)).toBe(DOPPELGANGER);
     expect(trapAt(level(s), HX + 1, HY)).toBeUndefined();
+    // made in the statue's shape
+    const st2 = mkcorpstat(ctxOf(s), 'nh:oracle', at(6, 3));
+    const r = animateStatue(ctxOf(s), ent(s, st2)!, 6, 3, 'spell');
+    expect(r.mon?.def).toBe('nh:oracle');
+    expect(chamOf(ctxOf(s), r.mon!.id)).toBe(DOPPELGANGER);
   });
 
   test('monsters never set it off and do not fear it', () => {

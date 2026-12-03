@@ -37,13 +37,20 @@ import { registerHunger } from './hunger';
 import { registerExercise } from './exerchk';
 import { registerCorpses } from './corpses';
 import { registerGlobs } from './glob';
+import { newcham } from './newcham';
 import { registerBury } from './bury';
 import { registerEggs } from './egg';
 import { registerFigurines } from './figurine';
 import { SIT_ACTIONS } from './dosit';
 import { ENGRAVE_ACTIONS } from './engrave';
 import { registerEngr } from './engr';
-import { registerRevive, reviveCorpse, setReviveFillPit, setReviveRloc } from './revive';
+import {
+  registerRevive,
+  reviveCorpse,
+  setReviveFillPit,
+  setReviveNewcham,
+  setReviveRloc,
+} from './revive';
 import { fillPit } from './flooreffects';
 import { setReviveCorpse } from './rider';
 import { registerHero } from './hero';
@@ -258,6 +265,7 @@ export const vanillaMod: Mod = {
     registerRevive(api);
     setReviveRloc(rlocMon); // a Rider bumps a monster off its corpse (revive_mon())
     setReviveFillPit((ctx, x, y) => fillPit(ctx, x, y)); // a zombie clawing out (revive_corpse())
+    setReviveNewcham((ctx, mon, form) => void newcham(ctx, mon, form)); // cant_revive()'s doppelganger
     setReviveCorpse(reviveCorpse); // a Rider's corpse handled (rider_corpse_revival())
     registerSounds(api); // dosounds() before do_storms(), as moveloop_core()
     registerStorms(api); // do_storms() before gethungry(), as moveloop_core()

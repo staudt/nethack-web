@@ -28,7 +28,10 @@ import { mgivenname } from './mname';
 import { isUniqueRelic } from './uhave';
 import { completelyburns, completelyrots, completelyrusts } from './golem';
 import { canSpotMon, monNam } from './perception';
-import { xkilledCorpse, type DeadMon } from './corpses';
+import { undeadToCorpse, xkilledCorpse, type DeadMon } from './corpses';
+import { mtraitsOf, saveMtraits, seducer } from './omonst';
+import { eshkOf } from './eshk';
+import { questStatus } from './queststate';
 import { levelSpecificNocorpse } from './graveyard';
 import { engulfingU } from './engulfstate';
 import { mksobj, placeOnFloor, removeFromInventory, weight } from './items';
@@ -132,6 +135,11 @@ export function setWaryDog(fn: WaryDog): void {
   waryDogFn = fn;
 }
 
+/** wary_dog(mtmp, was_dead) (revive.ts, statue.ts: a pet back from its traits). */
+export function waryDog(ctx: Ctx, mon: Entity, wasDead: boolean): void {
+  waryDogFn?.(ctx, mon, wasDead);
+}
+
 /**
  * The dying monster's amulet of life saving saves it: where the hero sees its square "But
  * wait...", "The hill orc's medallion begins to glow!" (the amulet learned), "The hill orc
@@ -185,8 +193,29 @@ export function lifesavedMonster(ctx: Ctx, mon: Entity): boolean {
   return true;
 }
 
-/** What make_corpse() needs of the monster once it is gone (mrevived, canseemon()). */
-function deadMon(ctx: Ctx, mon: Entity): DeadMon {
+/**
+ * Whether the corpse carries the monster's traits: a shopkeeper, a pet, a unique monster, a
+ * troll or a Rider, her quest leader (in case he was polymorphed), a seducer (its cancellation
+ * stays). ref: src/mon.c KEEPTRAITS()
+ */
+function keepTraits(ctx: Ctx, mon: Entity, def: MonsterDef): boolean {
+  return (
+    eshkOf(ctx, mon.id) !== null ||
+    (mon.c.monster?.tame ?? 0) > 0 ||
+    def.genFlags.includes('uniq') ||
+    isRider(def) ||
+    def.glyph.ch === 'T' || // is_reviver()
+    mon.id === questStatus(ctx.state).leaderId ||
+    seducer(def)
+  );
+}
+
+/**
+ * What make_corpse() needs of the monster once it is gone (mrevived, canseemon(), its traits
+ * when the corpse keeps them: KEEPTRAITS(), or always for a zombie, mummy or vampire, whose
+ * mkcorpstat() call passes it). `def` is the kind it dies as (its true form).
+ */
+function deadMon(ctx: Ctx, mon: Entity, def: MonsterDef): DeadMon {
   const revived = isMrevived(ctx, mon.id);
   // (named only when it can matter: the crumbling horn of a revived unicorn)
   // m32: a typed name is the corpse's (a name kept as a message, a player monster's or a ghost's,
@@ -197,6 +226,9 @@ function deadMon(ctx: Ctx, mon: Entity): DeadMon {
     seen: revived && canseemon(ctx, mon) ? monNam(ctx, mon) : null,
     gender: monObjGender(ctx, mon),
     ...(typeof given === 'string' && given !== '' ? { name: given } : {}),
+    ...(keepTraits(ctx, mon, def) || undeadToCorpse(def.id) !== def.id
+      ? { traits: mtraitsOf(ctx, mon, def.id) }
+      : {}),
   };
 }
 
@@ -246,7 +278,7 @@ export function monsterDied(
   const ep = monPos(ctx.state, e);
   const at = ep ? { ...ep } : undefined;
   const wasinside = engulfingU(ctx, monId);
-  const dead = deadMon(ctx, e);
+  const dead = deadMon(ctx, e, def);
   // ref: xkilled(): a monster trapped in a pit: no corpse or treasure "on top" of a boulder that
   // is about to fall in; one carrying a boulder (it falls out into the pit) leaves its corpse
   // buried ("The gnome's corpse ends up buried." when she sees it)
@@ -375,6 +407,9 @@ export function makeStatue(
       it.placed = ctx.state.seq++;
       reindex(ctx.state, o);
     }
+    // mkcorpstat(STATUE, mdef, ...): "defer statue creation until after inventory removal so
+    // that saved monster traits won't retain any stale item-conferred attributes"
+    saveMtraits(ctx, statue, mtraitsOf(ctx, mon));
     // Archeologists should not break unique statues
     if (def.genFlags.includes('uniq')) setHistoric(ctx, statue, true);
     // m32: a named monster's statue keeps its name (`oname(otmp, MGIVENNAME(mdef))`)
@@ -454,7 +489,7 @@ export function mondied(ctx: Ctx, id: EntityId, zombify = false): void {
   const def = trueFormDef(ctx, mon); // (a risen vampshifter leaves none: it lives on)
   const mp = monPos(ctx.state, mon);
   const at = mp ? { ...mp } : undefined;
-  const dead = deadMon(ctx, mon);
+  const dead = deadMon(ctx, mon, def);
   if (zombify) dead.zombify = true;
   mondead(ctx, id);
   if (ent(ctx, id)?.c.monster) return; // lifesaved

@@ -6,10 +6,10 @@
 // ICE_BOX; include/obj.h age_is_relative()
 //
 // Not ported: peek_at_iced_corpse_age() (nothing in the port reads the age of an object that is
-// still inside: pets, eating and sacrifice only see floor and carried corpses), the cancelled ice
-// troll's uncancelling (no OMONST).
+// still inside: pets, eating and sacrifice only see floor and carried corpses).
 import type { Ctx, DefId, Entity, EntityId } from '@nh/core';
 import { startCorpseTimeout } from './corpses';
+import { uncancelMtraits } from './omonst';
 import { isGlob, startGlobTimeout, stopGlobTimer } from './globstate';
 
 export const ICE_BOX: DefId = 'nh:ice_box';
@@ -50,7 +50,11 @@ export function intoIcebox(ctx: Pick<Ctx, 'state'>, obj: Entity): void {
   if (!it || ageIsRelative(obj.def)) return;
   it.age = ctx.state.turn - (it.age ?? 0); // actual age
   // stop any corpse timeouts when frozen
-  if (obj.def === CORPSE) stopCorpseTimers(ctx, obj.id);
+  if (obj.def === CORPSE) {
+    stopCorpseTimers(ctx, obj.id);
+    // if this is the corpse of a cancelled ice troll, uncancel it
+    if (it.corpseOf === 'nh:ice_troll') uncancelMtraits(ctx, obj.id);
+  }
   // a glob stops shrinking
   else if (isGlob(obj.def)) stopGlobTimer(ctx, obj.id);
 }

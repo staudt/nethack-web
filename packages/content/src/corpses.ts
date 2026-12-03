@@ -26,6 +26,7 @@ import { xnameOf } from './objnam';
 import { ZOMBIFY_MON, zombieForm } from './zombify';
 import { globOf } from './globstate';
 import { makeGlob } from './glob';
+import { corpseNorevive, saveMtraits, type OMonst } from './omonst';
 
 /** ref: include/hack.h ROT_AGE: a corpse rots away at this age (turns) */
 export const ROT_AGE = 250;
@@ -162,6 +163,8 @@ export interface DeadMon {
   gender?: 0 | 1 | 2;
   /** m32: its given name, which the corpse takes (make_corpse()'s `oname(MGIVENNAME)`). */
   name?: string;
+  /** m34: its traits, when the corpse keeps them (mkcorpstat()'s `mtmp`: omonst.ts). */
+  traits?: OMonst;
 }
 
 /** The grown-up dragons whose scales a dead one may leave (`<colour>_dragon_scales`). */
@@ -296,6 +299,11 @@ function nameCorpse(ctx: Ctx, id: EntityId, dead: DeadMon): void {
   if (corpse && dead.name !== undefined) oname(ctx, corpse, dead.name);
 }
 
+/** m34: the corpse keeps the monster's traits (mkcorpstat()'s `save_mtraits()`). */
+function corpseTraits(ctx: Ctx, id: EntityId, dead: DeadMon): void {
+  if (dead.traits) saveMtraits(ctx, id, dead.traits);
+}
+
 /**
  * Leaves a corpse where the hero killed `def`, if the rules say so, and starts its rot timer.
  * ref: src/mon.c xkilled() ("corpse--none if hero was inside the monster"), make_corpse().
@@ -338,6 +346,7 @@ export function xkilledCorpse(
     const it = ctx.state.entities[String(id)]?.c.item;
     if (it) it.age = (it.age ?? 0) - (TAINT_AGE + 1);
     nameCorpse(ctx, id, dead);
+    corpseTraits(ctx, id, dead);
     startCorpseTimeout(ctx, id, false, dead.zombify === true);
     return id;
   }
@@ -348,6 +357,7 @@ export function xkilledCorpse(
   corpseExtras(ctx, def, at, dead);
   const id = mkcorpse(ctx, def, { at, gender: dead.gender ?? 2 });
   nameCorpse(ctx, id, dead);
+  corpseTraits(ctx, id, dead);
   startCorpseTimeout(ctx, id, false, dead.zombify === true);
   // ref: make_corpse() default_1: CORPSTAT_BURIED buries it at once (bury_an_obj())
   const corpse = ctx.state.entities[String(id)];
@@ -377,7 +387,8 @@ export function startCorpseTimeout(
   // ref: start_corpse_timeout(): a Rider always revives (rider_revival_time()); a troll revives
   // 1 time in TROLL_REVIVE_CHANCE for each age 2..TAINT_AGE (revive.ts 'nh:revive_mon'); a zombie
   // maker's kill (`gz.zombify`) of a kind with a zombie form rises as one in 5..19 turns
-  // (revive.ts 'nh:zombify_mon'; `norevive` is not kept)
+  // (revive.ts 'nh:zombify_mon') unless `norevive` (m34: a cancelled monster's traits, omonst.ts
+  // corpseNorevive())
   if (isRider(it.corpseOf)) {
     ctx.schedule(riderRevivalTime(ctx, it.corpseOf ?? '', false), 'nh:revive_mon', { id });
     return;
@@ -390,6 +401,7 @@ export function startCorpseTimeout(
       }
   } else if (
     zombify &&
+    !corpseNorevive(ctx.state, id) &&
     it.corpseOf &&
     ctx.defs.isMonster(it.corpseOf) &&
     zombieForm(ctx, ctx.defs.monster(it.corpseOf)) !== null

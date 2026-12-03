@@ -8,12 +8,12 @@
 // ref: src/mkobj.c mkcorpstat(); src/zap.c break_statue(); src/trap.c mk_trap_statue(),
 // animate_statue(), activate_statue_trap(), trapeffect_statue_trap(); src/read.c cant_revive()
 //
-// Not ported: genders (a fractured statue of his is charged: boulder.ts fractureRock()), saved
-// monster traits (`omonst`: a stoned monster's statue comes to life as a new monster of its kind),
-// named statues, mimics and hiders,
-// doppelgangers for unique monsters (a unique monster's statue does not come to life: cant_revive()
-// would make a doppelganger), the hero hiding under objects. Another role's quest guardian comes
-// to life as a doppelganger in its shape.
+// m34: a stoned monster's statue comes to life as it was (its saved traits, omonst.ts: a pet
+// tame); a named statue names its monster; a unique monster's statue without traits, like
+// another role's quest guardian, comes to life as a doppelganger in its shape.
+//
+// Not ported: genders (a fractured statue of his is charged: boulder.ts fractureRock()), the
+// hero hiding under objects.
 import { endBurn } from './burnstate';
 import { isQuestGuardian } from './questmon';
 import { newcham } from './newcham';
@@ -47,7 +47,13 @@ import { forgetMState } from './mstate';
 import { xnameOf } from './objnam';
 import { canSpotMon, monNam, rndmonnam } from './perception';
 import { P, hasProp } from './props';
-import { shkYour, shopAt } from './revive';
+import { montraits, shkYour, shopAt } from './revive';
+import { cantRevive, hasOmonst, pruneOmonst } from './omonst';
+import { waryDog } from './mondeath';
+import { isMinion } from './emin';
+import { christenMonst } from './mname';
+import { setUndetected } from './hidestate';
+import { mappearance, seemimic } from './mimicstate';
 import { stolenValue } from './shk';
 import { mpickobj } from './steal';
 import { STATUE, isHistoric, pruneHistoric, setHistoric } from './statuestate';
@@ -178,12 +184,6 @@ export interface Animated {
 }
 
 /**
- * Monster types cant_revive() turns into a human zombie. ref: src/read.c cant_revive() (PM_GUARD,
- * PM_HIGH_CLERIC, PM_ALIGNED_CLERIC, PM_ANGEL; shopkeepers may be revived)
- */
-const ZOMBIFIED: readonly DefId[] = ['nh:guard', 'nh:high_priest', 'nh:aligned_cleric', 'nh:angel'];
-
-/**
  * The statue comes to life as its monster, at (x, y) or next to it when that square is taken
  * (only for the spell, or when the hero stands there: makemon()'s `byyou`): awake, and hostile
  * when a trap or a blow set it off; its contents become the monster's inventory, which it puts on.
@@ -208,43 +208,67 @@ export function animateStatue(
   const hero = getPlayer(ctx.state);
   const historic = roleIs(ctx.state, 'archeologist') && isHistoric(ctx.state, statue.id);
   let mptr = ctx.defs.monster(montype);
-  // cant_revive(): some monsters become human zombies, unique ones doppelgangers (none here)
-  if (ZOMBIFIED.includes(montype) && ctx.defs.isMonster('nh:human_zombie'))
-    mptr = ctx.defs.monster('nh:human_zombie');
-  else if (mptr.genFlags.includes('uniq')) return { mon: null, fail: 'unique' };
+  const traits = hasOmonst(ctx.state, statue.id);
+  const instead = cantRevive(mptr, true, traits);
   let golemXform = false;
-  if (isGolem(mptr) && cause === 'spell' && ctx.defs.isMonster('nh:flesh_golem')) {
+  let useSavedTraits: boolean;
+  let doppel = false;
+  if (instead !== null) {
+    // mnum has changed; we won't be animating this statue as itself
+    if (instead === DOPPELGANGER) doppel = mptr.id !== DOPPELGANGER;
+    else if (ctx.defs.isMonster(instead)) mptr = ctx.defs.monster(instead);
+    useSavedTraits = false;
+  } else if (isGolem(mptr) && cause === 'spell' && ctx.defs.isMonster('nh:flesh_golem')) {
     // statue of any golem hit by stone-to-flesh becomes flesh golem
     golemXform = mptr.id !== 'nh:flesh_golem';
     mptr = ctx.defs.monster('nh:flesh_golem');
-  }
+    useSavedTraits = traits && !golemXform;
+  } else useSavedTraits = traits;
 
   const levelId = statue.c.pos?.level ?? hero.c.pos?.level ?? ctx.state.currentLevel;
   const hp = hero.c.pos;
   const uAt = !!hp && hp.level === levelId && hp.x === x && hp.y === y;
-  // NO_MINVENT | MM_NOMSG (| MM_ADJACENTOK for the spell; makemon() moves it off her square);
-  // block quest guards from other roles: a doppelganger (MM_NOCOUNTBIRTH | MM_ADJACENTOK) that
-  // takes the statue's form unless she is protected from shape changers
-  const blocked = mptr.sound === 'guardian' && !isQuestGuardian(ctx.state, mptr.id);
-  // the statue's gender (sgend: MM_MALE or MM_FEMALE), not for the doppelganger
-  const female = blocked ? undefined : objGenderFemale(ctx.state, statue.id);
-  const id = makemon(
-    ctx,
-    blocked ? ctx.defs.monster(DOPPELGANGER) : mptr,
-    { x, y },
-    {
-      level: levelId,
-      noInventory: true,
-      nogroup: true,
-      adjacentOk: blocked || cause === 'spell' || uAt,
-      ...(blocked ? { noCountBirth: true } : {}),
-      ...(female !== undefined ? { female } : {}),
-    },
-  );
-  const mon = id === null ? undefined : ctx.state.entities[String(id)];
-  if (!mon?.c.monster) return { mon: null, fail: 'nomon' };
-  if (blocked && chamOf(ctx, mon.id) !== null) newcham(ctx, mon, mptr);
+  let mon: Entity | undefined;
+  if (useSavedTraits) {
+    // restore a petrified monster (makemon() moves it off her square)
+    mon = montraits(ctx, statue, { level: levelId, x, y }, cause === 'spell' || uAt) ?? undefined;
+    if (mon && (mon.c.monster?.tame ?? 0) > 0 && !isMinion(ctx.state, mon.id))
+      waryDog(ctx, mon, true);
+  } else {
+    // NO_MINVENT | MM_NOMSG (| MM_ADJACENTOK for the spell; makemon() moves it off her square);
+    // statues of unique monsters from bones or wishing, and quest guards of other roles: a
+    // doppelganger (MM_NOCOUNTBIRTH | MM_ADJACENTOK) that takes the statue's form unless she is
+    // protected from shape changers
+    const blocked = doppel || (mptr.sound === 'guardian' && !isQuestGuardian(ctx.state, mptr.id));
+    // the statue's gender (sgend: MM_MALE or MM_FEMALE), not for the doppelganger
+    const female = blocked ? undefined : objGenderFemale(ctx.state, statue.id);
+    const id = makemon(
+      ctx,
+      blocked ? ctx.defs.monster(DOPPELGANGER) : mptr,
+      { x, y },
+      {
+        level: levelId,
+        noInventory: true,
+        nogroup: true,
+        adjacentOk: blocked || cause === 'spell' || uAt,
+        ...(blocked ? { noCountBirth: true } : {}),
+        ...(female !== undefined ? { female } : {}),
+      },
+    );
+    mon = id === null ? undefined : ctx.state.entities[String(id)];
+    if (mon && blocked && chamOf(ctx, mon.id) !== null) newcham(ctx, mon, mptr);
+  }
+  if (!mon?.c.monster) {
+    const orig = ctx.defs.monster(montype);
+    return { mon: null, fail: orig.genFlags.includes('uniq') ? 'unique' : 'nomon' };
+  }
 
+  // if statue has been named, give same name to the monster
+  if (sit.name && !ctx.defs.monster(mon.def).genFlags.includes('uniq'))
+    christenMonst(ctx, mon.id, sit.name);
+  // mimic statue becomes seen mimic; other hiders won't be hidden
+  if (mappearance(ctx, mon.id)) seemimic(ctx, mon.id);
+  else setUndetected(ctx, mon.id, false);
   mon.c.monster.asleep = false; // msleeping = 0
   if (cause === 'normal' || cause === 'shatter') {
     // trap always releases hostile monster
@@ -350,11 +374,15 @@ export function activateStatueTrap(
 const heroLevel = (ctx: Ctx): LevelId =>
   getPlayer(ctx.state).c.pos?.level ?? ctx.state.currentLevel;
 
-/** Statues: their historic flags are dropped once they are gone; the statue trap. */
+/**
+ * Statues: their historic flags (and corpses' and statues' saved traits) are dropped once they
+ * are gone; the statue trap.
+ */
 export function registerStatues(api: ModApi): void {
   api.on('endOfTurn', (ctx) => {
     pruneHistoric(ctx);
     pruneObjGender(ctx);
+    pruneOmonst(ctx); // (and corpses' saved traits)
   });
   setTrapEffect(TRAP.statue, {
     // ref: src/trap.c trapeffect_statue_trap(): the hero sets it off at her feet

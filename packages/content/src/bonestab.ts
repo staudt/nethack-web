@@ -142,6 +142,34 @@ function wormIn(v: Json, r: Remap): Json | null {
 }
 
 /**
+ * Saved monster traits (omonst.ts): each saved row goes through its own table's rule (the pet's
+ * EDOG, a table of the game's, stays behind), and the pet's owner died: neither tame nor
+ * peaceful. ref: src/restore.c reset_oattached_mids() (ghostly: `mtmp->mpeaceful = mtmp->mtame
+ * = 0`)
+ */
+function omonstIn(v: Json, r: Remap): Json | null {
+  if (!isTable(v) || !isTable(v['c']) || !isTable(v['rows'])) return null;
+  const m = v['c']['monster'];
+  if (isTable(m)) {
+    delete m['tame'];
+    m['peaceful'] = false;
+  }
+  const rows: Table = {};
+  const old = v['rows'];
+  for (const k of Object.keys(old).sort()) {
+    const rule = BONES_TABLES[k];
+    const val = old[k] as Json;
+    if (rule === 'entity') rows[k] = val;
+    else if (typeof rule === 'object' && 'entity' in rule) {
+      const out = rule.entity(val, r);
+      if (out !== null) rows[k] = out;
+    }
+  }
+  v['rows'] = rows;
+  return v;
+}
+
+/**
  * Lit objects' burn records: the turn due moves onto the new clock with its timer, and the new
  * game's token counter skips past the carried tokens, so a token handed out later never matches
  * a carried timer. ref: src/timeout.c restore_timers()
@@ -402,6 +430,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   mwandexp: 'entity',
   nowep: 'entity',
   ogender: 'entity',
+  omonst: { entity: omonstIn }, // saved monster traits of corpses and statues (omonst.ts)
   opoisoned: 'entity', // obj->opoisoned (poisonstate.ts)
   globOwt: 'entity', // a glob's obj->owt (globstate.ts)
   greased: 'entity', // obj->greased (greasestate.ts)

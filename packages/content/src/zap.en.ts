@@ -42,6 +42,7 @@ export const zapMessagesEn: Record<string, string> = {
   'revive.rises': '{mon|The} rises from the dead{effect}!',
   'revive.rises_chewed': 'The bite-covered {mon} rises from the dead{effect}!',
   'revive.disappears': 'The {corpse} disappears{effect}!',
+  'revive.twitches': 'The {corpse} twitches feebly.',
   'revive.effect.none': '',
   'revive.effect.death': ' in a whirl of spectral skulls',
   'revive.effect.pestilence': ' in a churning pillar of flies',

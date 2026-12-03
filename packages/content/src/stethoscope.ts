@@ -44,6 +44,7 @@ import { ceilingKey } from './read';
 import { monNameKey } from './gender';
 import { uSteed } from './steedstate';
 import { heroSeq } from './heroseq';
+import { getMtraits } from './omonst';
 
 export const STETHOSCOPE: DefId = 'nh:stethoscope';
 const CORPSE: DefId = 'nh:corpse';
@@ -267,14 +268,32 @@ function itsDead(ctx: Ctx, level: Level, x: number, y: number): boolean | 'time'
     let who: string;
     if (!corpse) who = '@steth.jim.stoned';
     else if (corpse.c.item?.quantity === 1 && !moreCorpses) {
-      // most corpses don't retain the monster's sex: the species' (he, she, it)
+      // most corpses don't retain the monster's sex: the species' (he, she, it); one with saved
+      // traits is its monster's (pronoun_gender(mtmp, PRONOUN_NO_IT))
+      const t = getMtraits(ctx.state, corpse.id);
       const of = corpse.c.item.corpseOf;
-      const f = of && ctx.defs.isMonster(of) ? ctx.defs.monster(of).flags : [];
-      who = f.includes('female')
-        ? '@steth.jim.she'
-        : f.includes('male')
-          ? '@steth.jim.he'
-          : '@steth.jim.it';
+      if (t && ctx.defs.isMonster(t.def)) {
+        const d = ctx.defs.monster(t.def);
+        const g =
+          d.flags.includes('neuter') ||
+          !(
+            d.flags.includes('humanoid') ||
+            d.genFlags.includes('uniq') ||
+            d.flags.includes('pname')
+          )
+            ? 2
+            : t.rows['mfemale'] === true
+              ? 1
+              : 0;
+        who = ['@steth.jim.he', '@steth.jim.she', '@steth.jim.it'][g] ?? '@steth.jim.it';
+      } else {
+        const f = of && ctx.defs.isMonster(of) ? ctx.defs.monster(of).flags : [];
+        who = f.includes('female')
+          ? '@steth.jim.she'
+          : f.includes('male')
+            ? '@steth.jim.he'
+            : '@steth.jim.it';
+      }
     } else who = '@steth.jim.they';
     youHear(ctx, 'steth.jim', { who });
     return 'time';

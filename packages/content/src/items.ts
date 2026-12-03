@@ -2,6 +2,7 @@
 import { isGhostly, setGhostly } from './ghostly';
 import { isPoisonable, poisonFlag, setPoisoned } from './poisonstate';
 import { CAN_OF_GREASE, isGreased, setGreased } from './greasestate';
+import { copyOmonst, hasOmonst } from './omonst';
 import { howLost, setHowLost } from './howlost';
 import { OPT, optOf } from './opt';
 import { setuqwep, throwingWeapon, uquiver, uquiverId } from './quiver';
@@ -682,6 +683,8 @@ export function mergable(
     return false;
   // ref: mergable(): `obj->otrapped != otmp->otrapped` (opoisoned shares the bit)
   if (state && poisonFlag(state, into.id) !== poisonFlag(state, obj.id)) return false;
+  // ref: mergable(): "some additional information is always incompatible" (has_omonst())
+  if (state && (hasOmonst(state, into.id) || hasOmonst(state, obj.id))) return false;
   // ref: mergable(): `obj->lamplit != otmp->lamplit`
   if ((a.lit ?? false) !== (b.lit ?? false)) return false;
   // allow candle merging only if their ages are close
@@ -1231,6 +1234,8 @@ export function splitStack(ctx: ItemCtx, itemId: EntityId, n: number): EntityId 
   if (isGhostly(ctx.state, itemId)) setGhostly(ctx, id);
   if (poisonFlag(ctx.state, itemId)) setPoisoned(ctx, id, true);
   if (isGreased(ctx.state, itemId)) setGreased(ctx, id, true);
+  // copy_oextra(): a corpse's or statue's saved monster traits
+  copyOmonst(ctx, itemId, id);
   // and how it left her inventory (obj->how_lost)
   const lost = howLost(ctx.state, itemId);
   if (lost !== null) setHowLost(ctx, id, lost);

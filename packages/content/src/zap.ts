@@ -181,6 +181,7 @@ import { BLANK_PAPER } from './spell';
 import { done } from './end';
 import { monflee } from './monflee';
 import { cxnameSingular, revive, unturnDead } from './revive';
+import { getMtraits } from './omonst';
 import { doEnlightenmentEffect } from './enlightenment';
 import {
   canseemon,
@@ -1298,9 +1299,11 @@ export function bhito(
       }
       if (obj.def !== CORPSE) break;
       const corpsname = cxnameSingular(ctx, obj);
-      const corpsenm = obj.c.item?.corpseOf;
+      // corpse_revive_type(): the saved traits' kind (a zombie's corpse rises as the zombie)
+      const corpsenm = getMtraits(ctx.state, obj.id)?.def ?? obj.c.item?.corpseOf;
       // get corpse's location before revive() uses it up
-      const r = revive(ctx, obj, byHero);
+      // explicit revival magic overrides timer-based no-revive
+      const r = revive(ctx, obj, byHero, true);
       if (!r) break; // no monster implies corpse was left intact
       res = 1;
       if (cansee(ctx, x, y)) {

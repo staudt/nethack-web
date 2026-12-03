@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-283 NetHack files, 7582 citations.
+283 NetHack files, 7602 citations.
 
 ## dat/Arc-fila.lua
 
@@ -814,7 +814,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `is_placeholder()`: `packages/content/src/newcham.ts`
 - `is_prince()`: `packages/content/src/mondata.ts`
 - `is_reviver()`: `packages/content/src/revive.ts`
-- `is_rider()`: `packages/content/src/mondata.ts`
+- `is_rider()`: `packages/content/src/mondata.ts`, `packages/content/src/omonst.ts`
 - `is_shapeshifter()`: `packages/content/src/chamstate.ts`
 - `is_silent()`: `packages/content/src/potionhit.ts`
 - `is_swimmer()`: `packages/content/src/mondata.ts`
@@ -881,7 +881,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/monst.h
 
-- (file): `packages/content/src/chamstate.ts`, `packages/content/src/emin.ts`, `packages/content/src/hidestate.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/mstate.ts`, `packages/content/src/wizstate.ts`, `packages/content/src/worm.ts`, `packages/core/src/types/entity.ts`, `packages/testkit/src/invariants.ts`
+- (file): `packages/content/src/chamstate.ts`, `packages/content/src/emin.ts`, `packages/content/src/hidestate.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/mstate.ts`, `packages/content/src/omonst.ts`, `packages/content/src/wizstate.ts`, `packages/content/src/worm.ts`, `packages/core/src/types/entity.ts`, `packages/testkit/src/invariants.ts`
 - `MON_WEP()`: `packages/content/src/artidef.ts`, `packages/content/src/mongear.ts`
 - `M_SEEN_()`: `packages/content/src/musestate.ts`
 - `engulfing_u()`: `packages/content/src/engulfstate.ts`
@@ -927,6 +927,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `age_is_relative()`: `packages/content/src/icebox.ts`
 - `ammo_and_launcher()`: `packages/content/src/quiver.ts`
 - `greatest_erosion()`: `packages/content/src/material.ts`
+- `has_omonst()`: `packages/content/src/omonst.ts`
 - `how_lost()`: `packages/content/src/howlost.ts`
 - `ignitable()`: `packages/content/src/light.ts`
 - `inv_rank()`: `packages/content/src/kit.ts`
@@ -2504,9 +2505,12 @@ whole. A missing function may still be ported under a citation this parser canno
 - `bless()`: `packages/content/src/figurinestate.ts`
 - `blessorcurse()`: `packages/content/src/items.ts`, `packages/content/src/read.ts`
 - `boxiprobs()`: `packages/content/src/mkobj.ts`
+- `copy_oextra()`: `packages/content/src/omonst.ts`
 - `costly_alteration()`: `packages/content/src/shk.ts`
 - `curse()`: `packages/content/src/bones.ts`, `packages/content/src/figurinestate.ts`, `packages/content/src/items.ts`, `packages/content/src/wield.ts`
 - `fixup_oil()`: `packages/content/src/dilute.ts`
+- `free_omonst()`: `packages/content/src/omonst.ts`
+- `get_mtraits()`: `packages/content/src/omonst.ts`
 - `get_obj_location()`: `packages/content/src/light.ts`, `packages/content/src/price.ts`
 - `hellprobs()`: `packages/content/src/mkobj.ts`
 - `hornoplenty()`: `packages/content/src/horn.ts`, `packages/content/src/tin.en.ts`, `packages/content/src/tip.ts`
@@ -2517,7 +2521,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `maybe_reset_pick()`: `packages/content/src/lock.ts`
 - `mk_tt_object()`: `packages/content/src/zoo.ts`
 - `mkbox_cnts()`: `packages/content/src/icebox.ts`, `packages/content/src/mkobj.ts`
-- `mkcorpstat()`: `packages/content/src/items.ts`, `packages/content/src/statue.ts`
+- `mkcorpstat()`: `packages/content/src/items.ts`, `packages/content/src/omonst.ts`, `packages/content/src/statue.ts`
 - `mkgold()`: `packages/content/src/items.ts`
 - `mkobj()`: `packages/content/src/mkobj.ts`
 - `mkobj_at()`: `packages/content/src/mkobj.ts`
@@ -2537,6 +2541,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `rnd_treefruit_at()`: `packages/content/src/mkobj.ts`
 - `rndmonnum()`: `packages/content/src/mkobj.ts`
 - `rndmonnum_adj()`: `packages/content/src/mkobj.ts`
+- `save_mtraits()`: `packages/content/src/omonst.ts`
 - `set_corpsenm()`: `packages/content/src/corpses.ts`, `packages/content/src/eggstate.ts`, `packages/content/src/orctown.ts`
 - `shop_obj_sanity()`: `packages/testkit/src/invariants.ts`
 - `shrink_glob()`: `packages/content/src/glob.en.ts`, `packages/content/src/glob.ts`
@@ -2581,6 +2586,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/adtyping.ts`, `packages/content/src/corpses.ts`, `packages/content/src/genocide.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/mongear.en.ts`, `packages/content/src/muse.en.ts`, `packages/content/src/peaceful.ts`, `packages/content/src/steed.ts`, `packages/core/src/types/mod.ts`, `packages/testkit/src/invariants.ts`
 - `BREEDER_EGG()`: `packages/content/src/eggstate.ts`
+- `KEEPTRAITS()`: `packages/content/src/mondeath.ts`
 - `LEVEL_SPECIFIC_NOCORPSE()`: `packages/content/src/graveyard.ts`
 - `accept_newcham_form()`: `packages/content/src/newcham.ts`
 - `angry_guards()`: `packages/content/src/watch.en.ts`, `packages/content/src/watch.ts`
@@ -2683,6 +2689,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `can_track()`: `packages/content/src/monmove.ts`
 - `cvt_adtyp_to_mseenres()`: `packages/content/src/mthrowu.ts`
 - `defended()`: `packages/content/src/artidef.ts`
+- `dmgtype()`: `packages/content/src/omonst.ts`
 - `gender()`: `packages/content/src/gender.ts`
 - `get_atkdam_type()`: `packages/content/src/mthrowu.ts`
 - `give_u_to_m_resistances()`: `packages/content/src/mresist.ts`
@@ -2999,7 +3006,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/pickup.c
 
-- (file): `packages/content/src/itemactions.ts`, `packages/content/src/tip.ts`
+- (file): `packages/content/src/itemactions.ts`, `packages/content/src/omonst.ts`, `packages/content/src/tip.ts`
 - `able_to_loot()`: `packages/content/src/container.ts`, `packages/content/src/pickup.en.ts`, `packages/content/src/tip.ts`
 - `autopick()`: `packages/content/src/itemactions.ts`
 - `autopick_testobj()`: `packages/content/src/itemactions.ts`
@@ -3252,7 +3259,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `can_center_cloud()`: `packages/content/src/seffect.ts`
 - `candy_wrapper_text()`: `packages/content/src/candy.ts`
 - `candy_wrappers()`: `packages/content/src/candy.ts`
-- `cant_revive()`: `packages/content/src/revive.ts`, `packages/content/src/statue.ts`
+- `cant_revive()`: `packages/content/src/omonst.ts`, `packages/content/src/revive.ts`
 - `charge_ok()`: `packages/content/src/seffect.ts`
 - `create_particular()`: `packages/content/src/wizard/genesis.ts`
 - `create_particular_creation()`: `packages/content/src/wizard/genesis.ts`
@@ -3335,7 +3342,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - `bones_time_adjust()`: `packages/content/src/bonestab.ts`
 - `getlev()`: `packages/content/src/bonesfile.ts`, `packages/content/src/bonesload.ts`, `packages/content/src/bonestab.ts`, `packages/content/src/dog.ts`
-- `reset_oattached_mids()`: `packages/content/src/bonesfile.ts`
+- `reset_oattached_mids()`: `packages/content/src/bonesfile.ts`, `packages/content/src/bonestab.ts`
 - `rest_adjust_levelflags()`: `packages/content/src/bonestab.ts`
 - `restdamage()`: `packages/content/src/bonestab.ts`
 - `restmonchn()`: `packages/content/src/bonesfile.ts`, `packages/content/src/bonesload.ts`, `packages/content/src/bonestab.ts`
@@ -4295,6 +4302,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `melt_ice()`: `packages/content/src/ice.ts`
 - `melt_ice_away()`: `packages/content/src/ice.ts`
 - `mon_spell_hits_spot()`: `packages/content/src/buzz.ts`
+- `montraits()`: `packages/content/src/omonst.ts`, `packages/content/src/revive.ts`
 - `obj_resists()`: `packages/content/src/material.ts`, `packages/content/src/meat.ts`, `packages/content/src/polyobj.ts`, `packages/content/src/uhave.ts`
 - `obj_shudders()`: `packages/content/src/polyobj.ts`
 - `obj_unpolyable()`: `packages/content/src/polyobj.ts`

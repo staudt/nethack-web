@@ -15,9 +15,9 @@
 //
 // The fruit chain travels by bonestab.ts's `fruits` rule (goodfruit()). Not ported: PANICKED, the
 // bones pools, the nhuuid ancestor, Punished (no ball and chain), forget_engravings() (no read or
-// revealed marks on engravings), obj_attach_mid() (the corpse's tie to her ghost), the uniques' and
-// shopkeepers' corpse and statue traits (no `omonst`), the prizes' `nomerge` (the prize ids are the
-// game's and stay behind), mlstmv, finish_paybill() (no inherits(): the shopkeeper never takes her
+// revealed marks on engravings), obj_attach_mid() (the corpse's tie to her ghost), a unique
+// monster's corpse turned into a doppelganger's (its revival makes one), the prizes' `nomerge`
+// (the prize ids are the game's and stay behind), mlstmv, finish_paybill() (no inherits(): the shopkeeper never takes her
 // possessions, so `taken` is never set). Wizard mode's "Save bones?" and "Bones file already
 // exists.  Replace it?" are toggles answered ahead (bonesopt.ts, `wiz:bones`).
 import {
@@ -83,6 +83,7 @@ import { RACES_TAB } from './racetab';
 import { ROLES_TAB, roleMonId } from './roletab';
 import { dismountSteed, riding } from './steedstate';
 import { mkcorpstat } from './statue';
+import { cantRevive, freeOmonst, hasOmonst } from './omonst';
 import { TRAP, rlocTo } from './trap';
 import { ariseIsMonster, setUgraveArise, ugraveArise } from './ugrave';
 import { heroFormId, ownHp, upolyd } from './upoly';
@@ -374,6 +375,17 @@ export function resetobjSave(ctx: Ctx, obj: Entity): void {
     )
   )
     delete it.name;
+  // m34: discard incarnation details of unique monsters, shopkeepers, temple priests and vault
+  // guards to prevent corpse revival or statue reanimation (the unique's corpse does not become a
+  // doppelganger's here: revival makes one, cant_revive())
+  if (
+    (obj.def === CORPSE || obj.def === STATUE) &&
+    corpseOf !== undefined &&
+    ctx.defs.isMonster(corpseOf) &&
+    hasOmonst(ctx.state, obj.id) &&
+    cantRevive(ctx.defs.monster(corpseOf), false, false) !== null
+  )
+    freeOmonst(ctx, obj.id);
   switch (obj.def) {
     case 'nh:egg':
       it.spe = 0; // not "laid by you" in next game
