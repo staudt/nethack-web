@@ -49,7 +49,7 @@ import { releaseHero } from './engulf';
 import { ustuck } from './hackmove';
 import { castmu } from './mcastu';
 import { mRespond } from './mrespond';
-import { isRogueLevel, levelFlags } from './levelflags';
+import { inWTower, isRogueLevel, isStronghold, levelFlags, onWTowerLevel } from './levelflags';
 import { couldsee } from './mhitu';
 import { cuss } from './cuss';
 import { noteleportLevel, teleRestrict } from './teleport';
@@ -87,7 +87,7 @@ import {
 import { uState } from './luck';
 import { P, conflictOn, heroHas, resistConflict } from './props';
 import { heroStealthy } from './stealth';
-import { fightm, mattackSteed, mattackm } from './mhitm';
+import { fightm, mattackSteed, mattackm, mdisplacem } from './mhitm';
 import { M_ATTK } from './adtyping';
 import { couldseeAt, invisTo, mCanSeeU, setApparxy } from './apparxy';
 import { isFleeing, monflee, regainCourage } from './monflee';
@@ -100,6 +100,7 @@ import {
   isFrozen,
   isMConfused,
   isMStunned,
+  isMgenmklev,
   mcansee,
   mspecUsed,
   mstratOf,
@@ -181,12 +182,14 @@ import {
   isSwimmer,
   isUnicorn,
   likesLava,
+  msize,
   nohands,
   throwsRocks,
 } from './mondata';
 import { grounded, isLava, isPool, mInAir } from './liquid';
-import { disturbBuriedZombies } from './zombify';
-import { isWormTail, mAt, wormRec } from './wormstate';
+import { disturbBuriedZombies, zombieForm, zombieMaker } from './zombify';
+import { isMinion } from './emin';
+import { countWsegs, isWormTail, mAt, wormRec } from './wormstate';
 import { wormCross, wormMove, wormNomove } from './worm';
 import { wipeEngrAt } from './engr';
 
@@ -404,8 +407,14 @@ export interface Candidate {
   y: number;
   /** The square holds the hero, or is where the monster thinks she is (ALLOW_U). */
   hero: boolean;
-  /** The monster on the square (only with `allowM`: ALLOW_M). */
+  /** The monster on the square (then exactly one of `m` and `mdisp` is set). */
   mon?: EntityId;
+  /** ALLOW_M: the monster on the square may be attacked (a pet's, a confused monster's, mm_aggression()). */
+  m?: true;
+  /** ALLOW_TM: ... and it is tame. */
+  tm?: true;
+  /** ALLOW_MDISP: the monster on the square may be moved out of the way (mm_displacement()). */
+  mdisp?: true;
   /** A trap that can hurt the monster is there (ALLOW_TRAPS). */
   trap?: true;
   /**
@@ -427,12 +436,150 @@ export function monAllowU(ctx: Ctx, mon: Entity): boolean {
   return allowU;
 }
 
+/** mfndpos()'s info bits for a square holding another monster. ref: include/mfndpos.h */
+export const ALLOW_M = 0x00080000; // can attack other monsters
+export const ALLOW_TM = 0x00100000; // can attack tame monsters
+export const ALLOW_MDISP = 0x00001000; // can displace a monster out of its way
+
+/**
+ * The aggression that goes both ways: a zombie maker (an uncancelled zombie or a lich) against a
+ * monster that can be zombified, unless both were made with the level, not on the Castle and not
+ * when either is unique; on the Wizard's Tower levels only when both are on her side of the
+ * tower's wall. ref: src/mon.c mm_2way_aggression()
+ */
+function mm2wayAggression(ctx: Ctx, magr: Entity, mdef: Entity): number {
+  const hp = getPlayer(ctx.state).c.pos;
+  const level = ctx.state.levels[ctx.state.currentLevel]; // u.uz
+  const ap = magr.c.pos;
+  const dp = mdef.c.pos;
+  if (!level || !hp || !ap || !dp) return 0;
+  if (onWTowerLevel(ctx.state, level)) {
+    // treat inside the Wizard's tower as if it were a separate level from outside so when hero
+    // is inside Wizard's tower, both monsters need to be too; when outside, the monsters need
+    // to be too
+    const inA = inWTower(ctx.state, level, ap.x, ap.y);
+    const inD = inWTower(ctx.state, level, dp.x, dp.y);
+    if (inWTower(ctx.state, level, hp.x, hp.y) ? !inA || !inD : inA || inD) return 0;
+  }
+  // liches/zombies vs things that can be zombified (not on the Castle, not uniques)
+  if (zombieMaker(ctx, magr) && zombieForm(ctx, ctx.defs.monster(mdef.def)) !== null) {
+    if (isMgenmklev(ctx, magr.id) && isMgenmklev(ctx, mdef.id)) return 0;
+    const uniq = (m: Entity): boolean => ctx.defs.monster(m.def).genFlags.includes('uniq');
+    if (!isStronghold(ctx.state, level) && !uniq(magr) && !uniq(mdef)) return ALLOW_M | ALLOW_TM;
+  }
+  return 0;
+}
+
+/**
+ * Whether `magr` may attack its neighbour `mdef` without Conflict: never pet against pet;
+ * purple worms (and their babies) go for shriekers; the two-way zombie rule.
+ * Returns ALLOW_M | ALLOW_TM or 0. ref: src/mon.c mm_aggression()
+ */
+export function mmAggression(ctx: Ctx, magr: Entity, mdef: Entity): number {
+  // don't allow pets to fight each other
+  if ((magr.c.monster?.tame ?? 0) > 0 && (mdef.c.monster?.tame ?? 0) > 0) return 0;
+  // supposedly purple worms are attracted to shrieking because they like to eat shriekers, so
+  // attack the latter when feasible
+  if (
+    (magr.def === 'nh:purple_worm' || magr.def === 'nh:baby_purple_worm') &&
+    mdef.def === 'nh:shrieker'
+  )
+    return ALLOW_M | ALLOW_TM;
+  return mm2wayAggression(ctx, magr, mdef) | mm2wayAggression(ctx, mdef, magr);
+}
+
+/**
+ * Whether `magr` may move its neighbour `mdef` out of its way: a displacer (the Riders, the
+ * displacer beast) against a non-displacer or a lower-level one, not a grid bug diagonally, not
+ * a trapped monster or a long worm with a tail, and (except for a Rider) only its own size or
+ * smaller. Returns ALLOW_MDISP or 0. ref: src/mon.c mm_displacement()
+ */
+export function mmDisplacement(ctx: Ctx, magr: Entity, mdef: Entity): number {
+  const pa = ctx.defs.monster(magr.def);
+  const pd = ctx.defs.monster(mdef.def);
+  const ap = magr.c.pos;
+  const dp = mdef.c.pos;
+  if (!ap || !dp) return 0;
+  const displacer = (d: MonsterDef): boolean => d.flags.includes('displaces');
+  if (
+    displacer(pa) &&
+    (!displacer(pd) || (magr.c.monster?.level ?? 0) > (mdef.c.monster?.level ?? 0)) &&
+    // no displacing grid bugs diagonally
+    !(ap.x !== dp.x && ap.y !== dp.y && noDiag(pd)) &&
+    // no displacing trapped monsters or multi-location longworms
+    !isMtrapped(ctx, mdef.id) &&
+    (wormRec(ctx.state, mdef.id) === null || countWsegs(ctx.state, mdef.id) === 0) &&
+    // riders can move anything; others, same size or smaller only
+    (isRider(pa) || msize(pa) >= msize(pd))
+  )
+    return ALLOW_MDISP;
+  return 0;
+}
+
+/**
+ * Whether the barging monster should not swap with the monster at (x, y): a pet avoids a trap
+ * she has seen (39 times in 40) and cursed objects, another monster a trap of a kind it knows
+ * (39 in 40); nobody swaps onto a square where the other could not stand (rock, a closed door,
+ * water unless both are in water). ref: src/monmove.c undesirable_disp()
+ */
+export function undesirableDisp(ctx: Ctx, mon: Entity, x: number, y: number): boolean {
+  const p = mon.c.pos;
+  if (!p) return true;
+  const level = getLevel(ctx.state, p.level);
+  const isPet = (mon.c.monster?.tame ?? 0) > 0 && !isMinion(ctx.state, mon.id);
+  const trap = trapAt(level, x, y);
+  if (isPet) {
+    // pets avoid a trap if you've seen it usually
+    if (trap?.seen && ctx.rng.rn2(40)) return true;
+    // pets avoid cursed locations
+    if (itemsAt(ctx.defs, ctx.state, level.id, x, y).some((o) => o.c.item?.buc === 'cursed'))
+      return true;
+  } else if (trap && ctx.rng.rn2(40) && monKnowsTraps(ctx, mon.id, trap.def)) return true;
+  // accessible(): ACCESSIBLE(typ) && !closed_door(); mondied() allows a pool, but only when the
+  // barger is in water too
+  const rules = cellRules(level, ctx.defs);
+  const t = level.cells[cellIndex(level, x, y)] ?? 0;
+  const accessible =
+    rules.passable[t] === true && rules.closedDoor[t] !== true && rules.liquid[t] === null;
+  if (!accessible && !(isPool(ctx, level, x, y) && isPool(ctx, level, p.x, p.y))) return true;
+  return false;
+}
+
+/**
+ * Displacing is a last resort, used only on approach: true when the nearest square to the goal
+ * is one where it would displace a monster (and not undesirable), or there is no other square.
+ * ref: src/monmove.c should_displace()
+ */
+export function shouldDisplace(
+  ctx: Ctx,
+  mon: Entity,
+  cands: readonly Candidate[],
+  ggx: number,
+  ggy: number,
+): boolean {
+  let shortestWith = -1;
+  let shortestWithout = -1;
+  let countWithout = 0;
+  for (const c of cands) {
+    const ndist = dist2(c.x, c.y, ggx, ggy);
+    if (c.mon !== undefined && c.mdisp && !c.m && !undesirableDisp(ctx, mon, c.x, c.y)) {
+      if (shortestWith === -1 || ndist < shortestWith) shortestWith = ndist;
+    } else {
+      if (shortestWithout === -1 || ndist < shortestWithout) shortestWithout = ndist;
+      countWithout++;
+    }
+  }
+  return shortestWith > -1 && (shortestWith < shortestWithout || countWithout === 0);
+}
+
 /**
  * Squares the monster could move to this turn, in mfndpos() order (x outer, y inner).
  * ref: src/mon.c mfndpos() with mon_allowflags(): hostile monsters may "move" onto the hero
  * (ALLOW_U), monsters that can open doors may enter closed doors (OPENDOOR), locked ones only
- * with a key, as the Wizard or a Rider (UNLOCKDOOR), and giants enter both (BUSTDOOR). Walls, other
- * monsters, intact-door diagonals, any diagonal for a grid bug (NODIAG) and tight squeezes (between
+ * with a key, as the Wizard or a Rider (UNLOCKDOOR), and giants enter both (BUSTDOOR). A square
+ * holding another monster is a candidate marked `m` (ALLOW_M: a pet's, a confused monster's or
+ * mmAggression()'s; a tame one only with ALLOW_TM, marked `tm`) or else `mdisp` (ALLOW_MDISP,
+ * mmDisplacement()), or not at all. Walls, intact-door diagonals, any diagonal for a grid bug (NODIAG) and tight squeezes (between
  * rock, walls or Sokoban boulders) for big
  * monsters are rejected. A monster avoids a harmful trap of a kind it knows unless `allowTraps`
  * (pets, which decide in dog_move()); a harmful trap is marked `trap`. A hostile monster outside
@@ -518,10 +665,13 @@ export function mfndpos(
   };
   const here = level.cells[cellIndex(level, pos.x, pos.y)] ?? 0;
   // ref: mfndpos(): `if (mon->mconf) { flag |= ALLOW_ALL; flag &= ~NOTONL; }`: a confused
-  // monster walks into known traps and sanctuaries (ALLOW_TRAPS, ALLOW_SANCT); ALLOW_U for a
-  // peaceful one and ALLOW_M are not ported (see DEVIATIONS.md)
+  // monster walks into known traps and sanctuaries (ALLOW_TRAPS, ALLOW_SANCT), may pick her
+  // square even when peaceful (ALLOW_U) and attack any monster in its way, a tame one included
+  // (ALLOW_M, ALLOW_TM)
   const conf = isMConfused(ctx, id);
   const allowTraps = opts.allowTraps === true || conf;
+  // mon_allowflags(): ALLOW_M for a tame monster
+  const allowM = opts.allowM ?? (m.tame ?? 0) > 0;
   // ref: mon_allowflags(): "unicorn may not be able to avoid hero on a noteleport level"
   // (NOTONL); mfndpos() `monseeu = mon->mcansee && (!Invis || perceives(mdat))`
   const notonl = !conf && isUnicorn(def) && !noteleportLevel(ctx, level, id);
@@ -634,12 +784,28 @@ export function mfndpos(
         }
         const isHero = realHero || (g !== undefined && nx === g.x && ny === g.y);
         const occupant = realHero ? undefined : taken(nx, ny);
+        let info = 0;
         if (isHero) {
-          if (!(opts.allowU ?? !m.peaceful)) continue; // no ALLOW_U
-        } else if (occupant !== undefined && !opts.allowM) {
-          continue; // no ALLOW_M / ALLOW_MDISP
-        } else if (occupant !== undefined && isWormTail(ctx.state.entities[String(occupant)])) {
-          continue; // a worm is fought at its head only (DEVIATIONS.md "Long worms")
+          if (!(opts.allowU ?? !m.peaceful) && !conf) continue; // no ALLOW_U
+        } else if (occupant !== undefined) {
+          const mtmp2 = ctx.state.entities[String(occupant)];
+          // (not the hero standing off `heroPos`); a worm is fought at its head only
+          // (DEVIATIONS.md "Long worms")
+          if (!mtmp2?.c.monster || mtmp2.id === ctx.state.playerId || isWormTail(mtmp2)) continue;
+          // `mmflag = flag | mm_aggression(mon, mtmp2)`; a confused monster has ALLOW_ALL
+          const mm =
+            (allowM ? ALLOW_M : 0) | (conf ? ALLOW_M | ALLOW_TM : 0) | mmAggression(ctx, e, mtmp2);
+          if (mm & ALLOW_M) {
+            info |= ALLOW_M;
+            if ((mtmp2.c.monster?.tame ?? 0) > 0) {
+              if (!(mm & ALLOW_TM)) continue;
+              info |= ALLOW_TM;
+            }
+          } else {
+            // ALLOW_MDISP depends upon the defender
+            if (!(mmDisplacement(ctx, e, mtmp2) & ALLOW_MDISP)) continue;
+            info |= ALLOW_MDISP;
+          }
         }
         if (
           sanctCheck &&
@@ -676,6 +842,9 @@ export function mfndpos(
           y: ny,
           hero: isHero,
           ...(occupant !== undefined ? { mon: occupant } : {}),
+          ...(info & ALLOW_M ? { m: true as const } : {}),
+          ...(info & ALLOW_TM ? { tm: true as const } : {}),
+          ...(info & ALLOW_MDISP ? { mdisp: true as const } : {}),
           ...(harmful ? { trap: true as const } : {}),
           ...(lined ? { lined: true as const } : {}),
           ...(rockHere ? { rock: true as const } : {}),
@@ -848,7 +1017,10 @@ export interface MoveSpecialOpts {
  * on his door when every square is lined up. The hero's own square is never stepped onto (0).
  * Returns 1 moved, 0 did not, -2 died. A boulder on the chosen square is broken instead
  * (mBreakBoulder(): 1, as C's).
- * A confused one neither avoids nor approaches. ref: src/priest.c move_special() (no ALLOW_M)
+ * A confused one neither avoids nor approaches. A square where it may attack a monster (ALLOW_M:
+ * confusion, mmAggression()) is always taken, lined up or not, and the monster there attacked
+ * (m_move_aggress()); it never steps onto another monster's square. ref: src/priest.c
+ * move_special()
  */
 export function moveSpecial(ctx: Ctx, id: EntityId, heroPos: Pos, o: MoveSpecialOpts): -2 | 0 | 1 {
   const { pos } = monCount(ctx, id);
@@ -870,6 +1042,8 @@ export function moveSpecial(ctx: Ctx, id: EntityId, heroPos: Pos, o: MoveSpecial
   let niy = omy;
   let onHero = false;
   let rock = false;
+  let attack: EntityId | null = null; // ALLOW_M
+  let occupied = false;
   const shk = o.shk;
   // perhaps we cannot avoid him
   if (shk && avoid && shk.uondoor && cands.every((c) => online2(c.x, c.y, heroPos.x, heroPos.y)))
@@ -880,12 +1054,14 @@ export function moveSpecial(ctx: Ctx, id: EntityId, heroPos: Pos, o: MoveSpecial
     for (const c of cands) {
       if (!anywhere && !isRoomCell(ctx, level, c.x, c.y)) continue;
       // NOTONL: mfndpos() marks squares lined up with where the monster thinks the hero is
-      if (avoid && online2(c.x, c.y, heroPos.x, heroPos.y)) continue;
-      if ((!appr && !ctx.rng.rn2(++chcnt)) || (appr && gdist(c.x, c.y) < gdist(nix, niy))) {
+      if (avoid && online2(c.x, c.y, heroPos.x, heroPos.y) && !c.m) continue;
+      if ((!appr && !ctx.rng.rn2(++chcnt)) || (appr && gdist(c.x, c.y) < gdist(nix, niy)) || c.m) {
         nix = c.x;
         niy = c.y;
         onHero = c.hero;
         rock = c.rock === true;
+        attack = c.m ? (c.mon ?? null) : null;
+        occupied = c.mon !== undefined;
       }
     }
   };
@@ -901,7 +1077,9 @@ export function moveSpecial(ctx: Ctx, id: EntityId, heroPos: Pos, o: MoveSpecial
     mBreakBoulder(ctx, monCount(ctx, id).e, nix, niy);
     return 1;
   }
-  if (onHero) return 0;
+  // `else if (ninfo & ALLOW_M)`: "mtmp is deciding it would like to attack this turn"
+  if (attack !== null) return mMoveAggress(ctx, id, attack) === 'died' ? -2 : 1;
+  if (occupied || onHero) return 0; // `if (MON_AT(nix, niy) || u_at(nix, niy)) return 0;`
   pos.x = nix;
   pos.y = niy;
   reindex(ctx.state, ctx.state.entities[String(id)]);
@@ -1064,7 +1242,10 @@ export function shkMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos = heroPos)
  * (approach) for hostiles, -1 (flee) for fleeing monsters, 0 (wander) for peacefuls, blind
  * monsters, 10 times in 11 for one she is invisible to that should see her, and, one time in
  * three, for bats. Monsters walk to and pick up items they want (m_search_items, mpickstuff).
- * Stepping toward the wrong guess attacks whatever monster is there (m_move_aggress()). A hostile
+ * Stepping toward the wrong guess attacks whatever monster is there (m_move_aggress()), and so
+ * does stepping onto an ALLOW_M square (confusion, mmAggression()); an ALLOW_MDISP square (a Rider)
+ * is taken only when it is the nearest way (should_displace()) and moves that monster out of the
+ * way (mdisplacem()). A hostile
  * that would rather fight from afar keeps away (m_balks_at_approaching()); one that should not see
  * her but can track heads for her trail (gettrack()). Not ported: tunneling, special movers, traps.
  */
@@ -1223,8 +1404,11 @@ function mMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos): MoveStatus {
     appr === 1
   )
     appr = 0;
+  // ref: m_move(): `better_with_displacing = should_displace(mtmp, &mfp, ggx, ggy)`
+  const betterWithDisplacing = e !== undefined && shouldDisplace(ctx, e, cands, ggx, ggy);
   for (const c of cands) {
     if (avoid && c.lined) continue;
+    if (c.mon !== undefined && c.mdisp && !c.m && !betterWithDisplacing) continue;
     if (appr !== 0) {
       // ref: m_move() "mtrack" avoidance of recently visited squares
       let skip = false;
@@ -1267,6 +1451,18 @@ function mMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos): MoveStatus {
   if (chosen.hero) {
     if (ap.x === heroPos.x && ap.y === heroPos.y) return 'nothing';
     return mMoveAggress(ctx, id, chosen.mon ?? null);
+  }
+  // ref: m_move(): "The monster may attack another based on 1 of 2 conditions: 1 - It may be
+  // confused. 2 - It may mistake the monster for your (displaced) image." (ALLOW_M also comes
+  // from mm_aggression())
+  if (chosen.m && chosen.mon !== undefined) return mMoveAggress(ctx, id, chosen.mon);
+  // ref: m_move(): ALLOW_MDISP: it moves the monster there out of its way
+  if (chosen.mdisp && chosen.mon !== undefined) {
+    const mstatus = mdisplacem(ctx, id, chosen.mon, false);
+    // "[if either dies, this reports mtmp has died; is that correct?]"
+    if (mstatus & (M_ATTK.AGR_DIED | M_ATTK.DEF_DIED)) return 'died';
+    if (mstatus & M_ATTK.HIT) return 'moved';
+    return 'done';
   }
 
   // ref: m_move(): `if ((mfp.info[chi] & ALLOW_ROCK) && m_can_break_boulder(mtmp))`: the

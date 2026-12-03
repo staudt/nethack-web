@@ -80,7 +80,7 @@ import {
   upperSym,
 } from './mondata';
 import { noOfWizards, setIsWiz, WIZARD_OF_YENDOR } from './wizstate';
-import { setMspeed, setStrat, setWandExp } from './mstate';
+import { setMgenmklev, setMspeed, setStrat, setWandExp } from './mstate';
 import { setMonFemale } from './gender';
 import { setEmin } from './emin';
 import type { Aligntyp } from './aligntyp';
@@ -798,6 +798,8 @@ export function makemon(
     inQuest(ctx.state, level)
   )
     setWandExp(ctx, id);
+  // ref: makemon(): `mtmp->mgenmklev = gi.in_mklev` (mm_aggression())
+  if (opts.inMklev === true) setMgenmklev(ctx, id);
 
   // ref: makemon() switch (ptr->mlet): a mimic takes a disguise (set_mimic_sym()); snakes and
   // spiders made with the level get an object on their square and hide under it (hideunder()),

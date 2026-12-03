@@ -1,6 +1,9 @@
 // English messages for monster-vs-monster fights (ref: src/mhitm.c, src/uhitm.c mhitm_ad_*)
 export const mhitmMessagesEn: Record<string, string> = {
   'mhitm.hits': '{magr|The} hits {mdef|the}.',
+  // ref: src/mhitm.c mdisplacem()
+  'mhitm.moves_out_of_way': '{magr|The} moves {mdef|the} out of {his} way!',
+  'mhitm.tries_to_move': '{magr|The} tries to move {mdef|the} out of {his} way.',
   'mhitm.divides': '{mdef|The} divides as {magr|the} hits it!',
   'mhitm.bites': '{magr|The} bites {mdef|the}.',
   'mhitm.stings': '{magr|The} stings {mdef|the}.',

@@ -283,16 +283,21 @@ export function goodposNone(
   return goodpos(occupancy(ctx, level), x, y, null);
 }
 
-/** goodpos() for monster `who` at (x, y) of `level`. ref: src/teleport.c goodpos(x, y, mtmp, 0) */
+/**
+ * goodpos() for monster `who` at (x, y) of `level`; `allowU` (GP_ALLOW_U) lets it be the hero's
+ * square. ref: src/teleport.c goodpos(x, y, mtmp, 0)
+ */
 export function goodposMon(
   ctx: Pick<Ctx, 'state' | 'defs' | 'rng'>,
   level: Level,
   x: number,
   y: number,
   who: EntityId,
+  allowU = false,
 ): boolean {
   const o = occupancy(ctx, level);
-  return goodpos(wormRec(ctx.state, who) ? { ...o, worm: true } : o, x, y, who);
+  const o2 = allowU ? { ...o, hero: -1 } : o;
+  return goodpos(wormRec(ctx.state, who) ? { ...o2, worm: true } : o2, x, y, who);
 }
 
 /**

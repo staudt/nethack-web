@@ -46,7 +46,7 @@ import {
   type Edog,
 } from './dog';
 import { addToInventory, isWornSaddle, splitStack } from './items';
-import { M_ATTK, mattackSteed, mattackm, mondied } from './mhitm';
+import { M_ATTK, mattackSteed, mattackm, mdisplacem, mondied } from './mhitm';
 import { fleeTime, halveFleeTime, isFleeing } from './monflee';
 import { canCarry, minvent, relobj } from './mongear';
 import { monsterAttack, outOfReachUnderwater } from './combat';
@@ -60,7 +60,9 @@ import {
   mfndpos,
   monAllowU,
   postmovDoorDig,
+  shouldDisplace,
   trackAdd,
+  undesirableDisp,
   type Candidate,
 } from './monmove';
 import { tunnels } from './mdig';
@@ -594,10 +596,12 @@ function avoidSokoPushLoc(
 }
 
 /**
- * The pet's move. Under Conflict it may pick her square and attack her (mattacku), and it fights
- * other pets and peacefuls. A guardian angel (a tame minion, no pet record) eats and fetches
+ * The pet's move. Under Conflict (or confused) it may pick her square and attack her (mattacku),
+ * and it attacks peacefuls; another pet only while confused (mfndpos()'s ALLOW_TM; under
+ * Conflict fightm() does the rest). A guardian angel (a tame minion, no pet record) eats and fetches
  * nothing, stays close by choice, and under Conflict leaves her, sending hostile Angels.
- * ref: src/dogmove.c dog_move(). Not ported: leashes, whistles, displacing other monsters,
+ * A displacer pet moves a monster out of its way when that is its best way (mdisplacem()).
+ * ref: src/dogmove.c dog_move(). Not ported: leashes, whistles,
  * kicked-square avoidance, traps, ranged attacks, long worms; a target's "has it already moved
  * this turn" check (mlstmv) is skipped for the return attack.
  */
@@ -646,8 +650,11 @@ export function dogMove(ctx: Ctx, id: EntityId): DogMoveStatus {
     const cnt = cands.length;
     const cursedAt = (x: number, y: number): boolean =>
       itemsAt(ctx.defs, ctx.state, pos.level, x, y).some((o) => o.c.item?.buc === 'cursed');
+    // ref: dog_move(): every square mfndpos() gave (an occupied one has ALLOW_M or ALLOW_MDISP)
+    // without a cursed object
     let uncursedcnt = 0;
-    for (const c of cands) if (c.mon === undefined && !cursedAt(c.x, c.y)) uncursedcnt++;
+    for (const c of cands) if (!cursedAt(c.x, c.y)) uncursedcnt++;
+    const betterWithDisplacing = shouldDisplace(ctx, mon, cands, goal.x, goal.y);
     let chcnt = 0;
     const gdist = (x: number, y: number): number => dist2(x, y, goal.x, goal.y);
     let nidist = gdist(nix, niy);
@@ -662,7 +669,7 @@ export function dogMove(ctx: Ctx, id: EntityId): DogMoveStatus {
       if (leashed && dist2(nx, ny, hp.x, hp.y) > 4) continue;
       // if a guardian, try to stay close by choice
       if (!e && dist2(nx, ny, hp.x, hp.y) > 16 && dist2(nx, ny, hp.x, hp.y) >= udist) continue;
-      if (c.mon !== undefined) {
+      if (c.mon !== undefined && c.m) {
         const mtmp2 = ctx.state.entities[String(c.mon)];
         const m2 = mtmp2?.c.monster;
         if (!mtmp2 || !m2) continue;
@@ -702,6 +709,15 @@ export function dogMove(ctx: Ctx, id: EntityId): DogMoveStatus {
           if (back & M_ATTK.DEF_DIED) return 'died';
         }
         return 'done';
+      }
+      // ref: dog_move(): ALLOW_MDISP, when displacing is the better way and not undesirable
+      if (c.mon !== undefined && c.mdisp) {
+        if (betterWithDisplacing && !undesirableDisp(ctx, mon, nx, ny)) {
+          const mstatus = mdisplacem(ctx, id, c.mon, false);
+          if (mstatus & (M_ATTK.AGR_DIED | M_ATTK.DEF_DIED)) return 'died';
+          return 'nothing';
+        }
+        continue; // never onto the other monster's square
       }
       if (avoidSokoPushLoc(ctx, level, mon, hp, nx, ny)) continue;
       // ref: dog_move(): "Dog avoids harmful traps, but perhaps it has to pass one in order to

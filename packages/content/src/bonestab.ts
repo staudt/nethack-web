@@ -413,6 +413,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   mfemale: 'entity',
   mflee: 'entity',
   mfrozen: 'entity',
+  mgenmklev: 'entity', // made with its level (mstate.ts; mm_aggression())
   mintrinsics: 'entity', // mintrinsics given at death (mresist.ts)
   minvis: 'entity',
   mname: 'entity',

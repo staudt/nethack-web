@@ -16,7 +16,9 @@
 // C's `!mcansee && !mblinded`), `minvis` (invis.ts), `mux: { [monsterId]: [x, y] }` (mux/muy, kept
 // by apparxy.ts setApparxy() while the monster cannot see the hero), `mrevived: { [monsterId]: true }`
 // once it came back from a corpse, `mwandexp: { [monsterId]: true }` once it has zapped an attack
-// wand (muse.c), `mseenres: { [monsterId]: bits }` the hero's resistances it has seen (C's
+// wand (muse.c), `mgenmklev: { [monsterId]: true }` when it was made with its level (C's
+// `mgenmklev`, makemon()'s `in_mklev`: mm_aggression() keeps two level-made monsters apart),
+// `mseenres: { [monsterId]: bits }` the hero's resistances it has seen (C's
 // `seen_resistance`, M_SEEN_* bits; musestate.ts), `mstrat: { [monsterId]: MStrat }` its
 // strategy (C's `mstrategy`: the wait bits, STRAT_APPEARMSG, the covetous strategy and its goal),
 // `cham: { [monsterId]: defId }` a shapeshifter's true kind (chamstate.ts), `mfemale:
@@ -56,6 +58,7 @@ type Key =
   | 'mappear'
   | 'mrevived'
   | 'mwandexp'
+  | 'mgenmklev'
   | 'mseenres'
   | 'mflee'
   | 'mstrat'
@@ -402,6 +405,7 @@ const KEYS: readonly Key[] = [
   'mappear', // mimicstate.ts
   'mrevived',
   'mwandexp', // musestate.ts
+  'mgenmklev',
   'mseenres', // musestate.ts
   'mflee', // monflee.ts (its end-of-turn pruning misses a death in the turn the game ends)
   'mstrat',
@@ -419,6 +423,17 @@ export function hasWandExp(ctx: Pick<Ctx, 'state'>, id: EntityId): boolean {
 
 export function setWandExp(ctx: Pick<Ctx, 'state'>, id: EntityId): void {
   const t = table(ctx, 'mwandexp', true);
+  if (t) t[String(id)] = true;
+}
+
+/** `mtmp->mgenmklev`: the monster was made while its level was being made. ref: include/monst.h */
+export function isMgenmklev(ctx: Pick<Ctx, 'state'>, id: EntityId): boolean {
+  return table(ctx, 'mgenmklev', false)?.[String(id)] === true;
+}
+
+/** ref: src/makemon.c makemon(): `mtmp->mgenmklev = gi.in_mklev` */
+export function setMgenmklev(ctx: Pick<Ctx, 'state'>, id: EntityId): void {
+  const t = table(ctx, 'mgenmklev', true);
   if (t) t[String(id)] = true;
 }
 

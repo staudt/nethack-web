@@ -44,7 +44,7 @@ import { askReallyAttack, attackChecksUnseen, bloodthirsty, needsAttackConfirm }
 import { artiOf, uWieldArt } from './artistate';
 import { mapInvisible, markedUnseen, unmapInvisible } from './invis';
 import { monflee } from './monflee';
-import { clearWaitMask, isFrozen } from './mstate';
+import { clearWaitMask, isFrozen, setStoredMux, storedMux } from './mstate';
 import { canSpotMon, monNam, sensemon } from './perception';
 import { hidesUnder, isHider, isUndetected, setUndetected } from './hidestate';
 import { ceilingKey } from './read';
@@ -67,12 +67,16 @@ import { questDescentBlocked } from './questgate';
 import { isLadder, ladderArrival } from './ladder';
 import { markStairsTraversed, noteStairsArrival } from './stairs';
 import { luckOf } from './luck';
+import { meating } from './dog';
+import { goodposMon } from './teleport';
+import { minliquid } from './minliquid';
 import {
   TRAP,
   rlocMon,
   climbPit,
   findTrapAt,
   intoTrap,
+  mintrap,
   plunge,
   seenHoleHere,
   spotTrap,
@@ -87,6 +91,7 @@ import {
   setMtrapped,
   uInPit,
   uLocomotion,
+  utrap,
 } from './trapstate';
 import {
   endLevitationAtWill,
@@ -654,18 +659,92 @@ function domove(ctx: Ctx, wantDir: Dir, nopick: boolean): number {
   // ref: src/hack.c domove_attackmon_at(): "only attack if we know it's there ... or if it
   // hides_under, in which case we call do_attack() to print the Wait! message"; a ceiling
   // hider she does not sense is walked under (spoteffects() drops it on her)
+  let displaceu = false;
   if (
     vmon &&
     (!isUndetected(ctx, vmon.id) || sensemon(ctx, vmon) || hidesUnder(ctx.defs.monster(vmon.def)))
   ) {
-    const cost = doAttack(ctx, vmon, 'nh:move', to);
-    if (cost !== null) return cost;
+    // target monster might decide to switch places with you...
+    displaceu = displacerSwaps(ctx, level, vmon, from, to);
+    // if not displacing, try to attack; note that it might evade
+    if (!displaceu) {
+      const cost = doAttack(ctx, vmon, 'nh:move', to);
+      if (cost !== null) return cost;
+    }
   } else if (!vmon && markedUnseen(ctx, to.x, to.y)) {
     // ref: src/hack.c domove_fight_empty(): "remembered an 'I' && didn't use a move command"
     return fightEmpty(ctx, level, to);
   }
   // the `m` prefix asks nothing (avoid_trap_andor_region() and swim_move_danger() skip it)
+  // (a displacer swap asks no trap or cloud question and needs no steed: C's `!displaceu` block)
+  if (displaceu) return walk(ctx, dir, true, nopick, true);
   return nopick ? walk(ctx, dir, true, true) : walk(ctx, dir, false);
+}
+
+/**
+ * The displacer beast she walks into may swap places with her instead of being attacked (half
+ * the time, when it knows where she is, can move and is not eating or trapped, she is not
+ * trapped, held or riding, the diagonal is not a tight squeeze or a grid bug's, and it fits on
+ * her square). Where the monster thinks she is is its kept guess when it has one (C's mux/muy
+ * are kept only while it cannot see her here), else her square. ref: src/hack.c
+ * domove_attackmon_at() (inert until the displacer beast's row exists: m37)
+ */
+function displacerSwaps(ctx: Ctx, level: Level, mon: Entity, from: Pos, to: Pos): boolean {
+  if (mon.def !== 'nh:displacer_beast' || ctx.rng.rn2(2)) return false;
+  const mux = storedMux(ctx, mon.id) ?? from;
+  const diagonal = to.x !== from.x && to.y !== from.y;
+  return (
+    mux.x === from.x &&
+    mux.y === from.y &&
+    !(mon.c.monster?.asleep ?? false) &&
+    !isFrozen(ctx, mon.id) && // !helpless(mtmp)
+    meating(ctx, mon.id) === 0 &&
+    !isMtrapped(ctx, mon.id) &&
+    utrap(ctx) === null &&
+    ustuck(ctx) === null &&
+    !riding(ctx.state) &&
+    !(
+      diagonal &&
+      (heroForm(ctx)?.id === 'nh:grid_bug' || // NODIAG(u.umonnum)
+        (badRock(ctx, level, to.x, from.y) && badRock(ctx, level, from.x, to.y)))
+    ) &&
+    goodposMon(ctx, level, from.x, from.y, mon.id, true) // GP_ALLOW_U
+  );
+}
+
+/**
+ * The displacer beast takes her old square as she steps onto its: "The displacer beast swaps
+ * places with you..." ("Something" when she noticed nothing there), then water and traps act on
+ * it (she gets no credit or blame), then she arrives as on any step. ref: src/hack.c
+ * domove_core() `if (displaceu)`
+ */
+function displacerSwap(
+  ctx: Ctx,
+  level: Level,
+  mon: Entity,
+  from: Pos,
+  to: Pos,
+  nopick: boolean,
+): number {
+  const mp = mon.c.pos;
+  if (!mp) return 0;
+  const noticed = canSpotMon(ctx, mon) || markedUnseen(ctx, to.x, to.y);
+  mp.x = from.x;
+  mp.y = from.y;
+  reindex(ctx.state, mon);
+  ctx.emit({ type: 'moved', id: mon.id, from: to, to: from });
+  // monst still knows where hero is
+  if (storedMux(ctx, mon.id)) setStoredMux(ctx, mon.id, to);
+  ctx.emit({
+    type: 'msg',
+    key: noticed ? 'move.swaps_with_you' : 'move.something_swaps_with_you',
+    ...(noticed ? { params: { mon: monNam(ctx, mon) } } : {}),
+  });
+  if (!canSpotMon(ctx, mon)) mapInvisible(ctx, from.x, from.y);
+  // monster chose to swap places; hero doesn't get any credit or blame if something bad
+  // happens to it
+  if (!minliquid(ctx, mon)) mintrap(ctx, mon.id);
+  return stepTo(ctx, level, from, to, nopick);
 }
 
 /**
@@ -763,7 +842,13 @@ export function badRock(ctx: Ctx, level: Level, x: number, y: number): boolean {
  * ref: src/hack.c domove_core() avoid_trap_andor_region(), trapmove(), test_move(),
  * swim_move_danger() (asked before trapmove() here: DEVIATIONS "Water"), spoteffects()
  */
-function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region', nopick = false): number {
+function walk(
+  ctx: Ctx,
+  dir: Dir,
+  confirmed: boolean | 'region',
+  nopick = false,
+  displaceu = false,
+): number {
   const player = getPlayer(ctx.state);
   const pos = player.c.pos;
   if (!pos) throw new Error('Player has no position');
@@ -891,6 +976,8 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region', nopick = false)
   // attempt ends up being blocked, should training count?")
   if (check.ok) exerciseSteed(ctx);
   // test_move() still applies: no swapping diagonally through a doorway
+  if (vmon && displaceu && check.ok)
+    return smudged(ctx, level, from, to, displacerSwap(ctx, level, vmon, from, to, nopick));
   if (vmon && isSafemon(ctx, vmon) && check.ok)
     return smudged(ctx, level, from, to, swapWithPet(ctx, vmon, from, to, dir));
   if (check.ok) return smudged(ctx, level, from, to, stepTo(ctx, level, from, to, nopick));

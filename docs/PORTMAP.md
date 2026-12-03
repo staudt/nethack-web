@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-283 NetHack files, 7632 citations.
+284 NetHack files, 7651 citations.
 
 ## dat/Arc-fila.lua
 
@@ -737,6 +737,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `EBONES()`: `packages/content/src/bonesopt.ts`
 - `REPAIR_DELAY()`: `packages/content/src/shopdamage.ts`
 - `has_ebones()`: `packages/content/src/bonesopt.ts`
+
+## include/mfndpos.h
+
+- (file): `packages/content/src/monmove.ts`
 
 ## include/mhitm.h
 
@@ -2049,7 +2053,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `domove()`: `packages/content/src/actions.ts`, `packages/content/src/combat.ts`, `packages/content/src/engr.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/travel.ts`
 - `domove_attackmon_at()`: `packages/content/src/actions.ts`
 - `domove_bump_mon()`: `packages/content/src/actions.ts`
-- `domove_core()`: `packages/content/src/actions.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/run.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/travel.ts`
+- `domove_core()`: `packages/content/src/actions.ts`, `packages/content/src/boulder.en.ts`, `packages/content/src/gascloud.ts`, `packages/content/src/run.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/travel.ts`
 - `domove_fight_empty()`: `packages/content/src/actions.ts`
 - `domove_fight_web()`: `packages/content/src/actions.ts`, `packages/content/src/trap.en.ts`, `packages/content/src/web.ts`
 - `domove_swap_with_pet()`: `packages/content/src/actions.ts`
@@ -2254,7 +2258,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `m_initinv()`: `packages/content/src/mongear.ts`
 - `m_initthrow()`: `packages/content/src/mongear.ts`
 - `m_initweap()`: `packages/content/src/mongear.ts`
-- `makemon()`: `packages/content/src/generation.ts`, `packages/content/src/mkobj.ts`, `packages/content/src/mongear.ts`, `packages/content/src/wizstate.ts`, `packages/content/src/worm.ts`
+- `makemon()`: `packages/content/src/generation.ts`, `packages/content/src/mkobj.ts`, `packages/content/src/mongear.ts`, `packages/content/src/mstate.ts`, `packages/content/src/wizstate.ts`, `packages/content/src/worm.ts`
 - `makemon_rnd_goodpos()`: `packages/content/src/generation.ts`
 - `mbirth_limit()`: `packages/content/src/vanquished.ts`
 - `mkclass()`: `packages/content/src/generation.ts`
@@ -2319,6 +2323,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mattackm()`: `packages/content/src/mhitm.ts`
 - `max_passive_dmg()`: `packages/content/src/dogmove.ts`
 - `mdamagem()`: `packages/content/src/mhitm.ts`
+- `mdisplacem()`: `packages/content/src/mhitm.en.ts`, `packages/content/src/mhitm.ts`
 - `missmm()`: `packages/content/src/mhitm.ts`
 - `noises()`: `packages/content/src/mhitm.ts`
 - `paralyze_monst()`: `packages/content/src/mstate.ts`
@@ -2637,6 +2642,9 @@ whole. A missing function may still be ported under a citation this parser canno
 - `minliquid()`: `packages/content/src/minliquid.ts`
 - `minliquid_core()`: `packages/content/src/minliquid.ts`
 - `mlifesaver()`: `packages/content/src/mondeath.ts`
+- `mm_2way_aggression()`: `packages/content/src/monmove.ts`
+- `mm_aggression()`: `packages/content/src/monmove.ts`
+- `mm_displacement()`: `packages/content/src/monmove.ts`
 - `mnearto()`: `packages/content/src/bubbles.ts`, `packages/content/src/covetous.ts`, `packages/content/src/shk.ts`
 - `mnexto()`: `packages/content/src/covetous.ts`, `packages/content/src/generation.ts`
 - `mon_allowflags()`: `packages/content/src/monmove.ts`
@@ -2772,9 +2780,11 @@ whole. A missing function may still be ported under a citation this parser canno
 - `postmov()`: `packages/content/src/dogmove.ts`, `packages/content/src/door.ts`, `packages/content/src/messages.en.ts`, `packages/content/src/monmove.ts`, `packages/content/src/shapeshift.ts`
 - `release_hero()`: `packages/content/src/engulf.ts`
 - `set_apparxy()`: `packages/content/src/apparxy.ts`
+- `should_displace()`: `packages/content/src/monmove.ts`
 - `soko_allow_web()`: `packages/content/src/web.ts`
 - `stop_occupation()`: `packages/content/src/donull.ts`
 - `stuff_prevents_passage()`: `packages/content/src/chamstate.ts`
+- `undesirable_disp()`: `packages/content/src/monmove.ts`
 - `vamp_shift()`: `packages/content/src/shapeshift.ts`
 - `watch_on_duty()`: `packages/content/src/watch.ts`
 
@@ -3192,6 +3202,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/priest.c
 
+- (file): `packages/content/src/monmove.ts`
 - `angry_priest()`: `packages/content/src/peaceful.ts`
 - `findpriest()`: `packages/content/src/epri.ts`
 - `forget_temple_entry()`: `packages/content/src/epri.ts`
@@ -3204,7 +3215,6 @@ whole. A missing function may still be ported under a citation this parser canno
 - `intemple()`: `packages/content/src/priest.en.ts`, `packages/content/src/priest.ts`
 - `mk_roamer()`: `packages/content/src/priest.ts`
 - `mon_aligntyp()`: `packages/content/src/epri.ts`
-- `move_special()`: `packages/content/src/monmove.ts`
 - `newepri()`: `packages/content/src/epri.ts`
 - `p_coaligned()`: `packages/content/src/epri.ts`
 - `pri_move()`: `packages/content/src/monmove.ts`

@@ -45,7 +45,7 @@ import {
   resetSkipdrin,
   skipsDrin,
 } from './adtyping';
-import { heroSees, minvent, monWep, monWieldItem } from './mongear';
+import { heroSees, minvent, monWep, monWieldItem, whichArmor } from './mongear';
 import {
   paralyzeMonst,
   isCancelled,
@@ -54,7 +54,9 @@ import {
   isMStunned,
   isMConfused,
   mcansee,
+  clearWaitMask,
 } from './mstate';
+import { setMeating } from './dog';
 import { canSpotMon, monNam, sensemon } from './perception';
 import { monFemale, pmNameKey, setMonFemale } from './gender';
 import { msgParam } from './mname';
@@ -77,7 +79,7 @@ import { resistConflict } from './props';
 import { monPolyWhenStoned, monToStone, monstone } from './stoning';
 import { attkProtection, resistsSton, touchPetrifies } from './stonestate';
 import { canseemon, monInvisible, perceives } from './invis';
-import { isMplayer, nonliving } from './mondata';
+import { isMplayer, isRider, nonliving } from './mondata';
 import { littleToBig } from './eggstate';
 import { isGenocided } from './vanquished';
 import { isSilver, silverSearsMm } from './silver';
@@ -905,6 +907,71 @@ function monnear(a: Entity, b: Entity): boolean {
   const dy = Math.abs(p.y - q.y);
   if (a.def === 'nh:grid_bug' && dx !== 0 && dy !== 0) return false;
   return dx <= 1 && dy <= 1;
+}
+
+/**
+ * The attacker moves the defender out of its way: they trade squares (1 time in 7 it fails, as
+ * a pet does for her; a grid bug never at an angle). The defender comes out of hiding or its
+ * disguise, wakes and stops eating; moving a cockatrice without gloves (and no resistance)
+ * stones the attacker. "Death moves the jackal out of the way!" when she sees both (a Rider
+ * says "the", others their pronoun). Returns M_ATTK flags as mattackm(): HIT when they swapped.
+ * ref: src/mhitm.c mdisplacem() (a long worm is never displaced: mm_displacement() refuses one
+ * with a tail)
+ */
+export function mdisplacem(ctx: Ctx, magrId: EntityId, mdefId: EntityId, quietly: boolean): number {
+  const magr = ent(ctx, magrId);
+  const mdef = ent(ctx, mdefId);
+  // sanity checks; could matter if we unexpectedly get a long worm
+  if (!magr?.c.monster || !mdef?.c.monster || magrId === mdefId) return M_ATTK.MISS;
+  const pa = ctx.defs.monster(magr.def);
+  const pd = ctx.defs.monster(mdef.def);
+  const fp = magr.c.pos;
+  const tp = mdef.c.pos;
+  if (!fp || !tp || fp.level !== tp.level) return M_ATTK.MISS;
+  // The 1 in 7 failure below matches the chance in do_attack() for pet displacement.
+  if (!ctx.rng.rn2(7)) return M_ATTK.MISS;
+  // Grid bugs cannot displace at an angle.
+  if (pa.id === 'nh:grid_bug' && fp.x !== tp.x && fp.y !== tp.y) return M_ATTK.MISS;
+  // undetected monster becomes un-hidden if it is displaced
+  if (isUndetected(ctx, mdefId)) setUndetected(ctx, mdefId, false);
+  const ap = mApType(ctx, mdefId);
+  if (ap !== null && ap !== 'monster') seemimic(ctx, mdefId);
+  // wake up the displaced defender
+  mdef.c.monster.asleep = false;
+  clearWaitMask(ctx, mdefId);
+  setMeating(ctx, mdefId, 0); // finish_meating()
+  // You can observe monster displacement if you can see both of the monsters involved.
+  const vis = canSpotMon(ctx, magr) && canSpotMon(ctx, mdef);
+  const his = isRider(pa) ? 'the' : mhis(ctx, magr);
+  if (touchPetrifies(pd) && !resistsSton(ctx, magr) && !whichArmor(ctx, magrId, 'gloves')) {
+    if (monPolyWhenStoned(ctx, magr)) {
+      monToStone(ctx, magr);
+      return M_ATTK.HIT; // no damage during the polymorph
+    }
+    if (!quietly && canSpotMon(ctx, magr)) {
+      if (vis)
+        say(ctx, 'mhitm.tries_to_move', { magr: monNam(ctx, magr), mdef: monNam(ctx, mdef), his });
+      say(ctx, 'stone.mon_turns_x', { mon: monNam(ctx, magr) });
+    }
+    const tame = (magr.c.monster.tame ?? 0) > 0;
+    monstone(ctx, magr);
+    if (alive(ctx, magrId)) return M_ATTK.HIT; // lifesaved
+    if (tame && !vis) say(ctx, 'stone.peculiarly_sad');
+    return M_ATTK.AGR_DIED;
+  }
+  const from = { x: fp.x, y: fp.y };
+  const to = { x: tp.x, y: tp.y };
+  fp.x = to.x;
+  fp.y = to.y;
+  tp.x = from.x;
+  tp.y = from.y;
+  reindex(ctx.state, magr);
+  reindex(ctx.state, mdef);
+  ctx.emit({ type: 'moved', id: magrId, from, to });
+  ctx.emit({ type: 'moved', id: mdefId, from: to, to: from });
+  if (vis && !quietly)
+    say(ctx, 'mhitm.moves_out_of_way', { magr: monNam(ctx, magr), mdef: monNam(ctx, mdef), his });
+  return M_ATTK.HIT;
 }
 
 /**

@@ -37,6 +37,9 @@ export const boulderMessagesEn: Record<string, string> = {
   'boulder.squeeze_against': 'You squeeze yourself against the boulder.',
   'boulder.in_your_way': 'There is a boulder in your way.',
   'move.pardon_me': 'Pardon me, {mon}.',
+  // ref: src/hack.c domove_core() displaceu (YMonnam(), or Something unnoticed)
+  'move.swaps_with_you': '{mon|The} swaps places with you...',
+  'move.something_swaps_with_you': 'Something swaps places with you...',
   'move.right_into': 'You move right into {mon|the}.',
   'boulder.wont_roll_diagonally': "{what|The} won't roll diagonally on this {surface}.",
   'boulder.plugs_hole': '{what|The} falls into and plugs a hole in the {surface}!',

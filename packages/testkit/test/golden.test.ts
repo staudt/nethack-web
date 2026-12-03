@@ -61,7 +61,10 @@ const CHANGED_MESSAGE =
 // amulet shuffle; the old hash with the four rows removed), and after m32 step 8 (the can of
 // grease's row moves mkobj()'s tool draws; the old hash with the row removed), and after m33
 // step 6 (the per-item "Fire" readies the stack into the quiver first; the old hash with the
-// readying gated off).
+// readying gated off), and after m34 step 5 (mm_aggression(): a randomly made kobold zombie
+// attacks a randomly made kobold on DL1 at turn 381, and the `mgenmklev` table of level-made
+// monsters is in state; the old hash with mm_aggression(), confusion's ALLOW_M and the table
+// gated off).
 // Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 
