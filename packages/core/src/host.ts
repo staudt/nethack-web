@@ -1,6 +1,7 @@
 import { characterChoices, welcomeParams } from './character';
 import { createEngine, type Engine, type EngineOptions } from './engine';
 import { stateHash } from './hash';
+import { resolveOptions } from './options';
 import type { BonesFile, BonesIO } from './types/bones';
 import type { Json } from './types/common';
 import type { GameEvent } from './types/event';
@@ -11,11 +12,15 @@ import type { GameState, StepResult } from './types/state';
 import type { ViewSnapshot } from './types/view';
 import { applyUpdate, buildSnapshot, diffSnapshot } from './view';
 
+/** m33: a replay's `options`, only when some are set. */
+const withOptions = (o: Record<string, Json>): { options?: Record<string, Json> } =>
+  Object.keys(o).length > 0 ? { options: o } : {};
+
 export interface Host {
   handle(msg: ToCore): void;
 }
 
-const QUERIES = ['describe', 'actionsFor', 'pathTo', 'trapAt'] as const;
+const QUERIES = ['describe', 'actionsFor', 'pathTo', 'trapAt', 'options'] as const;
 
 /** Worker-side protocol handler. Pure: the caller wires `post` to postMessage. */
 export function createHost(
@@ -107,6 +112,7 @@ export function createHost(
           width: msg.width,
           height: msg.height,
           ...(msg.character !== undefined ? { character: msg.character } : {}),
+          ...(msg.options !== undefined ? { options: msg.options } : {}),
         });
         const player = state.entities[String(state.playerId)]?.c.player;
         if (!player) throw new Error('New game has no player');
@@ -120,6 +126,7 @@ export function createHost(
             mods: state.mods.map((m) => ({ ...m })),
             character: { ...player },
             actions: [],
+            ...withOptions(resolveOptions(engine.registry, msg.options)),
           },
         };
         sendFull(state, events);

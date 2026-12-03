@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { characterChoices, loadMods } from '@nh/core';
+import { characterChoices, loadMods, type OptionView } from '@nh/core';
 import { messagesEn, vanillaMod } from '@nh/content';
 import { translate, type MenuEntry } from '@nh/ui';
 import {
@@ -11,6 +11,8 @@ import {
   openOptions,
   runmodeDelay,
   saveOptions,
+  setGamePref,
+  withGamePrefs,
   type ClientOptions,
   type OptionsDeps,
 } from '../src/options';
@@ -244,5 +246,73 @@ describe('options sheet', () => {
     m.tap('Alignment');
     m.tap('ask each game');
     expect(m.opts()).toEqual({ role: 'nh:role_wizard', race: 'nh:race_elf', gender: 'female' });
+  });
+});
+
+describe('m33 game option preferences', () => {
+  const bits: OptionView = {
+    id: 'op:bits',
+    labelKey: 'o.bits',
+    kind: 'set',
+    choices: ['x', 'y'].map((value) => ({ value, labelKey: value })),
+    when: 'game',
+    default: ['x'],
+    value: ['x'],
+  };
+  const pet: OptionView = {
+    id: 'op:pet',
+    labelKey: 'o.pet',
+    kind: 'choice',
+    choices: ['cat', 'dog'].map((value) => ({ value, labelKey: value })),
+    when: 'new',
+    default: 'cat',
+    value: 'cat',
+  };
+
+  test('stored and read back as JSON; unknown ids kept; a broken field reads as none', () => {
+    const s = mem();
+    const game = { 'op:pet': 'dog', 'wiz:only': [1, 2] };
+    saveOptions(s, { name: 'Val', game });
+    expect(loadOptions(s)).toEqual({ name: 'Val', game });
+    for (const bad of ['[1]', '"x"', '{"nocolon": 1}', '{}']) {
+      s.data[OPTIONS_KEY] = `{"version":1,"game":${bad}}`;
+      expect(loadOptions(s)).toEqual({});
+    }
+  });
+
+  test('a preference is set away from the default and removed at the default', () => {
+    const a = setGamePref({ name: 'Val' }, pet, 'dog');
+    expect(a).toEqual({ name: 'Val', game: { 'op:pet': 'dog' } });
+    const b = setGamePref(a, bits, ['x', 'y']);
+    expect(b.game).toEqual({ 'op:pet': 'dog', 'op:bits': ['x', 'y'] });
+    expect(setGamePref(setGamePref(b, pet, 'cat'), bits, ['x'])).toEqual({ name: 'Val' });
+  });
+
+  test("the title's sheet shows valid preferences over the defaults", () => {
+    const views = withGamePrefs([bits, pet], { 'op:pet': 'dog', 'op:bits': ['q'], 'op:x': 1 });
+    expect(views.map((v) => v.value)).toEqual([['x'], 'dog']);
+    expect(withGamePrefs([bits], undefined)).toEqual([bits]);
+  });
+
+  test('Options gains a Game options row when the app gives one', () => {
+    const sheets: { title: string; entries: MenuEntry[] }[] = [];
+    const gameOptions = vi.fn();
+    const d: OptionsDeps = {
+      showText: (title, entries) => void sheets.push({ title, entries }),
+      askText: vi.fn(() => Promise.resolve(null)),
+      get: () => ({}),
+      set: vi.fn(),
+      layout: 'numpad',
+      switchLayout: vi.fn(),
+      resetZoom: vi.fn(),
+      gameOptions,
+    };
+    openOptions(d);
+    const row = sheets[0]?.entries.find((e) => e.label === 'Game options');
+    row?.run();
+    expect(gameOptions).toHaveBeenCalledOnce();
+    // its back reopens Options
+    (gameOptions.mock.calls[0] as [() => void])[0]();
+    expect(sheets.map((x) => x.title)).toEqual(['Options', 'Options']);
   });
 });

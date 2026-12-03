@@ -42,6 +42,7 @@ import { injectStyles } from './styles';
 import { statusLines } from './status';
 import { playEnd, type Disclose, type EndEntry, type EndSummary } from './gameover';
 import { openHelp } from './help';
+import { openOptionsSheet, type OptionsSheetSpec } from './options';
 
 /**
  * Delay before the UI sends `continue` for the next move of a travel, run or meal, so the hero is
@@ -161,6 +162,11 @@ export interface Ui {
    * trimmed text, at most `maxLength` characters, or null on Cancel.
    */
   askText(title: string, initial: string, maxLength: number): Promise<string | null>;
+  /**
+   * m33: the game options sheet (any mod's options, from `CoreQuery.options()` or
+   * `CharacterChoices.options`): each change goes to `spec.set`; Close runs `spec.onClose`.
+   */
+  showOptions(spec: OptionsSheetSpec): void;
   /** Device options, applied at once: the run speed's step delay, what the end discloses. */
   configure(o: { stepDelayMs?: number; disclose?: Disclose }): void;
   /** Back to the normal zoom (not fitted, not pinched), remembered. */
@@ -1078,6 +1084,31 @@ export function createUi(opts: UiOptions): Ui {
     promptId = p.id;
   };
 
+  const askText = (title: string, initial: string, maxLength: number): Promise<string | null> => {
+    return new Promise((resolve) => {
+      if (destroyed) {
+        resolve(null);
+        return;
+      }
+      showSheet((onClose) =>
+        openTextPrompt(root, {
+          title,
+          initial,
+          maxLength,
+          okLabel: t('ui.text.ok'),
+          cancelLabel: t('ui.cancel'),
+          onSubmit: resolve,
+          onCancel: () => resolve(null),
+          onClose: () => {
+            onClose();
+            // replaced by another sheet: no answer (a submit resolves first, synchronously)
+            queueMicrotask(() => resolve(null));
+          },
+        }),
+      );
+    });
+  };
+
   return {
     api,
     update(view, events, prompt, continuing = false) {
@@ -1128,29 +1159,34 @@ export function createUi(opts: UiOptions): Ui {
     showText(title, entries, onClose) {
       if (!destroyed) showModal(title, entries, t('ui.close'), undefined, onClose);
     },
-    askText(title, initial, maxLength) {
-      return new Promise((resolve) => {
-        if (destroyed) {
-          resolve(null);
-          return;
-        }
-        showSheet((onClose) =>
-          openTextPrompt(root, {
-            title,
-            initial,
-            maxLength,
-            okLabel: t('ui.text.ok'),
-            cancelLabel: t('ui.cancel'),
-            onSubmit: resolve,
-            onCancel: () => resolve(null),
-            onClose: () => {
-              onClose();
-              // replaced by another sheet: no answer (a submit resolves first, synchronously)
-              queueMicrotask(() => resolve(null));
-            },
-          }),
-        );
-      });
+    askText,
+    showOptions(spec) {
+      if (destroyed) return;
+      openOptionsSheet(
+        {
+          showText: (title, entries, onClose) =>
+            void showModal(title, entries, t('ui.close'), undefined, onClose),
+          askText,
+          checklist: (title, rows, done) =>
+            void showSheet((onClose) =>
+              openChecklist(root, {
+                title,
+                options: rows.map((r) => ({ label: r.label, checked: r.checked })),
+                confirmLabel: t('ui.confirm'),
+                cancelLabel: t('ui.cancel'),
+                onConfirm: (chosen) => {
+                  const on = rows.map(() => false);
+                  for (const c of chosen) on[c.index] = true;
+                  done(on);
+                },
+                onCancel: () => done(null),
+                onClose,
+              }),
+            ),
+          t: (key) => t(key),
+        },
+        spec,
+      );
     },
     configure(o) {
       if (o.stepDelayMs !== undefined) stepDelayMs = Math.max(0, o.stepDelayMs);

@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-282 NetHack files, 7423 citations.
+283 NetHack files, 7431 citations.
 
 ## dat/Arc-fila.lua
 
@@ -995,6 +995,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `WEAPON()`: `packages/content/src/objects.ts`
 - `WEPTOOL()`: `packages/content/src/objects.ts`
 
+## include/optlist.h
+
+- (file): `packages/core/src/options.ts`, `packages/core/src/types/mod.ts`
+
 ## include/permonst.h
 
 - (file): `packages/core/src/types/mod.ts`
@@ -1353,7 +1357,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/cmd.c
 
-- (file): `packages/app/src/keys.ts`, `packages/content/src/actions.ts`, `packages/content/src/dosit.ts`, `packages/content/src/engrave.ts`, `packages/content/src/quit.ts`, `packages/content/src/wizard/index.ts`, `packages/ui/src/host.ts`
+- (file): `packages/app/src/keys.ts`, `packages/app/src/main.ts`, `packages/content/src/actions.ts`, `packages/content/src/dosit.ts`, `packages/content/src/engrave.ts`, `packages/content/src/quit.ts`, `packages/content/src/wizard/index.ts`, `packages/ui/src/host.ts`
 - `NHKF_GETPOS_VALID_NEXT()`: `packages/ui/src/getpos.ts`
 - `commands_init()`: `packages/app/src/keys.ts`
 - `confdir()`: `packages/content/src/dig.ts`, `packages/content/src/hackmove.ts`
@@ -2932,8 +2936,9 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/options.c
 
-- (file): `packages/app/src/options.ts`
+- (file): `packages/app/src/options.ts`, `packages/core/src/options.ts`, `packages/core/src/types/mod.ts`
 - `def_inv_order()`: `packages/content/src/disclose.ts`, `packages/ui/src/inventory.ts`
+- `doset()`: `packages/core/src/engine.ts`, `packages/core/src/types/action.ts`, `packages/ui/src/options.ts`
 
 ## src/pager.c
 

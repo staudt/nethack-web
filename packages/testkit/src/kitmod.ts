@@ -112,3 +112,88 @@ export const specialStartMod: Mod = {
     );
   },
 };
+
+const kitChoices = (...v: string[]): { value: string; labelKey: string }[] =>
+  v.map((value) => ({ value, labelKey: `kit.opt.${value}` }));
+
+/**
+ * m33: a game mod for tests of the options channel: one option of each kind (bool, choice, set,
+ * text, int) and a new-game-only one, through the public mod API. `kit:echo` (a self command)
+ * reports the bool's value as a message (`kit.echo`, `{ on }`), so a test sees an option reach
+ * game logic; changing the text option says `kit.renamed`.
+ */
+export const optionsKitMod: Mod = {
+  id: 'kit',
+  version: '1',
+  register(api) {
+    api.defineOption({
+      id: 'kit:flag',
+      labelKey: 'kit.opt.flag',
+      kind: 'bool',
+      default: false,
+      when: 'game',
+    });
+    api.defineOption({
+      id: 'kit:mode',
+      labelKey: 'kit.opt.mode',
+      section: 'kit.section',
+      kind: 'choice',
+      choices: kitChoices('a', 'b', 'c'),
+      default: 'a',
+      when: 'game',
+    });
+    api.defineOption({
+      id: 'kit:bits',
+      labelKey: 'kit.opt.bits',
+      section: 'kit.section',
+      kind: 'set',
+      choices: kitChoices('x', 'y', 'z'),
+      default: ['x'],
+      when: 'game',
+    });
+    api.defineOption({
+      id: 'kit:name',
+      labelKey: 'kit.opt.name',
+      kind: 'text',
+      maxLength: 8,
+      default: 'kit',
+      when: 'game',
+      changed: (ctx, value) =>
+        ctx.emit({ type: 'msg', key: 'kit.renamed', params: { name: String(value) } }),
+    });
+    api.defineOption({
+      id: 'kit:limit',
+      labelKey: 'kit.opt.limit',
+      kind: 'int',
+      min: 0,
+      max: 9,
+      default: 5,
+      when: 'game',
+    });
+    api.defineOption({
+      id: 'kit:pet',
+      labelKey: 'kit.opt.pet',
+      kind: 'choice',
+      choices: kitChoices('cat', 'dog'),
+      default: 'cat',
+      when: 'new',
+    });
+    api.defineAction({
+      id: 'kit:echo',
+      labelKey: 'kit.echo',
+      handles: 'mod',
+      offer: (_ctx, t) =>
+        t.kind === 'self'
+          ? [{ action: { type: 'mod', action: 'kit:echo' }, labelKey: 'kit.echo' }]
+          : [],
+      perform(ctx) {
+        ctx.emit({
+          type: 'msg',
+          key: 'kit.echo',
+          params: { on: ctx.option('kit:flag') === true ? 1 : 0 },
+        });
+        return 0;
+      },
+    });
+  },
+};

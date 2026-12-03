@@ -5,6 +5,7 @@ import type { DefId, Params } from './types/common';
 import { PL_NAME_MAX, type Alignment, type Character, type Gender } from './types/entity';
 import type { RaceDef, Registry, RoleDef } from './types/mod';
 import type { CharacterChoices } from './types/protocol';
+import { optionViews } from './options';
 
 type RoleLike = Pick<RoleDef, 'id' | 'races' | 'genders' | 'aligns'>;
 type RaceLike = Pick<RaceDef, 'id' | 'genders' | 'aligns'>;
@@ -151,6 +152,7 @@ export function characterChoices(registry: Registry): CharacterChoices {
       genders: [...r.genders],
       aligns: [...r.aligns],
     })),
+    options: optionViews(registry, null),
   };
 }
 

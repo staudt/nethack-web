@@ -3,7 +3,7 @@ import type { DefId, EntityId, Glyph, Json, LevelId, Msg, Pos } from './common';
 import type { Alignment, ArmorSlot, Dice, Entity, Gender } from './entity';
 import type { GameEvent } from './event';
 import type { Level, LevelRef, Trap } from './level';
-import type { ActionOffer, CoreQuery, Target } from './query';
+import type { ActionOffer, CoreQuery, OptionKind, Target } from './query';
 import type { Rng } from './rng';
 import type { GameOver, GameState } from './state';
 import type { Prompt } from './prompt';
@@ -1123,6 +1123,44 @@ export interface TimerDef {
   fire(ctx: Ctx, data: Json): void;
 }
 
+/**
+ * m33: a game option (NetHack's `flags`/`iflags` that change play: autopickup, fruit, pettype).
+ * Its value lives in `GameState.options` only while it differs from `default`; game logic reads
+ * it with `ctx.option()`. Values by kind: bool a boolean, choice one of `choices`' values, set an
+ * array of distinct `choices` values (kept sorted), text a string of at most `maxLength`
+ * characters, int an integer within `min`..`max`. ref: include/optlist.h; src/options.c
+ */
+export interface OptionDef {
+  id: DefId;
+  /** The sheet's label ('option.nh:autopickup'). */
+  labelKey: string;
+  /** The sheet's one-line description (C's optlist text). */
+  helpKey?: string;
+  /** The sheet's group key (C's Behavior, General, Advanced...). */
+  section?: string;
+  kind: OptionKind;
+  /** choice and set: the values and their labels (required for them, not allowed otherwise). */
+  choices?: { value: string; labelKey: string }[];
+  /** int: the bounds (inclusive). */
+  min?: number;
+  max?: number;
+  /** text: the longest value. */
+  maxLength?: number;
+  default: Json;
+  /** 'game': settable any time (C's set_in_game); 'new': only at new game (C's set_gameview). */
+  when: 'game' | 'new';
+  /**
+   * Extra validation after the kind's own: the value to keep (it may rewrite it), or null to
+   * refuse it. Must be deterministic and must not touch the state.
+   */
+  normalize?(value: Json): Json | null;
+  /**
+   * After a change in play (the `option` action or `ctx.setOption()`, not at new game) that moved
+   * the value: fruit's fruitadd(). May emit messages; takes no time.
+   */
+  changed?(ctx: Ctx, value: Json, old: Json): void;
+}
+
 export interface Ctx {
   readonly state: GameState;
   rng: Rng;
@@ -1159,6 +1197,14 @@ export interface Ctx {
   /** Stops a multi-turn action after the current step. */
   interrupt(): void;
   endGame(over: GameOver): void;
+  /** m33: option `id`'s value in this game (its default unless set); throws for an unknown id. */
+  option(id: DefId): Json;
+  /**
+   * m33: sets a game option as the `option` action does (validated against its def: an unknown
+   * id, a `when: 'new'` option or a bad value throws; the default removes the setting; the
+   * def's `changed()` runs when the value moved). For mod commands that toggle an option (`@`).
+   */
+  setOption(id: DefId, value: Json): void;
   /**
    * m31: the payload of bones file `key` when the engine's bones source has one this game can
    * use (the bones format, this `SAVE_VERSION` and exactly this game's mod list), else null. The
@@ -1255,6 +1301,8 @@ export interface ModApi {
   /** m27: themed rooms for the dungeons that name them (`DungeonDef.themeRooms`). */
   defineThemeRooms(d: ThemeRoomsDef): void;
   defineSymset(d: SymsetDef): void;
+  /** m33: a game option (shown on the options sheet, stored in `GameState.options`). */
+  defineOption(d: OptionDef): void;
   /** Replaces the item namer; the last mod to set it wins. */
   setItemNamer(fn: ItemNamer): void;
   on<K extends HookName>(hook: K, fn: Hooks[K], opts?: HookOptions): void;
@@ -1306,6 +1354,11 @@ export interface Registry {
   symset(id: DefId): SymsetDef;
   /** In registration order. */
   readonly symsets: readonly SymsetDef[];
+  /** m33: a registered option (throws for an unknown id). */
+  option(id: DefId): OptionDef;
+  hasOption(id: DefId): boolean;
+  /** m33: in registration order. */
+  readonly options: readonly OptionDef[];
   /** Names an item with the active namer (a default one if no mod set it). */
   itemName(state: Readonly<GameState>, item: Entity): Msg;
   /** In registration order. */

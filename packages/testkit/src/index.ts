@@ -24,4 +24,4 @@ export {
 } from './invariants';
 export { boulderPushesSince, boulderSnapshot, setSoakFinalCheck, soak } from './soak';
 export type { BoulderSnapshot, SoakOptions, SoakResult, SoakViolation } from './soak';
-export { branchStartMod, soakKitMod, specialStartMod } from './kitmod';
+export { branchStartMod, optionsKitMod, soakKitMod, specialStartMod } from './kitmod';

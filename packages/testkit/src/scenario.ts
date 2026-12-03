@@ -25,6 +25,7 @@ import {
   type GameEvent,
   type GameOver,
   type GameState,
+  type Json,
   type Level,
   type Mod,
   type PlayerAction,
@@ -189,6 +190,8 @@ export interface ScenarioOptions {
   character?: Partial<Character>;
   /** m31: where the games find bones files (default: none, so they never find any). */
   bones?: BonesSource;
+  /** m33: the games' new-game options (default: none, every option at its default). */
+  options?: Record<string, Json>;
 }
 
 const SCENARIO_SEED = 1;
@@ -250,7 +253,8 @@ export function runScenario(
   for (const [k, v] of Object.entries(opts.legend ?? {})) if (v !== undefined) legend[k] = v;
   const engine = createEngine(mods, opts.bones ? { bones: opts.bones } : {});
   const character = opts.character !== undefined ? { character: opts.character } : {};
-  let state = engine.newGame({ seed: SCENARIO_SEED, ...character }).state;
+  const options = opts.options !== undefined ? { options: opts.options } : {};
+  let state = engine.newGame({ seed: SCENARIO_SEED, ...character, ...options }).state;
   let events: GameEvent[] = [];
   let step = 0;
 
@@ -417,7 +421,7 @@ export function runScenario(
 
   const s: ScenarioBuilder = {
     seed(n) {
-      state = engine.newGame({ seed: n, ...character }).state;
+      state = engine.newGame({ seed: n, ...character, ...options }).state;
       events = [];
     },
     monster(def, pos, o) {

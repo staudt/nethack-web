@@ -5,10 +5,26 @@
 // `race`, `gender`, `align`, `bones`). The movement keys (`nh.keys`, keys.ts) and the zoom (`nh.zoom`,
 // the UI's) keep their own storage keys.
 //
+// m33: `game` keeps the player's game options (core OptionDefs, by id) as preferences: every new
+// game is sent them (`new.options`; the core drops what it does not know), and an in-game change
+// becomes the preference too (plan m33 Q3). Unknown ids are kept, so a wizard-only option
+// survives a normal game.
+//
 // Storage: localStorage `nh.options` = { version: 1, name?, runmode?, disclose?, role?, race?,
-// gender?, align?, bones? }. Reading never throws: missing, broken or unknown data reads as the defaults,
-// field by field.
-import { PL_NAME_MAX, type Alignment, type CharacterChoices, type Gender } from '@nh/core';
+// gender?, align?, bones?, game? }. Reading never throws: missing, broken or unknown data reads as
+// the defaults, field by field.
+import {
+  PL_NAME_MAX,
+  canonicalJson,
+  checkOptionValue,
+  type Alignment,
+  type CharacterChoices,
+  type DefId,
+  type Gender,
+  type Json,
+  type OptionDef,
+  type OptionView,
+} from '@nh/core';
 import type { Disclose, KeyLayout, MenuEntry } from '@nh/ui';
 
 /** C's runmode values (flags.runmode RUN_TPORT, RUN_LEAP, RUN_STEP, RUN_CRAWL). */
@@ -28,6 +44,8 @@ export interface ClientOptions {
    * the games no bones files and stores none (the game's own draws happen either way).
    */
   bones?: boolean;
+  /** m33: game option preferences by option id (only the ones set away from the default). */
+  game?: Record<string, Json>;
 }
 
 /** The character options, in the Options sheet's order. */
@@ -85,7 +103,43 @@ export function loadOptions(s: Pick<Storage, 'getItem'> | null): ClientOptions {
     ...(isGender(o['gender']) ? { gender: o['gender'] } : {}),
     ...(isAlign(o['align']) ? { align: o['align'] } : {}),
     ...(typeof o['bones'] === 'boolean' ? { bones: o['bones'] } : {}),
+    ...gamePrefs(o['game']),
   };
+}
+
+/** The stored game preferences: a plain object of JSON values, else none. */
+function gamePrefs(v: unknown): { game?: Record<string, Json> } {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return {};
+  const out: Record<string, Json> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>))
+    if (/^[^:]+:[^:]+$/.test(k) && x !== undefined) out[k] = x as Json;
+  return Object.keys(out).length > 0 ? { game: out } : {};
+}
+
+/**
+ * The options as the title's sheet shows them: each option's preference where it has a valid
+ * one, else its default.
+ */
+export function withGamePrefs(
+  views: readonly OptionView[],
+  game: Readonly<Record<string, Json>> | undefined,
+): OptionView[] {
+  return views.map((v) => {
+    if (!game || !Object.hasOwn(game, v.id)) return v;
+    const kept = checkOptionValue(v as unknown as OptionDef, game[v.id]);
+    return kept === null ? v : { ...v, value: kept };
+  });
+}
+
+/** `o` with option `view`'s preference set to `value` (removed when it is the default). */
+export function setGamePref(o: ClientOptions, view: OptionView, value: Json): ClientOptions {
+  const game: Record<DefId, Json> = { ...(o.game ?? {}) };
+  if (canonicalJson(value) === canonicalJson(view.default)) delete game[view.id];
+  else game[view.id] = value;
+  const next: ClientOptions = { ...o };
+  if (Object.keys(game).length > 0) next.game = game;
+  else delete next.game;
+  return next;
 }
 
 /** The character options as words for the menus' parser (`prefsFromWords()`). */
@@ -161,6 +215,8 @@ export interface OptionsDeps {
   character?: { choices: CharacterChoices; t(key: string): string };
   /** Saves the game, remembers the other layout and reloads (keys are bound at start-up). */
   switchLayout(): void;
+  /** m33: opens the game options sheet; `back` reopens Options. Without it the row is left out. */
+  gameOptions?(back: () => void): void;
   resetZoom(): void;
 }
 
@@ -238,6 +294,9 @@ export function openOptions(d: OptionsDeps, onClose?: () => void): void {
         ),
     },
     ...(d.character ? characterRows(d, d.character, again) : []),
+    ...(d.gameOptions
+      ? [{ label: 'Game options', run: () => d.gameOptions?.(again) } satisfies MenuEntry]
+      : []),
     {
       // ref: doc/Guidebook `bones`
       label: `Bones files: ${bones}`,

@@ -4,7 +4,7 @@ import type { DefId, Json, ModRef } from './common';
 import type { Alignment, Character, Gender } from './entity';
 import type { GameEvent } from './event';
 import type { Prompt } from './prompt';
-import type { CoreQuery } from './query';
+import type { CoreQuery, OptionView } from './query';
 import type { ViewUpdate } from './view';
 import type { GameState } from './state';
 
@@ -19,6 +19,11 @@ export interface Replay {
    */
   character: Character;
   actions: PlayerAction[];
+  /**
+   * m33: the game options the game started with (the valid new-game options away from their
+   * defaults, as `GameState.options` held them before the first action); absent when none.
+   */
+  options?: Record<DefId, Json>;
   /**
    * m31: every bones file the game read, in order (a copy of each as it was read); a replay is
    * run with these as its bones source, so it reproduces without the device. Absent when none.
@@ -49,11 +54,13 @@ export interface RaceChoice {
 export interface CharacterChoices {
   roles: RoleChoice[];
   races: RaceChoice[];
+  /** m33: the game options in registration order, each with its default as its value. */
+  options: OptionView[];
 }
 
 export interface SaveFile {
   format: 'nh-ts';
-  version: 12;
+  version: 13;
   mods: ModRef[];
   state: GameState;
   replay: Replay;
@@ -73,6 +80,11 @@ export type ToCore =
       character?: Partial<Character>;
       /** m31: the device's bones files (the pool the game may find them in); none when left out. */
       bones?: BonesFile[];
+      /**
+       * m33: game options for the new game (the device's preferences), by option id; an unknown
+       * id or a bad value is dropped (a stale preference never blocks a game).
+       */
+      options?: Record<DefId, Json>;
     }
   /** Asks for the character menus' data; answered by `choices` with the same id, game or not. */
   | { t: 'choices'; id: number }

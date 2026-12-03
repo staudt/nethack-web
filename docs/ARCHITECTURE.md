@@ -38,7 +38,7 @@ interface ModRef {
 }
 
 interface GameState {
-  version: 8;
+  version: 13;
   seed: number;
   turn: number;
   nextEntityId: number;
@@ -58,6 +58,7 @@ interface GameState {
   visible: number[]; // sorted cell indices visible to the player now
   timers: Timer[]; // { at, seq, kind: DefId, data: Json }; sorted by (at, seq)
   modData: Record<string, Json>; // per-mod persistent data, keyed by mod id
+  options: Record<DefId, Json>; // m33: game options set away from their defaults (absent id = the OptionDef's default); see Mods, Options
   gameOver: { kind: 'died' | 'escaped' | 'quit'; killer: string; turn: number; depth: number; level: number } | null;
   pendingPrompt: { prompt: Prompt; handler: DefId; data: Json } | null; // next action must answer it
   occupation: { action: PlayerAction; data: Json } | null; // multi-turn action in progress (travel, run, eating)
@@ -399,6 +400,7 @@ type PlayerAction =
   | { type: 'search' }
   | { type: 'answer'; promptId: string; value: Json } // prompt reply
   | { type: 'continue' } // performs the next move of state.occupation (no-op without one)
+  | { type: 'option'; id: DefId; value: Json } // m33: sets a game option; engine-handled, zero time (see Mods, Options)
   | { type: 'mod'; action: DefId; args?: Json }; // mod-defined action
 
 interface StepResult {
@@ -607,6 +609,7 @@ interface ModApi {
   defineDungeon(d: DungeonDef): void; // see Dungeons
   defineLevel(d: LevelDef): void; // see Level definitions
   defineSymset(d: SymsetDef): void; // m21: see View boundary, Symbol sets
+  defineOption(d: OptionDef): void; // m33: a game option, see Options below
   setItemNamer(fn: ItemNamer): void; // the last mod to set it wins; core has a plain default
   on<K extends keyof Hooks>(hook: K, fn: Hooks[K], opts?: { priority?: number }): void;
 }
@@ -645,8 +648,12 @@ interface Ctx {
   endGame(over: GameOver): void; // runs the beforeGameOver hooks first; the caller checks state.gameOver afterwards
   loadBones(key: string, opts?: { keep?: boolean }): Json | null; // m31: a usable bones file's payload, recorded; see Worker protocol
   saveBones(key: string, build: (ctx: Ctx) => Json | null, opts?: { replace?: boolean }): void; // m31: build on a throwaway copy of the state
+  option(id: DefId): Json; // m33: the option's value in this game (its default unless set); throws for an unknown id
+  setOption(id: DefId, value: Json): void; // m33: as the option action (validated; the default removes the setting; runs changed())
 }
 ```
+
+**Options (m33 step 1, plan Q1/Q2).** NetHack's game-side `flags`/`iflags` (autopickup, fruit, pettype...) are core data with mod rules. A mod registers an `OptionDef { id, labelKey, helpKey?, section?, kind: 'bool' | 'choice' | 'set' | 'text' | 'int', choices?, min?, max?, maxLength?, default, when: 'game' | 'new', normalize?, changed? }` (`defineOption`; `registry.option(id)`, `hasOption`, `options` in registration order). `loadMods` checks the id's namespace, the kind, that `choices` (distinct non-empty values) are given exactly for choice and set, `min`/`max` only for int (`min <= max`), `maxLength` only for text, and that the default is a valid value of its own kind (a set's default is kept sorted). Values by kind: a boolean; one of the choices' values; an array of distinct choice values, kept sorted; a string of at most `maxLength` characters; an integer within `min`..`max`; then the def's `normalize()` may rewrite or refuse it (`checkOptionValue()`). `GameState.options` holds only the values away from the defaults; game logic reads `ctx.option(id)`. They are set three ways. (1) **At new game**: `NewGameOptions.options` and the protocol's `new.options` (the device's preferences); `resolveOptions()` keeps the known ids with valid values that differ from the default and drops the rest silently (a stale preference never blocks a game); they are in the state before the `newGame` hooks run and the replay records them (`Replay.options`, absent when none). (2) **The `option` action** `{ type: 'option', id, value }`: handled by the engine (no `ActionDef` may handle it), it throws for an unknown id, a `when: 'new'` option or a refused value (the host answers `error` and records nothing), stores the value (the default removes the key), runs `changed(ctx, value, old)` when the value moved, ends an occupation like any action, and takes no time: no hooks, no energy, no monster moves, the turn does not advance (C's `doset()` is ECMD_OK). It is recorded in the replay like any action. Like `answer` and `continue` it is not an `actionsFor` offer: the options sheet is its touch surface (rule 6). (3) **`ctx.setOption(id, value)`**, the same checks, for mod commands that toggle an option (C's `@`). The ui lists them through `CoreQuery.options()` (`OptionView`: the def's plain data with `default` and `value`), and the title, with no game, through `CharacterChoices.options` (the defaults as values). Bones never carry options (the player's, not the level's). Why core: an option must reach the game at new game (before the first level), be recorded in the replay, be set by a recorded action and be listed for a generic sheet without knowing the mod, so a third-party mod's options show on the same sheet. The ui's generic sheet (`ui.showOptions({ title, options, newGame, set, onClose })`, `packages/ui/src/options.ts`): rows grouped by `section` (translated keys; the unsectioned first), labels from the mods' catalogs, a bool toggling in place, a choice as a list, a set as the multi-select sheet, text through the text prompt, an int through a stepper; `when: 'new'` options are read-only in a game. The app keeps the player's preferences in `nh.options.game` (only values away from the default; unknown ids kept), sends them with every `new`, and shows "Game options" in Options (and `O`): at the title over `choices` (editing the preferences), in a game over `query.options()` (each change sent as an `option` action and stored as the preference too, plan Q3). **Save version 13**: the state gained a required field, so `SAVE_VERSION` and `GameState.version` are 13 and older saves (and bones files) are refused (the user's rule: wiped, not migrated).
 
 Inside `offer()` and queries, every mutating `Ctx` member throws, and so do `rng` and `emit`.
 
@@ -692,6 +699,7 @@ interface CoreQuery {
   actionsFor(target: Target): ActionOffer[]; // the union of every ActionDef.offer, by offer priority (higher first), then registration order
   pathTo(pos: Pos): Pos[] | null; // A*, 8-dir, over remembered passable cells; excludes start
   trapAt(level: LevelId, pos: Pos): Readonly<Trap> | null; // seen traps only
+  options(): OptionView[]; // m33: every game option in registration order with its value here (see Mods, Options)
 }
 ```
 
@@ -801,7 +809,7 @@ Client mods run in the UI and are never saved. The default keymap is itself a cl
 
 ```ts
 type ToCore =
-  | { t: 'new'; seed: number; width: number; height: number; character?: Partial<Character>; bones?: BonesFile[] }
+  | { t: 'new'; seed: number; width: number; height: number; character?: Partial<Character>; bones?: BonesFile[]; options?: Record<DefId, Json> } // m33: options = the device's game option preferences
   | { t: 'choices'; id: number } // the character menus' data; answered with or without a game
   | { t: 'load'; save: string; bones?: BonesFile[] }
   | { t: 'act'; action: PlayerAction }
@@ -813,7 +821,7 @@ type FromCore =
   | { t: 'reply'; id: number; result: Json }
   | { t: 'saved'; save: string }
   | { t: 'hash'; hash: string }
-  | { t: 'choices'; id: number; roles: RoleChoice[]; races: RaceChoice[] } // CharacterChoices
+  | { t: 'choices'; id: number; roles: RoleChoice[]; races: RaceChoice[]; options: OptionView[] } // CharacterChoices; m33: options with their defaults
   | { t: 'bones'; made: { file: BonesFile; replace: boolean }[]; used: string[] } // m31: after the view
   | { t: 'error'; message: string };
 
@@ -825,11 +833,12 @@ interface Replay {
   character: Character; // always concrete: what the new game resolved
   actions: PlayerAction[];
   bones?: BonesFile[]; // m31: the bones files the game read, in order
+  options?: Record<DefId, Json>; // m33: the new-game options the game kept (absent when none)
 }
-// Save text = JSON.stringify({ format: 'nh-ts', version: 12, mods, state, replay }); a save of an older version is refused (see below)
+// Save text = JSON.stringify({ format: 'nh-ts', version: 13, mods, state, replay }); a save of an older version is refused (see below)
 ```
 
-After `new` or `load`, the host sends a full snapshot. After each `act`, it sends a delta. Every action, including each `continue`, is appended to the replay, and replaying `{ seed, width, height, mods, character, actions }` must reproduce `stateHash`.
+After `new` or `load`, the host sends a full snapshot. After each `act`, it sends a delta. Every action, including each `continue`, is appended to the replay, and replaying `{ seed, width, height, mods, character, options, actions }` must reproduce `stateHash`.
 
 **Bones (m31 step 1, plan Q2).** A bones file is a dead hero's level kept on the device and found by later games (C's `savebones()`/`getbones()`). Core knows only its envelope, `BonesFile { format: 'nh-ts-bones', version, mods, key, turn, data }`: `version` is the `SAVE_VERSION` it was made under, `mods` the making game's exact mod list, `key` the mod's level key (vanilla: C's bonesid, "D0.5"), `turn` the death turn, `data` the mod's payload (vanilla: the level slice, content's). The channel: `EngineOptions.bones` is a `BonesSource` (`get(key)`, each file handed out once); `ctx.loadBones(key, { keep })` returns a copy of the payload only for a usable file (the format, this `SAVE_VERSION`, the same `id@version` list as the game, the key) and records it in the step's `StepResult.bones.read`; `ctx.saveBones(key, build, { replace })` deep-copies the state and runs `build` on a Ctx over the copy (its own copy of the RNG, its events dropped; `ask`, `endGame`, `goToLevel`, `loadBones` and `saveBones` throw), and a non-null result becomes a file in `StepResult.bones.made`. `Hooks.loadLevel(ctx, at, install)` runs before a level is generated, at new game and on first visits, before any generation draw (C's `mklev()` calls `getbones()` before `makelevel()`): a hook that supplies the level calls `install(level)` once (core rewrites its `id`, `dungeon`, `dlevel`, `depth` and branch target to `at`, the new game's layout; stores it with blank memory; a level of another size throws), places its entities and returns true; core then neither generates the level nor runs the `newLevel` hooks for it. The worker host keeps the pool `new` and `load` send (`bones`, by key), copies every file a step read into `Replay.bones`, and after that step's `view` posts `{ t: 'bones', made, used }` (`used`: the keys read and not kept), for the app to store and delete; the testkit's `runReplay()` serves `Replay.bones` as the source (`bonesSource()`), and `recordGame()`, `runScenario()` and `soak()` take an optional one. **The determinism rule:** a game's state depends on device files only through files its replay carries, so a replay reproduces without the device; without a source (tests, soaks, the golden run) no game finds bones. Why core: a level found in a file must replace generation inside the engine's level making, which no hook could do; the files must reach the replay, which only the host writes; and savebones() mutates a whole level, which on the live state would change the dying game's end screen (C does it after computing the rip values) — the copy keeps the dying game's state, RNG and events untouched. All of it is optional and additive: no save version bump (`Replay.bones` is optional). A save of a game that found bones carries the file twice (the installed level and the replay entry). **The device (m31 step 5):** the app keeps the files in the IndexedDB store `bones` of `webhack` (database version 2, beside `saves`), one per mod id list and key (`"nh,wiz|D0.5"`, so a wizard file never blocks a normal game's slot); before `new` and `load` it reads the pool for the game's mod ids (deleting files of another format or `SAVE_VERSION`, keeping other mod lists' files), stores each made file whose slot is free, holds a stale file or is `replace`d, and deletes the `used` ones (app `bones.ts`, behind a `BonesStore` interface the tests fake). The device option `bones` (default on) off sends no pool and stores nothing; the game's draws and the copy happen either way, so the option never changes a replay.
 

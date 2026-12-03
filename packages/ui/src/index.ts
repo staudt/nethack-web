@@ -7,6 +7,8 @@ export { DEFAULT_STEP_DELAY_MS } from './host';
 export type { GameClient, UiOptions, Ui } from './host';
 export type { Disclose, EndEntry, EndSummary } from './gameover';
 export type { MenuEntry } from './menu';
+export { optionValueText } from './options';
+export type { OptionsSheetSpec } from './options';
 export { defaultKeymap, movementKeys, Keymap } from './keymap';
 export type { KeyLayout } from './keymap';
 export { formatStr, hpLevel, an } from './status';

@@ -204,6 +204,8 @@ export interface ChecklistOption {
   max?: number;
   /** The key that toggles it, already shown in the label (an inventory letter). Others get a-z. */
   key?: string;
+  /** m33: checked when the sheet opens (an option set's current members). */
+  checked?: boolean;
 }
 
 export interface ChecklistChoice {
@@ -233,7 +235,7 @@ export function openChecklist(root: HTMLElement, spec: ChecklistSpec): OpenMenu 
   const doc = root.ownerDocument;
   const { overlay, sheet } = sheetShell(root, spec.title);
   const rows: HTMLButtonElement[] = [];
-  const checked: boolean[] = spec.options.map(() => false);
+  const checked: boolean[] = spec.options.map((o) => o.checked === true);
   const maxOf = (i: number): number => spec.options[i]?.max ?? 1;
   const counts: number[] = spec.options.map((o) => Math.max(1, o.max ?? 1));
   const countEls: (HTMLElement | null)[] = spec.options.map(() => null);

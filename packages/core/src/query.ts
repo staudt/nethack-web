@@ -12,6 +12,7 @@ import {
   showsMonster,
 } from './perception';
 import { findPath } from './path';
+import { optionValue, optionViews } from './options';
 import { getLevel, isVisible, playerPos } from './state';
 import { coversObjects, trapAt } from './traps';
 import type { Pos } from './types/common';
@@ -132,6 +133,8 @@ export function createQuery(registry: Registry, state: GameState): CoreQuery {
         endGame: forbidden('end the game'),
         loadBones: forbidden('load bones'),
         saveBones: forbidden('save bones'),
+        option: (id) => optionValue(registry, state, id),
+        setOption: forbidden('set options'),
       };
       if (state.gameOver || state.pendingPrompt) return [];
       if (t.kind === 'item' && state.entities[String(t.id)]?.c.item?.carriedBy !== state.playerId)
@@ -159,6 +162,8 @@ export function createQuery(registry: Registry, state: GameState): CoreQuery {
       const t = level ? trapAt(level, pos.x, pos.y) : undefined;
       return t?.seen ? t : null;
     },
+
+    options: () => optionViews(registry, state),
   };
   return query;
 }

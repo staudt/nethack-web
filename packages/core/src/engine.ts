@@ -59,6 +59,7 @@ import {
 import { isMarker } from './memory';
 import { coversObjects, placeTrapOn, removeTrapOn, trapAt } from './traps';
 import { resolveCharacter, welcomeParams } from './character';
+import { optionValue, resolveOptions, storeOption } from './options';
 
 export const DEFAULT_WIDTH = 80;
 export const DEFAULT_HEIGHT = 21;
@@ -76,6 +77,12 @@ export interface NewGameOptions {
    * a forbidden combination or a bad name throws.
    */
   character?: Partial<Character>;
+  /**
+   * m33: game options by option id (the device's preferences). The valid ones that differ from
+   * the defaults go into `GameState.options` before the `newGame` hooks run; an unknown id or a
+   * bad value is dropped (`resolveOptions()`).
+   */
+  options?: Record<DefId, Json>;
 }
 
 export interface Engine {
@@ -447,6 +454,11 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
         if (registry.hooks('beforeGameOver').some((h) => h.fn(ctx, over) === 'cancel')) return;
         state.gameOver = over;
       },
+      option: (id) => optionValue(registry, state, id),
+      setOption(id, value) {
+        const moved = storeOption(registry, state, id, value);
+        moved?.def.changed?.(ctx, moved.value, moved.old);
+      },
     };
     return ctx;
   };
@@ -647,13 +659,14 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
     width = DEFAULT_WIDTH,
     height = DEFAULT_HEIGHT,
     character,
+    options,
   }: NewGameOptions): StepResult {
     // ref: src/role.c role_init(): the choice is checked before anything is made
     const player = resolveCharacter(registry, character);
     const roleDef = registry.role(player.role);
     const s = seed >>> 0;
     const state: GameState = {
-      version: 12,
+      version: 13,
       seed: s,
       turn: 1,
       nextEntityId: 1,
@@ -673,6 +686,8 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
       visible: [],
       timers: [],
       modData: {},
+      // m33: before anything is made, so the newGame hooks and generation can read them
+      options: resolveOptions(registry, options),
       gameOver: null,
       pendingPrompt: null,
       occupation: null,
@@ -737,6 +752,15 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
       refreshVision(state);
       if (cost === 0 || ctx.interrupted || state.gameOver || state.pendingPrompt)
         state.occupation = null;
+      return result(state, events, io);
+    }
+
+    // m33: setting an option takes no time and is not a turn: no hooks, no monster moves
+    // (ref: src/options.c doset() returns ECMD_OK). Like any other action it ends an occupation.
+    if (action.type === 'option') {
+      ctx.setOption(action.id, action.value);
+      state.occupation = null;
+      refreshVision(state);
       return result(state, events, io);
     }
 

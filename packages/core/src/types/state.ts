@@ -61,7 +61,7 @@ export interface PendingPrompt {
 
 /** The whole game. JSON-plain: no classes, Map, Set, functions or typed arrays. */
 export interface GameState {
-  version: 12;
+  version: 13;
   seed: number;
   turn: number;
   nextEntityId: number;
@@ -96,6 +96,12 @@ export interface GameState {
   timers: Timer[];
   /** Per-mod persistent data, keyed by mod id. */
   modData: Record<string, Json>;
+  /**
+   * m33: the game options (`OptionDef`s) set away from their defaults, by option id; an absent
+   * id has its default. Read with `ctx.option()`, set with the `option` action or
+   * `ctx.setOption()`. The player's, not the level's: bones never carry it.
+   */
+  options: Record<DefId, Json>;
   /** Set when the game has ended; every further action is rejected. */
   gameOver: GameOver | null;
   pendingPrompt: PendingPrompt | null;

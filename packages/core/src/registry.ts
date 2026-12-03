@@ -27,11 +27,14 @@ import type {
   LevelContent,
   LevelDef,
   SymsetDef,
+  OptionDef,
   ThemeRoomsDef,
   ItemNamer,
 } from './types/mod';
 import { contentLists, specialLevelIssues } from './levelgen/spdef';
 import { DEFAULT_DUNGEON } from './dungeon';
+import { checkOptionValue } from './options';
+import type { OptionKind } from './types/query';
 import type { ArmorSlot } from './types/entity';
 
 export interface ModLoadIssue {
@@ -161,6 +164,7 @@ export function loadMods(mods: readonly Mod[]): Registry {
   const levels = new Map<string, LevelDef & { mod: string }>();
   const themeRooms = new Map<string, ThemeRoomsDef>();
   const symsets = new Map<string, SymsetDef & { mod: string }>();
+  const options = new Map<string, OptionDef>();
   let itemNamer: ItemNamer = defaultItemNamer;
   const actions: (ActionDef & { mod: string })[] = [];
   const builtinHandlers = new Map<ActionType, string>();
@@ -655,6 +659,11 @@ export function loadMods(mods: readonly Mod[]): Registry {
         if (d.fg !== undefined) str(d.fg, 'fg', d.id);
         symsets.set(d.id, { ...d, mod: modId });
       },
+      defineOption(d) {
+        if (!guard('defineOption') || !checkId(d.id, 'option')) return;
+        const def = optionDefIssues(d, (path, reason) => issue(path, reason, d.id));
+        if (def) options.set(d.id, def);
+      },
       setItemNamer(namer) {
         if (!guard('setItemNamer')) return;
         if (typeof namer !== 'function') return issue('setItemNamer', 'must be a function');
@@ -963,6 +972,13 @@ export function loadMods(mods: readonly Mod[]): Registry {
       return s;
     },
     symsets: [...symsets.values()],
+    option(id) {
+      const o = options.get(id);
+      if (!o) throw new Error(`Unknown option '${id}'`);
+      return o;
+    },
+    hasOption: (id) => options.has(id),
+    options: [...options.values()],
     itemName: (state, item) => itemNamer(state, registry, item),
     objects: [...objects.values()],
     appearances: [...appearances.values()],
@@ -1257,4 +1273,74 @@ export function requireTerrains(
       })),
     );
   }
+}
+
+const OPTION_KINDS: readonly OptionKind[] = ['bool', 'choice', 'set', 'text', 'int'];
+
+/**
+ * m33: an OptionDef's shape: its kind, `when`, the keys its kind takes (choices for choice and
+ * set, distinct non-empty values; min/max for int; maxLength for text) and a default its own kind
+ * keeps. Reports through `issue`; the def as kept (a set's default sorted), or null when broken.
+ */
+function optionDefIssues(
+  d: OptionDef,
+  issue: (path: string, reason: string) => void,
+): OptionDef | null {
+  const before = { n: 0 };
+  const report = (path: string, reason: string): void => {
+    before.n++;
+    issue(path, reason);
+  };
+  if (typeof d.labelKey !== 'string' || d.labelKey === '')
+    report('labelKey', 'must be a non-empty string');
+  for (const k of ['helpKey', 'section'] as const)
+    if (d[k] !== undefined && (typeof d[k] !== 'string' || d[k] === ''))
+      report(k, 'must be a non-empty string');
+  if (!OPTION_KINDS.includes(d.kind)) {
+    report('kind', `must be one of ${OPTION_KINDS.join(', ')}`);
+    return null;
+  }
+  if (d.when !== 'game' && d.when !== 'new') report('when', "must be 'game' or 'new'");
+  const listed = d.kind === 'choice' || d.kind === 'set';
+  const choices: unknown = d.choices;
+  if (listed) {
+    if (!Array.isArray(choices) || choices.length === 0)
+      report('choices', 'must be a non-empty array');
+    else {
+      const seen = new Set<string>();
+      (choices as unknown[]).forEach((c, i) => {
+        const { value, labelKey } = (c ?? {}) as { value?: unknown; labelKey?: unknown };
+        if (typeof value !== 'string' || value === '' || seen.has(value))
+          report(`choices[${i}].value`, 'must be a distinct non-empty string');
+        else seen.add(value);
+        if (typeof labelKey !== 'string' || labelKey === '')
+          report(`choices[${i}].labelKey`, 'must be a non-empty string');
+      });
+    }
+  } else if (choices !== undefined) report('choices', `not allowed for kind '${d.kind}'`);
+  for (const k of ['min', 'max'] as const) {
+    const v: unknown = d[k];
+    if (v === undefined) continue;
+    if (d.kind !== 'int') report(k, `not allowed for kind '${d.kind}'`);
+    else if (typeof v !== 'number' || !Number.isInteger(v)) report(k, 'must be an integer');
+  }
+  if (typeof d.min === 'number' && typeof d.max === 'number' && d.min > d.max)
+    report('max', 'must be >= min');
+  const ml: unknown = d.maxLength;
+  if (ml !== undefined) {
+    if (d.kind !== 'text') report('maxLength', `not allowed for kind '${d.kind}'`);
+    else if (typeof ml !== 'number' || !Number.isInteger(ml) || ml < 1)
+      report('maxLength', 'must be an integer >= 1');
+  }
+  if (d.normalize !== undefined && typeof d.normalize !== 'function')
+    report('normalize', 'must be a function');
+  if (d.changed !== undefined && typeof d.changed !== 'function')
+    report('changed', 'must be a function');
+  if (before.n > 0) return null;
+  const kept = checkOptionValue(d, d.default);
+  if (kept === null) {
+    report('default', `is not a valid ${d.kind} value for this option`);
+    return null;
+  }
+  return { ...d, default: kept };
 }

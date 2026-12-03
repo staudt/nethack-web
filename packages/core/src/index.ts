@@ -82,6 +82,7 @@ export {
   welcomeParams,
 } from './character';
 export type { CharacterSet } from './character';
+export { checkOptionValue, optionValue, optionViews, resolveOptions } from './options';
 export { serializeSave, parseSave, SAVE_FORMAT, SAVE_VERSION } from './save';
 export { getPlayer, getLevel, playerPos, isVisible } from './state';
 export { buildSnapshot, diffSnapshot, applyUpdate } from './view';

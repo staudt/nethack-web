@@ -1,4 +1,4 @@
-import type { DefId, EntityId, LevelId, Msg, Params, Pos } from './common';
+import type { DefId, EntityId, Json, LevelId, Msg, Params, Pos } from './common';
 import type { Trap } from './level';
 import type { PlayerAction } from './action';
 
@@ -46,6 +46,28 @@ export interface Description {
   overlay?: DefId;
 }
 
+/** m33: what an option holds: a switch, one of `choices`, a subset of them, text or a number. */
+export type OptionKind = 'bool' | 'choice' | 'set' | 'text' | 'int';
+
+/**
+ * m33: a game option as a generic options sheet sees it (plain data from an `OptionDef`), with
+ * its current value (the default where no game is in play: `CharacterChoices.options`).
+ */
+export interface OptionView {
+  id: DefId;
+  labelKey: string;
+  helpKey?: string;
+  section?: string;
+  kind: OptionKind;
+  choices?: { value: string; labelKey: string }[];
+  min?: number;
+  max?: number;
+  maxLength?: number;
+  when: 'game' | 'new';
+  default: Json;
+  value: Json;
+}
+
 /** Read-only queries, answered from player knowledge only. */
 export interface CoreQuery {
   describe(pos: Pos): Description;
@@ -54,6 +76,8 @@ export interface CoreQuery {
   pathTo(pos: Pos): Pos[] | null;
   /** The trap at `pos` of `level` if the hero has seen it, else null (game logic uses core `trapAt`). */
   trapAt(level: LevelId, pos: Pos): Readonly<Trap> | null;
+  /** m33: every registered game option in registration order, with its value in this game. */
+  options(): OptionView[];
 }
 
 /** CoreQuery as seen across the worker boundary. */

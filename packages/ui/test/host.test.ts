@@ -73,6 +73,7 @@ function fakeGame() {
     },
     actionsFor: () => Promise.resolve(state.offers),
     pathTo: () => Promise.resolve(null),
+    options: () => Promise.resolve([]),
     trapAt: () => Promise.resolve(null),
   } as AsyncCoreQuery;
   const game: GameClient = { act: (a) => void acts.push(a), query };

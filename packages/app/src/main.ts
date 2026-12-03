@@ -24,6 +24,8 @@ import {
   openOptions,
   runmodeDelay,
   saveOptions,
+  setGamePref,
+  withGamePrefs,
   type ClientOptions,
 } from './options';
 import { parseParams } from './params';
@@ -136,6 +138,7 @@ function startNew(wizardMode = params.wizard, gameSeed?: number): void {
             size.h,
             name !== undefined ? { ...character, name } : character,
             pool,
+            options.game,
           );
         });
       },
@@ -200,6 +203,55 @@ function showOptions(back?: () => void): void {
   );
 }
 
+/** Stores the device options and applies them. */
+function setOptions(o: ClientOptions): void {
+  options = o;
+  saveOptions(storage, o);
+  applyOptions();
+}
+
+/**
+ * m33: the game options sheet. In a game: the running game's options; each change is sent as an
+ * `option` action and becomes the preference. At the title: the preferences for the next game.
+ */
+function showGameOptions(back: () => void): void {
+  const fail = (e: unknown): void => {
+    ui.notify('ui.error', { message: String(e) });
+    back();
+  };
+  if (started && !dead) {
+    remote.query.options().then(
+      (views) =>
+        ui.showOptions({
+          title: 'Game options',
+          options: views,
+          newGame: false,
+          set: (id, value) => {
+            remote.act({ type: 'option', id, value });
+            const view = views.find((v) => v.id === id);
+            if (view) setOptions(setGamePref(options, view, value));
+          },
+          onClose: back,
+        }),
+      fail,
+    );
+    return;
+  }
+  remote.choices().then((cs) => {
+    const views = withGamePrefs(cs.options, options.game);
+    ui.showOptions({
+      title: 'Game options (new games)',
+      options: views,
+      newGame: true,
+      set: (id, value) => {
+        const view = views.find((v) => v.id === id);
+        if (view) setOptions(setGamePref(options, view, value));
+      },
+      onClose: back,
+    });
+  }, fail);
+}
+
 function openOptionsWith(
   back?: () => void,
   character?: { choices: CharacterChoices; t(key: string): string },
@@ -210,11 +262,8 @@ function openOptionsWith(
       showText: (title, entries, onClose) => ui.showText(title, entries, onClose),
       askText: (title, initial, max) => ui.askText(title, initial, max),
       get: () => options,
-      set: (o) => {
-        options = o;
-        saveOptions(storage, o);
-        applyOptions();
-      },
+      set: setOptions,
+      gameOptions: showGameOptions,
       layout,
       switchLayout: () => {
         // Keys are bound at start-up: save, remember the choice and reload.
@@ -240,11 +289,7 @@ function showTitle(): void {
     showText: (title, entries, onClose) => ui.showText(title, entries, onClose),
     askText: (title, initial, max) => ui.askText(title, initial, max),
     getOptions: () => options,
-    setOptions: (o) => {
-      options = o;
-      saveOptions(storage, o);
-      applyOptions();
-    },
+    setOptions,
     play: (wizardMode) => startNew(wizardMode),
     scores: (back) => showScores(null, back),
     help: (back) => ui.showHelp(back),
@@ -305,6 +350,8 @@ const appMenuMod: ClientMod = {
       run: () => showScores(null),
     });
     api.addMenuItem({ id: 'app.options', labelKey: 'app.options', run: showOptions });
+    // ref: src/cmd.c `O` doset()
+    api.bindKey('O', { type: 'ui', id: 'app.options' });
   },
 };
 

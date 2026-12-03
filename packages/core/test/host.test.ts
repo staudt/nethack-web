@@ -218,6 +218,7 @@ describe('host', () => {
           aligns: [1, 0, -1],
         },
       ],
+      options: [],
     });
   });
 });

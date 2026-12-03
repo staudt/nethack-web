@@ -44,7 +44,7 @@ export interface Remote extends GameClient {
   setMods(ids: string[]): void;
   /**
    * Starts a game; fields of `character` left out take the core's defaults. `bones`: the
-   * device's bones files the game may find (m31).
+   * device's bones files the game may find (m31). `options`: the game option preferences (m33).
    */
   newGame(
     seed: number,
@@ -52,6 +52,7 @@ export interface Remote extends GameClient {
     h: number,
     character?: Partial<Character>,
     bones?: BonesFile[],
+    options?: Record<string, Json>,
   ): void;
   /** The roles and races a new game can start as (for the mods last named by `setMods`). */
   choices(): Promise<CharacterChoices>;
@@ -134,7 +135,7 @@ export function createRemote(worker: WorkerLike): Remote {
     });
 
   const call =
-    (q: 'describe' | 'actionsFor' | 'pathTo' | 'trapAt') =>
+    (q: 'describe' | 'actionsFor' | 'pathTo' | 'trapAt' | 'options') =>
     (...args: unknown[]): Promise<never> =>
       new Promise((resolve, reject) => {
         const id = nextId++;
@@ -147,6 +148,7 @@ export function createRemote(worker: WorkerLike): Remote {
     actionsFor: call('actionsFor'),
     pathTo: call('pathTo'),
     trapAt: call('trapAt'),
+    options: call('options'),
   } as AsyncCoreQuery;
 
   return {
@@ -155,7 +157,7 @@ export function createRemote(worker: WorkerLike): Remote {
     },
     query,
     setMods: (ids) => worker.postMessage({ t: 'mods', ids: [...ids] }),
-    newGame: (seed, width, height, character, bones) =>
+    newGame: (seed, width, height, character, bones, options) =>
       worker.postMessage({
         t: 'new',
         seed,
@@ -163,6 +165,7 @@ export function createRemote(worker: WorkerLike): Remote {
         height,
         ...(character !== undefined ? { character } : {}),
         ...withBones(bones),
+        ...(options !== undefined && Object.keys(options).length > 0 ? { options } : {}),
       }),
     choices: () =>
       new Promise<CharacterChoices>((resolve, reject) => {

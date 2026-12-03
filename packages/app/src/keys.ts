@@ -260,4 +260,5 @@ export const keyHelpEn: Record<string, string> = {
   'help.cmd.prefix:rush': 'Rush in a direction, until something interesting',
   'help.cmd.prefix:run': 'Run in a direction, until something very interesting',
   'help.dir.nh:run': 'Shift with a direction: run.',
+  'help.cmd.app.options': 'Show or change options',
 };

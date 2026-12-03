@@ -136,14 +136,14 @@ test('an older save is refused with a clear error (m22 Q5: old saves are wiped)'
   const a = createRemote(simWorker());
   a.newGame(5, 40, 15);
   const save = JSON.parse(await a.save()) as Record<string, unknown>;
-  save['version'] = 11;
+  save['version'] = 12;
   const b = createRemote(simWorker());
   const errs: string[] = [];
   b.onError((e) => errs.push(e));
   b.load(JSON.stringify(save));
   await Promise.resolve();
   expect(errs).toEqual([
-    "This save was made by an older version of the game (save version 11, now 12) and can't be restored",
+    "This save was made by an older version of the game (save version 12, now 13) and can't be restored",
   ]);
 });
 
@@ -156,7 +156,7 @@ test('m31: the bones pool goes with new and load; the bones message reaches onBo
   });
   const file: BonesFile = {
     format: BONES_FORMAT,
-    version: 12,
+    version: 13,
     mods: [{ id: 'nh', version: '0.1.0' }],
     key: 'D0.5',
     turn: 100,
@@ -179,4 +179,21 @@ test('m31: the bones pool goes with new and load; the bones message reaches onBo
     data: { t: 'bones', made, used: ['D0.4'] },
   });
   expect(got).toEqual([{ made, used: ['D0.4'] }]);
+});
+
+test('m33: new games carry the option preferences; options() is a query', () => {
+  const posted: ToWorker[] = [];
+  const r = createRemote({
+    postMessage: (m) => void posted.push(m),
+    addEventListener: () => {},
+  });
+  r.newGame(1, 80, 21, undefined, undefined, { 'nh:autopickup': true });
+  r.newGame(2, 80, 21, undefined, undefined, {});
+  void r.query.options();
+  expect(posted.map((m) => ('options' in m ? m.options : 'none'))).toEqual([
+    { 'nh:autopickup': true },
+    'none',
+    'none',
+  ]);
+  expect(posted[2]).toMatchObject({ t: 'query', q: 'options', args: [] });
 });
