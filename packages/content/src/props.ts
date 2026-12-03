@@ -327,12 +327,13 @@ export function wornIn(state: Readonly<GameState>, id: EntityId, slot: string): 
 
 /**
  * The extra property each colour of dragon scales and scale mail gives the hero wearing it,
- * besides its `prop` (gray and silver: none; green's sickness resistance and gold's
- * hallucination resistance and light have no property here, see DEVIATIONS.md).
+ * besides its `prop` (gray and silver: none; green's sickness resistance has no property here,
+ * see DEVIATIONS.md; gold's light is light.ts objLights()).
  * ref: src/do_wear.c dragon_armor_handling()
  */
 const DRAGON_EXTRA: Readonly<Record<string, string>> = {
   black: P.DRAIN_RES,
+  gold: P.HALLUC_RES,
   blue: P.FAST,
   red: P.INFRAVISION,
   orange: P.FREE_ACTION,

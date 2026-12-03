@@ -37,8 +37,15 @@ import { discover } from './o_init';
 import { isGlib, makeGlib } from './glib';
 import { xnameOf } from './objnam';
 import {
+  GOLD_DRAGON_SCALES,
+  GOLD_DRAGON_SCALE_MAIL,
+  artiLightRadius,
+  artifactLight,
+} from './burnstate';
+import {
   P,
   dragonArmorExtra,
+  hallucResToggled,
   hasExtrinsic,
   hasProp,
   incrItimeout,
@@ -56,6 +63,9 @@ import { isLava, isPool } from './liquid';
 import { WATER_WALKING_BOOTS, poolEffects, uinwater } from './uwater';
 
 type WearCtx = Ctx;
+
+/** Gold dragon scales and scale mail: they shine while worn. */
+const GOLD_ARMOR: readonly string[] = [GOLD_DRAGON_SCALE_MAIL, GOLD_DRAGON_SCALES];
 
 const say = (ctx: WearCtx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -265,6 +275,7 @@ const veryFast = (ctx: WearCtx): boolean => {
 /** The armor `obj`, just put on (its slot is set). ref: src/do_wear.c Type_on() */
 export function armorOn(ctx: WearCtx, obj: Entity): void {
   const wasinwater = uinwater(ctx); // gw.wasinwater, before setworn()
+  const hadHalres = hasExtrinsic(getPlayer(ctx.state), P.HALLUC_RES);
   updateWornProps(ctx.state, ctx.defs, ctx.state.playerId);
   syncAttrOverrides(ctx);
   const h = getPlayer(ctx.state);
@@ -327,11 +338,20 @@ export function armorOn(ctx: WearCtx, obj: Entity): void {
       else if (obj.def === 'nh:gauntlets_of_dexterity') adjAbon(ctx, obj, spe);
       break;
     case 'body':
-      // ref: Armor_on() -> dragon_armor_handling(): blue dragon armor's speed
+      // ref: Armor_on() -> dragon_armor_handling(): blue dragon armor's speed, gold's
+      // hallucination resistance (make_hallucinated(0L, TRUE, W_ARM): "Everything looks SO
+      // boring now." while she hallucinates)
       if (dragonArmorExtra(obj.def) === P.FAST) {
         if (!otherWorn(ctx, obj, P.FAST) && timeoutLeft(ctx.state, h, P.FAST) === 0)
           say(ctx, permanent(ctx, P.FAST) ? 'wear.dragon_speed_up_more' : 'wear.dragon_speed_up');
       }
+      if (!hadHalres && hasExtrinsic(h, P.HALLUC_RES)) hallucResToggled(ctx, true);
+      // ref: Armor_on(): "gold DSM requires extra handling since it emits light when worn"
+      if (artifactLight(obj) && !hasProp(h, P.BLINDED))
+        say(ctx, 'wear.begins_to_shine', {
+          item: xnameOf(ctx.state, ctx.defs, obj),
+          how: `@arti.light.${artiLightRadius(obj)}`,
+        });
       break;
     default:
       // Shield_on(), Shirt_on(): nothing for the armor of the port
@@ -344,6 +364,7 @@ export function armorOn(ctx: WearCtx, obj: Entity): void {
  * broken). ref: src/do_wear.c Type_off(), Type_gone()
  */
 export function armorOff(ctx: WearCtx, obj: Entity, slot: ArmorSlot): void {
+  const hadHalres = hasExtrinsic(getPlayer(ctx.state), P.HALLUC_RES);
   updateWornProps(ctx.state, ctx.defs, ctx.state.playerId);
   syncAttrOverrides(ctx);
   const h = getPlayer(ctx.state);
@@ -410,8 +431,13 @@ export function armorOff(ctx: WearCtx, obj: Entity, slot: ArmorSlot): void {
       if (isGlib(ctx.state)) makeGlib(ctx, 0);
       break;
     case 'body':
-      // ref: Armor_off(), Armor_gone() -> dragon_armor_handling(): "You slow down."
+      // ref: Armor_off(), Armor_gone(): the gold armor's light goes out ("The gold dragon scale
+      // mail stops shining."), then dragon_armor_handling(): "You slow down.", hallucination
+      // resistance gone ("Oh wow!  Everything looks so cosmic!" while she hallucinates)
+      if (GOLD_ARMOR.includes(obj.def) && !hasProp(h, P.BLINDED))
+        say(ctx, 'wear.stops_shining', { item: xnameOf(ctx.state, ctx.defs, obj) });
       if (dragonArmorExtra(obj.def) === P.FAST && !veryFast(ctx)) say(ctx, 'wear.slow_down');
+      if (hadHalres && !hasExtrinsic(h, P.HALLUC_RES)) hallucResToggled(ctx, false);
       break;
     default:
       break;

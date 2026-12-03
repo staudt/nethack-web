@@ -324,7 +324,7 @@ export function dropUponDeath(
     // when turning into green slime, all gear remains held; other types "arise from the dead"
     // do aren't holding equipment during their brief interval as a corpse
     if (!mon || undead) objNoLongerHeld(ctx, obj.id);
-    // lamps don't go out when dropped (Sunsword's light is its wielding: artiShining())
+    // lamps don't go out when dropped (Sunsword's light is its wielding: artifactLight())
     if (cont !== null && it.lit) endBurn(ctx, obj, true); // smother in statue
     it.equipped = null; // owornmask = 0
     if (ctx.rng.rn2(5)) curse(ctx, obj);

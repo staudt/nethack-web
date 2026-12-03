@@ -525,7 +525,12 @@ describe('the Candelabrum of Invocation', () => {
       const k = kit(6, 0, spe);
       apply(k.s, k.menorah);
       const p = getPlayer(k.s.state).c.pos!;
-      expect(objLights(k.s.state)).toContainEqual({ level: p.level, x: p.x, y: p.y, radius: r });
+      expect(objLights(k.s.state, defs)).toContainEqual({
+        level: p.level,
+        x: p.x,
+        y: p.y,
+        radius: r,
+      });
     }
   });
 

@@ -183,6 +183,8 @@ export const itemMessagesEn: Record<string, string> = {
   // Boots_on(), Boots_off() (speed boots)
   'wear.speed_up': 'You feel yourself speed up.',
   'wear.dragon_speed_up': 'You speed up.',
+  'wear.begins_to_shine': 'Your {item} begins to shine {how}!',
+  'wear.stops_shining': 'The {item} stops shining.',
   'wear.dragon_speed_up_more': 'You speed up a bit more.',
   'wear.speed_up_more': 'You feel yourself speed up a bit more.',
   'wear.slow_down': 'You feel yourself slow down.',

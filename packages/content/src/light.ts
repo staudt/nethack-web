@@ -33,10 +33,13 @@ import {
   type ModApi,
   type Msg,
   type Pos,
+  type Registry,
 } from '@nh/core';
 import {
   BRASS_LANTERN,
   BURN_TIMER,
+  artiLightRadius,
+  artifactLight,
   MAGIC_LAMP,
   OIL_LAMP,
   beginBurn,
@@ -62,8 +65,10 @@ import { terrainIdAt } from './terrain';
 import { uinwater } from './uwater';
 import { invocationPos } from './invocation';
 import { CANDELABRUM } from './uhave';
+import { emitsLight } from './mondata';
+import { heroFormId } from './upoly';
 
-export { beginBurn, endBurn, isCandle } from './burnstate';
+export { artiLightRadius, artifactLight, beginBurn, endBurn, isCandle } from './burnstate';
 
 export const LAMP = {
   oil: OIL_LAMP,
@@ -692,37 +697,39 @@ export function lightRadius(def: DefId, quantity: number, spe = 0): number {
   return LAMP_RADIUS;
 }
 
-/** Sunsword shines while it is wielded, by the hero or a monster. ref: artifact_light() */
-export const artiShining = (e: Entity): boolean =>
-  e.c.item?.artifact === 'nh:sunsword' &&
-  e.c.item.equipped === 'weapon' &&
-  e.c.item.carriedBy !== null;
-
-/**
- * The radius of Sunsword's light: 3 blessed, 2 uncursed, 1 cursed.
- * ref: src/light.c arti_light_radius()
- */
-export const artiLightRadius = (e: Entity): number =>
-  e.c.item?.buc === 'blessed' ? 3 : e.c.item?.buc === 'cursed' ? 1 : 2;
-
 /**
  * Light sources: every lit object, at its own cell on the floor or at its carrier's (none
  * inside a container), with its radius: candles by their number, the Candelabrum by its candles,
- * oil 1, lamps 3; and a
- * shining artifact at its wielder (artiLightRadius()).
- * ref: src/light.c do_light_sources(), new_light_source() via begin_burn()
+ * oil 1, lamps 3; a shining object (Sunsword wielded, gold dragon armor worn) at its holder
+ * (artiLightRadius()); every monster that emits light (emitsLight(): radius 1), and the hero
+ * polymorphed into one (radius 2: "otherwise it's undetectable").
+ * ref: src/light.c do_light_sources(), new_light_source() via begin_burn(); src/makemon.c
+ * makemon() and src/mon.c newcham() (LS_MONSTER); src/polyself.c polymon()
  */
-export function objLights(state: Readonly<GameState>): LightSource[] {
+export function objLights(state: Readonly<GameState>, defs: Registry): LightSource[] {
   const out: LightSource[] = [];
+  const form = heroFormId(state);
   for (const id of sortedIds(state)) {
     const e = state.entities[String(id)];
-    const it = e?.c.item;
-    if (e && it && artiShining(e)) {
+    if (!e) continue;
+    const hero = id === state.playerId;
+    if ((hero || e.c.monster) && e.c.pos) {
+      const def = hero ? form : e.def;
+      const r = def !== null && defs.isMonster(def) ? emitsLight(defs.monster(def)) : 0;
+      if (r) {
+        const { level, x, y } = e.c.pos;
+        // ref: polymon(): `if (new_light == 1) ++new_light;` for her form
+        out.push({ level, x, y, radius: hero && r === 1 ? 2 : r });
+      }
+    }
+    const it = e.c.item;
+    if (!it) continue;
+    if (artifactLight(e)) {
       const loc = objLocation(state, e);
       if (loc) out.push({ level: loc.level, x: loc.x, y: loc.y, radius: artiLightRadius(e) });
       continue;
     }
-    if (!e || !it?.lit) continue;
+    if (!it.lit) continue;
     const loc = objLocation(state, e);
     if (loc)
       out.push({
@@ -737,5 +744,5 @@ export function objLights(state: Readonly<GameState>): LightSource[] {
 
 export function registerLight(api: ModApi): void {
   api.defineTimer({ id: BURN_TIMER, fire: burnObject });
-  api.definePerception({ id: 'nh:lamps', lights: (state) => objLights(state) });
+  api.definePerception({ id: 'nh:lamps', lights: (state, defs) => objLights(state, defs) });
 }

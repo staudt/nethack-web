@@ -106,7 +106,7 @@ describe('candle light', () => {
     const lamp = s.floor('nh:oil_lamp');
     itemOf(s.state, lamp).age = 400;
     run(s.state, (ctx) => catchLit(ctx, ctx.state.entities[String(lamp)]!));
-    expect(objLights(s.state).map((l) => l.radius)).toEqual([4, 1, 3]);
+    expect(objLights(s.state, defs).map((l) => l.radius)).toEqual([4, 1, 3]);
   });
 });
 
@@ -128,7 +128,7 @@ describe('burning candles', () => {
       'Their flames die.',
     ]);
     expect(gone(s, c)).toBe(true);
-    expect(objLights(s.state)).toEqual([]);
+    expect(objLights(s.state, defs)).toEqual([]);
     expect(burnRec(s.state, c)).toBeUndefined();
   });
 
@@ -206,7 +206,7 @@ describe('lit stacks', () => {
     expect(burnRec(s.state, part)?.tok).not.toBe(burnRec(s.state, c)?.tok);
     // 4 carried (radius 3) and 3 on the floor (radius 2)
     expect(
-      objLights(s.state)
+      objLights(s.state, defs)
         .map((l) => l.radius)
         .sort(),
     ).toEqual([2, 3]);
@@ -253,7 +253,7 @@ describe('lit stacks', () => {
     expect(itemOf(s.state, a).quantity).toBe(5);
     expect(burnRec(s.state, a)).toBeDefined();
     expect(burnRec(s.state, b)).toBeUndefined();
-    expect(objLights(s.state).map((l) => l.radius)).toEqual([3]);
+    expect(objLights(s.state, defs).map((l) => l.radius)).toEqual([3]);
   });
 });
 
@@ -269,7 +269,7 @@ describe('the magic lamp', () => {
     for (let i = 0; i < 20; i++) wait(s);
     expect(itemOf(s.state, lamp).lit).toBe(true);
     expect(itemOf(s.state, lamp).age).toBe(age);
-    expect(objLights(s.state).map((l) => l.radius)).toEqual([3]);
+    expect(objLights(s.state, defs).map((l) => l.radius)).toEqual([3]);
     expect(apply(s, lamp)).toEqual(['Your lamp is now off.']);
   });
 
@@ -297,7 +297,7 @@ describe('potions of oil', () => {
     expect(itemOf(s.state, oil).quantity).toBe(1);
     expect(itemOf(s.state, oil).lit).toBeUndefined();
     expect(nameOf(s, lit!.id)).toBe('potion of oil (lit)');
-    expect(objLights(s.state).map((l) => l.radius)).toEqual([1]);
+    expect(objLights(s.state, defs).map((l) => l.radius)).toEqual([1]);
     // snuffed, it rejoins the stack
     expect(apply(s, lit!.id)).toEqual(['You snuff the lit potion.']);
     expect(itemOf(s.state, oil).quantity).toBe(2);

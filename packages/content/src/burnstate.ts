@@ -24,6 +24,33 @@ export const BRASS_LANTERN: DefId = 'nh:brass_lantern';
 export const isCandle = (id: string): boolean =>
   id === 'nh:tallow_candle' || id === 'nh:wax_candle';
 
+export const GOLD_DRAGON_SCALE_MAIL: DefId = 'nh:gold_dragon_scale_mail';
+export const GOLD_DRAGON_SCALES: DefId = 'nh:gold_dragon_scales';
+
+/**
+ * An object shining by itself (C's `lamplit && artifact_light()`): gold dragon scales or scale
+ * mail worn as a suit (by the hero or a monster: Armor_on(), m_dowear_type() light them), and
+ * Sunsword while it is wielded (by anyone). ref: src/artifact.c artifact_light()
+ */
+export function artifactLight(e: Entity): boolean {
+  const it = e.c.item;
+  if (!it || it.carriedBy === null) return false;
+  if (e.def === GOLD_DRAGON_SCALE_MAIL || e.def === GOLD_DRAGON_SCALES)
+    return it.equipped === 'body';
+  return it.artifact === 'nh:sunsword' && it.equipped === 'weapon';
+}
+
+/**
+ * The radius of a shining object's light: 3 blessed, 2 uncursed, 1 cursed, one more for gold
+ * dragon scale mail (not the scales). ref: src/light.c arti_light_radius() (no uskin: dragon
+ * armor never merges with her form here)
+ */
+export function artiLightRadius(e: Entity): number {
+  const buc = e.c.item?.buc;
+  const r = buc === 'blessed' ? 3 : buc === 'cursed' ? 1 : 2;
+  return e.def === GOLD_DRAGON_SCALE_MAIL ? r + 1 : r;
+}
+
 /** ref: include/vision.h MAX_RADIUS */
 const MAX_RADIUS = 15;
 

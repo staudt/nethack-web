@@ -42,7 +42,7 @@ import {
 import { doname, xnameOf } from './objnam';
 import { canseemon, monInvisible, seeInvisible, updateMonInvis } from './invis';
 import { discover } from './o_init';
-import { beginBurn } from './burnstate';
+import { artiLightRadius, artifactLight, beginBurn } from './burnstate';
 import { GLASS_GEMS, REAL_GEMS, gemLedger, rndClass } from './gem';
 import { monFloorEffects } from './align';
 import { ALIGNED_CLERIC, epriOf } from './epri';
@@ -1028,6 +1028,19 @@ function mDoWearType(
   if (old) updateMonInvis(ctx, mon, old, false);
   const bi = best.c.item;
   if (bi) bi.equipped = slot;
+  // ref: m_dowear_type(): gold dragon armor begins to shine as it is put on
+  if (!creation && artifactLight(best) && mon.c.pos && sees(ctx, mon.c.pos)) {
+    const how = `@arti.light.${artiLightRadius(best)}`;
+    const item = xnameOf(ctx.state, ctx.defs, best);
+    if (sawmon)
+      ctx.emit({
+        type: 'msg',
+        key: 'mon.begins_to_shine',
+        params: { mon: `@${def.id}`, item, how },
+      });
+    else if (canseemon(ctx, mon))
+      ctx.emit({ type: 'msg', key: 'mon.is_shining', params: { mon: `@${def.id}`, item, how } });
+  }
   updateMonInvis(ctx, mon, best, true);
   // if she couldn't see it but now can, or vice versa
   if (!creation && sawmon !== canseemon(ctx, mon) && monInvisible(ctx, mon)) {

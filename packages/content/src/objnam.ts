@@ -23,7 +23,8 @@ import { bknownOf, isCandle, objKnown, rknown } from './items';
 import { roleIs } from './urole';
 import { OPT, optOf } from './opt';
 import { JAPANESE_ITEMS } from './kittab';
-import { burnRec } from './burnstate';
+import { artiLightRadius, artifactLight, burnRec } from './burnstate';
+import { P, hasProp } from './props';
 import { EGG, knowsEgg } from './eggstate';
 import {
   isCorrodeable,
@@ -523,7 +524,12 @@ export function doname(
     // ref: doname_base() RING_CLASS: "(on left hand)"
     params.worn = { key: it.equipped === 'ringL' ? 'obj.on_left_hand' : 'obj.on_right_hand' };
   } else if (it.equipped !== null) {
-    params.worn = { key: 'obj.worn' }; // "(being worn)"; no donning/doffing state yet
+    // "(being worn)"; no donning/doffing state yet; shining gold dragon armor adds ", brilliantly
+    // lit" unless she is blind (doname_base() ARMOR_CLASS: arti_light_description())
+    params.worn =
+      artifactLight(item) && !hasProp(state.entities[String(state.playerId)], P.BLINDED)
+        ? { key: 'obj.worn_lit', params: { how: `@arti.light.${artiLightRadius(item)}` } }
+        : { key: 'obj.worn' };
   } else if (isSwapWep(state, item)) {
     // ref: doname_base() W_SWAPWEP: "(wielded in left hand)" with two weapons, else "(alternate
     // weapon; not wielded)"

@@ -358,13 +358,13 @@ describe("Sting's glow and Sunsword's light", () => {
     setU({ state: s.state }, { alignType: 1 });
     getPlayer(s.state).c.player!.align = 1;
     const sun = arti(s, 'nh:long_sword', 'Sunsword', 'carried');
-    expect(objLights(s.state)).toEqual([]);
+    expect(objLights(s.state, defs)).toEqual([]);
     let t = s.text(s.mod('nh:wield', { item: sun.id }));
     expect(t.some((m) => m.endsWith('begins to shine brightly!'))).toBe(true);
-    expect(objLights(s.state)).toEqual([{ ...s.here, radius: 2 }]);
+    expect(objLights(s.state, defs)).toEqual([{ ...s.here, radius: 2 }]);
     t = s.text(s.mod('nh:unwield', { item: sun.id }));
     expect(t.some((m) => m.endsWith('stops shining.'))).toBe(true);
-    expect(objLights(s.state)).toEqual([]);
+    expect(objLights(s.state, defs)).toEqual([]);
   });
 });
 

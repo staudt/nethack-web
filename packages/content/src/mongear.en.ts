@@ -9,6 +9,8 @@ export const monGearMessagesEn: Record<string, string> = {
   'mon.welds_plural': 'The {obj} weld themselves to {mon|the_s} hands!',
   'mon.puts_on': '{mon|The} puts on {item|an}.',
   'mon.helm_glows': '{mon|The_s} {item} glows {color} for a moment.',
+  'mon.begins_to_shine': '{mon|The_s} {item} begins to shine {how}.',
+  'mon.is_shining': '{mon|The_s} {item} is shining {how}.',
   'mon.removes_puts_on': '{mon|The} removes {old|an} and puts on {item|an}.',
   'mon.picks_up': '{mon|The} picks up {item|an}.',
   'mon.swings': '{mon|The} swings {his} {weapon}.',

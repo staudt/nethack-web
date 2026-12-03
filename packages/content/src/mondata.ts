@@ -393,3 +393,21 @@ export function monhpPerLvlMon(ctx: Pick<Ctx, 'rng' | 'defs'>, mon: Entity): num
   }
   return hp;
 }
+
+/** The monsters besides the S_LIGHT class that emit light. */
+const LIGHT_EMITTERS: readonly DefId[] = [
+  'nh:flaming_sphere',
+  'nh:shocking_sphere',
+  'nh:baby_gold_dragon',
+  'nh:fire_vortex',
+  'nh:fire_elemental',
+  'nh:gold_dragon',
+];
+
+/**
+ * The radius of the light a monster of this kind gives off (0: none): yellow and black lights,
+ * the flaming and shocking spheres, fire vortices, fire elementals and gold dragons, all 1.
+ * ref: include/mondata.h emits_light()
+ */
+export const emitsLight = (def: MonsterDef): number =>
+  def.glyph.ch === 'y' || LIGHT_EMITTERS.includes(def.id) ? 1 : 0;

@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-284 NetHack files, 7848 citations.
+284 NetHack files, 7855 citations.
 
 ## dat/Arc-fila.lua
 
@@ -787,6 +787,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `could_twoweap()`: `packages/content/src/twoweapon.ts`
 - `digests()`: `packages/content/src/engulfstate.ts`
 - `eggs_in_water()`: `packages/content/src/eggstate.ts`
+- `emits_light()`: `packages/content/src/mondata.ts`
 - `enfolds()`: `packages/content/src/engulfstate.ts`
 - `flaming()`: `packages/content/src/engulfstate.ts`
 - `flesh_petrifies()`: `packages/content/src/stonestate.ts`
@@ -1264,7 +1265,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `arti_speak()`: `packages/content/src/artispeak.ts`
 - `artifact_exists()`: `packages/content/src/artistate.ts`
 - `artifact_hit()`: `packages/content/src/artifact.en.ts`, `packages/content/src/artihit.ts`
-- `artifact_light()`: `packages/content/src/light.ts`
+- `artifact_light()`: `packages/content/src/burnstate.ts`
 - `artifact_name()`: `packages/content/src/artistate.ts`
 - `artifact_origin()`: `packages/content/src/artistate.ts`
 - `attacks()`: `packages/content/src/artifact.ts`
@@ -2276,7 +2277,7 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/light.c
 
 - (file): `packages/content/src/burnstate.ts`, `packages/core/src/types/mod.ts`
-- `arti_light_radius()`: `packages/content/src/light.ts`
+- `arti_light_radius()`: `packages/content/src/burnstate.ts`
 - `candle_light_range()`: `packages/content/src/burnstate.ts`
 - `do_light_sources()`: `packages/content/src/light.ts`, `packages/core/src/perception.ts`, `packages/core/src/types/mod.ts`, `packages/core/src/vision.ts`
 - `new_light_source()`: `packages/content/src/light.ts`
@@ -2309,7 +2310,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/makemon.c
 
-- (file): `packages/content/src/mimicstate.ts`
+- (file): `packages/content/src/light.ts`, `packages/content/src/mimicstate.ts`
 - `adj_lev()`: `packages/content/src/generation.ts`
 - `align_shift()`: `packages/content/src/generation.ts`
 - `bagotricks()`: `packages/content/src/bagtricks.ts`, `packages/content/src/pickup.en.ts`
@@ -2821,6 +2822,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `disturb()`: `packages/content/src/monmove.ts`
 - `dochug()`: `packages/content/src/beejelly.ts`, `packages/content/src/brains.ts`, `packages/content/src/demontalk.ts`, `packages/content/src/dogmove.ts`, `packages/content/src/monflee.ts`, `packages/content/src/monmove.ts`, `packages/content/src/quest.ts`
 - `dochugw()`: `packages/content/src/donull.ts`, `packages/content/src/travel.ts`
+- `flees_light()`: `packages/content/src/monflee.ts`
 - `holds_up_web()`: `packages/content/src/web.ts`
 - `leppie_avoidance()`: `packages/content/src/monmove.ts`
 - `leppie_stash()`: `packages/content/src/monmove.ts`
@@ -3149,7 +3151,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `newman()`: `packages/content/src/polyself.ts`
 - `poly_gender()`: `packages/content/src/gender.ts`
 - `polyman()`: `packages/content/src/polyself.ts`
-- `polymon()`: `packages/content/src/polyself.ts`, `packages/content/src/upoly.ts`
+- `polymon()`: `packages/content/src/light.ts`, `packages/content/src/polyself.ts`, `packages/content/src/upoly.ts`
 - `polyself()`: `packages/content/src/polyself.en.ts`, `packages/content/src/polyself.ts`, `packages/content/src/upoly.ts`, `packages/content/src/wizard/polyself.ts`
 - `rehumanize()`: `packages/content/src/polyself.ts`, `packages/content/src/upoly.ts`
 - `set_uasmon()`: `packages/content/src/polyself.ts`, `packages/content/src/props.ts`

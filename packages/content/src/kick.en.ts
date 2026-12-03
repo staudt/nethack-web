@@ -105,4 +105,8 @@ export const kickMessagesEn: Record<string, string> = {
   'attack.wait_unseen': "Wait!  There's something there you can't see!",
   'mon.gets_angry': '{mon|The} gets angry!',
   'mon.turns_to_flee': '{mon|The} turns to flee.',
+  'mon.frightened': '{mon|The} is frightened.',
+  'mon.flees_painful_light': '{mon|The} flees from the painful light of {src}.',
+  'mon.light_src_your': 'your {item}',
+  'mon.bright_light': '"Bright light!"',
 };

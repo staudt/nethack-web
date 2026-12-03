@@ -108,6 +108,7 @@ export const artifactMessagesEn: Record<string, string> = {
   'arti.light.1': 'dimly',
   'arti.light.2': 'brightly',
   'arti.light.3': 'brilliantly',
+  'arti.light.4': 'radiantly',
   // Stormbringer
   'arti.bloodthirsty': 'Your bloodthirsty blade attacks!',
   // #invoke (m20 step 6)

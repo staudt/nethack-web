@@ -4,12 +4,29 @@
 // MonsterComponent is core's, so the content mod keeps `mflee` and `mfleetim` in
 // `modData.nh.mflee`: an entry `{ [monsterId]: fleetim }` exists exactly while the monster flees;
 // 0 means an untimed flight.
-import { sortedIds, type Ctx, type EntityId, type Json, type ModApi } from '@nh/core';
+import {
+  inventoryOf,
+  sortedIds,
+  type Ctx,
+  type Entity,
+  type EntityId,
+  type Json,
+  type ModApi,
+  type Msg,
+} from '@nh/core';
+import { couldseeMon } from './apparxy';
+import { artiOf, bareArtifactName } from './artistate';
+import { unaware } from './aware';
+import { artifactLight } from './burnstate';
+import { deaf } from './deafstate';
+import { xnameOf } from './objnam';
 import { ustuck } from './hackmove';
 import { releaseHero } from './engulf';
 import { heroSees } from './mongear';
 import { monNam } from './perception';
-import { mspecUsed, setMspecUsed } from './mstate';
+import { mcansee, mspecUsed, setMspecUsed } from './mstate';
+
+const GREMLIN = 'nh:gremlin';
 
 type Table = { [k: string]: Json };
 
@@ -74,13 +91,59 @@ export function setVrockCloud(fn: VrockCloud): void {
   vrockCloud = fn;
 }
 
+/** Her shining wielded weapon (Sunsword) or suit (gold dragon armor), weapon first. */
+function heroLightSource(ctx: Pick<Ctx, 'state'>): Entity | null {
+  const inv = inventoryOf(ctx.state, ctx.state.playerId).filter(artifactLight);
+  return (
+    inv.find((o) => o.c.item?.equipped === 'weapon') ??
+    inv.find((o) => o.c.item?.equipped === 'body') ??
+    null
+  );
+}
+
+/**
+ * A gremlin that can see, in her line of sight, flees her shining Sunsword or gold dragon armor
+ * (only hers: not a monster's nor a gold dragon's, as C's FIXME says; her invisibility does not
+ * matter). ref: src/monmove.c flees_light()
+ */
+export function fleesLight(ctx: Ctx, mon: Entity): boolean {
+  return (
+    mon.def === GREMLIN &&
+    heroLightSource(ctx) !== null &&
+    mcansee(ctx, mon.id) &&
+    couldseeMon(ctx, mon)
+  );
+}
+
+/** "The gremlin flees from the painful light of Sunsword." and its variants. ref: monflee() */
+function fleesLightMsg(ctx: Ctx, mon: Entity): void {
+  const m = monNam(ctx, mon);
+  if (unaware(ctx)) {
+    // tell the player even if the hero is unconscious
+    ctx.emit({ type: 'msg', key: 'mon.frightened', params: { mon: m } });
+  } else if (ctx.rng.rn2(10) || deaf(ctx.state)) {
+    const src = heroLightSource(ctx);
+    const a = artiOf(src);
+    const lsrc: Msg | string = a
+      ? `=${bareArtifactName(a)}`
+      : {
+          key: 'mon.light_src_your',
+          params: { item: src ? xnameOf(ctx.state, ctx.defs, src) : '' },
+        };
+    ctx.emit({ type: 'msg', key: 'mon.flees_painful_light', params: { mon: m, src: lsrc } });
+  } else {
+    ctx.emit({ type: 'msg', key: 'mon.bright_light' }); // verbalize()
+  }
+}
+
 /**
  * Makes the monster flee for `fleetime` turns (0 = until it recovers on its own).
  * ref: src/monmove.c monflee(). `first` leaves an existing flight alone; `fleemsg` announces it
  * ("The jackal turns to flee.") when the hero sees the monster. A vrock that starts fleeing
  * releases a cloud of 5 squares dealing 8 (then not again for 75..99 turns), her fault unless
- * `monMoving` (C's context.mon_moving: during a monster's move). Not ported: immobile monsters
- * ("seems to flinch"), flees_light() ("flees from the painful light").
+ * `monMoving` (C's context.mon_moving: during a monster's move). A gremlin fleeing her light
+ * says so (flees_light(): "flees from the painful light"). Not ported: immobile monsters ("seems
+ * to flinch").
  */
 export function monflee(
   ctx: Ctx,
@@ -108,7 +171,8 @@ export function monflee(
       tim = Math.min(fleetime, 127);
     }
     if (!flee && fleemsg && mon.c.pos && heroSees(ctx, mon.c.pos)) {
-      ctx.emit({ type: 'msg', key: 'mon.turns_to_flee', params: { mon: monNam(ctx, mon) } });
+      if (fleesLight(ctx, mon)) fleesLightMsg(ctx, mon);
+      else ctx.emit({ type: 'msg', key: 'mon.turns_to_flee', params: { mon: monNam(ctx, mon) } });
     }
     if (
       mon.def === VROCK &&

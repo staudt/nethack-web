@@ -1530,6 +1530,7 @@ export const objectMessagesEn: Record<string, string> = {
   'obj.buc.blessed': 'blessed ',
   'obj.eaten': 'partly eaten ',
   'obj.worn': ' (being worn)',
+  'obj.worn_lit': ' (being worn, {how} lit)',
   'obj.empty': 'empty ',
   'obj.locked': 'locked ',
   'obj.unlocked': 'unlocked ',

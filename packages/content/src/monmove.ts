@@ -90,7 +90,7 @@ import { heroStealthy } from './stealth';
 import { fightm, mattackSteed, mattackm, mdisplacem } from './mhitm';
 import { M_ATTK } from './adtyping';
 import { couldseeAt, invisTo, mCanSeeU, setApparxy } from './apparxy';
-import { isFleeing, monflee, regainCourage } from './monflee';
+import { fleesLight, isFleeing, monflee, regainCourage } from './monflee';
 import { acurrstr } from './stats';
 import { canSpotMon, monNam } from './perception';
 import { riding } from './steedstate';
@@ -1856,7 +1856,8 @@ export function dochug(
   }
   // ref: src/monmove.c distfleeck(): inrange, nearby and scared; a scary square where it thinks
   // the hero is (onscary(): a scroll of scare monster, an Elbereth) and the hero's sanctuary
-  // scare (no flees_light; no bravegremlin roll) -- see DEVIATIONS.md
+  // scare, and a gremlin fleeing her light unless brave (flees_light(); C rolls bravegremlin's
+  // rn2(5) on every call, the port only when the light would scare it) -- see DEVIATIONS.md
   let inrange = false;
   let nearby = false;
   let scared = false;
@@ -1869,7 +1870,11 @@ export function dochug(
     const seescary = e && (!mcansee(ctx, id) || invisTo(ctx, e)) ? ap : heroPos;
     const sawscary = e !== undefined && onscary(ctx, seescary.x, seescary.y, e, { mux: ap });
     scared =
-      nearby && e !== undefined && (sawscary || (!m.peaceful && inYourSanctuary(ctx, e, 0, 0)));
+      nearby &&
+      e !== undefined &&
+      (sawscary ||
+        (fleesLight(ctx, e) && ctx.rng.rn2(5) !== 0) ||
+        (!m.peaceful && inYourSanctuary(ctx, e, 0, 0)));
     if (scared) monflee(ctx, id, ctx.rng.rnd(ctx.rng.rn2(7) ? 10 : 100), true, true, true);
   };
   distfleeck();
