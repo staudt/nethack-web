@@ -1549,6 +1549,9 @@ export const objectMessagesEn: Record<string, string> = {
   'obj.tethered_to_hands': ' (tethered to hands)',
   'obj.alternate': ' (alternate weapon; not wielded)',
   'obj.alternate.plural': ' (alternate weapons; not wielded)',
+  'obj.in_quiver': ' (in quiver)',
+  'obj.in_quiver_pouch': ' (in quiver pouch)',
+  'obj.at_the_ready': ' (at the ready)',
   'obj.called': '{pre} called {name}',
   // a personal name (xname() " named "); an artifact known by its name alone (obj_is_pname())
   'obj.labeled': '{name} labeled "{label}"',

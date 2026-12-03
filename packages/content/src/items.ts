@@ -3,6 +3,8 @@ import { isGhostly, setGhostly } from './ghostly';
 import { isPoisonable, poisonFlag, setPoisoned } from './poisonstate';
 import { CAN_OF_GREASE, isGreased, setGreased } from './greasestate';
 import { howLost, setHowLost } from './howlost';
+import { OPT, optOf } from './opt';
+import { setuqwep, throwingWeapon, uquiver, uquiverId } from './quiver';
 import { globOwt, isGlob, puddingOf, setGlobOwt, startGlobTimeout } from './globstate';
 import { addinvAchievements } from './achieve';
 import {
@@ -763,6 +765,15 @@ export function merged(ctx: ItemCtx, into: Entity, obj: Entity): boolean {
   }
   setRknown(ctx, obj.id, false);
   if (b.equipped !== null && a.carriedBy !== null && a.equipped === null) a.equipped = b.equipped;
+  // ref: merged(): "merger preference": primary weapon + quiver -> primary weapon, alternate
+  // weapon + quiver -> alternate weapon, else the merged stack stays (or becomes) the quiver
+  if (a.carriedBy === ctx.state.playerId) {
+    const q = uquiverId(ctx.state);
+    if (q === obj.id || q === into.id) {
+      const other = a.equipped !== null || nhData(ctx).uswapwep === into.id;
+      setuqwep(ctx, other ? null : into.id);
+    }
+  }
   setHowLost(ctx, obj.id, null); // obfree(obj)
   ctx.remove(obj.id);
   if (learned && a.carriedBy === ctx.state.playerId) ctx.emit({ type: 'msg', key: 'item.compare' });
@@ -1001,7 +1012,12 @@ export function invCount(ctx: Pick<ItemCtx, 'state'>, owner: EntityId, incGold =
  * returns the id of the resulting stack. ref: src/invent.c addinv_core0()/addinv(). Only the
  * hero gets letters. The item may be detached or on the floor; it leaves the floor.
  */
-export function addToInventory(ctx: ItemCtx, owner: EntityId, itemId: EntityId): EntityId {
+export function addToInventory(
+  ctx: ItemCtx,
+  owner: EntityId,
+  itemId: EntityId,
+  opts: { nomerge?: boolean } = {},
+): EntityId {
   const item = ctx.state.entities[String(itemId)];
   const it = item?.c.item;
   if (!item || !it) throw new Error(`addToInventory: ${itemId} is not an item`);
@@ -1011,6 +1027,8 @@ export function addToInventory(ctx: ItemCtx, owner: EntityId, itemId: EntityId):
   // LOST_NONE`); src/steal.c mpickobj(): a monster but a pet takes a thrown object as stolen
   // and forgets a dropped one (pickup_stolen, not dropped_nopick, then applies)
   const lost = howLost(ctx.state, itemId);
+  // `obj_was_thrown = (obj->how_lost == LOST_THROWN)`, for filling an empty quiver below
+  const wasThrown = owner === ctx.state.playerId && lost === 'thrown';
   if (lost !== null) {
     const tame = (ctx.state.entities[String(owner)]?.c.monster?.tame ?? 0) > 0;
     if (owner === ctx.state.playerId || (!tame && lost === 'dropped'))
@@ -1033,8 +1051,14 @@ export function addToInventory(ctx: ItemCtx, owner: EntityId, itemId: EntityId):
     // the two prizes are achievements
     addinvAchievements(ctx, item.def, itemId);
   }
-  for (const other of inventoryOf(ctx.state, owner)) {
-    if (merged(ctx, other, item)) return other.id;
+  if (!opts.nomerge) {
+    // ref: src/invent.c addinv_core0(): "merge with quiver in preference to any other inventory
+    // slot in case quiver and wielded weapon are both eligible"
+    const quiv = owner === ctx.state.playerId ? uquiver(ctx) : null;
+    if (quiv && merged(ctx, quiv, item)) return quiv.id;
+    for (const other of inventoryOf(ctx.state, owner)) {
+      if (merged(ctx, other, item)) return other.id;
+    }
   }
   it.carriedBy = owner;
   it.equipped = null;
@@ -1042,6 +1066,18 @@ export function addToInventory(ctx: ItemCtx, owner: EntityId, itemId: EntityId):
   reindex(ctx.state, item);
   if (owner === ctx.state.playerId) assigninvlet(ctx, owner, itemId);
   else it.letter = null;
+  // ref: addinv_core0(): "fill empty quiver if obj was thrown" (pickup_thrown), not Mjollnir nor
+  // an aklys, which must be wielded to be thrown again
+  if (
+    wasThrown &&
+    uquiver(ctx) === null &&
+    optOf(ctx.state, ctx.defs, OPT.pickupThrown) === true &&
+    it.artifact !== 'nh:mjollnir' &&
+    item.def !== 'nh:aklys'
+  ) {
+    const def = ctx.defs.object(item.def);
+    if (throwingWeapon(def) || def.weapon?.role === 'ammo') setuqwep(ctx, itemId);
+  }
   // carrying affects the obj: a cursed figurine's transform timer
   if (item.def === FIGURINE) carryObjEffects(ctx, itemId);
   // ref: src/invent.c addinv_core1(): `if (is_quest_artifact(obj)) { u.uhave.questart = 1;
@@ -1074,6 +1110,8 @@ export function removeFromInventory(ctx: ItemCtx, itemId: EntityId): void {
   // ref: src/do.c dropx()/dropz(): leaving the inventory clears the alternate-weapon slot
   const data = ctx.state.modData['nh'] as unknown as NhData | undefined;
   if (data && data.uswapwep === itemId) data.uswapwep = null;
+  // and the quiver (setuqwep(NULL); ref: src/wield.c uqwepgone())
+  if (uquiverId(ctx.state) === itemId) setuqwep(ctx, null);
   // a saddle taken from its monster is no longer worn (setnotworn())
   if (data?.saddled?.[String(itemId)] !== undefined) {
     delete data.saddled[String(itemId)];

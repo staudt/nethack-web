@@ -114,6 +114,7 @@ import { answerStudy, continuesStudy, isStudyAsk, studyBook } from './spell';
 import { isReadableWear, readWear } from './shirt';
 import { roleIs } from './urole';
 import { isSwapWep, swapWepCursed, uTwoweap } from './wield';
+import { isQuiver } from './quiver';
 import { exercise } from './exercise';
 import { mhim } from './pronoun';
 
@@ -526,6 +527,12 @@ function seffectRemoveCurse(ctx: Ctx, scroll: Entity): boolean {
   return removeCurse(ctx, scroll.c.item?.buc ?? 'uncursed', confused, scroll);
 }
 
+/** ref: include/hack.h uslinging(): she wields a sling. */
+const uslinging = (ctx: Ctx): boolean =>
+  inventoryOf(ctx.state, ctx.state.playerId).some(
+    (o) => o.c.item?.equipped === 'weapon' && ctx.defs.object(o.def).weapon?.skill === 'sling',
+  );
+
 /**
  * The remove curse effect of a scroll (`scroll`, hidden from itself) or of a pseudo spellbook
  * (`scroll` null: the magic trap's SPE_REMOVE_CURSE, read unconfused). Returns whether a
@@ -553,8 +560,16 @@ export function removeCurse(ctx: Ctx, buc: Buc, confused: boolean, scroll: Entit
     if (!it || ctx.defs.object(obj.def).class === 'coin') continue; // gold isn't subject to cursing
     // hide the scroll being read from itself
     if (obj.id === scroll?.id && it.quantity === 1) continue;
-    // (the alternate weapon counts as worn only as the second of two weapons)
-    const wornish = it.equipped !== null || (uTwoweap(ctx.state) && isSwapWep(ctx.state, obj));
+    // (the alternate weapon counts as worn only as the second of two weapons; the quiver only
+    // for stackable weapons (ammo, missiles, spears, daggers and knives) and for gems while she
+    // is slinging (uslinging()): "we don't allow auxiliary weapon slots to be used to
+    // artificially increase number of worn items")
+    const odef = ctx.defs.object(obj.def);
+    const wornish =
+      it.equipped !== null ||
+      (uTwoweap(ctx.state) && isSwapWep(ctx.state, obj)) ||
+      (isQuiver(ctx.state, obj) &&
+        (odef.class === 'weapon' ? odef.merge : odef.class === 'gem' && uslinging(ctx)));
     if (buc === 'blessed' || wornish || obj.def === 'nh:loadstone') {
       if (confused) {
         // ref: src/mkobj.c blessorcurse(obj, 2)

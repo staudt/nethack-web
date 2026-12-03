@@ -53,6 +53,7 @@ import { invWeight } from './stats';
 import { pwOf, setPw } from './uenergy';
 import { type RaceKey, type RoleKey, urace, urole } from './urole';
 import { setSwapWep, swapWep } from './wield';
+import { setuqwep, uquiver } from './quiver';
 import { OPT, optBool } from './opt';
 import { startNudist } from './roleplay';
 
@@ -499,8 +500,8 @@ const invRank = (o: Entity): number => (o.c.item?.letter ?? '~').charCodeAt(0) ^
 /**
  * A starting item's use: its type discovered (the oil lamp's oil too); armour worn in its free
  * slot (a shield only without a two-handed weapon); weapons, weapon-tools, the tin opener, flint
- * and rocks wielded, else made the alternate weapon (ammo and missiles would go to the quiver,
- * which the port lacks: they stay in the pack); spellbooks' spells known.
+ * and rocks wielded, else made the alternate weapon (ammo and missiles go to the quiver when it
+ * is empty); spellbooks' spells known.
  * ref: src/u_init.c ini_inv_use_obj()
  */
 function iniInvUseObj(ctx: Ctx, heroId: EntityId, obj: Entity): void {
@@ -528,7 +529,7 @@ function iniInvUseObj(ctx: Ctx, heroId: EntityId, obj: Entity): void {
   ) {
     const r = def.weapon?.role;
     if (r === 'ammo' || r === 'missile') {
-      // setuqwep(): no quiver (DEVIATIONS "Firing")
+      if (!uquiver(ctx)) setuqwep(ctx, obj.id);
     } else if (!uwep && (!wornIn(ctx.state, heroId, 'shield') || !def.weapon?.bimanual)) {
       it.equipped = 'weapon';
     } else if (!swapWep(ctx)) {

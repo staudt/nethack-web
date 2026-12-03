@@ -53,6 +53,7 @@ import { BLANK_PAPER, MAX_SPELL_STUDY, setStudied, studied } from './spell';
 import { STATUE, setHistoric } from './statuestate';
 import { rndClass } from './gem';
 import { setSwapWep, setTwoweap, swapWep, twoweapOf, uTwoweap } from './wield';
+import { setuqwep, uquiverId } from './quiver';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -261,6 +262,8 @@ export function polyObj(ctx: Ctx, obj: Entity, id: DefId | null): Entity {
       setSwapWep(ctx, wasBimanual || !newBimanual ? otmp.id : null);
       if (wasTwoweap && swapWep(ctx) && uwepId !== undefined) setTwoweap(ctx, uwepId);
     }
+    // the quivered stack stays quivered (`else if ((new_wornmask & W_QUIVER) != 0L) setuqwep()`)
+    if (carried && uquiverId(ctx.state) === obj.id) setuqwep(ctx, otmp.id);
   } else if (old.containedIn !== undefined) {
     it.containedIn = old.containedIn;
     reindex(ctx.state, otmp);

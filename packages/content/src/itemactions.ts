@@ -76,6 +76,8 @@ import { heroForm, uThrowsRocks } from './upoly';
 import { aAlign, alignGname, alignStr, altarAlign, doaltarobj } from './align';
 import { nomul } from './nomul';
 import { setSwapWep, setTwoweap, swapWep, twoweaponOk, untwoweapon, uTwoweap } from './wield';
+import { isQuiver, setuqwep, uquiver } from './quiver';
+import { shkYour } from './light';
 import { OC_SYM, OPT, optBool, pickupBurden } from './opt';
 import { howLost, setHowLost } from './howlost';
 import { prevDecor, setPrevDecor } from './decorstate';
@@ -1162,6 +1164,7 @@ function dropItem(ctx: Ctx, e: Entity, sell: SellState | null): boolean | SellOf
     return false;
   }
   if (it.equipped === 'weapon') it.equipped = null; // setuwep(NULL)
+  if (isQuiver(ctx.state, e)) setuqwep(ctx, null); // setuqwep(NULL), before the message
   if (swapWep(ctx)?.id === e.id) setSwapWep(ctx, null); // setuswapwep(NULL), before the message
   // drop(): swallowed, a barrier between her and the floor: "You drop the dagger into the purple
   // worm's stomach." and dropz() puts it in the engulfer's inventory unless it eats it at once
@@ -1449,16 +1452,110 @@ const wield: ActionDef = {
     }
     // ref: dowield(): `else if (wep == uswapwep) return doswapweapon();`
     if (swapWep(ctx)?.id === wep.id) return swapWeapons(ctx);
+    // ref: dowield(): `else if (wep == uquiver)`: "offer to split stack if multiple are
+    // quivered", then "require confirmation to wield the quivered weapon"
+    if (isQuiver(ctx.state, wep)) {
+      if (
+        wit.quantity > 1 &&
+        invCount(ctx, ctx.state.playerId) < INVLET_BASIC &&
+        splittable(ctx, wep)
+      )
+        askYnq(ctx, 'wield-quiver', 'wield.readied_split', 'nh:wield', wep, {
+          n: wit.quantity,
+          item: xnameOf(ctx.state, ctx.defs, wep),
+        });
+      else
+        askYnq(
+          ctx,
+          'wield-quiver',
+          `wield.readied_${wit.quantity !== 1 ? 'pl' : 'one'}`,
+          'nh:wield',
+          wep,
+        );
+      return 0;
+    }
     if (wit.equipped !== null) {
       ctx.emit({ type: 'msg', key: 'wield.cannot' });
       return 0;
     }
-    const result = readyWeapon(ctx, wep);
-    // ref: dowield(): `if (flags.pushweapon && oldwep && uwep != oldwep) setuswapwep(oldwep)`
-    if (optBool(ctx, OPT.pushweapon) && cur && wielded(ctx)?.id !== cur.id) setSwapWep(ctx, cur.id);
-    return result;
+    return wielding(ctx, wep);
+  },
+  // the quivered stack's questions ("You have 20 arrows readied.  Wield one?")
+  answer(ctx, value, data) {
+    const d = data as { step?: unknown; item?: unknown } | null;
+    const wep = heroItem(ctx, d?.item);
+    const wit = wep?.c.item;
+    if (!wep || !wit || !isQuiver(ctx.state, wep)) return 0;
+    if (d?.step === 'wield.readied_split') {
+      if (value === null) return 0; // 'q'
+      // leave N-1 quivered, split off 1 to wield
+      if (value === true) return wielding(ctx, finishSplitting(ctx, wep, 1));
+      askYnq(ctx, 'wield-quiver', 'wield.all_instead', 'nh:wield', wep);
+      return 0;
+    }
+    if (value !== true) {
+      ctx.emit({
+        type: 'msg',
+        key: `wield.remain_readied${wit.quantity !== 1 ? '_pl' : ''}`,
+        params: { whose: shkYour(ctx, wep, true), item: xnameOf(ctx.state, ctx.defs, wep) },
+      });
+      return 0;
+    }
+    // wielding whole readied stack, so no longer quivered
+    setuqwep(ctx, null);
+    return wielding(ctx, wep);
   },
 };
+
+/**
+ * dowield()'s end (`wielding:`): ready the weapon, push the old one to the alternate slot with
+ * pushweapon. ref: src/wield.c dowield()
+ */
+function wielding(ctx: Ctx, wep: Entity): number {
+  const cur = wielded(ctx);
+  const result = readyWeapon(ctx, wep);
+  // ref: dowield(): `if (flags.pushweapon && oldwep && uwep != oldwep) setuswapwep(oldwep)`
+  if (optBool(ctx, OPT.pushweapon) && cur && wielded(ctx)?.id !== cur.id) setSwapWep(ctx, cur.id);
+  return result;
+}
+
+/** ref: src/invent.c invlet_basic */
+const INVLET_BASIC = 52;
+
+/** ref: src/invent.c splittable(): not a cursed loadstone nor a welded weapon. */
+function splittable(ctx: Ctx, obj: Entity): boolean {
+  const it = obj.c.item;
+  if (!it) return false;
+  if (obj.def === 'nh:loadstone' && it.buc === 'cursed') return false;
+  return !(it.equipped === 'weapon' && it.buc === 'cursed');
+}
+
+/**
+ * Splits `n` off the carried stack `obj` into a stack of its own, with its own letter.
+ * ref: src/invent.c splitobj(); src/wield.c finish_splitting() (freeinv() + addinv_nomerge())
+ */
+function finishSplitting(ctx: Ctx, obj: Entity, n: number): Entity {
+  const id = splitStack(ctx, obj.id, n);
+  const child =
+    ctx.state.entities[String(addToInventory(ctx, ctx.state.playerId, id, { nomerge: true }))];
+  if (!child) throw new Error('finishSplitting: lost the split stack');
+  return child;
+}
+
+/** A y/n/q question about `obj` (C's ynq()), answered by `handler` with `{ step: key, item }`. */
+function askYnq(
+  ctx: Ctx,
+  id: string,
+  key: string,
+  handler: DefId,
+  obj: Entity,
+  params?: Record<string, Msg | string | number>,
+): void {
+  ctx.ask({ id, kind: 'yn', key, ...(params ? { params } : {}), cancellable: true }, handler, {
+    step: key,
+    item: obj.id,
+  });
+}
 
 /**
  * Makes `wep` the wielded weapon (null = empty hands); returns the energy used. The part of
@@ -1547,8 +1644,8 @@ function swapWeapons(ctx: Ctx): number {
  * while the wielded weapon is welded or for a two-handed tool with a shield; the alternate weapon
  * is swapped in; a cursed one welds (ready_weapon()), else "You now wield a pick-axe.". True when
  * it is wielded now (the move is used). A form that can't wield can't hold it. Wielding it ends
- * two-weapon combat (silently, as setuwep() does; ready_weapon()'s line for a cursed one). Not
- * ported: worn objects (a tool is never worn here), the quiver.
+ * two-weapon combat (silently, as setuwep() does; ready_weapon()'s line for a cursed one); a
+ * quivered one leaves the quiver. Not ported: worn objects (a tool is never worn here).
  * ref: src/wield.c wield_tool()
  */
 export function wieldTool(ctx: Ctx, obj: Entity, verb: 'swing' | 'rub' | 'use'): boolean {
@@ -1582,6 +1679,7 @@ export function wieldTool(ctx: Ctx, obj: Entity, verb: 'swing' | 'rub' | 'use'):
     });
     return false;
   }
+  if (isQuiver(ctx.state, obj)) setuqwep(ctx, null);
   if (swapWep(ctx)?.id === obj.id) {
     swapWeapons(ctx);
     if (swapWep(ctx)?.id === obj.id) return false; // doswapweapon might fail
@@ -1649,6 +1747,209 @@ const unwieldAction: ActionDef = {
       : [itemOffer('nh:unwield', e.id, 'action.nh:wield_nothing', null)];
   },
   perform: (ctx) => wield.perform(ctx, { type: 'mod', action: 'nh:wield', args: { item: null } }),
+};
+
+// ---------------------------------------------------------------------------------------------
+// the quiver: Q (#quiver)
+
+/**
+ * What the ready offers and the Q menu list: C's item-action menu's Q row (weapons, gems and
+ * stones) and ready_ok()'s other suggestion (coins). C's getobj() lets anything be typed (a
+ * ring "in quiver pouch"); the port lists only these.
+ */
+function readyCandidate(ctx: Ctx, e: Entity): boolean {
+  const cls = defOf(ctx, e).class;
+  return cls === 'weapon' || cls === 'gem' || cls === 'coin';
+}
+
+/** "You now have no ammunition readied." ref: src/wield.c doquiver_core() `newquiver == &hands_obj` */
+function readyNothing(ctx: Ctx): number {
+  if (uquiver(ctx)) {
+    ctx.emit({ type: 'msg', key: 'ready.now_none' });
+    setuqwep(ctx, null);
+  } else ctx.emit({ type: 'msg', key: 'ready.already_none' });
+  return 0;
+}
+
+/**
+ * doquiver_core()'s `quivering:`: the stack goes into the quiver and is shown ("q - 20 arrows (in
+ * quiver)."). Readying takes no time, unless it emptied her hands ("You are now empty handed.")
+ * or ended two-weapon combat. ref: src/wield.c doquiver_core()
+ */
+function quivering(ctx: Ctx, obj: Entity, wasUwep: boolean, wasTwoweap: boolean): number {
+  setuqwep(ctx, obj.id);
+  prinv(ctx, obj);
+  if (wasUwep) {
+    ctx.emit({ type: 'msg', key: 'ready.now_empty', params: { how: { key: handsKey(ctx) } } });
+    return NORMAL_SPEED;
+  }
+  if (wasTwoweap && !uTwoweap(ctx.state)) {
+    ctx.emit({ type: 'msg', key: 'twoweap.are_no_longer' });
+    return NORMAL_SPEED;
+  }
+  return 0;
+}
+
+/** Whether a split question can be asked about `obj` (C's `quan > 1 && inv_cnt(FALSE) < invlet_basic && splittable()`). */
+const canSplit = (ctx: Ctx, obj: Entity): boolean =>
+  (obj.c.item?.quantity ?? 1) > 1 &&
+  invCount(ctx, ctx.state.playerId) < INVLET_BASIC &&
+  splittable(ctx, obj);
+
+/**
+ * Readies `obj`: the quivered stack is "already readied"; worn things cannot be; the wielded
+ * weapon and the alternate one ask first (splitting off all but one, or all of them). Without
+ * C's getobj() count, a part of another stack cannot be readied. ref: src/wield.c
+ * doquiver_core() with "ready"
+ */
+function readyItem(ctx: Ctx, obj: Entity): number {
+  const it = obj.c.item;
+  if (!it) return 0;
+  if (isQuiver(ctx.state, obj)) {
+    ctx.emit({ type: 'msg', key: 'ready.already' });
+    return 0;
+  }
+  if (it.equipped !== null && it.equipped !== 'weapon') {
+    ctx.emit({ type: 'msg', key: 'ready.cannot' });
+    return 0;
+  }
+  const item = xnameOf(ctx.state, ctx.defs, obj);
+  const pl = it.quantity !== 1 ? 'pl' : 'one';
+  if (it.equipped === 'weapon') {
+    const weldRes = !bknownOf(ctx.state, ctx.defs, obj);
+    if (welded(ctx, obj)) {
+      weldMsg(ctx, obj);
+      return weldRes ? NORMAL_SPEED : 0;
+    }
+    // offer to split stack if wielding more than 1
+    if (canSplit(ctx, obj))
+      askYnq(ctx, 'ready-split', 'ready.wielding_split', 'nh:ready', obj, {
+        n: it.quantity,
+        item,
+        m: it.quantity - 1,
+      });
+    else askYnq(ctx, 'ready-all', `ready.wielding_${pl}`, 'nh:ready', obj);
+    return 0;
+  }
+  if (swapWep(ctx)?.id === obj.id) {
+    const two = uTwoweap(ctx.state);
+    if (canSplit(ctx, obj))
+      askYnq(ctx, 'ready-split', two ? 'ready.dual_split' : 'ready.alt_split', 'nh:ready', obj, {
+        n: it.quantity,
+        item,
+        m: it.quantity - 1,
+      });
+    else askYnq(ctx, 'ready-all', `ready.${two ? 'second' : 'alt'}_${pl}`, 'nh:ready', obj);
+    return 0;
+  }
+  return quivering(ctx, obj, false, false);
+}
+
+/** The answers to readyItem()'s questions about the wielded or alternate weapon. */
+function readyAnswer(ctx: Ctx, value: Json, step: string, obj: Entity): number {
+  const it = obj.c.item;
+  if (!it) return 0;
+  const wasTwoweap = uTwoweap(ctx.state);
+  const isUwep = it.equipped === 'weapon';
+  if (!isUwep && swapWep(ctx)?.id !== obj.id) return 0; // it changed slots meanwhile
+  if (step.endsWith('_split')) {
+    if (value === null) return 0; // 'q'
+    // leave 1 (alt-)wielded, split rest off and put into quiver
+    if (value === true)
+      return quivering(ctx, finishSplitting(ctx, obj, it.quantity - 1), false, wasTwoweap);
+    askYnq(ctx, 'ready-all', 'ready.all_instead', 'nh:ready', obj);
+    return 0;
+  }
+  if (value !== true) {
+    const how = isUwep ? 'wielded' : uTwoweap(ctx.state) ? 'wielded' : 'secondary';
+    ctx.emit({
+      type: 'msg',
+      key: `ready.remain_${how}${it.quantity !== 1 ? '_pl' : ''}`,
+      params: { whose: shkYour(ctx, obj, true), item: xnameOf(ctx.state, ctx.defs, obj) },
+    });
+    return 0;
+  }
+  if (isUwep) {
+    // quivering main weapon, so no longer wielding it (setuwep(NULL) ends two-weapon combat)
+    it.equipped = null;
+    setTwoweap(ctx, null);
+    return quivering(ctx, obj, true, wasTwoweap);
+  }
+  // quivering alternate weapon, so no more uswapwep (setuswapwep(NULL) ends two-weapon combat)
+  setSwapWep(ctx, null);
+  return quivering(ctx, obj, false, wasTwoweap);
+}
+
+/**
+ * Q (#quiver): "Ready" on a weapon, gem or coin stack (not the quivered one), and on herself
+ * "Ready (quiver)" asking what to ready, with "no ammunition" to empty the quiver. Readying is
+ * a convenience: no time unless it unwields a weapon. Not checked: cantwield() and friends ("the
+ * quiver isn't in your hands"). ref: src/wield.c dowieldquiver(), doquiver_core(), ready_ok()
+ */
+const ready: ActionDef = {
+  id: 'nh:ready',
+  labelKey: 'action.nh:ready',
+  handles: 'mod',
+  offer(ctx, target) {
+    const inv = inventoryOf(ctx.state, ctx.state.playerId);
+    if (target.kind === 'self')
+      return inv.some((e) => readyCandidate(ctx, e)) || uquiver(ctx)
+        ? selfOffer('nh:ready', 'action.nh:ready')
+        : [];
+    if (target.kind !== 'item') return [];
+    const e = heroItem(ctx, target.id);
+    if (!e || !readyCandidate(ctx, e) || isQuiver(ctx.state, e)) return [];
+    return [itemOffer('nh:ready', e.id, 'action.nh:ready.item')];
+  },
+  perform(ctx, action) {
+    const arg = itemArg(action);
+    if (arg === null) return readyNothing(ctx);
+    if (arg === undefined) {
+      const inv = inventoryOf(ctx.state, ctx.state.playerId);
+      if (inv.length === 0) {
+        ctx.emit({ type: 'msg', key: 'ready.nothing' });
+        return 0;
+      }
+      const options: PromptOption[] = inv
+        .filter((e) => readyCandidate(ctx, e))
+        .map((e) => invOption(ctx, e));
+      // '-': "will empty quiver slot if chosen" (ready_ok(NULL) suggests it only with a quiver)
+      if (uquiver(ctx)) options.unshift({ value: '-', key: 'ready.option.none', letter: '-' });
+      ctx.ask(
+        { id: 'ready', kind: 'menu', key: 'ready.what', options, cancellable: true },
+        'nh:ready',
+        { step: 'pick' },
+      );
+      return 0;
+    }
+    const obj = heroItem(ctx, arg);
+    return obj ? readyItem(ctx, obj) : 0;
+  },
+  answer(ctx, value, data) {
+    const d = data as { step?: unknown; item?: unknown } | null;
+    if (d?.step === 'pick') {
+      if (value === '-') return readyNothing(ctx);
+      const obj = heroItem(ctx, value);
+      return obj ? readyItem(ctx, obj) : 0; // cancelled
+    }
+    const obj = heroItem(ctx, d?.item);
+    return obj && typeof d?.step === 'string' ? readyAnswer(ctx, value, d.step, obj) : 0;
+  },
+};
+
+/** "Un-ready" on the quivered stack: Q then '-' (C's item-action menu row). */
+const unready: ActionDef = {
+  id: 'nh:unready',
+  labelKey: 'action.nh:unready',
+  handles: 'mod',
+  offer(ctx, target) {
+    if (target.kind !== 'item') return [];
+    const e = heroItem(ctx, target.id);
+    return e && isQuiver(ctx.state, e)
+      ? [itemOffer('nh:unready', e.id, 'action.nh:unready', null)]
+      : [];
+  },
+  perform: (ctx) => readyNothing(ctx),
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -2072,6 +2373,8 @@ export const ITEM_ACTIONS: readonly ActionDef[] = [
   wield,
   unwieldAction,
   swapWeapon,
+  ready,
+  unready,
   wear,
   takeoff,
   discoveries,

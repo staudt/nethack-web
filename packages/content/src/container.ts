@@ -72,6 +72,7 @@ import { nearCapacity } from './stats';
 import { doname, xnameOf } from './objnam';
 import { P, heroHas } from './props';
 import { setSwapWep, swapWep } from './wield';
+import { isQuiver, setuqwep } from './quiver';
 import { HERE } from './priority';
 import { costlySpot } from './eshk';
 import { scatter } from './scatter';
@@ -256,6 +257,7 @@ function inContainer(ctx: Ctx, box: Entity, obj: Entity, data: LootData): -1 | 0
     }
     it.equipped = null; // setuwep((struct obj *) 0)
   } else if (swapWep(ctx)?.id === obj.id) setSwapWep(ctx, null);
+  else if (isQuiver(ctx.state, obj)) setuqwep(ctx, null);
 
   if (fatalCorpseMistake(ctx, obj)) return -1;
 

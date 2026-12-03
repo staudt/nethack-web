@@ -39,6 +39,8 @@ const SELF_KEYS: [string, string][] = [
   ['+', 'nh:spells'],
   ['Z', 'nh:cast'],
   ['x', 'nh:swap_weapon'],
+  // #quiver: what to ready, as a menu (Q)
+  ['Q', 'nh:ready'],
   ['X', 'nh:twoweapon'],
   ['Alt+2', 'nh:twoweapon'],
   ['Alt+C', 'nh:conduct'],

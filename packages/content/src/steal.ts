@@ -47,6 +47,7 @@ import { teleRestrict } from './teleport';
 import { rlocMon } from './trap';
 import { uInAir } from './trapstate';
 import { setSwapWep, swapWep, uTwoweap } from './wield';
+import { isQuiver, setuqwep } from './quiver';
 import { setHowLost } from './howlost';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
@@ -279,6 +280,7 @@ export function removeWornItem(ctx: Ctx, obj: Entity): void {
     else refreshWornProps(ctx);
   }
   if (swapWep(ctx)?.id === obj.id) setSwapWep(ctx, null); // uswapwepgone()
+  if (isQuiver(ctx.state, obj)) setuqwep(ctx, null); // uqwepgone()
 }
 
 // retouch_object() takes off what she can no longer handle and may drop it

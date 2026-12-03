@@ -3,6 +3,7 @@
 // hmon_hitmon(); shop goods thrown (check_shop_obj(), in shk.ts)
 import { isGreased } from './greasestate';
 import { setHowLost } from './howlost';
+import { throwingWeapon } from './quiver';
 import { deaf } from './deafstate';
 import { bumpConduct } from './conduct';
 import { isVampshifter, monHatesSilver } from './chamstate';
@@ -88,14 +89,7 @@ import { exercise } from './exercise';
 import { polydRace, yourRace } from './race';
 import { raceIs, roleIs, urace, urole } from './urole';
 import { stuckInWeb } from './web';
-import {
-  ammoAndLauncher,
-  isAmmo,
-  isMissile,
-  matchingLauncher,
-  omonAdj,
-  shouldMulchMissile,
-} from './mthrowu';
+import { ammoAndLauncher, isAmmo, matchingLauncher, omonAdj, shouldMulchMissile } from './mthrowu';
 import {
   P_EXPERT,
   P_SKILLED,
@@ -141,21 +135,6 @@ const BOLT_LIM = 8;
 
 const msg = (ctx: Ctx, key: string, params?: Record<string, Msg | string | number>): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
-
-/**
- * ref: src/dothrow.c throwing_weapon(): missiles (darts), spears, daggers and knives (pierce
- * blades that are not swords) and the aklys are meant to be thrown. (We have no war hammers.)
- */
-function throwingWeapon(def: ObjectDef): boolean {
-  const skill = def.weapon?.skill;
-  return (
-    isMissile(def) ||
-    skill === 'spear' ||
-    skill === 'dagger' ||
-    skill === 'knife' ||
-    def.id === 'nh:aklys'
-  );
-}
 
 /** The hero's wielded weapon (the launcher, for ammo), if any. */
 function heroWielded(ctx: Ctx): Entity | null {

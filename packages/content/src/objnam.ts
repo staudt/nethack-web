@@ -41,6 +41,7 @@ import { isDiluted } from './dilute';
 import { vegetarian } from './mondata';
 import { HOMEMADE_TIN, ROTTEN_TIN, SPINACH_TIN, TIN, TINTXT, tinVariety } from './tins';
 import { isSwapWep, uTwoweap } from './wield';
+import { isQuiver, quiverSuffixKey } from './quiver';
 import { CANDY_BAR, candyWrapperKey } from './candy';
 import { SLIME_MOLD, fruitName } from './fruit';
 import { makesingular } from './singular';
@@ -508,6 +509,9 @@ export function doname(
     params.worn = uTwoweap(state)
       ? { key: 'obj.wielded_in_left_hand' }
       : { key: `obj.alternate${it.quantity !== 1 ? '.plural' : ''}` };
+  } else if (isQuiver(state, item)) {
+    // ref: doname_base() W_QUIVER: " (in quiver)", " (in quiver pouch)" or " (at the ready)"
+    params.worn = { key: quiverSuffixKey(def) };
   }
   if (!opts.noPrice) params.price = priceSuffix(state, defs, item);
   return { key: 'obj.doname', params };

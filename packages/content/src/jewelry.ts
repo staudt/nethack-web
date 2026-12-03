@@ -70,6 +70,7 @@ import {
 } from './props';
 import { rescham, restartcham } from './chamstate';
 import { setSwapWep, swapWep } from './wield';
+import { isQuiver, setuqwep } from './quiver';
 import { TOWEL, glovesSimpleName, isGlib } from './glib';
 import { exercise } from './exercise';
 import { steedBlocksStealth } from './stealth';
@@ -359,6 +360,7 @@ function setworn(ctx: Ctx, obj: Entity, slot: EquipSlot): void {
   const it = obj.c.item;
   if (!it) return;
   if (swapWep(ctx)?.id === obj.id) setSwapWep(ctx, null);
+  else if (isQuiver(ctx.state, obj)) setuqwep(ctx, null); // ref: src/do_wear.c Ring_on()
   it.equipped = slot; // replaces 'weapon' when the ring was wielded (setuwep(NULL))
   updateWornProps(ctx.state, ctx.defs, ctx.state.playerId);
 }

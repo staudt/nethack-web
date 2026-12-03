@@ -343,6 +343,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   umoved: 'game',
   uopenedDbridge: 'game',
   upoly: 'game',
+  uquiver: 'game', // the quiver (quiver.ts)
   urexp: 'game',
   urooms: 'game',
   uspell: 'game',

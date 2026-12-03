@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-283 NetHack files, 7500 citations.
+283 NetHack files, 7524 citations.
 
 ## dat/Arc-fila.lua
 
@@ -718,6 +718,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `makeknown()`: `packages/content/src/o_init.ts`
 - `nonrotting_food()`: `packages/content/src/eat.ts`
 - `um_dist()`: `packages/content/src/vault.ts`
+- `uslinging()`: `packages/content/src/read.ts`
 - `xdir()`: `packages/content/src/worm.ts`
 - `ydir()`: `packages/content/src/worm.ts`
 
@@ -1740,7 +1741,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `should_mulch_missile()`: `packages/content/src/mthrowu.ts`
 - `thitmonst()`: `packages/content/src/dothrow.ts`, `packages/content/src/unicorn.ts`
 - `throw_obj()`: `packages/content/src/dothrow.ts`, `packages/content/src/fire.ts`, `packages/content/src/mthrowu.en.ts`, `packages/content/src/stonetouch.ts`
-- `throwing_weapon()`: `packages/content/src/dothrow.ts`
+- `throwing_weapon()`: `packages/content/src/quiver.ts`
 - `throwit()`: `packages/content/src/dothrow.ts`, `packages/content/src/mthrowu.en.ts`
 - `throwit_mon_hit()`: `packages/content/src/dothrow.ts`
 - `tmiss()`: `packages/content/src/dothrow.ts`
@@ -2165,6 +2166,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `identify()`: `packages/content/src/read.ts`
 - `identify_pack()`: `packages/content/src/read.ts`
 - `inv_cnt()`: `packages/content/src/items.ts`, `packages/content/src/steal.ts`
+- `invlet_basic()`: `packages/content/src/itemactions.ts`
 - `look_here()`: `packages/content/src/itemactions.ts`, `packages/content/src/items.en.ts`
 - `m_carrying()`: `packages/content/src/mdig.ts`, `packages/content/src/muse.ts`
 - `m_useup()`: `packages/content/src/erode.ts`
@@ -2175,7 +2177,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `prinv()`: `packages/content/src/itemactions.ts`
 - `set_cknown_lknown()`: `packages/content/src/read.ts`
 - `sobj_at()`: `packages/content/src/beejelly.ts`, `packages/content/src/boulder.ts`
-- `splitobj()`: `packages/content/src/items.ts`
+- `splitobj()`: `packages/content/src/itemactions.ts`, `packages/content/src/items.ts`
+- `splittable()`: `packages/content/src/itemactions.ts`
 - `stackobj()`: `packages/content/src/items.ts`
 - `useup()`: `packages/content/src/eat.ts`, `packages/content/src/erode.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/magic.ts`
 - `useupall()`: `packages/content/src/magic.ts`
@@ -2863,7 +2866,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/nhlua.c
 
-- (file): `packages/content/src/items.ts`
+- (file): `packages/content/src/items.ts`, `packages/content/src/quiver.ts`
 - `char2typ()`: `packages/core/src/levelgen/spdef.ts`
 - `nhl_get_debug_themerm_name()`: `packages/content/src/themerms.ts`, `packages/content/src/wizard/themerm.ts`
 - `nhl_timer_start_at()`: `packages/content/src/icestate.ts`
@@ -2893,7 +2896,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/objnam.c
 
-- (file): `packages/content/src/artilist.ts`, `packages/content/src/bottle.ts`, `packages/content/src/glib.ts`, `packages/content/src/mplayer.ts`, `packages/content/src/objects.en.ts`, `packages/content/src/objnam_read.ts`, `packages/core/src/types/mod.ts`
+- (file): `packages/content/src/artilist.ts`, `packages/content/src/bottle.ts`, `packages/content/src/glib.ts`, `packages/content/src/mplayer.ts`, `packages/content/src/objects.en.ts`, `packages/content/src/objnam_read.ts`, `packages/content/src/quiver.ts`, `packages/core/src/types/mod.ts`
 - `Japanese_item_name()`: `packages/content/src/objnam.ts`
 - `Japanese_items()`: `packages/content/src/kittab.ts`, `packages/content/src/role.en.ts`
 - `The()`: `packages/content/src/objnam.ts`
@@ -2909,7 +2912,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `cxname_singular()`: `packages/content/src/revive.ts`
 - `def_char_to_objclass()`: `packages/content/src/objnam_read.ts`
 - `doname()`: `packages/content/src/objnam.ts`
-- `doname_base()`: `packages/content/src/objnam.ts`
+- `doname_base()`: `packages/content/src/objnam.ts`, `packages/content/src/quiver.ts`
 - `erosion_matters()`: `packages/content/src/material.ts`
 - `fruit_from_indx()`: `packages/content/src/fruit.ts`
 - `fruit_from_name()`: `packages/content/src/fruit.ts`
@@ -4126,16 +4129,22 @@ whole. A missing function may still be ported under a citation this parser canno
 - `can_twoweapon()`: `packages/content/src/twoweapon.en.ts`, `packages/content/src/twoweapon.ts`
 - `cant_wield_corpse()`: `packages/content/src/stonetouch.ts`
 - `chwepon()`: `packages/content/src/read.ts`
+- `doquiver_core()`: `packages/content/src/itemactions.ts`, `packages/content/src/items.en.ts`
 - `doswapweapon()`: `packages/content/src/itemactions.ts`, `packages/content/src/wield.ts`
 - `dotwoweapon()`: `packages/content/src/twoweapon.en.ts`, `packages/content/src/twoweapon.ts`
 - `dowield()`: `packages/content/src/itemactions.ts`
+- `dowieldquiver()`: `packages/content/src/itemactions.ts`
 - `drop_uswapwep()`: `packages/content/src/twoweapon.en.ts`, `packages/content/src/twoweapon.ts`
 - `empty_handed()`: `packages/content/src/itemactions.ts`
+- `finish_splitting()`: `packages/content/src/itemactions.ts`
 - `freehand()`: `packages/content/src/container.ts`
+- `ready_ok()`: `packages/content/src/itemactions.ts`
 - `ready_weapon()`: `packages/content/src/itemactions.ts`
 - `set_twoweap()`: `packages/content/src/wield.ts`
+- `setuqwep()`: `packages/content/src/quiver.ts`
 - `setuswapwep()`: `packages/content/src/wield.ts`
 - `untwoweapon()`: `packages/content/src/twoweapon.en.ts`, `packages/content/src/wield.ts`
+- `uqwepgone()`: `packages/content/src/items.ts`, `packages/content/src/quiver.ts`
 - `welded()`: `packages/content/src/dothrow.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/pray.ts`, `packages/content/src/untrap.ts`
 - `weldmsg()`: `packages/content/src/dothrow.ts`, `packages/content/src/itemactions.ts`
 - `wield_tool()`: `packages/content/src/itemactions.ts`
@@ -4212,7 +4221,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mon_adjust_speed()`: `packages/content/src/mcalcmove.ts`, `packages/content/src/mstate.ts`
 - `mon_break_armor()`: `packages/content/src/breakarm.ts`
 - `mon_set_minvis()`: `packages/content/src/invis.ts`
-- `setworn()`: `packages/content/src/jewelry.ts`, `packages/content/src/props.ts`, `packages/content/src/roleplay.ts`, `packages/content/src/wield.ts`
+- `setworn()`: `packages/content/src/jewelry.ts`, `packages/content/src/props.ts`, `packages/content/src/quiver.ts`, `packages/content/src/roleplay.ts`, `packages/content/src/wield.ts`
 - `update_mon_extrinsics()`: `packages/content/src/invis.ts`, `packages/content/src/mcalcmove.ts`
 - `w_blocks()`: `packages/content/src/props.ts`
 - `which_armor()`: `packages/content/src/buzz.ts`, `packages/content/src/items.ts`, `packages/content/src/mongear.ts`
