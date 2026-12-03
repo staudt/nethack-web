@@ -5,8 +5,9 @@ export {
   objectLayer,
   monsterLayer,
   legendGlyph,
+  hideLayers,
 } from './renderer';
-export type { AsciiRendererOptions, AsciiRenderer, FlashCell } from './renderer';
+export type { AsciiRendererOptions, AsciiRenderer, FlashCell, MapLayer } from './renderer';
 export {
   clampToMap,
   computeTarget,

@@ -1882,3 +1882,69 @@ describe('command counts (m33)', () => {
     expect(m.acts.at(-1)).toEqual({ type: 'count', n: 40, action: { type: 'search' } });
   });
 });
+
+describe('#terrain (m33)', () => {
+  class LayerFake extends FakeRenderer {
+    layers: (readonly string[] | null)[] = [];
+    setHiddenLayers(l: readonly string[] | null) {
+      this.layers.push(l);
+    }
+  }
+  const mkTerrain = () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const renderer = new LayerFake();
+    const g = fakeGame();
+    const u = createUi({ root, renderer, game: g.game, mods: [movementKeys('vi')] });
+    ui = u;
+    return { root, renderer, ui: u, ...g };
+  };
+  const openTerrain = (root: Element) => {
+    (root.querySelector('.nh-menu-btn') as HTMLElement).click();
+    btns(root)
+      .find((b) => b.textContent?.endsWith('Terrain'))!
+      .click();
+  };
+
+  test("Menu > Terrain offers C's three views; one hides its layers until a key", () => {
+    const m = mkTerrain();
+    m.ui.update(view(), [], null);
+    openTerrain(m.root);
+    expect(btns(m.root).map((b) => b.textContent)).toEqual([
+      'a - known map without monsters, objects, and traps',
+      'b - known map without monsters and objects',
+      'c - known map without monsters',
+      'Cancel',
+    ]);
+    btns(m.root)[1]!.click();
+    expect(m.renderer.layers.at(-1)).toEqual(['entities', 'm', 'o']);
+    expect(logText(m.root).at(-1)).toBe('Showing known terrain and traps only...');
+    // the key only puts the map back: no move is sent
+    key('l', 'KeyL');
+    expect(m.renderer.layers.at(-1)).toBeNull();
+    expect(m.acts).toEqual([]);
+    key('l', 'KeyL');
+    expect(m.acts).toEqual([{ type: 'move', dir: 'e' }]);
+  });
+
+  test('a tap puts the map back; the bare view hides traps, objects and clouds too', () => {
+    const m = mkTerrain();
+    m.ui.update(view(), [], null);
+    openTerrain(m.root);
+    btns(m.root)[0]!.click();
+    expect(m.renderer.layers.at(-1)).toEqual(['entities', 'm', 'o', 't', 'r']);
+    expect(logText(m.root).at(-1)).toBe('Showing known terrain only...');
+    tap(m.root.querySelector('.nh-map')!);
+    expect(m.renderer.layers.at(-1)).toBeNull();
+    expect(m.acts).toEqual([]);
+  });
+
+  test('confused, stunned or hallucinating: "You are too disoriented for this."', () => {
+    const m = mkTerrain();
+    m.ui.update({ ...view(), status: { conf: 1 } }, [], null);
+    openTerrain(m.root);
+    btns(m.root)[2]!.click();
+    expect(logText(m.root).at(-1)).toBe('You are too disoriented for this.');
+    expect(m.renderer.layers).toEqual([]);
+  });
+});

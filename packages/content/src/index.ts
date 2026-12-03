@@ -27,6 +27,7 @@ import { SADDLE_ACTIONS } from './saddling';
 import { registerGenocide } from './genocide';
 import { registerLuck } from './luck';
 import { PRAY_ACTIONS, registerPray } from './pray';
+import { turnAction } from './turn';
 import { registerStats } from './stats';
 import { ITEM_ACTIONS } from './itemactions';
 import { registerNomul } from './nomul';
@@ -182,6 +183,7 @@ export const vanillaMod: Mod = {
     for (const a of FIRE_ACTIONS) api.defineAction(a);
     for (const a of CALL_ACTIONS) api.defineAction(a);
     for (const a of PRAY_ACTIONS) api.defineAction(a);
+    api.defineAction(turnAction); // #turn
     for (const a of OFFER_ACTIONS) api.defineAction(a); // #offer, on an altar
     for (const a of JEWELRY_ACTIONS) api.defineAction(a);
     for (const a of ZAP_ACTIONS) api.defineAction(a);
@@ -530,6 +532,7 @@ export {
 } from './luck';
 export type { UState } from './luck';
 export { PRAY_ACTIONS, PRAY_ID, inTrouble, invulnerable } from './pray';
+export { TURN_ID, doturn, turnAction } from './turn';
 export { OFFER_ACTIONS, OFFER_ID, evalOffering, mkArtifactByAlign, sacrificeValue } from './offer';
 export { givit, shouldGivit, corpseIntrinsic, cpostfxOf } from './givit';
 export {

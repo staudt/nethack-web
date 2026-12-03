@@ -43,6 +43,7 @@ import { statusLines } from './status';
 import { playEnd, type Disclose, type EndEntry, type EndSummary } from './gameover';
 import { openHelp } from './help';
 import { openOptionsSheet, type OptionsSheetSpec } from './options';
+import { TERRAIN_VIEWS, hasLayers, terrainDisoriented, type TerrainView } from './terrain';
 
 /**
  * Delay before the UI sends `continue` for the next move of a travel, run or meal, so the hero is
@@ -312,6 +313,16 @@ export function createUi(opts: UiOptions): Ui {
   let getpos: Getpos | null = null;
   const cursorRenderer: CursorRenderer | null = hasCursor(renderer) ? renderer : null;
   const hiliteRenderer: HighlightRenderer | null = hasHighlights(renderer) ? renderer : null;
+  const layerRenderer = hasLayers(renderer) ? renderer : null;
+  /** m33 #terrain: a view without some layers is shown until the next key or tap. */
+  let terrainShown = false;
+  /** Ends the #terrain view (C's map_redisplay()); false when none was shown. */
+  const endTerrain = (): boolean => {
+    if (!terrainShown) return false;
+    terrainShown = false;
+    layerRenderer?.setHiddenLayers(null);
+    return true;
+  };
   /** The core's position prompt being answered with the cursor, if any. */
   let posPrompt: Prompt | null = null;
   /** The cell the last tap put the cursor on; a second tap there picks it. */
@@ -426,6 +437,7 @@ export function createUi(opts: UiOptions): Ui {
   };
   const showSheet = (make: (onClose: () => void) => OpenMenu): OpenMenu => {
     closeModal();
+    endTerrain();
     chordReset();
     prefix = null;
     const m: OpenMenu = make(() => {
@@ -717,11 +729,38 @@ export function createUi(opts: UiOptions): Ui {
     });
   };
 
+  /** One of #terrain's views. ref: src/detect.c reveal_terrain() */
+  const showTerrain = (v: TerrainView): void => {
+    if (!layerRenderer) return;
+    if (lastStatus && terrainDisoriented(lastStatus)) {
+      log.push(t('ui.terrain.disoriented'));
+      return;
+    }
+    if (lookMode) setLook(false);
+    terrainShown = true;
+    layerRenderer.setHiddenLayers(v.hide);
+    log.push(t(v.shownKey));
+  };
+  /**
+   * #terrain: which view, the first preselected; no time passes and nothing is sent to the game
+   * (plan m33 Q13). ref: src/cmd.c doterrain()
+   */
+  const openTerrain = (): void => {
+    if (!layerRenderer) return;
+    showModal(
+      t('ui.terrain.which'),
+      TERRAIN_VIEWS.map((v) => ({ label: t(v.labelKey), run: () => showTerrain(v) })),
+      true,
+      0,
+    );
+  };
+
   const openMainMenu = (): void => {
     showModal(
       t('ui.menu'),
       [
         ...menuItems.map((it) => ({ label: t(it.labelKey), run: () => it.run() })),
+        ...(layerRenderer ? [{ label: t('ui.terrain'), run: () => openTerrain() }] : []),
         { label: t('ui.cmdcount'), run: () => askCount() },
         { label: t('ui.help'), run: () => showHelp() },
       ],
@@ -814,6 +853,7 @@ export function createUi(opts: UiOptions): Ui {
 
   const onTap = (x: number, y: number): void => {
     if (modal) return;
+    if (endTerrain()) return; // the tap only puts the map back
     const pos = renderer.cellAt(x, y);
     if (!pos) return;
     if (posPrompt && getpos) {
@@ -872,6 +912,9 @@ export function createUi(opts: UiOptions): Ui {
       case 'count':
         askCount(); // from help or a tap: the number sheet
         break;
+      case 'terrain':
+        openTerrain();
+        break;
       default:
         if (cmd.id.startsWith('pick:')) pickItem(cmd.id.slice(5));
         else if (cmd.id.startsWith('self:')) selfAction(cmd.id.slice(5));
@@ -922,6 +965,13 @@ export function createUi(opts: UiOptions): Ui {
         }
       }
       return modal.onKey(e);
+    }
+    // #terrain's view: any key puts the map back and is swallowed (browser shortcuts pass)
+    if (terrainShown) {
+      if (e.ctrlKey || e.altKey || e.metaKey) return false;
+      if (e.key === 'Shift') return true;
+      endTerrain();
+      return true;
     }
     // A cancel swallows its key, and any key pressed with it (the second arrow of a diagonal).
     const now = e.timeStamp;
@@ -1322,6 +1372,7 @@ export function createUi(opts: UiOptions): Ui {
     {
       clearStepTimer();
       continueInFlight = false;
+      endTerrain();
       const keepGoing = continuing && !skipNextContinuing;
       skipNextContinuing = false;
       renderer.apply(view);

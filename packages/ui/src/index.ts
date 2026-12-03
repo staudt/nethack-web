@@ -3,6 +3,8 @@ export { createUi, ZOOM_STORAGE_KEY } from './host';
 export type { CursorRenderer, FlashRenderer, HighlightRenderer, ZoomableRenderer } from './host';
 export { createGetpos, getposInput, gatherLocs, findFeature, truncateToMap } from './getpos';
 export type { Getpos, GetposInput, GetposResult, GetposView } from './getpos';
+export { TERRAIN_VIEWS, terrainDisoriented } from './terrain';
+export type { LayerRenderer, MapLayer, TerrainView } from './terrain';
 export { DEFAULT_STEP_DELAY_MS } from './host';
 export type { GameClient, UiOptions, Ui } from './host';
 export type { Disclose, EndEntry, EndSummary } from './gameover';

@@ -62,7 +62,31 @@ export type AsciiRenderer = Renderer & {
    * HiliteBackground); null removes the marks.
    */
   setHighlights(cells: readonly Pos[] | null): void;
+  /**
+   * m33: hides map layers until called with null (the ui's `#terrain` views): creatures (the
+   * snapshot's entities, and with them any flashed overlay such as the engulfer's box), and the
+   * cells' remembered monsters and markers (`m`), objects (`o`), traps (`t`) and overlays (`r`).
+   * Only the drawing changes; the mirrored view keeps every layer.
+   */
+  setHiddenLayers(layers: readonly MapLayer[] | null): void;
 };
+
+/** A map layer {@link AsciiRenderer.setHiddenLayers} can hide. */
+export type MapLayer = 'entities' | 'm' | 'o' | 't' | 'r';
+
+/**
+ * The cell as drawn with `hidden` layers taken out: a trap or the terrain shows through a hidden
+ * object, the terrain through a hidden trap. ref: src/detect.c reveal_terrain_getglyph()
+ */
+export function hideLayers(c: ViewCell, hidden: ReadonlySet<MapLayer>): ViewCell {
+  if (hidden.size === 0) return c;
+  const out: ViewCell = { g: c.g, v: c.v };
+  if (c.m !== undefined && !hidden.has('m')) out.m = c.m;
+  if (c.o !== undefined && !hidden.has('o')) out.o = c.o;
+  if (c.t !== undefined && !hidden.has('t')) out.t = c.t;
+  if (c.r !== undefined && !hidden.has('r')) out.r = c.r;
+  return out;
+}
 
 /** One overlaid cell for {@link AsciiRenderer.flash}. */
 export interface FlashCell {
@@ -160,6 +184,7 @@ export function createAsciiRenderer(opts: AsciiRendererOptions = {}): AsciiRende
   let cursor: Pos | null = null;
   /** Highlighted cells as `y * width + x`. */
   let highlights = new Set<number>();
+  let hidden: ReadonlySet<MapLayer> = new Set();
 
   // Camera
   let cam: CameraState = { x: 0, y: 0 };
@@ -251,7 +276,8 @@ export function createAsciiRenderer(opts: AsciiRendererOptions = {}): AsciiRende
     for (let y = r.y0; y < r.y1; y++) {
       const dy = y * cellH - oy;
       for (let x = r.x0; x < r.x1; x++) {
-        const c = cells[y * width + x];
+        const raw = cells[y * width + x];
+        const c = raw && hideLayers(raw, hidden);
         // an overlay may cover a cell she has never mapped
         if (!c || (c.g === null && c.r === undefined)) continue;
         const px = x * cellW - ox;
@@ -275,7 +301,8 @@ export function createAsciiRenderer(opts: AsciiRendererOptions = {}): AsciiRende
         }
       }
     }
-    for (const e of entities) {
+    const drawn = hidden.has('entities') ? [] : entities;
+    for (const e of drawn) {
       if (e.x < r.x0 || e.x >= r.x1 || e.y < r.y0 || e.y >= r.y1) continue;
       const dx = e.x * cellW - ox;
       const dy = e.y * cellH - oy;
@@ -288,7 +315,7 @@ export function createAsciiRenderer(opts: AsciiRendererOptions = {}): AsciiRende
       // A hero who cannot see herself (invisible) is drawn dimmed, not hidden (DEVIATIONS).
       atlas.draw(ctx, glyphFor(e.g), e.unseen === true, dx, dy, cellW, cellH);
     }
-    for (const { pos: f, g } of flashed) {
+    for (const { pos: f, g } of hidden.has('entities') ? [] : flashed) {
       if (f.x < r.x0 || f.x >= r.x1 || f.y < r.y0 || f.y >= r.y1) continue;
       const fx = f.x * cellW - ox;
       const fy = f.y * cellH - oy;
@@ -428,6 +455,10 @@ export function createAsciiRenderer(opts: AsciiRendererOptions = {}): AsciiRende
     },
     setHighlights(cells: readonly Pos[] | null): void {
       highlights = new Set((cells ?? []).map((p) => p.y * width + p.x));
+      schedule();
+    },
+    setHiddenLayers(layers: readonly MapLayer[] | null): void {
+      hidden = new Set(layers ?? []);
       schedule();
     },
     getCell(): number {

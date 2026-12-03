@@ -85,6 +85,9 @@ export const vanillaKeys: ClientMod = {
     api.bindKey('<', { type: 'action', action: { type: 'mod', action: 'nh:up' } });
     // #ride (M-R): mounting asks for a direction, riding dismounts
     api.bindKey('Alt+R', { type: 'action', action: { type: 'mod', action: 'nh:ride' } });
+    // #turn (M-t): bound to the action itself, so anyone gets C's "You don't know how to turn
+    // undead!" (the self offer is only the Priest's, the Knight's and a spell knower's)
+    api.bindKey('Alt+t', { type: 'action', action: { type: 'mod', action: 'nh:turn' } });
     api.bindKey('i', { type: 'ui', id: 'inventory' });
     api.bindKey(';', { type: 'ui', id: 'look' });
     // An unavailable self offer does nothing.

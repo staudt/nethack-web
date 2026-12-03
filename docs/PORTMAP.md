@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-283 NetHack files, 7558 citations.
+283 NetHack files, 7572 citations.
 
 ## dat/Arc-fila.lua
 
@@ -676,7 +676,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `AC_VALUE()`: `packages/content/src/combat.ts`
 - `ARM_BONUS()`: `packages/content/src/material.ts`
 - `A_CG_CONVERT()`: `packages/content/src/dowear.ts`
-- `BOLT_LIM()`: `packages/content/src/covetous.ts`, `packages/content/src/dip.ts`, `packages/content/src/dothrow.ts`, `packages/content/src/invis.ts`, `packages/content/src/mhitu.ts`, `packages/content/src/monmove.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/muse.ts`, `packages/content/src/perception.ts`, `packages/content/src/priest.ts`, `packages/content/src/shapeshift.ts`, `packages/content/src/shkpay.ts`, `packages/content/src/trap.ts`
+- `BOLT_LIM()`: `packages/content/src/covetous.ts`, `packages/content/src/dip.ts`, `packages/content/src/dothrow.ts`, `packages/content/src/invis.ts`, `packages/content/src/mhitu.ts`, `packages/content/src/monmove.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/muse.ts`, `packages/content/src/perception.ts`, `packages/content/src/priest.ts`, `packages/content/src/shapeshift.ts`, `packages/content/src/shkpay.ts`, `packages/content/src/trap.ts`, `packages/content/src/turn.ts`
 - `BZ_OFS_AD()`: `packages/content/src/mthrowu.ts`
 - `BZ_VALID_ADTYP()`: `packages/content/src/mthrowu.ts`
 - `Blindfolded_only()`: `packages/content/src/dip.ts`
@@ -1375,6 +1375,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dokeylist()`: `packages/ui/src/help.ts`
 - `domonability()`: `packages/content/src/monability.en.ts`, `packages/content/src/monability.ts`
 - `domouseaction()`: `packages/content/src/travel.ts`
+- `doterrain()`: `packages/ui/src/host.ts`, `packages/ui/src/i18n.ts`, `packages/ui/src/terrain.ts`
 - `dotravel()`: `packages/content/src/travel.ts`
 - `extcmdlist()`: `packages/app/src/keys.ts`
 - `get_count()`: `packages/core/src/types/action.ts`, `packages/ui/src/host.ts`
@@ -1453,6 +1454,8 @@ whole. A missing function may still be ported under a citation this parser canno
 - `openit()`: `packages/content/src/zap.ts`
 - `openone()`: `packages/content/src/zap.ts`
 - `premap_detect()`: `packages/content/src/detect.ts`
+- `reveal_terrain()`: `packages/ui/src/host.ts`, `packages/ui/src/i18n.ts`, `packages/ui/src/terrain.ts`
+- `reveal_terrain_getglyph()`: `packages/render-ascii/src/renderer.ts`
 - `sense_trap()`: `packages/content/src/detectobj.ts`
 - `show_map_spot()`: `packages/content/src/detect.ts`, `packages/content/src/wizard/map.ts`
 - `skip_premap_detect()`: `packages/content/src/detect.ts`
@@ -2676,6 +2679,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `breakarm()`: `packages/content/src/mondata.ts`
 - `can_blnd()`: `packages/content/src/adtyping.ts`
 - `can_blow()`: `packages/content/src/music.ts`
+- `can_chant()`: `packages/content/src/turn.ts`
 - `can_track()`: `packages/content/src/monmove.ts`
 - `cvt_adtyp_to_mseenres()`: `packages/content/src/mthrowu.ts`
 - `defended()`: `packages/content/src/artidef.ts`
@@ -3139,6 +3143,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `desecrate_altar()`: `packages/content/src/pray.en.ts`, `packages/content/src/pray.ts`
 - `dopray()`: `packages/content/src/pray.ts`
 - `dosacrifice()`: `packages/content/src/offer.en.ts`, `packages/content/src/offer.ts`
+- `doturn()`: `packages/content/src/turn.en.ts`, `packages/content/src/turn.ts`
 - `eval_offering()`: `packages/content/src/offer.ts`
 - `fix_curse_trouble()`: `packages/content/src/pray.ts`
 - `fix_worst_trouble()`: `packages/content/src/attrstate.ts`, `packages/content/src/jewelry.ts`, `packages/content/src/pray.ts`
@@ -3151,6 +3156,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `hallu_gods()`: `packages/content/src/gods.ts`
 - `halu_gname()`: `packages/content/src/gods.ts`
 - `in_trouble()`: `packages/content/src/pray.ts`
+- `maybe_turn_mon_iter()`: `packages/content/src/turn.en.ts`, `packages/content/src/turn.ts`
 - `offer_corpse()`: `packages/content/src/offer.en.ts`, `packages/content/src/offer.ts`
 - `offer_fake_amulet()`: `packages/content/src/offer.en.ts`, `packages/content/src/offer.ts`
 - `offer_negative_valued()`: `packages/content/src/offer.ts`
