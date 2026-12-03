@@ -64,7 +64,9 @@ const CHANGED_MESSAGE =
 // readying gated off), and after m34 step 5 (mm_aggression(): a randomly made kobold zombie
 // attacks a randomly made kobold on DL1 at turn 381, and the `mgenmklev` table of level-made
 // monsters is in state; the old hash with mm_aggression(), confusion's ALLOW_M and the table
-// gated off).
+// gated off), and after m34 step 7 (pet_ranged_attk(): the little dog lines up with a newt at
+// turn 63 and score_targ() draws its rnd(5), with no ranged attack to make; the old hash with
+// petRangedAttk() returning before best_target()).
 // Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 

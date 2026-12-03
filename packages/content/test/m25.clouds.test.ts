@@ -277,12 +277,16 @@ describe('the Plane of Fire', () => {
       const level = getLevel(state);
       expect(levelTemperature({ state, defs: engine.registry }, level)).toBe(1);
       const turns: string[][] = [];
+      // the game turns each wait took (asleep or paralysed, one wait is many turns)
+      const spans: number[] = [];
       for (let i = 0; i < 30; i++) {
+        const t0 = state.turn;
         turns.push(
           texts(engine.step(state, { type: 'mod', action: 'nh:waitanyway' }).events).filter((l) =>
             l.includes('whoosh'),
           ),
         );
+        spans.push(state.turn - t0);
       }
       const heard = turns.flat();
       // the poison clouds (a steam vortex's vapor aside) rose from the lava
@@ -296,9 +300,14 @@ describe('the Plane of Fire', () => {
         expect(terrainIdAt(level, x, y)).toBe(T.lava);
       }
       expect(heard.length).toBeGreaterThan(0);
-      // Norep(): the same whoosh is not said on two turns running
-      for (let i = 1; i < turns.length; i++)
+      // Norep(): the same whoosh is not said on two turns running (two waits of one turn each)
+      let pairs = 0;
+      for (let i = 1; i < turns.length; i++) {
+        if (spans[i - 1] !== 1 || spans[i] !== 1) continue;
+        pairs++;
         for (const l of turns[i]!) expect(turns[i - 1]).not.toContain(l);
+      }
+      expect(pairs).toBeGreaterThan(10);
     }
   });
 });

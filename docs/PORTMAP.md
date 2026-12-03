@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-284 NetHack files, 7659 citations.
+284 NetHack files, 7669 citations.
 
 ## dat/Arc-fila.lua
 
@@ -696,6 +696,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `MON_POLE_DIST()`: `packages/content/src/mthrowu.ts`
 - `Maybe_Half_Phys()`: `packages/content/src/props.ts`
 - `NODIAG()`: `packages/content/src/monmove.ts`
+- `PET_MISSILE_RANGE2()`: `packages/content/src/mthrowu.ts`
 - `PL_FSIZ()`: `packages/content/src/fruitopt.ts`
 - `PL_PSIZ()`: `packages/content/src/options.ts`
 - `POLY_CONTROLLED()`: `packages/content/src/polyself.ts`
@@ -1708,6 +1709,8 @@ whole. A missing function may still be ported under a citation this parser canno
 ## src/dogmove.c
 
 - (file): `packages/content/src/dog.en.ts`
+- `DOG_HUNGRY()`: `packages/content/src/dogranged.ts`
+- `best_target()`: `packages/content/src/dogranged.ts`
 - `can_reach_location()`: `packages/content/src/dogmove.ts`
 - `could_reach_item()`: `packages/content/src/dogmove.ts`
 - `dog_eat()`: `packages/content/src/dogmove.ts`, `packages/content/src/monflee.ts`
@@ -1718,6 +1721,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `dog_nutrition()`: `packages/content/src/dog.ts`, `packages/content/src/dogmove.ts`
 - `dog_starve()`: `packages/content/src/dogmove.ts`
 - `droppables()`: `packages/content/src/dogmove.ts`
+- `find_friends()`: `packages/content/src/dogranged.ts`
+- `find_targ()`: `packages/content/src/dogranged.ts`
+- `pet_ranged_attk()`: `packages/content/src/dogranged.ts`
+- `score_targ()`: `packages/content/src/dogranged.ts`
 - `wantdoor()`: `packages/content/src/dogmove.ts`
 
 ## src/dokick.c
@@ -2320,7 +2327,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `gazemm()`: `packages/content/src/adtyping.en.ts`, `packages/content/src/mhitm.ts`
 - `gulpmm()`: `packages/content/src/engulf.en.ts`, `packages/content/src/mhitm.ts`
 - `hitmm()`: `packages/content/src/mhitm.ts`, `packages/content/src/silver.ts`
-- `mattackm()`: `packages/content/src/mhitm.ts`
+- `mattackm()`: `packages/content/src/mhitm.ts`, `packages/content/src/mthrowu.ts`
 - `max_passive_dmg()`: `packages/content/src/dogmove.ts`
 - `mdamagem()`: `packages/content/src/mhitm.ts`
 - `mdisplacem()`: `packages/content/src/mhitm.en.ts`, `packages/content/src/mhitm.ts`
@@ -2824,6 +2831,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `spitmm()`: `packages/content/src/mthrowu.ts`
 - `spitmu()`: `packages/content/src/mthrowu.ts`
 - `thitu()`: `packages/content/src/mthrowu.en.ts`, `packages/content/src/mthrowu.ts`, `packages/content/src/silver.ts`, `packages/content/src/trap.ts`, `packages/content/src/uhitm.en.ts`
+- `thrwmm()`: `packages/content/src/mthrowu.ts`
 - `thrwmu()`: `packages/content/src/mthrowu.ts`
 - `u_catch_thrown_obj()`: `packages/content/src/mthrowu.ts`
 

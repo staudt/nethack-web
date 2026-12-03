@@ -2068,7 +2068,13 @@ export function dochug(
  * find_offensive() hook comes after the were creature's summoning in C, which here comes inside
  * monsterAttack())
  */
-function mattacku(ctx: Ctx, id: EntityId, ap: Pos, prevHero: Pos | null, range2 = false): void {
+export function mattacku(
+  ctx: Ctx,
+  id: EntityId,
+  ap: Pos,
+  prevHero: Pos | null,
+  range2 = false,
+): void {
   // ref: mattacku(): a non-swimmer cannot reach her under water
   const me = ctx.state.entities[String(id)];
   if (me && outOfReachUnderwater(ctx, me)) return;

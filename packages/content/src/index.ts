@@ -28,6 +28,9 @@ import { SADDLE_ACTIONS } from './saddling';
 import { registerGenocide } from './genocide';
 import { registerLuck } from './luck';
 import { PRAY_ACTIONS, registerPray, setPrayAnimateStatue } from './pray';
+import { setMattackmFar } from './mhitm';
+import { mattackmFar } from './mthrowu';
+import { setPetNoise } from './dogranged';
 import { turnAction } from './turn';
 import { tipAction } from './tip';
 import { registerStats } from './stats';
@@ -85,7 +88,7 @@ import { POTION_ACTIONS, POTION_USES } from './potion';
 import { READ_ACTIONS, SCROLL_USES } from './read';
 import { THROW_ACTIONS } from './dothrow';
 import { KICK_ACTIONS, registerKick } from './dokick';
-import { CHAT_ACTIONS } from './chat';
+import { CHAT_ACTIONS, domonnoise } from './chat';
 import { PAY_ACTIONS } from './pay';
 import { registerClairvoyance } from './detect';
 import { registerFumbling } from './fumble';
@@ -270,6 +273,8 @@ export const vanillaMod: Mod = {
     setReviveCorpse(reviveCorpse); // a Rider's corpse handled (rider_corpse_revival())
     setPrayAnimateStatue((ctx, st, x, y) => animateStatue(ctx, st, x, y, 'spell').mon !== null); // pray_revive()
     setLostWornProp(monstunseesuProp); // setworn()/setnotworn()'s monstunseesu_prop()
+    setMattackmFar(mattackmFar); // mattackm()'s thrwmm(), breamm(), spitmm() at a distance
+    setPetNoise((ctx, id) => void domonnoise(ctx, id)); // pet_ranged_attk()'s forced noise
     registerSounds(api); // dosounds() before do_storms(), as moveloop_core()
     registerStorms(api); // do_storms() before gethungry(), as moveloop_core()
     registerHunger(api);

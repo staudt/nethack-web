@@ -4,6 +4,11 @@ export const mthrowuMessagesEn: Record<string, string> = {
   'mthrow.throws': '{mon|The} throws {item|an}!',
   'mthrow.throws_n': '{mon|The} throws {n} {item}!',
   'mthrow.shoots': '{mon|The} shoots {item|an}!',
+  // monshoot() at a monster (thrwmm())
+  'mthrow.throws_at': '{mon|The} throws {item|an} at {target|the}!',
+  'mthrow.throws_n_at': '{mon|The} throws {n} {item} at {target|the}!',
+  'mthrow.shoots_at': '{mon|The} shoots {item|an} at {target|the}!',
+  'mthrow.shoots_n_at': '{mon|The} shoots {n} {item} at {target|the}!',
   // thrwmu() with a polearm (ref: src/mhitu.c mswings_verb())
   'mthrow.pole_thrusts': '{mon|The} thrusts {item|an}.',
   'mthrow.pole_swings': '{mon|The} swings {item|an}.',

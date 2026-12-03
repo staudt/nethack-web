@@ -140,9 +140,15 @@ describe('shapeshifter soak', () => {
   // digested by a purple worm) and reaches 2000 with the blast gated off; of 694..799, 697, 698,
   // 701, 706, 709, 714, 718, 721, 722, 731, 736, 739, 741, 743, 748, 751, 752, 756, 764, 767,
   // 769, 777, 779, 787, 791 and 793 reach 2000 with it, and 697, 698, 701, 706, 709 and 714 (those
-  // checked) do without it
+  // checked) do without it; 698 and 739
+  // replaced 752 and 697 in m34 step 7, whose pets' ranged attacks (score_targ()'s rnd(5) for
+  // every lined-up target) move the stream: 752 died at turn 299 (a mind flayer form ate her
+  // brain) and 697 at 253, both reaching 2000 with pet_ranged_attk() and dog_move()'s
+  // best_target() gated off; of 698, 699..703, 706, 709, 714, 718, 721, 722, 731, 736, 739, 741,
+  // 743, 748, 751, 756, 764, 767, 769, 777, 779, 787, 791 and 793, 698, 702, 706, 714, 739, 741,
+  // 748 and 779 reach 2000 with them, and 698, 739, 741 and 748 do without them too
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
-  // (seed 697 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([752]);
+  // (seed 739 runs in soak.shapeshift2.test.ts, on another worker)
+  shapeshiftSoaks([698]);
 });

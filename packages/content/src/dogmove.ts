@@ -82,6 +82,7 @@ import { monReflects } from './musestate';
 import { stopOccupation } from './eat';
 import { isSteed, withSteedAt } from './steedstate';
 import { gettrack } from './track';
+import { bestTarget, petRangedAttk } from './dogranged';
 
 const DOG_WEAK = 500;
 const DOG_STARVE = 750;
@@ -601,8 +602,9 @@ function avoidSokoPushLoc(
  * Conflict fightm() does the rest). A guardian angel (a tame minion, no pet record) eats and fetches
  * nothing, stays close by choice, and under Conflict leaves her, sending hostile Angels.
  * A displacer pet moves a monster out of its way when that is its best way (mdisplacem()).
+ * Before it steps it may breathe, spit or shoot at a monster lined up with it (petRangedAttk()).
  * ref: src/dogmove.c dog_move(). Not ported: leashes, whistles,
- * kicked-square avoidance, traps, ranged attacks, long worms; a target's "has it already moved
+ * kicked-square avoidance, traps, long worms; a target's "has it already moved
  * this turn" check (mlstmv) is skipped for the return attack.
  */
 export function dogMove(ctx: Ctx, id: EntityId): DogMoveStatus {
@@ -684,19 +686,26 @@ export function dogMove(ctx: Ctx, id: EntityId): DogMoveStatus {
           ((mhp.cur * 4 < mhp.max || questFriend(ctx, mtmp2.def)) && m2.peaceful && !conflict)
         )
           continue;
-        // a floating eye the pet would see (and that sees it) is avoided unless it reflects
+        // a floating eye the pet would see (and that sees it) unless it reflects, a gelatinous
+        // cube 9 times in 10 and a cockatrice it does not resist are not fought hand to hand
         if (
-          mtmp2.def === 'nh:floating_eye' &&
-          ctx.rng.rn2(10) !== 0 &&
-          mcansee(ctx, id) &&
-          !ctx.defs.monster(mon.def).flags.includes('noeyes') &&
-          mcansee(ctx, mtmp2.id) &&
-          (!monInvisible(ctx, mtmp2) || perceives(ctx.defs.monster(mon.def))) &&
-          !monReflects(ctx, mon, null)
-        )
+          (mtmp2.def === 'nh:floating_eye' &&
+            ctx.rng.rn2(10) !== 0 &&
+            mcansee(ctx, id) &&
+            !ctx.defs.monster(mon.def).flags.includes('noeyes') &&
+            mcansee(ctx, mtmp2.id) &&
+            (!monInvisible(ctx, mtmp2) || perceives(ctx.defs.monster(mon.def))) &&
+            !monReflects(ctx, mon, null)) ||
+          (mtmp2.def === 'nh:gelatinous_cube' && ctx.rng.rn2(10) !== 0) ||
+          (touchPetrifies(ctx.defs.monster(mtmp2.def)) && !resistsSton(ctx, mon))
+        ) {
+          // only skip this foe if a ranged attack isn't viable (C's `ranged_only` is not used
+          // as intended yet: the foe is skipped either way, after best_target()'s draws when it
+          // is not next to the pet, a long worm's head beyond its tail)
+          const p2 = mtmp2.c.pos;
+          if (p2 && dist2(omx, omy, p2.x, p2.y) > 2) bestTarget(ctx, mon, false);
           continue;
-        // a cockatrice is avoided unless the pet resists (no ranged attacks: always skipped)
-        if (touchPetrifies(ctx.defs.monster(mtmp2.def)) && !resistsSton(ctx, mon)) continue;
+        }
         const mstatus = mattackm(ctx, id, mtmp2.id);
         if (mstatus & M_ATTK.AGR_DIED) return 'died';
         if (
@@ -777,6 +786,12 @@ export function dogMove(ctx: Ctx, id: EntityId): DogMoveStatus {
         if (j < 0) chcnt = 0;
         chi = i;
       }
+    }
+    // Pet hasn't attacked anything but is considering moving - now's the time for ranged
+    // attacks (not when it found food: C goes straight to newdogpos)
+    if (!doEat) {
+      const r = petRangedAttk(ctx, id, false);
+      if (r !== 'nothing') return r;
     }
   }
 

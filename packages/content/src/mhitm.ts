@@ -97,6 +97,16 @@ const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
 const ent = (ctx: Ctx, id: EntityId): Entity | undefined => ctx.state.entities[String(id)];
 const alive = (ctx: Ctx, id: EntityId): boolean => ent(ctx, id)?.c.monster !== undefined;
 
+type FarAttack = (ctx: Ctx, magrId: EntityId, mdefId: EntityId, atk: AttackDef) => number;
+let farAttack: FarAttack = () => M_ATTK.MISS;
+/**
+ * mthrowu.ts hands down mattackmFar() (thrwmm(), breamm(), spitmm() at a monster): it imports
+ * this module.
+ */
+export function setMattackmFar(fn: FarAttack): void {
+  farAttack = fn;
+}
+
 const distmin = (a: Entity, b: Entity): number => {
   const p = a.c.pos;
   const q = b.c.pos;
@@ -669,7 +679,9 @@ function passivemm(
 }
 
 /**
- * Monster `magrId` makes its melee attacks on the adjacent monster `mdefId`. Returns M_ATTK
+ * Monster `magrId` makes its attacks on the monster `mdefId`: next to it its melee attacks; at a
+ * distance its weapon attack throws or shoots (thrwmm()), its breath and spit go (breamm(),
+ * spitmm(): never at point blank) and its gaze works, with no passive response. Returns M_ATTK
  * flags. ref: src/mhitm.c mattackm()
  */
 export function mattackm(ctx: Ctx, magrId: EntityId, mdefId: EntityId): number {
@@ -730,6 +742,14 @@ export function mattackm(ctx: Ctx, magrId: EntityId, mdefId: EntityId): number {
     let mwep: Entity | null = null;
     let attk = true;
     let strike = false;
+    let far = false;
+    // the result of an attack at a distance: the deaths replace or join the pretended hit
+    const farResult = (hit: boolean): number => {
+      let r: number = hit ? M_ATTK.HIT : M_ATTK.MISS;
+      if (!alive(ctx, mdefId)) r = M_ATTK.DEF_DIED;
+      if (!alive(ctx, magrId)) r |= M_ATTK.AGR_DIED;
+      return r;
+    };
     switch (atk.at) {
       case 'weapon':
       case 'claw':
@@ -740,8 +760,15 @@ export function mattackm(ctx: Ctx, magrId: EntityId, mdefId: EntityId): number {
       case 'butt':
       case 'tentacle': {
         if (atk.at === 'weapon') {
-          // "hand to hand" attacks; at a distance C's thrwmm() fires (not ported here)
-          if (distmin(magr, mdef) > 1) continue;
+          // "hand to hand" attacks
+          if (distmin(magr, mdef) > 1) {
+            // D: Do a ranged attack here!
+            far = true;
+            strike = farAttack(ctx, magrId, mdefId, atk) !== M_ATTK.MISS;
+            // don't really know if we hit or not; pretend we did
+            res[i] = farResult(strike);
+            break;
+          }
           if (!monWep(ctx, magrId) && monWieldItem(ctx, magrId)) return M_ATTK.MISS;
           mwep = monWep(ctx, magrId);
           if (mwep) {
@@ -844,13 +871,28 @@ export function mattackm(ctx: Ctx, magrId: EntityId, mdefId: EntityId): number {
         } else missmm(ctx, magr, mdef, atk, vis);
         break;
       }
-      // AT_BREA and AT_SPIT (step 5): no attack yet
+      case 'breath':
+      case 'spit':
+        // Ranged attacks aren't allowed at point blank range. That impacts pet use of ranged
+        // attacks. It's rather arbitrary but various parts of the code assume it to be the case,
+        // not to mention a part of player tactics when fighting dragons.
+        if (!monnear(magr, mdef)) {
+          far = true;
+          strike = farAttack(ctx, magrId, mdefId, atk) !== M_ATTK.MISS;
+          // We don't really know if we hit or not; pretend we did.
+          res[i] = farResult(strike);
+        } else {
+          strike = false;
+          attk = false;
+        }
+        break;
       default: // no attack
         attk = false;
         break;
     }
     let r = res[i] ?? M_ATTK.MISS;
-    if (attk && !(r & M_ATTK.AGR_DIED) && alive(ctx, magrId)) {
+    // (the passive response needs the defender next to it: never at a distance)
+    if (attk && !far && !(r & M_ATTK.AGR_DIED) && alive(ctx, magrId)) {
       const d = ent(ctx, mdefId);
       if (!d || distmin(magr, d) <= 1)
         r = passivemm(ctx, magr, d ?? mdef, strike, r & M_ATTK.DEF_DIED, mwep);

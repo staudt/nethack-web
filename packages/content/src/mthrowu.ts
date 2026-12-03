@@ -14,6 +14,7 @@ import { monHatesSilver } from './chamstate';
 import { isSwallowed } from './engulfstate';
 import {
   DIRS,
+  cellRules,
   getPlayer,
   inBounds,
   inventoryOf,
@@ -33,7 +34,7 @@ import {
   rnl,
 } from '@nh/core';
 import { dmgval, dmgvalSized, hitval, monsterIdAt } from './combat';
-import { monTouchArtifact } from './artifact';
+import { monTouchArtifact, specAbon } from './artifact';
 import { monFloorEffects } from './align';
 import { flooreffects } from './flooreffects';
 import { stopOccupation } from './eat';
@@ -49,21 +50,34 @@ import {
   weight,
 } from './items';
 import { heroSees, minvent, monFlag, monWep, monWield, whichArmor } from './mongear';
+import { edogOf, type Edog } from './dog';
+import { isMinion } from './emin';
+import { isFleeing } from './monflee';
+import { couldseeMon } from './apparxy';
+import { clearPath } from './clearpath';
 import { mondied } from './mhitm';
 import { doname, xnameOf } from './objnam';
 import { calcCapacity, findAc, findMac } from './stats';
-import { monNam } from './perception';
+import { monNam, someMonNam } from './perception';
 import { luckOf, uState } from './luck';
 import { HARD_GEMS } from './gem';
 import { ammoAndLauncher, isAmmo, isLauncher, isMissile, matchingLauncher } from './quiver';
 import { greatestErosion } from './material';
 import { buzzFrom, type Ray } from './buzz';
-import { canBlnd } from './adtyping';
-import { isCancelled, mblinded, mcansee, mspecUsed, setMblinded, setMspecUsed } from './mstate';
+import { M_ATTK, canBlnd } from './adtyping';
+import {
+  isCancelled,
+  mblinded,
+  mcansee,
+  mspecUsed,
+  setMblinded,
+  setMspecUsed,
+  storedMux,
+} from './mstate';
 import { P, hasProp, makeBlinded, maybeHalfPhys, timeoutLeft } from './props';
 import { exercise } from './exercise';
 import { isMplayer, nonliving as nonlivingDef, throwsRocks } from './mondata';
-import { BOULDER } from './boulder';
+import { BOULDER, blockersOf } from './boulder';
 import {
   formHatesBlessings,
   formHatesSilver,
@@ -222,6 +236,8 @@ interface Shot {
   n: number;
   /** The shooter is seen by the hero (so a volley numbers its missiles). */
   seen: boolean;
+  /** thrwmm()'s gm.marcher and gm.mtarget: the archer and the monster it aims at */
+  archer?: { id: EntityId; target: EntityId };
 }
 
 const ordKey = (i: number): { key: string } => ({ key: `throw.ord.${i}` });
@@ -266,7 +282,9 @@ function dropThrow(
  * boulder from a trap she knew). A negative `range` (a rolling boulder) never drops it on a
  * miss. Acid venom burns (not an acid resistant monster), blinding venom blinds (can_blnd()).
  * Silver sears a silver-hater; a potion breaks on it (potionhit()); a poisoned missile does
- * rnd(6) more or (1 in 30) kills. Not ported: mimics, eggs, aiming bonuses of the archer's level.
+ * rnd(6) more or (1 in 30) kills. The monster an archer aims at (thrwmm()'s marcher/mtarget,
+ * `opts.archer`) is hit more easily by a high-level archer (its level above 5) and by an artifact
+ * launcher (spec_abon()). Not ported: mimics, eggs.
  */
 export function ohitmon(
   ctx: Ctx,
@@ -275,7 +293,11 @@ export function ohitmon(
   range: number,
   at: PosComponent,
   flush: () => void,
-  opts: { onKill?: (mon: Entity) => void; monMoving?: boolean } = {},
+  opts: {
+    onKill?: (mon: Entity) => void;
+    monMoving?: boolean;
+    archer?: { id: EntityId; target: EntityId };
+  } = {},
 ): boolean {
   const mon = ctx.state.entities[String(monId)];
   const obj = ctx.state.entities[String(objId)];
@@ -285,7 +307,15 @@ export function ohitmon(
   const odef = ctx.defs.object(obj.def);
   const vis = isVisible(ctx.state, cellOf(ctx, at));
   const missile = xnameOf(ctx.state, ctx.defs, obj);
-  const tmp = 5 + findMac(ctx.state, ctx.defs, monId) + omonAdj(mon, mdef, obj, odef);
+  let tmp = 5 + findMac(ctx.state, ctx.defs, monId) + omonAdj(mon, mdef, obj, odef);
+  // High level monsters will be more likely to hit. This check applies only if this monster is
+  // the target the archer was aiming at.
+  const marcher = opts.archer ? ctx.state.entities[String(opts.archer.id)] : undefined;
+  if (marcher?.c.monster && opts.archer?.target === monId) {
+    if (marcher.c.monster.level > 5) tmp += marcher.c.monster.level - 5;
+    const launcher = monWep(ctx, marcher.id);
+    if (launcher?.c.item?.artifact !== undefined) tmp += specAbon(ctx, launcher, monId);
+  }
   if (tmp < ctx.rng.rnd(20)) {
     if (vis) {
       flush();
@@ -462,7 +492,17 @@ function mThrow(
       // if it is a shade and the missile passes harmlessly through it, skip it in order to
       // keep going
     } else if (other !== null) {
-      if (ohitmon(ctx, other, objId, range, { level, x, y }, flush)) {
+      if (
+        ohitmon(
+          ctx,
+          other,
+          objId,
+          range,
+          { level, x, y },
+          flush,
+          shot.archer ? { archer: shot.archer } : {},
+        )
+      ) {
         flush();
         return;
       }
@@ -782,9 +822,10 @@ function monmulti(ctx: Ctx, monId: EntityId, otmp: Entity, mwep: Entity | null):
 }
 
 /**
- * The monster throws or shoots `otmp` toward `to` (where it thinks the hero is), in line at
- * distance `dm`. ref: src/mthrowu.c monshoot(): announces "N arrows" or "an arrow" when seen,
- * then one m_throw per missile.
+ * The monster throws or shoots `otmp` toward `to` (where it thinks the hero is, or the square of
+ * the monster `target` it aims at), in line at distance `dm`. ref: src/mthrowu.c monshoot():
+ * announces "N arrows" or "an arrow" (" at the jackal" for a target monster) when seen, then one
+ * m_throw per missile.
  */
 function monshoot(
   ctx: Ctx,
@@ -793,6 +834,7 @@ function monshoot(
   mwep: Entity | null,
   dm: number,
   to: Pos,
+  target?: EntityId,
 ): void {
   const mon = ctx.state.entities[String(monId)];
   const mpos = mon?.c.pos;
@@ -803,28 +845,34 @@ function monshoot(
   const wdef = mwep ? ctx.defs.object(mwep.def) : null;
   const multishot = monmulti(ctx, monId, otmp, mwep);
   const seen = heroSees(ctx, mpos);
+  const targ = target === undefined ? undefined : ctx.state.entities[String(target)];
   if (seen) {
     const shoots = ammoAndLauncher(odef, wdef);
+    const at = targ ? '_at' : '';
+    const trg = targ ? { target: someMonNam(ctx, targ) } : {};
     if (multishot > 1) {
-      say(ctx, shoots ? 'mthrow.shoots_n' : 'mthrow.throws_n', {
+      say(ctx, `${shoots ? 'mthrow.shoots_n' : 'mthrow.throws_n'}${at}`, {
         mon: monNam(ctx, mon),
         n: multishot,
         item: xnameOf(ctx.state, ctx.defs, otmp),
+        ...trg,
       });
     } else {
       const one = { ...otmp, c: { ...otmp.c, item: { ...it, quantity: 1 } } };
-      say(ctx, shoots ? 'mthrow.shoots' : 'mthrow.throws', {
+      say(ctx, `${shoots ? 'mthrow.shoots' : 'mthrow.throws'}${at}`, {
         mon: monNam(ctx, mon),
         item: xnameOf(ctx.state, ctx.defs, one),
+        ...trg,
       });
     }
   }
+  const archer = target === undefined ? {} : { archer: { id: monId, target } };
   const dx = Math.sign(hpos.x - mpos.x);
   const dy = Math.sign(hpos.y - mpos.y);
   for (let i = 1; i <= multishot; i++) {
     // the stack may have merged away if the shooter died in between (it cannot yet: no passives)
     if (!ctx.state.entities[String(otmp.id)]?.c.item) break;
-    mThrow(ctx, monId, dx, dy, dm, otmp.id, { i, n: multishot, seen });
+    mThrow(ctx, monId, dx, dy, dm, otmp.id, { i, n: multishot, seen, ...archer });
     if (!ctx.state.entities[String(monId)]) break; // the shooter died
   }
 }
@@ -993,7 +1041,8 @@ function linedTarget(
  * the hero to sleep waits rnd(20) more. Returns true when the attack counts as a hit.
  * AD_RBRE (the Chromatic Dragon) picks its type first (get_atkdam_type()).
  * One that has seen her resist the breath's type or reflect does not bother (a hit for the caller).
- * ref: src/mthrowu.c breamm(), breamu(). Not ported: a pet's hunger.
+ * A pet (not a minion) that breathed gets 10 turns hungrier.
+ * ref: src/mthrowu.c breamm(), breamu()
  */
 export function breamm(
   ctx: Ctx,
@@ -1040,15 +1089,27 @@ export function breamm(
     if (!utarget || !ctx.rng.rn2(3)) setMspecUsed(ctx, monId, 8 + ctx.rng.rn2(18));
     if (utarget && ray === 'sleep' && !hasProp(getPlayer(ctx.state), P.SLEEP_RES))
       setMspecUsed(ctx, monId, mspecUsed(ctx, monId) + ctx.rng.rnd(20));
+    // If this is a pet, it'll get hungry. Minions and spell beings won't hunger. Hunger effects
+    // will catch up next move.
+    const dog = petEdog(ctx, monId);
+    if (dog && dog.hungrytime >= 10) dog.hungrytime -= 10;
   }
   return true;
+}
+
+/** The edog record of a tame monster that is not a minion (C's `mtame && !isminion`). */
+function petEdog(ctx: Ctx, monId: EntityId): Edog | null {
+  const m = ctx.state.entities[String(monId)]?.c.monster;
+  if (!m || !((m.tame ?? 0) > 0) || isMinion(ctx.state, monId)) return null;
+  return edogOf(ctx, monId);
 }
 
 /**
  * A monster spits venom at the hero or at another monster (`targetId`): a cancelled one gives a
  * dry rattle; lined up, it makes blinding venom (AD_BLND, AD_DRST) or acid venom and, 1 time in
  * (BOLT_LIM - distance), "The cobra spits venom!" and throws it (m_throw()) as far as the target.
- * Returns true when it spat. ref: src/mthrowu.c spitmm(), spitmu(). Not ported: a pet's hunger.
+ * Returns true when it spat; a pet (not a minion) that spat gets 5 turns hungrier.
+ * ref: src/mthrowu.c spitmm(), spitmu()
  */
 export function spitmm(
   ctx: Ctx,
@@ -1084,7 +1145,85 @@ export function spitmm(
   if (seen) say(ctx, 'mthrow.spits', { mon: monNam(ctx, mon) });
   mThrow(ctx, monId, sgn(tpos.x - mpos.x), sgn(tpos.y - mpos.y), dist, otmp, { i: 1, n: 1, seen });
   ctx.interrupt(); // nomul(0)
+  // If this is a pet, it'll get hungry. Minions and spell beings won't hunger.
+  const dog = petEdog(ctx, monId);
+  if (dog && dog.hungrytime > 1) dog.hungrytime -= 5;
   return true;
+}
+
+/** ref: include/hack.h PET_MISSILE_RANGE2: the square of the distance within which pets shoot */
+const PET_MISSILE_RANGE2 = 36;
+
+/** clear_path() between two squares of the monster's level (m_lined_up() at a monster). */
+function monLine(ctx: Ctx, levelId: string): ClearFn {
+  const level = ctx.state.levels[levelId];
+  if (!level) return () => false;
+  const opaque = cellRules(level, ctx.defs).opaque;
+  const blocked = blockersOf(ctx, levelId);
+  return (x1, y1, x2, y2) => clearPath(level, opaque, x1, y1, x2, y2, blocked);
+}
+
+/**
+ * A monster throws or shoots at another monster that is not next to it (mattackm()'s AT_WEAP at
+ * a distance). It first wields the launcher it needs (that takes the attack); polearms are never
+ * applied against monsters. Lined up with the target (a clear path, no boulders), it throws or
+ * shoots (monshoot(), "The soldier shoots an arrow at the jackal!") when the target is not
+ * fleeing, or one time in (BOLT_LIM - distance) when it is; ammo with its launcher only within
+ * PET_MISSILE_RANGE2. The target is hit more easily by a high-level archer (ohitmon()).
+ * Returns M_ATTK flags: HIT when it threw. ref: src/mthrowu.c thrwmm()
+ */
+export function thrwmm(ctx: Ctx, monId: EntityId, mtargId: EntityId): number {
+  const mon = ctx.state.entities[String(monId)];
+  const targ = ctx.state.entities[String(mtargId)];
+  const mpos = mon?.c.pos;
+  const tpos = targ?.c.pos;
+  if (!mon?.c.monster || !targ?.c.monster || !mpos || !tpos || tpos.level !== mpos.level)
+    return M_ATTK.MISS;
+  // select_rwep()'s polearm range: `dist2(mx, my, mux, muy) <= 13 && couldsee(mx, my)`
+  const hpos = getPlayer(ctx.state).c.pos;
+  const aim = storedMux(ctx, monId) ?? hpos;
+  const poleRange = !!aim && dist2(mpos, aim) <= 13 && couldseeMon(ctx, mon);
+  // Polearms won't be applied by monsters against other monsters
+  if (!monFlag(ctx, 'nowep', monId) || !monWep(ctx, monId)) {
+    const { propellor } = selectRwep(ctx, monId, poleRange);
+    // mon_wield_item resets weapon_check as appropriate
+    if (propellor && monWield(ctx, monId, propellor)) return M_ATTK.MISS;
+  }
+  // Pick a weapon
+  const { obj } = selectRwep(ctx, monId, poleRange);
+  if (!obj) return M_ATTK.MISS;
+  const odef = ctx.defs.object(obj.def);
+  const mwep = monWep(ctx, monId); // wielded weapon
+  if (!isPole(odef) && linedUp(mpos, tpos, monLine(ctx, mpos.level))) {
+    const dm = distmin(mpos.x, mpos.y, tpos.x, tpos.y);
+    const chance = Math.max(BOLT_LIM - dm, 1);
+    if (!isFleeing(ctx, mtargId) || !ctx.rng.rn2(chance)) {
+      const wdef = mwep ? ctx.defs.object(mwep.def) : null;
+      if (ammoAndLauncher(odef, wdef) && dist2(mpos, tpos) > PET_MISSILE_RANGE2) return M_ATTK.MISS; // Out of range
+      monshoot(ctx, monId, obj, mwep, dm, { x: tpos.x, y: tpos.y }, mtargId);
+      ctx.interrupt(); // nomul(0)
+      return M_ATTK.HIT;
+    }
+  }
+  return M_ATTK.MISS;
+}
+
+/**
+ * mattackm()'s attacks at a monster that is not next to the attacker: a weapon attack throws or
+ * shoots (thrwmm()), a breath breathes (breamm()), a spit spits (spitmm()). Returns M_ATTK.HIT
+ * when the attack counts as made ("we don't really know if we hit or not; pretend we did"), else
+ * M_ATTK.MISS; mattackm() adds the deaths. ref: src/mhitm.c mattackm() (AT_WEAP at a distance,
+ * AT_BREA, AT_SPIT)
+ */
+export function mattackmFar(ctx: Ctx, magrId: EntityId, mdefId: EntityId, atk: AttackDef): number {
+  if (atk.at === 'weapon') return thrwmm(ctx, magrId, mdefId);
+  const level = ctx.state.entities[String(magrId)]?.c.pos?.level;
+  if (level === undefined) return M_ATTK.MISS;
+  const clear = monLine(ctx, level);
+  if (atk.at === 'breath')
+    return breamm(ctx, magrId, atk, mdefId, clear) ? M_ATTK.HIT : M_ATTK.MISS;
+  if (atk.at === 'spit') return spitmm(ctx, magrId, atk, mdefId, clear) ? M_ATTK.HIT : M_ATTK.MISS;
+  return M_ATTK.MISS;
 }
 
 /**
