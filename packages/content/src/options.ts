@@ -29,8 +29,24 @@ const bool = (id: DefId, section: string, dflt: boolean): OptionDef => ({
 const choices = (id: string, values: readonly string[]): { value: string; labelKey: string }[] =>
   values.map((value) => ({ value, labelKey: `option.${id}.${value}` }));
 
-/** ref: include/objclass.h def_oc_syms[] (the classes the port has; no ball or chain). */
-const PICKUP_CLASSES = ['$', '"', ')', '[', '%', '?', '+', '!', '=', '/', '(', '*', '`'] as const;
+/** ref: src/options.c def_inv_order[] as def_oc_syms[] symbols (the pickup_types menu) */
+const PICKUP_CLASSES = [
+  '$',
+  '"',
+  ')',
+  '[',
+  '%',
+  '?',
+  '+',
+  '!',
+  '=',
+  '/',
+  '(',
+  '*',
+  '`',
+  '0',
+  '_',
+] as const;
 
 /** ref: src/options.c paranoia[] (the interactive menu's order) */
 const PARANOIA = [

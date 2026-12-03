@@ -1,9 +1,6 @@
 import type { ViewItem } from '@nh/core';
 
-/**
- * Class display order. ref: src/options.c def_inv_order (coins, weapons, armor, food, scrolls,
- * potions, gems; the other classes are not in the game yet).
- */
+/** Class display order. ref: src/options.c def_inv_order (venom and unknown classes go last). */
 export const CLASS_ORDER: string[] = [
   'coin',
   'amulet',
@@ -11,9 +8,15 @@ export const CLASS_ORDER: string[] = [
   'armor',
   'food',
   'scroll',
+  'spellbook',
   'potion',
   'ring',
+  'wand',
+  'tool',
   'gem',
+  'rock',
+  'ball',
+  'chain',
 ];
 
 export interface InventoryGroup {

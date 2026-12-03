@@ -148,10 +148,19 @@ const HUNGER_RANK: Readonly<Record<string, number>> = {
 };
 const uhs = (ctx: Ctx): number => HUNGER_RANK[hero(ctx).c.hunger?.state ?? 'not_hungry'] ?? 1;
 
-/** The wielded weapon is welded when cursed. ref: src/wield.c welded(), will_weld() */
+/**
+ * The wielded weapon is welded when cursed. ref: src/wield.c welded(), will_weld(),
+ * erodeable_wep() (weapons, weapon-tools, the heavy iron ball and the iron chain)
+ */
 function weldedWeapon(ctx: Ctx): Entity | null {
   const w = inventoryOf(ctx.state, ctx.state.playerId).find((o) => o.c.item?.equipped === 'weapon');
-  return w && w.c.item?.buc === 'cursed' && isWeaponOrWeptool(ctx.defs.object(w.def)) ? w : null;
+  const d = w ? ctx.defs.object(w.def) : null;
+  return w &&
+    d &&
+    w.c.item?.buc === 'cursed' &&
+    (isWeaponOrWeptool(d) || d.class === 'ball' || d.class === 'chain')
+    ? w
+    : null;
 }
 
 const worn = (ctx: Ctx, slot: string): Entity | null =>

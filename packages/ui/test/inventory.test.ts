@@ -20,9 +20,15 @@ test('classes follow NetHack order with gems after potions', () => {
     'armor',
     'food',
     'scroll',
+    'spellbook',
     'potion',
     'ring',
+    'wand',
+    'tool',
     'gem',
+    'rock',
+    'ball',
+    'chain',
   ]);
   const groups = groupInventory([
     item(1, 'gem'),
@@ -47,7 +53,9 @@ test('classes follow NetHack order with gems after potions', () => {
 test('gems get their own heading, unknown classes go last under Other', () => {
   expect(classKey('gem')).toBe('ui.class.gem');
   expect(en['ui.class.gem']).toBe('Gems/Stones');
-  expect(classKey('wand')).toBe('ui.class.other');
+  expect(classKey('wand')).toBe('ui.class.wand');
+  expect(en['ui.class.chain']).toBe('Chains');
+  expect(classKey('venom')).toBe('ui.class.other');
   expect(groupInventory([item(1, 'gem'), item(2, 'weapon')]).map((g) => g.cls)).toEqual([
     'weapon',
     'gem',

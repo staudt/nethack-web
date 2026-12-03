@@ -67,7 +67,10 @@ describe('soak at fountains', () => {
   // rows and the amulet shuffle's draws): seed 1 died at turn 51 before a fountain and uses one
   // with the rows removed; of 3..10, 3, 4, 5, 6, 8, 9 and 10 use one with them, and 4, 5, 6, 9 and 10
   // without them too: 2 and 4
-  for (const seed of [2, 4]) {
+  // m35 step 1 (the six missing objects' rows, the scroll shuffle's extra draw, golem drops):
+  // seed 4 used none in 300 turns and uses one with them gated off; of 1..10 all but 4 use one
+  // with them, and 1, 3, 5 and 6 without them too: 2 and 3
+  for (const seed of [2, 3]) {
     test(`seed ${seed}: 300 turns among fountains`, { timeout: 60000 }, () => {
       const r = soak([vanillaMod, fountainStartMod], { seed, turns: 300, checkEvery: 1 });
       console.log(

@@ -1,5 +1,5 @@
 // m13 step 6: golems. Fixed hit points by kind (made, polymorphed into, a hero's form); what each
-// golem leaves (missing objects absent); fire burning paper golems away; lightning healing flesh
+// golem leaves (m35: iron chains, boomerangs and grappling hooks too); fire burning paper golems away; lightning healing flesh
 // golems and fire iron ones; cancellation killing clay golems; stone to flesh turning a stone
 // golem into a flesh golem and a golem statue into one; golems turned to stone becoming stone
 // golems; polypiling melding a pile into a golem. Outcomes are asserted; rolls are searched.
@@ -130,8 +130,24 @@ describe('make_corpse(): what golems leave', () => {
   }
   const ids = (piles: Entity[][]): Set<string> => new Set(piles.flat().map((e) => e.def));
 
-  test('iron golem: no iron chains (absent); straw golem: nothing at all', () => {
-    for (const p of drops('nh:iron_golem')) expect(p).toEqual([]);
+  /** The first seed from 1 whose `def` leaves `want` among its drops (searched, at most 300). */
+  function seedLeaving(def: string, want: string): Entity[] | null {
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = make(seed);
+      const id = golem(s, def, 10, 3);
+      monsterDied(cx(s), id, true);
+      const p = floorAt(s, 10, 3);
+      if (p.some((e) => e.def === want)) return p;
+    }
+    return null;
+  }
+
+  test('iron golem: 2..12 iron chains (m35); straw golem: nothing at all', () => {
+    for (const p of drops('nh:iron_golem')) {
+      expect(p.length).toBeGreaterThanOrEqual(2); // chains never merge
+      expect(p.length).toBeLessThanOrEqual(12);
+      for (const e of p) expect(e.def).toBe('nh:iron_chain');
+    }
     for (const p of drops('nh:straw_golem')) expect(p).toEqual([]);
   });
 
@@ -159,25 +175,34 @@ describe('make_corpse(): what golems leave', () => {
     }
   });
 
-  test('wood golem: quarterstaffs, small shields, clubs, elven spears (no boomerangs)', () => {
+  test('wood golem: quarterstaffs, small shields, clubs, elven spears and boomerangs', () => {
     const piles = drops('nh:wood_golem', 20);
-    const allowed = ['nh:club', 'nh:elven_spear', 'nh:quarterstaff', 'nh:small_shield'];
+    const allowed = [
+      'nh:boomerang',
+      'nh:club',
+      'nh:elven_spear',
+      'nh:quarterstaff',
+      'nh:small_shield',
+    ];
     for (const p of piles) {
       expect(p.length).toBeLessThanOrEqual(8);
       for (const e of p) expect(allowed).toContain(e.def);
     }
     expect(ids(piles).has('nh:quarterstaff')).toBe(true);
+    // the rarest (1 in 54 a piece): searched
+    expect(seedLeaving('nh:wood_golem', 'nh:boomerang')).not.toBeNull();
   });
 
-  test('rope golem: up to two leashes and bullwhips (no grappling hooks)', () => {
+  test('rope golem: up to two leashes, bullwhips and grappling hooks', () => {
     const piles = drops('nh:rope_golem', 30);
     for (const p of piles) {
       expect(p.length).toBeLessThanOrEqual(2);
-      for (const e of p) expect(['nh:leash', 'nh:bullwhip']).toContain(e.def);
+      for (const e of p) expect(['nh:leash', 'nh:bullwhip', 'nh:grappling_hook']).toContain(e.def);
     }
     expect(piles.some((p) => p.length === 0)).toBe(true);
     expect(ids(piles).has('nh:leash')).toBe(true);
     expect(ids(piles).has('nh:bullwhip')).toBe(true);
+    expect(seedLeaving('nh:rope_golem', 'nh:grappling_hook')).not.toBeNull();
   });
 
   test('leather golem: leather armor, cloaks and saddles', () => {

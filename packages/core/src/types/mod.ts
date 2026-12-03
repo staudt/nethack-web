@@ -80,6 +80,10 @@ export type ObjectClass =
   | 'coin'
   | 'gem'
   | 'rock'
+  /** The heavy iron ball (ref: BALL_CLASS): punishment's ball. */
+  | 'ball'
+  /** The iron chain (ref: CHAIN_CLASS): punishment's chain. */
+  | 'chain'
   /** Spit venom (ref: VENOM_CLASS): made when spat, never generated at random. */
   | 'venom';
 

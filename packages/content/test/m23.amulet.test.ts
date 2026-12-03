@@ -287,7 +287,9 @@ describe('the Luck timeout', () => {
       if (amu) giveAmulet(state);
       setU({ state }, { luck: 3 });
       state.turn = 290;
-      for (let i = 0; i < 20 && state.turn < 305; i++) engine.step(state, { type: 'wait' });
+      // (waitanyway: a monster may stand next to her, m33's safe_wait)
+      for (let i = 0; i < 20 && state.turn < 305; i++)
+        engine.step(state, { type: 'mod', action: 'nh:waitanyway' as DefId });
       expect(state.turn).toBeGreaterThanOrEqual(300);
       expect(uState(state).luck).toBe(amu ? 2 : 3);
     }

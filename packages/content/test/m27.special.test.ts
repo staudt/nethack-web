@@ -153,9 +153,11 @@ describe('special rooms in shaped rooms', () => {
   });
 
   test('zoos, throne rooms and beehives in shaped rooms: their monsters on the cells', () => {
+    // seeds [1, 3] ([1, 2] until m35 step 1, whose new object rows left a level-made monster on
+    // seed 2's DL6 L-shaped throne square, so the ruler is not made: of 1..10 all but 2 pass)
     let zoos = 0;
     for (const name of SHAPES)
-      for (const m of levels(name, [5, 6], [1, 2])) {
+      for (const m of levels(name, [5, 6], [1, 3])) {
         for (const [k, i] of shapedOrdinary(m).entries()) {
           const r = m.level.rooms[i]!;
           const kind = [ZOO, COURT, BEEHIVE][k % 3]!;
@@ -280,8 +282,10 @@ describe('special rooms in shaped rooms', () => {
     // a game's own special rooms do land in shaped rooms (a shop, a zoo...): searched seeds (36
     // and 37 until m31 step 4, whose getbones() rn2(3) on every level made shifts the stream: of
     // 1..300, 4, 21, 24, 27, 28, 34, 74 and 12 more have one with the draw, and 36, 37, 65, 70
-    // and 17 more with it gated off, none both ways: the pair has one either way)
-    for (const m of levels('Circular, big', [4], [4, 36]))
+    // and 17 more with it gated off, none both ways: the pair has one either way; [4, 9] since m35
+    // step 1: of 1..120, 9, 23, 44, 72, 104 and 111 have one with its new object rows, and 4
+    // without them)
+    for (const m of levels('Circular, big', [4], [4, 9]))
       natural += m.level.rooms.filter((r) => r.cells && r.type !== undefined).length;
     expect(natural).toBeGreaterThan(0);
     // mkshop(): the first ordinary one-door room, which may be a shaped one (searched seeds)
@@ -289,8 +293,9 @@ describe('special rooms in shaped rooms', () => {
     // (12 and 29 until m31 step 4: of 1..300, 11, 25, 46, 57 and 6 more make one with its draw,
     // and 12, 29, 99, 200, 232 and 294 with it gated off, none both ways: the pair makes one
     // either way; 11 and 12 until m32 step 6: of 1..120, 29, 30, 71, 85 and 116 make one with
-    // its new object rows, and 11, 25, 46, 57 and 63 without, none both ways: 11 and 29)
-    for (const m of levels('Circular, big', [4], [11, 29]))
+    // its new object rows, and 11, 25, 46, 57 and 63 without, none both ways: 11 and 29; 29 and
+    // 53 since m35 step 1: of 1..120, 53, 70, 71, 78, 88 and 112 make one with its new rows)
+    for (const m of levels('Circular, big', [4], [29, 53]))
       run(m.state, (ctx) => {
         const level = getLevel(ctx.state);
         const i = mkshop(ctx, level);

@@ -330,7 +330,8 @@ describe('killing the leader or a guardian', () => {
     // the Luck base is -4 now: her Luck of -3 drifts down, not up (every 300 turns: god anger)
     run(state, (ctx) => setU(ctx, { luck: -3 }));
     state.turn = 299;
-    engine.step(state, { type: 'wait' });
+    // (waitanyway: an angry warrior may stand next to her, m33's safe_wait)
+    engine.step(state, { type: 'mod', action: 'nh:waitanyway' as DefId });
     expect(uState(state).luck).toBe(-4);
   });
 

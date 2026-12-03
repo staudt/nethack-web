@@ -173,6 +173,8 @@ export const trapMessagesEn: Record<string, string> = {
   'web.class.coin': 'coin',
   'web.class.gem': 'gem',
   'web.class.rock': 'large rock',
+  'web.class.ball': 'iron ball',
+  'web.class.chain': 'chain',
 
   // sleeping gas
   'trap.gas.enveloped': 'You are enveloped in a cloud of gas!',

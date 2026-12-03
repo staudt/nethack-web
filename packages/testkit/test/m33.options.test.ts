@@ -16,7 +16,9 @@ describe('m33 options through the testkit', () => {
     const rec = recordGame(
       MODS,
       {
-        seed: 6,
+        // (seed 6 until m35 step 1, whose new object rows move the stream: its random walk then
+        // asks to step onto a known trap; of seeds 1..20 every other passes)
+        seed: 7,
         width: 80,
         height: 21,
         options: { 'kit:pet': 'dog', 'kit:flag': false, 'kit:limit': 99, 'nh:gone': 1 },

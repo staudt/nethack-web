@@ -485,6 +485,7 @@ function sfxItem(ctx: Ctx, stylus: Entity | null, type: EngrType, frosted: boole
       if ((def.class === 'ring' ? TOUGH_RINGS : HARD_GEMS).has(def.id)) s.type = 'engrave';
       break;
     case 'armor':
+    case 'ball':
     case 'rock':
       if (def.class === 'armor' && def.armor?.slot === 'boots') {
         s.type = 'dust';
@@ -572,7 +573,7 @@ function sfxItem(ctx: Ctx, stylus: Entity | null, type: EngrType, frosted: boole
       say(ctx, 'engr.poison_pen');
       break;
     default:
-      // amulets, potions, coins
+      // amulets, chains, potions, coins
       break;
   }
   return { go: true, s, wish: false };

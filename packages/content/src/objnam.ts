@@ -449,9 +449,14 @@ export function doname(
   const lent = lmon === null ? undefined : state.entities[String(lmon)];
   if (lent?.c.monster) params.worn = { key: 'obj.attached', params: { mon: `@${lent.def}` } };
 
-  // ref: doname_base() ARMOR_CLASS / WEAPON_CLASS (a weapon-tool counts as a weapon):
-  // add_erosion_words() before the enchantment
-  if (isWeaponOrWeptool(def) || def.class === 'armor')
+  // ref: doname_base() ARMOR_CLASS / WEAPON_CLASS (a weapon-tool counts as a weapon),
+  // BALL_CLASS / CHAIN_CLASS: add_erosion_words() before the enchantment
+  if (
+    isWeaponOrWeptool(def) ||
+    def.class === 'armor' ||
+    def.class === 'ball' ||
+    def.class === 'chain'
+  )
     params.erosion = erosionWords(state, defs, item);
   // ref: doname_base() WEAPON_CLASS: "poisoned " before the erosion words (xname()'s, moved);
   // not for a fully identified Grimtooth, whose xname() is its name alone

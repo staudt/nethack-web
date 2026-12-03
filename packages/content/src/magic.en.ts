@@ -104,6 +104,8 @@ export const magicMessagesEn: Record<string, string> = {
   'detect.class.coin': 'coins',
   'detect.class.gem': 'rocks',
   'detect.class.rock': 'large stones',
+  'detect.class.ball': 'iron balls',
+  'detect.class.chain': 'chains',
   'detect.class.venom': 'venoms',
   'detect.gold.million': 'You feel like a million zorkmids!',
   'detect.gold.worried': 'You feel worried about your future financial situation.',

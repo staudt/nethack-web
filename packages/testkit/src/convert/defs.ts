@@ -162,6 +162,8 @@ const OBJ_CLASS: Readonly<Record<string, ObjectClass>> = {
   COIN_CLASS: 'coin',
   GEM_CLASS: 'gem',
   ROCK_CLASS: 'rock',
+  BALL_CLASS: 'ball',
+  CHAIN_CLASS: 'chain',
   VENOM_CLASS: 'venom',
 };
 

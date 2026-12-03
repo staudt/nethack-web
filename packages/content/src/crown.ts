@@ -23,7 +23,7 @@ import { hcolor } from './hcolor';
 import { addToInventory, placeOnFloor, setRknown } from './items';
 import { setU, uState } from './luck';
 import { isWeaponOrWeptool } from './material';
-import { mkobj, mksobjFull } from './mkobj';
+import { SPBOOK_NO_NOVEL, mkobj, mksobjFull } from './mkobj';
 import { discover, isKnown } from './o_init';
 import { xnameOf } from './objnam';
 import { monNam } from './perception';
@@ -284,7 +284,7 @@ function newGift(ctx: Ctx, base: DefId, arti: DefId, what: Msg): Entity | null {
 export function giveSpell(ctx: Ctx): void {
   // not yet known spells and forgotten spells are given preference over usable ones; also, try
   // to grant spell that hero could gain skill in
-  const id = mkobj(ctx, 'spellbook', { artif: true }); // mkobj(SPBOOK_no_NOVEL, TRUE)
+  const id = mkobj(ctx, SPBOOK_NO_NOVEL, { artif: true });
   const otmp = id === null ? undefined : ctx.state.entities[String(id)];
   const it = otmp?.c.item;
   if (!otmp || !it) return;

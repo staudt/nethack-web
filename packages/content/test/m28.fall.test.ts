@@ -535,7 +535,9 @@ describe('falling down the stairs', () => {
   }
 
   test('burdened, she falls down the stairs and off her steed (no tumble damage)', () => {
-    const { state, pet } = knightOnStairs(3);
+    // (seed 3 until m35 step 1, whose new object rows move the stream: seed 3 then loses only 5;
+    // of seeds 1..12 all but 2, 3 and 6 pass)
+    const { state, pet } = knightOnStairs(4);
     probe.fn = (ctx) => {
       for (let i = 0; i < 3; i++)
         mksobj(ctx, obj('nh:plate_mail'), { carriedBy: ctx.state.playerId });

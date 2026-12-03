@@ -1483,6 +1483,30 @@ export const OBJECTS: readonly ObjectDef[] = [
       role: 'missile',
     },
   },
+  // m35: thrown, it flies straight until its curve comes (m35 step 6, zap.c boomhit())
+  // ref: objects.h WEAPON("boomerang", NoDes, 1, 1, 0, 15, 5, 20, 9, 9, 0, 0, -P_BOOMERANG, WOOD, HI_WOOD, BOOMERANG)
+  {
+    id: 'nh:boomerang',
+    nameKey: 'nh:boomerang',
+    class: 'weapon',
+    glyph: { ch: ')', fg: BROWN },
+    prob: 15,
+    weight: 5,
+    cost: 20,
+    material: 'wood',
+    merge: true,
+    magic: false,
+    delay: 0,
+    weapon: {
+      small: [1, 9],
+      large: [1, 9],
+      hitBonus: 0,
+      skill: 'boomerang',
+      bimanual: false,
+      kind: 'whack',
+      role: 'missile',
+    },
+  },
   // ref: objects.h PROJECTILE("arrow", NoDes, 1, 55, 1, 2, 6, 6, 0, IRON, -P_BOW, HI_METAL, ARROW)
   {
     id: 'nh:arrow',
@@ -1918,6 +1942,37 @@ export const OBJECTS: readonly ObjectDef[] = [
     weight: 2500,
     cost: 0,
     material: 'mineral',
+    merge: false,
+    magic: false,
+    delay: 0,
+  },
+
+  // ---- BALL_CLASS and CHAIN_CLASS: punishment's (m35); not in mkobj's class table. Their
+  // damage (1d25; 1d4, +1 both l & s) is dmgval.ts's, as for boulders ----
+  // ref: objects.h OBJECT(OBJ("heavy iron ball", NoDes), BITS(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, WHACK, P_NONE, IRON), 0, BALL_CLASS, 1000, 0, 480, 10, 25, 25, 0, 0, 200, HI_METAL, HEAVY_IRON_BALL)
+  {
+    id: 'nh:heavy_iron_ball',
+    nameKey: 'nh:heavy_iron_ball',
+    class: 'ball',
+    glyph: { ch: '0', fg: CYAN },
+    prob: 1000,
+    weight: 480,
+    cost: 10,
+    material: 'iron',
+    merge: false,
+    magic: false,
+    delay: 0,
+  },
+  // ref: objects.h OBJECT(OBJ("iron chain", NoDes), BITS(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, WHACK, P_NONE, IRON), 0, CHAIN_CLASS, 1000, 0, 120, 0, 4, 4, 0, 0, 200, HI_METAL, IRON_CHAIN)
+  {
+    id: 'nh:iron_chain',
+    nameKey: 'nh:iron_chain',
+    class: 'chain',
+    glyph: { ch: '_', fg: CYAN },
+    prob: 1000,
+    weight: 120,
+    cost: 0,
+    material: 'iron',
     merge: false,
     magic: false,
     delay: 0,
@@ -4086,6 +4141,18 @@ export const OBJECTS: readonly ObjectDef[] = [
       kind: 'whack',
     },
   }),
+  // m35: applying it comes in step 6 (apply.c use_grapple())
+  // ref: objects.h WEPTOOL("grappling hook", NoDes, 1, 0, 0, 5, 30, 50, 2, 6, WHACK, P_FLAIL, IRON, HI_METAL, GRAPPLING_HOOK)
+  tool('grappling_hook', 5, 30, 50, 'iron', CYAN, false, null, {
+    weapon: {
+      small: [1, 2],
+      large: [1, 6],
+      hitBonus: 4,
+      skill: 'flail',
+      bimanual: false,
+      kind: 'whack',
+    },
+  }),
   // part of a unicorn's body, left by its corpse (make_corpse()); applying it cures (unicorn.ts)
   // ref: objects.h WEPTOOL("unicorn horn", NoDes, 1, 1, 1, 0, 20, 100, 12, 12, PIERCE, P_UNICORN_HORN, BONE, CLR_WHITE, UNICORN_HORN)
   tool('unicorn_horn', 0, 20, 100, 'bone', WHITE, true, null, {
@@ -5271,6 +5338,21 @@ export const OBJECTS: readonly ObjectDef[] = [
     magic: true,
     delay: 0,
   },
+  // m35: reading it punishes her from step 2 (read.c seffect_punishment())
+  // ref: objects.h SCROLL("punishment", "VE FORBRYDERNE", 1, 15, 300, SCR_PUNISHMENT)
+  {
+    id: 'nh:scroll_of_punishment',
+    nameKey: 'nh:scroll_of_punishment',
+    class: 'scroll',
+    glyph: { ch: '?', fg: WHITE },
+    prob: 15,
+    weight: 5,
+    cost: 300,
+    material: 'paper',
+    merge: true,
+    magic: true,
+    delay: 0,
+  },
   // ref: objects.h SCROLL("charging", "HACKEM MUCHE", 1, 15, 300, SCR_CHARGING)
   {
     id: 'nh:scroll_of_charging',
@@ -5793,6 +5875,24 @@ export const OBJECTS: readonly ObjectDef[] = [
   },
   // ref: objects.h SPELL("blank paper", "plain", P_NONE, 18, 0, 0, 0, 0, HI_PAPER, SPE_BLANK_PAPER)
   spellbook('blank_paper', 18, 0, 0, false, WHITE, 'plain_spellbook'),
+  // 3.6's tribute book: never shuffled ("paperback"), named with a Discworld title when made
+  // (noveltitle.ts); reading it comes in m35 step 7 (files.c read_tribute())
+  // ref: objects.h OBJECT(OBJ("novel", "paperback"), BITS(0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, P_NONE, PAPER), 0, SPBOOK_CLASS, 1, 0, 10, 20, 0, 0, 0, 1, 20, CLR_BRIGHT_BLUE, SPE_NOVEL)
+  {
+    id: 'nh:novel',
+    nameKey: 'nh:novel',
+    descKey: 'nh:novel.desc',
+    class: 'spellbook',
+    glyph: { ch: '+', fg: BRIGHT_BLUE },
+    prob: 1,
+    weight: 10,
+    cost: 20,
+    material: 'paper',
+    merge: false,
+    magic: false,
+    delay: 0,
+    spellbook: { level: 1 },
+  },
   // m17: unique, never random (prob 0); only wizard1.lua makes it. Read: spell.ts deadbook().
   // ref: objects.h OBJECT(OBJ("Book of the Dead", "papyrus"), BITS(0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, P_NONE, PAPER), 0, SPBOOK_CLASS, 0, 0, 50, 10000, 0, 0, 0, 7, 20, HI_PAPER, SPE_BOOK_OF_THE_DEAD)
   {

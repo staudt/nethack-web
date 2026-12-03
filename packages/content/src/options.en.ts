@@ -24,6 +24,8 @@ export const optionMessagesEn: Record<string, string> = {
   'option.nh:pickup_types.10': '( Tools',
   'option.nh:pickup_types.11': '* Gems/Stones',
   'option.nh:pickup_types.12': '` Boulders/Statues',
+  'option.nh:pickup_types.13': '0 Iron balls',
+  'option.nh:pickup_types.14': '_ Chains',
   'option.nh:pickup_thrown': 'pickup_thrown',
   'option.nh:pickup_thrown.help': 'autopickup thrown items',
   'option.nh:pickup_stolen': 'pickup_stolen',

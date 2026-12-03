@@ -6,11 +6,12 @@ import { hatesBlessings, hatesSilver, isBig } from './mondata';
 
 /**
  * Extra damage some weapons do beyond their die, against large and small targets.
- * ref: src/weapon.c dmgval() switch (otyp). Not ported: the iron chain (no ball and chain).
+ * ref: src/weapon.c dmgval() switch (otyp)
  */
 function dmgvalExtra(rng: Rng, id: string, big: boolean): number {
   if (big) {
     switch (id) {
+      case 'nh:iron_chain':
       case 'nh:crossbow_bolt':
       case 'nh:morning_star':
       case 'nh:partisan':
@@ -38,6 +39,7 @@ function dmgvalExtra(rng: Rng, id: string, big: boolean): number {
     }
   }
   switch (id) {
+    case 'nh:iron_chain':
     case 'nh:crossbow_bolt':
     case 'nh:mace':
     case 'nh:silver_mace':
@@ -136,10 +138,15 @@ export function dmgvalSized(
     // objects.h BOULDER: oc_wsdam = oc_wldam = 20
     tmp = rng.rnd(20) + (item.c.item?.spe ?? 0);
     if (tmp < 0) tmp = 0;
+  } else if (def.class === 'ball' || def.class === 'chain') {
+    // objects.h HEAVY_IRON_BALL: oc_wsdam = oc_wldam = 25; IRON_CHAIN: 4, and +1 both l & s.
+    // Not Is_weapon, so no enchantment. The "very heavy" ball's rnd(4 * wt) comes with its
+    // per-instance weight (m35 step 2).
+    tmp = rng.rnd(def.class === 'ball' ? 25 : 4) + dmgvalExtra(rng, def.id, big);
   }
   if (target.shade === true && !shadeGlare(def, item)) tmp = 0;
-  // weapon vs. monster type damage bonuses (weapons, weptools and gems only)
-  if (w || def.class === 'gem') {
+  // weapon vs. monster type damage bonuses (weapons, weptools, gems, the ball and the chain)
+  if (w || def.class === 'gem' || def.class === 'ball' || def.class === 'chain') {
     let bonus = 0;
     if (item.c.item?.buc === 'blessed' && target.blessHater === true) bonus += rng.rnd(4);
     if (w && w.skill === 'axe' && wooden) bonus += rng.rnd(4); // is_axe(otmp) && is_wooden(ptr)

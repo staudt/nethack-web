@@ -48,6 +48,7 @@ import { ROLES_TAB } from './roletab';
 import { isPole, skillInit, skillLevel, P_BASIC, P_EXPERT, P_SKILLED, P_UNSKILLED } from './skills';
 import { SKILL_TAB } from './skilltab';
 import { BLANK_PAPER, initialspell, knownSpells } from './spell';
+import { NOVEL } from './noveltitle';
 import { roleSpellSkill, spellLevPw } from './spellcalc';
 import { invWeight } from './stats';
 import { pwOf, setPw } from './uenergy';
@@ -76,7 +77,7 @@ const GRAYSTONES: ReadonlySet<string> = new Set([
 /**
  * Random items a kit never starts with: overly powerful (the wand of wishing, the ring of
  * levitation) or really useless ones. (Punishment isn't "useless": some players read it at once
- * and use the iron ball as a weapon.) The novel is not in the object table.
+ * and use the iron ball as a weapon.) Nor the novel (`otyp == SPE_NOVEL`).
  * ref: src/u_init.c ini_inv_mkobj_filter()
  */
 const NEVER_RANDOM: ReadonlySet<string> = new Set([
@@ -91,6 +92,7 @@ const NEVER_RANDOM: ReadonlySet<string> = new Set([
   'nh:ring_of_aggravate_monster',
   'nh:ring_of_hunger',
   'nh:wand_of_nothing',
+  NOVEL,
 ]);
 
 /**

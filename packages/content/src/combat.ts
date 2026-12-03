@@ -1160,6 +1160,13 @@ export function knownHitum(
   } else if (shade && !shadeAware(ctx, weapon.item)) {
     // ref: hmon_hitmon(): a non-weapon that cannot affect a shade does nothing to it
     dmg = 0;
+  } else if (
+    weapon.def.boulder === true ||
+    weapon.def.class === 'ball' ||
+    weapon.def.class === 'chain'
+  ) {
+    // hmon_hitmon_misc_obj() BOULDER (1d20), HEAVY_IRON_BALL (1d25), IRON_CHAIN (1d4+1)
+    dmg = dmgval(ctx.rng, weapon.item, weapon.def, def, isVampshifter(ctx, target));
   } else if (weapon.item.def === EGG) {
     // hmon_hitmon_misc_obj() EGG: nominal physical damage, no bonus, the message always given;
     // a cockatrice egg stones the monster and hmon() returns

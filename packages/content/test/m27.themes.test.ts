@@ -309,7 +309,11 @@ describe('themed and unjoined rooms in the level fill', () => {
       const before = new Set(Object.keys(state.entities));
       run(state, (ctx) => fillOrdinaryRooms(ctx, level));
       const made = Object.values(state.entities).filter((e) => !before.has(String(e.id)));
-      expect(made.filter((e) => e.c.pos?.level === level.id && inRoom(r0, e))).toEqual([]);
+      // (a subroom of its own, a themed room's, is filled: what lies in it is not the room's)
+      const inSub = (e: Entity): boolean => level.rooms.some((r) => r.parent === 0 && inRoom(r, e));
+      expect(made.filter((e) => e.c.pos?.level === level.id && inRoom(r0, e) && !inSub(e))).toEqual(
+        [],
+      );
       filledThings += made.filter((e) => e.c.pos?.level === level.id).length;
     }
     expect(filledThings).toBeGreaterThan(0);

@@ -20,6 +20,7 @@
 // (the prize ids are the game's and stay behind), mlstmv, finish_paybill() (no inherits(): the shopkeeper never takes her
 // possessions, so `taken` is never set). Wizard mode's "Save bones?" and "Bones file already
 // exists.  Replace it?" are toggles answered ahead (bonesopt.ts, `wiz:bones`).
+import { NOVEL } from './noveltitle';
 import {
   dungeonLayout,
   getLevel,
@@ -367,12 +368,7 @@ export function resetobjSave(ctx: Ctx, obj: Entity): void {
     isSpecialPm(ctx.defs.monster(corpseOf));
   if (
     it.name !== undefined &&
-    !(
-      it.artifact !== undefined ||
-      obj.def === STATUE ||
-      obj.def === 'nh:spellbook_of_novel' ||
-      specialCorpse
-    )
+    !(it.artifact !== undefined || obj.def === STATUE || obj.def === NOVEL || specialCorpse)
   )
     delete it.name;
   // m34: discard incarnation details of unique monsters, shopkeepers, temple priests and vault

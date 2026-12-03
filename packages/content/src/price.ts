@@ -320,8 +320,8 @@ export function containedCost(
 
 /**
  * What shopkeeper `shkId` pays for the hero's goods inside `obj`, nested too: those his shop
- * deals in, not unpaid, not partly eaten food or used candles. ref: src/shk.c contained_cost()
- * (usell)
+ * deals in, not unpaid, no ball, not partly eaten food or used candles. ref: src/shk.c
+ * contained_cost() (usell)
  */
 export function containedSellCost(
   state: S,
@@ -338,6 +338,7 @@ export function containedSellCost(
     if (
       saleable({ defs }, shk, o) &&
       !it.unpaid &&
+      def.class !== 'ball' &&
       !(def.class === 'food' && it.eaten) &&
       !(isCandle(o.def) && (it.age ?? 0) < 20 * def.cost)
     )

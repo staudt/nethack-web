@@ -154,6 +154,10 @@ describe('shapeshifter soak', () => {
   // (no knockback happened: the stream moved) and reaches 2000 with the knockback gated off; of
   // 699..703, 706, 709, 714, 718, 721, 722, 731, 736, 741, 743, 748, 751, 756, 764, 767, 769, 777,
   // 779, 787, 791, 793 and 801..820, 764, 801, 802, 805, 806 and 814 reach 2000 with it, and of
-  // those only 805 and 806 do without it too
-  shapeshiftSoaks([805]);
+  // those only 805 and 806 do without it too; 822 (here) and 829 (soak.shapeshift2) replaced 805
+  // and 739 in m35 step 1, whose new object rows, scroll shuffle draw and golem drops move the
+  // stream: 805 died at turn 598 and 739 at 929, both reaching 2000 with them gated off; of 698,
+  // 702, 706, 714, 741, 748, 764, 779, 801, 802, 806 and 814..850, 779, 822, 829, 830, 833, 839,
+  // 841 and 848 reach 2000 with them, and 822, 829, 830 and 848 do without them too
+  shapeshiftSoaks([822]);
 });

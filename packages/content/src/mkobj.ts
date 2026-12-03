@@ -1,5 +1,6 @@
 // Random object generation: mkobj() and its helpers.
 // ref: src/mkobj.c mkobj(), mkobj_at(), rndmonnum(), rnd_treefruit_at()
+import { NOVEL } from './noveltitle';
 import type {
   Ctx,
   DefId,
@@ -160,6 +161,9 @@ export function rndmonnum(
   return pick;
 }
 
+/** ref: include/objclass.h SPBOOK_no_NOVEL: mkobj()'s pseudo-class, any spellbook but the novel */
+export const SPBOOK_NO_NOVEL = 'spellbook_no_novel';
+
 /**
  * Picks an object type of class `cls` by probability. ref: src/mkobj.c mkobj():
  * `prob = rnd(oclass_prob_totals[oclass]); while ((prob -= objects[i].oc_prob) > 0) ++i;`
@@ -170,10 +174,15 @@ export function rndmonnum(
  */
 export function pickObjectOfClass(
   ctx: Pick<MkobjCtx, 'rng' | 'defs'>,
-  cls: ObjectClass,
+  cls: ObjectClass | typeof SPBOOK_NO_NOVEL,
   ledger = 1,
 ): ObjectDef | null {
-  const list = ctx.defs.objects.filter((o) => o.class === cls);
+  // SPBOOK_no_NOVEL: rnd_class(bases[SPBOOK_CLASS], SPE_BLANK_PAPER), the same rnd(sum) over
+  // the spellbooks but the novel (and the Book of the Dead, prob 0)
+  const list =
+    cls === SPBOOK_NO_NOVEL
+      ? ctx.defs.objects.filter((o) => o.class === 'spellbook' && o.id !== NOVEL)
+      : ctx.defs.objects.filter((o) => o.class === cls);
   const probOf = (o: ObjectDef): number => (cls === 'gem' ? gemProb(o, ledger) : o.prob);
   const total = list.reduce((a, o) => a + probOf(o), 0);
   if (total <= 0) return null;
@@ -194,7 +203,7 @@ export function pickObjectOfClass(
  */
 export function mkobj(
   ctx: MkobjCtx,
-  oclass: ObjectClass | 'random',
+  oclass: ObjectClass | 'random' | typeof SPBOOK_NO_NOVEL,
   opts: MkobjOpts = {},
 ): EntityId | null {
   const where = opts.level ?? opts.at?.level ?? ctx.state.currentLevel;
@@ -285,7 +294,7 @@ export function mksobjStatue(
     const m = rndmonnum(ctx, depth, 0, 0, level);
     mon ??= m.id;
     if (m.size !== 'tiny' && ctx.rng.rn2(Math.trunc(depth / 2) + 10) > 10)
-      book = mkobj(ctx, 'spellbook', {
+      book = mkobj(ctx, SPBOOK_NO_NOVEL, {
         artif: false,
         ...(level !== undefined ? { level } : {}),
         inMklev: gen.inMklev === true,

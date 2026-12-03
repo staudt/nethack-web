@@ -436,6 +436,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   omonst: { entity: omonstIn }, // saved monster traits of corpses and statues (omonst.ts)
   opoisoned: 'entity', // obj->opoisoned (poisonstate.ts)
   globOwt: 'entity', // a glob's obj->owt (globstate.ts)
+  novelidx: 'entity', // a novel's obj->novelidx (noveltitle.ts)
   greased: 'entity', // obj->greased (greasestate.ts)
   howLost: { entity: () => null }, // obj->how_lost: resetobjs() clears it (howlost.ts)
   otrapped: 'entity',

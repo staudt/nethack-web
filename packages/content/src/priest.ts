@@ -56,7 +56,7 @@ import { born } from './vanquished';
 import { addToInventory } from './items';
 import { bribe, money2u, moneyCnt } from './money';
 import { adjalign, setU, uState } from './luck';
-import { mkobj } from './mkobj';
+import { SPBOOK_NO_NOVEL, mkobj } from './mkobj';
 import { mongets, whichArmor } from './mongear';
 import { P, hasIntrinsic, hasProp, heroHas, incrItimeout, setIntrinsic } from './props';
 import { isFrozen, unfreezeMonst } from './mstate';
@@ -164,7 +164,8 @@ export function priestini(
     mongets(ctx, id, AMULET_OF_YENDOR);
   // 2 to 4 spellbooks
   for (let cnt = ctx.rng.rn2(3) + 2; cnt > 0; --cnt) {
-    const book = mkobj(ctx, 'spellbook', { artif: false, level: level.id, inMklev: true });
+    // mkobj(SPBOOK_no_NOVEL, FALSE)
+    const book = mkobj(ctx, SPBOOK_NO_NOVEL, { artif: false, level: level.id, inMklev: true });
     if (book !== null) addToInventory(ctx, id, book);
   }
   // robe [via makemon()]

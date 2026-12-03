@@ -21,6 +21,8 @@ export const endMessagesEn: Record<string, string> = {
   'end.class.tool': 'Tools',
   'end.class.gem': 'Gems/Stones',
   'end.class.rock': 'Boulders/Statues',
+  'end.class.ball': 'Iron balls',
+  'end.class.chain': 'Chains',
   // the death on the stone: killed_by_prefix[how] + the killer
   'end.killer.died': 'killed by {killer}',
   'end.killer.choking': 'choked on {killer}',

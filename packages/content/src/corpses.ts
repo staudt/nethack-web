@@ -218,28 +218,27 @@ export function setGolemStatue(fn: GolemStatue): void {
  * What a golem leaves instead of a corpse: iron chains (d(2,6)), glass gems (d(2,4) of
  * rn2(NUM_GLASS_GEMS)), 50..69 rocks, a statue of a stone golem, d(2,4) quarterstaffs, small
  * shields, clubs, elven spears or boomerangs, rn2(3) leashes, bullwhips or grappling hooks, d(2,4)
- * leather armors, leather cloaks or saddles, 200 - rnl(101) gold, rnd(4) blank scrolls. The
- * port has no iron chain, boomerang or grappling hook: their rolls are drawn and nothing is made
- * (DEVIATIONS.md "Golems"). False for anything else (straw and flesh golems
- * included: the default corpse rules). ref: src/mon.c make_corpse() PM_*_GOLEM
+ * leather armors, leather cloaks or saddles, 200 - rnl(101) gold, rnd(4) blank scrolls. False
+ * for anything else (straw and flesh golems included: the default corpse rules).
+ * ref: src/mon.c make_corpse() PM_*_GOLEM
  */
 function golemDrop(
   ctx: Ctx,
   def: MonsterDef,
   at: { level: string; x: number; y: number },
 ): boolean {
-  const make = (id: string | null): void => {
-    if (id !== null) mksobj(ctx, ctx.defs.object(id as never), { at, init: true });
+  const make = (id: string): void => {
+    mksobj(ctx, ctx.defs.object(id as never), { at, init: true });
   };
   let num: number;
   switch (def.id) {
     case 'nh:iron_golem':
       num = ctx.rng.d(2, 6);
-      while (num--) make(null); // IRON_CHAIN
+      while (num--) make('nh:iron_chain');
       return true;
     case 'nh:glass_golem':
       num = ctx.rng.d(2, 4); // very low chance of creating all glass gems
-      while (num--) make(GLASS_GEMS[ctx.rng.rn2(GLASS_GEMS.length)] ?? null);
+      while (num--) make(GLASS_GEMS[ctx.rng.rn2(GLASS_GEMS.length)] as string);
       return true;
     case 'nh:clay_golem': {
       const n = ctx.rng.rn2(20) + 50;
@@ -262,12 +261,13 @@ function golemDrop(
                 ? 'nh:club'
                 : ctx.rng.rn2(3)
                   ? 'nh:elven_spear'
-                  : null, // BOOMERANG
+                  : 'nh:boomerang',
         );
       return true;
     case 'nh:rope_golem':
       num = ctx.rng.rn2(3);
-      while (num-- > 0) make(ctx.rng.rn2(2) ? 'nh:leash' : ctx.rng.rn2(3) ? 'nh:bullwhip' : null); // GRAPPLING_HOOK
+      while (num-- > 0)
+        make(ctx.rng.rn2(2) ? 'nh:leash' : ctx.rng.rn2(3) ? 'nh:bullwhip' : 'nh:grappling_hook');
       return true;
     case 'nh:leather_golem':
       num = ctx.rng.d(2, 4);

@@ -4,6 +4,7 @@
 // ref: src/spell.c study_book(), learn(), cursed_book(), confused_book(), age_spells(),
 // dovspell(), spellsortmenu(), sortspells(), spellretention(); src/read.c doread() (the spellbook branch) (aggravate() is in
 // mstate.ts); src/sit.c take_gold(); src/allmain.c stop_occupation()
+import { NOVEL } from './noveltitle';
 import { bumpConduct } from './conduct';
 import {
   NORMAL_SPEED,
@@ -307,11 +308,14 @@ export function studyBook(ctx: Ctx, book: Entity): number {
   // ref: doread(): "Being blind, you cannot read the mystic runes." (the Book of the Dead can be
   // read blind)
   if (hasProp(h, P.BLINDED) && def.id !== BOOK_OF_THE_DEAD) {
-    say(ctx, 'spell.blind');
+    // unseen novels are already distinguishable from unseen spellbooks: "words"
+    say(ctx, def.id === NOVEL ? 'spell.blind_novel' : 'spell.blind');
     return 0;
   }
-  // actions required to win the game aren't counted towards conduct
-  if (def.id !== BOOK_OF_THE_DEAD && def.id !== BLANK_PAPER) bumpConduct(ctx, 'literate');
+  // actions required to win the game aren't counted towards conduct; the novel's is
+  // read_tribute()'s (ref: src/read.c doread())
+  if (def.id !== BOOK_OF_THE_DEAD && def.id !== BLANK_PAPER && def.id !== NOVEL)
+    bumpConduct(ctx, 'literate');
   const confused = hasProp(h, P.CONFUSION);
   const sp = spbookOf(ctx);
   // attempting to read a dull book may make the hero fall asleep
@@ -341,6 +345,9 @@ export function studyBook(ctx: Ctx, book: Entity): number {
     discover(ctx, def);
     return NORMAL_SPEED;
   }
+  // 3.6 tribute: the novel's passage (read_tribute()) comes in m35 step 7; until then reading
+  // one takes the move and nothing else, as a novel without a passage does
+  if (def.id === NOVEL) return NORMAL_SPEED;
   sp.delay = studyDelay(def);
 
   // check to see if we already know it and want to refresh our memory

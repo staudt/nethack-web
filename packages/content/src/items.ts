@@ -47,6 +47,7 @@ import { EGG, attachEggHatchTimeout, deadSpecies, eggHatchAt, splitEggTimer } fr
 import { FIGURINE, carryObjEffects, stopFigTransform } from './figurinestate';
 import { MAX_OIL_IN_FLASK, POT_OIL } from './dilute';
 import { TIN, setTinVariety } from './tins';
+import { NOVEL, noveltitle, setNovelIdx } from './noveltitle';
 import { CANDY_BAR, assignCandyWrapper } from './candy';
 import { SLIME_MOLD, currentFruit } from './fruit';
 import { isCandle, mergeBurn, splitBurn } from './burnstate';
@@ -479,7 +480,11 @@ export function mksobj(ctx: ItemCtx, def: ObjectDef, opts: MksobjOpts = {}): Ent
   if (opts.quantity !== undefined) it.quantity = opts.quantity;
   // ref: mksobj(): a potion of oil holds MAX_OIL_IN_FLASK of fuel (init or not)
   if (def.id === POT_OIL) it.age = MAX_OIL_IN_FLASK;
+  // ref: mksobj() SPE_NOVEL: novelidx -1 ("none of the above"), then oname(noveltitle())
+  const novel = def.id === NOVEL ? noveltitle(ctx.rng, -1) : null;
+  if (novel) it.name = novel.title;
   const id = ctx.spawn({ def: def.id, c: { item: it } });
+  if (novel) setNovelIdx(ctx, id, novel.idx);
   // ref: mksobj() CORPSE/STATUE/FIGURINE: `otmp->spe` gets the gender (CORPSTAT_GENDER) of the
   // monster, drawn when its kind does not fix it; mkcorpstat() and the wish then set their own
   // (given here, so no draw)

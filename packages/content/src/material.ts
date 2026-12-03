@@ -92,10 +92,12 @@ export const isWeptool = (def: ObjectDef): boolean =>
 export const isWeaponOrWeptool = (def: ObjectDef): boolean =>
   def.class === 'weapon' || isWeptool(def);
 
-/** ref: src/objnam.c erosion_matters(): weapons, armor and weapon-tools (no balls or chains) */
+/** ref: src/objnam.c erosion_matters(): weapons, armor, weapon-tools, balls and chains */
 export function erosionMatters(def: ObjectDef): boolean {
   if (def.class === 'tool') return isWeptool(def);
-  return def.class === 'weapon' || def.class === 'armor';
+  return (
+    def.class === 'weapon' || def.class === 'armor' || def.class === 'ball' || def.class === 'chain'
+  );
 }
 
 /** ref: include/obj.h greatest_erosion() */

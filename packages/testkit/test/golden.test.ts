@@ -70,7 +70,11 @@ const CHANGED_MESSAGE =
 // (mhitm_knockback()'s rn2(3) and rn2(6) on every qualifying hit, hers with a wielded weapon and
 // every monster's AD_PHYS blow on her or on a monster: the stream moved, no knockback happened;
 // it plays all 400 turns with the knockback gated off, with the old hash); of bot seeds 1..20
-// all but 4, 8, 9, 13, 19 and 20 play 400 turns, so 1.
+// all but 4, 8, 9, 13, 19 and 20 play 400 turns, so 1. It still plays all 400 after m35 step 1
+// (the boomerang, grappling hook, scroll of punishment and novel rows move mkobj()'s weapon, tool,
+// scroll and spellbook draws, the scroll shuffle draws once more, golems drop iron chains,
+// boomerangs and grappling hooks; the old hash with the four probabilities 0, the scroll out of
+// the shuffle and the golem drops off).
 // Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 

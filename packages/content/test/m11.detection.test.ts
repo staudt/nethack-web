@@ -123,7 +123,8 @@ describe('the new rows', () => {
       (o) =>
         o.class === 'spellbook' &&
         o.id !== 'nh:spellbook_of_blank_paper' &&
-        o.id !== 'nh:book_of_the_dead', // (m17: no spell)
+        o.id !== 'nh:book_of_the_dead' && // (m17: no spell)
+        o.id !== 'nh:novel', // (m35: no spell)
     );
     expect(books).toHaveLength(41);
     for (const b of books) {

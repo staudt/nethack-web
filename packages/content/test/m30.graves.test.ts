@@ -10,6 +10,7 @@ import {
   contents,
   createEngine,
   getLevel,
+  getPlayer,
   itemsAt,
   sortedIds,
   type Ctx,
@@ -122,6 +123,9 @@ describe('mkgrave(): what the grave holds', () => {
       const buried = buriedAt(s.state, 'dlvl1', x, y);
       if (buried.length < 2) continue;
       dug++;
+      const count = (list: Entity[], def: string): number =>
+        list.filter((e) => e.def === def).reduce((a, e) => a + (e.c.item?.quantity ?? 0), 0);
+      const want = buried.map((o) => [o.def, count(buried, o.def)] as const);
       const lines = run(s.state, (ctx) => void dighole(ctx, false, true, { x, y }));
       expect(
         lines.some((l) =>
@@ -136,8 +140,9 @@ describe('mkgrave(): what the grave holds', () => {
       expect(isGrave(level, x, y)).toBe(false);
       expect(level.traps.find((t) => t.x === x && t.y === y)?.def).toBe('nh:pit');
       expect(buriedAt(s.state, 'dlvl1', x, y)).toEqual([]);
-      const here = itemsAt(engine.registry, s.state, 'dlvl1', x, y).map((e) => e.id);
-      for (const o of buried) expect(here).toContain(o.id);
+      // every buried object lies on the pit (twin stacks merge there, stackobj(): count by kind)
+      const here = itemsAt(engine.registry, s.state, 'dlvl1', x, y);
+      for (const [def, n] of want) expect(count(here, def)).toBe(n);
       for (const o of buried) if (o.def !== 'nh:gold_piece') expect(o.c.item?.buc).toBe('cursed');
     }
     expect(dug).toBe(5);
@@ -247,6 +252,17 @@ describe('the buried treasure', () => {
             expect(rot.at - state.turn).toBeLessThanOrEqual(500);
           }
           // digging there brings the chest up, its contents still inside
+          // she digs from beside it: a hole under her own feet would drop her to the next level
+          const hp = getPlayer(state).c.pos!;
+          if (hp.x === cx && hp.y === cy) {
+            const nb = [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+            ].find(([dx, dy]) => terrainIdAt(level, cx + dx!, cy + dy!) === T.floor);
+            if (nb) Object.assign(hp, { x: cx + nb[0]!, y: cy + nb[1]! });
+          }
           run(state, (ctx) => void dighole(ctx, false, true, { x: cx, y: cy }));
           expect(buriedAt(state, level.id, cx, cy)).toEqual([]);
           expect(chest.c.pos).toMatchObject({ level: level.id, x: cx, y: cy });

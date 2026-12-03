@@ -50,6 +50,7 @@ import { shopAt } from './revive';
 import { addtobill, billUsedUp, hotPursuit, makeAngryShk, shkname, stolenValue } from './shk';
 import { sokobanGuilt } from './sokoban';
 import { BLANK_PAPER, MAX_SPELL_STUDY, setStudied, studied } from './spell';
+import { NOVEL } from './noveltitle';
 import { STATUE, setHistoric } from './statuestate';
 import { rndClass } from './gem';
 import { setSwapWep, setTwoweap, swapWep, twoweapOf, uTwoweap } from './wield';
@@ -211,7 +212,7 @@ export function polyObj(ctx: Ctx, obj: Entity, id: DefId | null): Entity {
       const books = classRange(ctx, 'spellbook', BLANK_PAPER);
       while (otmp.def === SPE_POLYMORPH) otmp.def = rndClass(ctx.rng, ctx.defs, books, 0);
       // reduce spellbook abuse; non-blank books degrade
-      if (otmp.def !== BLANK_PAPER && otmp.def !== 'nh:spellbook_of_novel') {
+      if (otmp.def !== BLANK_PAPER && otmp.def !== NOVEL) {
         const n = studied(ctx, obj.id) + 1;
         if (n > MAX_SPELL_STUDY) {
           otmp.def = BLANK_PAPER;

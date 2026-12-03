@@ -31,7 +31,7 @@ import { addCloud, levelClouds, validCloudPos, type GasCloud } from '../src/regi
 import { levelTemperature } from '../src/temperature';
 import { T, setTerrain, terrainIdAt } from '../src/terrain';
 import { addMon } from './helpers';
-import { levelSetup, plainKit, render } from './itemHelpers';
+import { levelSetup, plainKit, render, skipCall } from './itemHelpers';
 
 const ROOM = [
   '...........',
@@ -281,6 +281,7 @@ describe('the Plane of Fire', () => {
       const spans: number[] = [];
       for (let i = 0; i < 30; i++) {
         const t0 = state.turn;
+        skipCall(state); // an object used in her sight may ask for its type's name (trycall())
         turns.push(
           texts(engine.step(state, { type: 'mod', action: 'nh:waitanyway' }).events).filter((l) =>
             l.includes('whoosh'),

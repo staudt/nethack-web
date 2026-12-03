@@ -1163,6 +1163,8 @@ export function sellobj(
   if (
     (!saleitem && !(container && cltmp > 0)) ||
     e.bill.length >= BILLSZ ||
+    def.class === 'ball' ||
+    def.class === 'chain' ||
     offer === 0 ||
     (def.class === 'food' && it.eaten) ||
     (isCandle(obj.def) && (it.age ?? 0) < 20 * def.cost)

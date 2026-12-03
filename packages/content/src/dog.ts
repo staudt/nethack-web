@@ -342,7 +342,8 @@ export function dogfood(ctx: Pick<Ctx, 'state' | 'defs'>, mon: Entity, obj: Enti
   )
     // non-rustproofed ferrous-based metals are preferred
     return isRustprone(odef) && !obj.c.item?.erodeproof ? DOGFOOD : ACCFOOD;
-  return cursed ? UNDEF : APPORT;
+  // the ball and chain fall through to ROCK_CLASS's UNDEF
+  return cursed || odef.class === 'ball' || odef.class === 'chain' ? UNDEF : APPORT;
 }
 
 /**

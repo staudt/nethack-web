@@ -55,7 +55,7 @@ export const isCrystalBallData = (data: Json): data is { cball: number } =>
   !Array.isArray(data) &&
   typeof data['cball'] === 'number';
 
-/** ref: include/defsym.h OBJCLASS() symbols (def_oc_syms[]) of the classes the port has */
+/** ref: include/defsym.h OBJCLASS() symbols (def_oc_syms[]) */
 const OBJ_CLASS_SYMS: Readonly<Record<string, ObjectClass>> = {
   ')': 'weapon',
   '[': 'armor',
@@ -70,6 +70,8 @@ const OBJ_CLASS_SYMS: Readonly<Record<string, ObjectClass>> = {
   $: 'coin',
   '*': 'gem',
   '`': 'rock',
+  '0': 'ball',
+  _: 'chain',
   '.': 'venom',
 };
 

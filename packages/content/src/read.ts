@@ -961,6 +961,9 @@ function readScroll(ctx: Ctx, _user: EntityId, itemId: EntityId): void {
     case 'nh:scroll_of_earth':
       known = seffectEarth(ctx, scroll, confused);
       break;
+    case 'nh:scroll_of_punishment':
+      // seffect_punishment(): the ball and chain come in m35 step 2 (read.c punish())
+      break;
     case 'nh:scroll_of_blank_paper':
       // ref: seffect_blank_paper(); the scroll is not used up
       msg(ctx, blind ? 'read.blank_blind' : 'read.blank');
@@ -1116,6 +1119,7 @@ export const SCROLL_USES: Readonly<
   'nh:scroll_of_food_detection': readScroll,
   'nh:scroll_of_magic_mapping': readScroll,
   'nh:scroll_of_earth': readScroll,
+  'nh:scroll_of_punishment': readScroll,
   'nh:scroll_of_blank_paper': readScroll,
   'nh:scroll_of_destroy_armor': readScroll,
   'nh:scroll_of_confuse_monster': readScroll,

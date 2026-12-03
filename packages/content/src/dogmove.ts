@@ -20,6 +20,7 @@ import {
   type Entity,
   type EntityId,
   type Level,
+  type ObjectClass,
   type Pos,
   reindex,
   floorItemsOn,
@@ -264,6 +265,9 @@ function canReachLocation(
   return false;
 }
 
+/** The classes a pet never picks up. ref: src/dogmove.c nofetch[] */
+const NOFETCH: readonly ObjectClass[] = ['ball', 'chain', 'rock'];
+
 /**
  * Drop what it carries (near the hero), or eat or pick up what lies here. Returns 1 if it ate
  * (that is its move), 2 if it died. ref: src/dogmove.c dog_invent()
@@ -283,7 +287,8 @@ function dogInvent(ctx: Ctx, mon: Entity, e: Edog, udist: number): 0 | 1 | 2 {
     return 0;
   }
   const obj = itemsAt(ctx.defs, ctx.state, pos.level, pos.x, pos.y)[0];
-  if (!obj || obj.def === 'nh:boulder' || obj.def === 'nh:statue') return 0;
+  // ref: src/dogmove.c nofetch[]: BALL_CLASS, CHAIN_CLASS, ROCK_CLASS
+  if (!obj || NOFETCH.includes(ctx.defs.object(obj.def).class)) return 0;
   const edible = dogfood(ctx, mon, obj);
   const lv = ctx.state.levels[pos.level];
   const reach = !!lv && couldReachItem(ctx, mon, lv, pos.x, pos.y);

@@ -157,8 +157,11 @@ describe('polymorph soak', () => {
   // 783 in m34 step 9, whose mhitm_knockback() draws rn2(3) and rn2(6) on every melee hit: 783
   // died before turn 200 (no knockback happened: the stream moved) and lasts with the knockback
   // gated off; of 776..800, 782, 784, 787, 789, 790, 792..796, 798 and 799 pass with it, and of
-  // 782, 787, 789 and 790 tried without it 782, 787 and 790 pass both ways
-  for (const seed of [782, 784]) {
+  // 782, 787, 789 and 790 tried without it 782, 787 and 790 pass both ways; 787 replaced 782 in
+  // m35 step 1, whose new object rows (and the scroll shuffle's extra draw, golem drops) move the
+  // stream: 782 ended before turn 200 and lasts with them gated off; of 776..800, 776, 777, 781,
+  // 784, 787..790, 793 and 797..799 pass with them, and 787 and 790 without them too
+  for (const seed of [787, 784]) {
     test(`seed ${seed}: 400 turns of polymorphing monsters and objects`, { timeout: 60000 }, () => {
       changed = 0;
       wallwalk = wallwalkRecord();

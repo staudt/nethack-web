@@ -55,6 +55,8 @@ const INV_ORDER: readonly ObjectClass[] = [
   'tool',
   'gem',
   'rock',
+  'ball',
+  'chain',
 ];
 
 const letterOf = (e: Entity): string => e.c.item?.letter ?? '';

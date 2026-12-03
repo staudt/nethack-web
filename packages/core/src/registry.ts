@@ -111,6 +111,8 @@ const OBJECT_CLASSES: readonly ObjectClass[] = [
   'coin',
   'gem',
   'rock',
+  'ball',
+  'chain',
   'venom',
 ];
 const WAND_DIRS = ['nodir', 'immediate', 'ray'];

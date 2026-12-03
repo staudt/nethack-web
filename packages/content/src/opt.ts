@@ -118,5 +118,7 @@ export const OC_SYM: Readonly<Record<ObjectClass, string>> = {
   tool: '(',
   gem: '*',
   rock: '`',
+  ball: '0',
+  chain: '_',
   venom: '.',
 };

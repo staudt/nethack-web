@@ -146,7 +146,7 @@ const WRP: readonly (readonly [string, ObjectClass])[] = [
 /** The classes a random wish (`any:`) picks from. ref: src/objnam.c wrpsym[] */
 export const WRPSYM: readonly ObjectClass[] = WRP.map((w) => w[1]);
 
-/** ref: src/objnam.c def_char_to_objclass() via def_oc_syms[] (the classes of the subset) */
+/** ref: src/objnam.c def_char_to_objclass() via def_oc_syms[] (no venom: `.` is not wishable) */
 const CLASS_SYMS: Readonly<Record<string, ObjectClass>> = {
   ')': 'weapon',
   '[': 'armor',
@@ -160,6 +160,8 @@ const CLASS_SYMS: Readonly<Record<string, ObjectClass>> = {
   '/': 'wand',
   '*': 'gem',
   '`': 'rock',
+  '0': 'ball',
+  _: 'chain',
 };
 
 /**
@@ -182,6 +184,7 @@ const O_RANGES: readonly (readonly [string, readonly DefId[]])[] = [
  * ref: src/objnam.c spellings[] (the entries whose objects exist and that the port reads)
  */
 const SPELLINGS: readonly (readonly [string, DefId])[] = [
+  ['iron ball', 'nh:heavy_iron_ball'],
   ['amulet of flight', 'nh:amulet_of_flying'],
   ['amulet of poison resistance', 'nh:amulet_versus_poison'],
   ['amulet of protection', 'nh:amulet_of_guarding'],

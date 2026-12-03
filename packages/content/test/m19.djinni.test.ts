@@ -241,7 +241,10 @@ describe('#rub', () => {
     expect(left).toBeLessThanOrEqual(1500);
     expect(s.state.discovered).toContain('nh:magic_lamp');
     if (s.state.pendingPrompt) answer(s, 'nothing');
-    // a second rub of the oil lamp: nothing
+    // a second rub of the oil lamp: nothing (the djinni, whatever its mood, is sent away so it
+    // cannot act during the rub)
+    for (const k of Object.keys(s.state.entities))
+      if (s.state.entities[k]?.def === DJINNI) delete s.state.entities[k];
     expect(s.text(rub(s, lamp))).toEqual(['Nothing happens.']);
   });
 

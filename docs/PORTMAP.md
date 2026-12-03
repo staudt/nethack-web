@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-284 NetHack files, 7694 citations.
+284 NetHack files, 7710 citations.
 
 ## dat/Arc-fila.lua
 
@@ -923,7 +923,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/obj.h
 
-- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/container.ts`, `packages/content/src/dilute.ts`, `packages/content/src/gender.ts`, `packages/content/src/ghostly.ts`, `packages/content/src/globstate.ts`, `packages/content/src/greasestate.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/content/src/poisonstate.ts`, `packages/core/src/types/entity.ts`
+- (file): `packages/content/src/btrapstate.ts`, `packages/content/src/container.ts`, `packages/content/src/dilute.ts`, `packages/content/src/gender.ts`, `packages/content/src/ghostly.ts`, `packages/content/src/globstate.ts`, `packages/content/src/greasestate.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/material.ts`, `packages/content/src/noveltitle.ts`, `packages/content/src/poisonstate.ts`, `packages/core/src/types/entity.ts`
 - `CORPSTAT_HISTORIC()`: `packages/content/src/statuestate.ts`
 - `Is_candle()`: `packages/content/src/burnstate.ts`, `packages/content/src/price.ts`
 - `Is_container()`: `packages/core/src/objects.ts`
@@ -961,7 +961,8 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/content/src/material.ts`, `packages/core/src/types/entity.ts`, `packages/core/src/types/mod.ts`
 - `Is_container()`: `packages/core/src/types/mod.ts`
-- `def_oc_syms()`: `packages/content/src/opt.ts`, `packages/content/src/options.ts`
+- `SPBOOK_no_NOVEL()`: `packages/content/src/mkobj.ts`
+- `def_oc_syms()`: `packages/content/src/opt.ts`
 - `is_corrodeable()`: `packages/content/src/material.ts`
 - `is_crackable()`: `packages/content/src/material.ts`
 - `is_damageable()`: `packages/content/src/material.ts`
@@ -1006,6 +1007,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `SKELETON_KEY()`: `packages/content/src/lockstate.ts`
 - `SPELL()`: `packages/content/src/objects.ts`, `packages/content/src/spellcalc.ts`, `packages/content/src/zap.ts`
 - `SPE_BOOK_OF_THE_DEAD()`: `packages/content/src/deadbook.ts`, `packages/content/src/uhave.ts`
+- `SPE_NOVEL()`: `packages/content/src/noveltitle.ts`
 - `STRANGE_OBJECT()`: `packages/content/src/mimicstate.ts`
 - `TOOL()`: `packages/content/src/objects.ts`
 - `WAND()`: `packages/content/src/objects.ts`, `packages/content/src/zap.ts`
@@ -1615,6 +1617,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `name_from_player()`: `packages/content/src/call.ts`
 - `name_ok()`: `packages/content/src/call.ts`
 - `noit_mon_nam()`: `packages/content/src/perception.ts`
+- `noveltitle()`: `packages/content/src/noveltitle.ts`
 - `obj_pmname()`: `packages/content/src/gender.ts`
 - `objtyp_is_callable()`: `packages/content/src/call.ts`
 - `oname()`: `packages/content/src/artiname.ts`, `packages/content/src/artistate.ts`
@@ -1623,6 +1626,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `rndmonnam()`: `packages/content/src/perception.ts`
 - `roguename()`: `packages/content/src/rogue.ts`
 - `safe_oname()`: `packages/content/src/call.ts`
+- `sir_Terry_novels()`: `packages/content/src/noveltitle.ts`
 - `some_mon_nam()`: `packages/content/src/perception.ts`
 - `surface()`: `packages/content/src/moverock.ts`
 - `x_monnam()`: `packages/content/src/mname.en.ts`, `packages/content/src/perception.ts`
@@ -1726,6 +1730,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `find_friends()`: `packages/content/src/dogranged.ts`
 - `find_targ()`: `packages/content/src/dogranged.ts`
 - `m_consume_obj()`: `packages/content/src/dogmove.ts`
+- `nofetch()`: `packages/content/src/dogmove.ts`
 - `pet_ranged_attk()`: `packages/content/src/dogranged.ts`
 - `score_targ()`: `packages/content/src/dogranged.ts`
 - `wantdoor()`: `packages/content/src/dogmove.ts`
@@ -3015,7 +3020,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 - (file): `packages/app/src/options.ts`, `packages/core/src/options.ts`, `packages/core/src/types/mod.ts`
 - `burdentype()`: `packages/content/src/options.en.ts`
-- `def_inv_order()`: `packages/content/src/disclose.ts`, `packages/ui/src/inventory.ts`
+- `def_inv_order()`: `packages/content/src/disclose.ts`, `packages/content/src/options.ts`, `packages/ui/src/inventory.ts`
 - `doset()`: `packages/core/src/engine.ts`, `packages/core/src/types/action.ts`, `packages/ui/src/options.ts`
 - `dotogglepickup()`: `packages/content/src/itemactions.ts`
 - `fruitadd()`: `packages/content/src/fruit.ts`, `packages/content/src/fruitopt.ts`
@@ -3467,7 +3472,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/shk.c
 
-- (file): `packages/content/src/gem.ts`, `packages/content/src/rooms.ts`, `packages/content/src/settrap.en.ts`
+- (file): `packages/content/src/gem.ts`, `packages/content/src/price.ts`, `packages/content/src/rooms.ts`, `packages/content/src/settrap.en.ts`
 - `Shk_Your()`: `packages/content/src/light.ts`
 - `add_damage()`: `packages/content/src/shopdamage.ts`
 - `add_one_tobill()`: `packages/content/src/shk.ts`

@@ -40,6 +40,7 @@ import { PLANES, PLANE_LEVELS } from '../src/levelflags';
 import { setU } from '../src/luck';
 import { MPLAYERS } from '../src/mondata';
 import { mkMplayer, mplayerName } from '../src/mplayer';
+import { saveMtraits } from '../src/omonst';
 import { P, setIntrinsic } from '../src/props';
 import { riderCorpseRevival } from '../src/rider';
 import { mapToLevel } from '../src/sp_lev';
@@ -301,13 +302,26 @@ describe("the Riders' touches", () => {
 });
 
 describe("a Rider's corpse", () => {
-  /** Death's corpse at the hero's feet, with its timer. */
+  /**
+   * Death's corpse next to the hero, with its timer and its traits as make_corpse() leaves them
+   * (a unique's corpse without traits revives as a doppelganger, cant_revive(), which may change
+   * shape at once).
+   */
   function corpse(state: GameState): EntityId {
     let id: EntityId = 0;
     run(state, (ctx) => {
       const at = nextTo(state);
-      id = mkcorpse(ctx, ctx.defs.monster(DEATH as DefId), {
+      const def = ctx.defs.monster(DEATH as DefId);
+      id = mkcorpse(ctx, def, {
         at: { level: state.currentLevel, x: at.x, y: at.y },
+      });
+      saveMtraits(ctx, id, {
+        def: DEATH as DefId,
+        c: {
+          monster: { level: def.level, peaceful: false, asleep: false, lastHero: null },
+          hp: { cur: 0, max: 100 },
+        },
+        rows: {},
       });
       startCorpseTimeout(ctx, id);
     });

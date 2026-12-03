@@ -84,7 +84,7 @@ describe('defineObject validation', () => {
   test.each([
     ['nameKey', { nameKey: '' }],
     ['descKey', { descKey: '' }],
-    ['class', { class: 'ball' }],
+    ['class', { class: 'illobj' }],
     ['glyph', { glyph: null }],
     ['boulder', { boulder: 'yes' }],
     ['glyph.ch', { glyph: { ch: 'ab', fg: '#fff' } }],
@@ -157,7 +157,7 @@ describe('defineAppearance validation', () => {
     issuesOf([mod('ob', (api) => api.defineAppearance({ ...APP, ...extra } as never))]);
 
   test.each([
-    ['class', { class: 'ball' }],
+    ['class', { class: 'illobj' }],
     ['glyph', { glyph: 5 }],
     ['glyph.fg', { glyph: { ch: '!', fg: '' } }],
     ['nameKey', { nameKey: '' }],
