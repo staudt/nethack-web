@@ -160,8 +160,10 @@ describe('polymorph soak', () => {
   // 782, 787, 789 and 790 tried without it 782, 787 and 790 pass both ways; 787 replaced 782 in
   // m35 step 1, whose new object rows (and the scroll shuffle's extra draw, golem drops) move the
   // stream: 782 ended before turn 200 and lasts with them gated off; of 776..800, 776, 777, 781,
-  // 784, 787..790, 793 and 797..799 pass with them, and 787 and 790 without them too
-  for (const seed of [787, 784]) {
+  // 784, 787..790, 793 and 797..799 pass with them, and 787 and 790 without them too; 790
+  // replaced 787 in m35 step 6, whose handedness draw at new game moves the stream: 787 ended at
+  // turn 123 and lasts with the draw gated off; 790 passes both ways
+  for (const seed of [790, 784]) {
     test(`seed ${seed}: 400 turns of polymorphing monsters and objects`, { timeout: 60000 }, () => {
       changed = 0;
       wallwalk = wallwalkRecord();

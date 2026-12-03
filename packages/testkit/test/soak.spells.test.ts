@@ -26,7 +26,9 @@ const spellKitMod: Mod = {
 describe('spells soak', () => {
   let cast = 0;
   let aimed = 0;
-  // seeds re-picked when the game stream changes: 313 and 339 replaced 322 and 327 in m31 step 4
+  // seeds re-picked when the game stream changes: 302 replaced 339 in m35 step 6 (the
+  // handedness draw at new game: neither 313 nor 339 aimed with it, both did with it gated off;
+  // 302 is the first of 302..344 to aim with it, and the pair passes both ways); 313 and 339 replaced 322 and 327 in m31 step 4
   // (getbones()'s rn2(3) on every level made: neither aimed with it, and 322 does with it gated
   // off; of 300..345, 302, 309, 311, 313, 319, 321, 323, 326, 333, 339, 340, 342 and 344 aim with
   // it, and only 313 and 339 without it too); 322 replaced 321 in m30 step 4 (the gender
@@ -57,7 +59,7 @@ describe('spells soak', () => {
   // step 1's Gehennom layout draws (311 aims with and without them, 301 without); 305 aimed no directional spell after m15
   // step 9's dungeon rolls (309 aims with and without them); 302 aimed none after m12 step 6's
   // vault roll (nor did 303, 304 or 306)
-  for (const seed of [313, 339]) {
+  for (const seed of [302, 313]) {
     test(`seed ${seed}: 600 turns knowing every spell`, { timeout: 60000 }, () => {
       const r = soak([vanillaMod, spellKitMod], { seed, turns: 600, checkEvery: 5 });
       console.log(

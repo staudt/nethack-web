@@ -74,7 +74,9 @@ const CHANGED_MESSAGE =
 // (the boomerang, grappling hook, scroll of punishment and novel rows move mkobj()'s weapon, tool,
 // scroll and spellbook draws, the scroll shuffle draws once more, golems drop iron chains,
 // boomerangs and grappling hooks; the old hash with the four probabilities 0, the scroll out of
-// the shuffle and the golem drops off).
+// the shuffle and the golem drops off). It still plays all 400 after m35 step 6 (u_init_misc()'s
+// handedness `rn2(10)` at new game, and the `handed` record: seed 20261034's hero is right-handed;
+// the same 690 actions; the old hash with the draw gated off).
 // Re-pick it the same way if a stream shift ends the run early again.
 const MODS = [vanillaMod, soakKitMod];
 

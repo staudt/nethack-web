@@ -59,6 +59,7 @@ import { tipMessagesEn } from './tip.en';
 import { steedMessagesEn } from './steed.en';
 import { ballMessagesEn } from './ball.en';
 import { shipobjMessagesEn } from './shipobj.en';
+import { grappleMessagesEn } from './grapple.en';
 import { djinniMessagesEn } from './djinni.en';
 import { tinMessagesEn } from './tin.en';
 import { dipMessagesEn } from './dip.en';
@@ -175,6 +176,7 @@ export const messagesEn: Record<string, string> = {
   ...steedMessagesEn,
   ...ballMessagesEn,
   ...shipobjMessagesEn,
+  ...grappleMessagesEn,
   ...djinniMessagesEn,
   ...tinMessagesEn,
   ...dipMessagesEn,

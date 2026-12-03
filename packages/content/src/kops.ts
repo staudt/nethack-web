@@ -5,8 +5,8 @@
 //
 // shk.ts and mondeath.ts sit below this module (shk.ts is imported by trap.ts, which
 // covetous.ts and generation's callers reach), so they reach it through the hooks set at the
-// bottom. Not ported: remote_burglary() (no telekinesis or
-// grappling hook), flags.verbose (always on).
+// bottom. A grappling hook's remote_burglary() (shk.ts) calls them too. Not ported:
+// flags.verbose (always on).
 import { getLevel, sortedIds, type Ctx, type DefId, type Entity, type Pos } from '@nh/core';
 import { makemon, mnextoPos } from './generation';
 import { chooseStairs, stairwayDir } from './ladder';

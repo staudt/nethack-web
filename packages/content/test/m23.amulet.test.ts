@@ -377,9 +377,9 @@ describe('clairvoyance', () => {
     state.memory[state.currentLevel]!.filter((v) => v !== -1).length;
 
   test('the Amulet maps her surroundings, not on the Planes', () => {
-    const plain = game(6);
+    const plain = game(7); // searched (6 before m35 step 6)
     engine.step(plain, { type: 'wait' });
-    const seer = game(6);
+    const seer = game(7);
     giveAmulet(seer);
     engine.step(seer, { type: 'wait' });
     expect(known(seer)).toBeGreaterThan(known(plain));

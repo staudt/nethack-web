@@ -290,7 +290,8 @@ describe('globs shrink', () => {
 
 describe('eating globs', () => {
   test('its nutrition is its weight; a heavy one takes longer; it is used up', () => {
-    const s = make();
+    // searched: the glob is not rotten (seed 1 until m35 step 6)
+    const s = make(ROWS, 3);
     const ctx = tctx(s.state);
     const id = glob(s, ctx, GRAY, 'carried', 130);
     const h = getPlayer(s.state).c.hunger!;

@@ -8,9 +8,10 @@
 // nh_timeout(), choke_dialogue(), sleep_dialogue()
 //
 // Slippery fingers (Glib): slippery gloves keep rings from going on or coming off.
-// Not ported: handedness (the hero is right-handed), polymorphed forms without hands or limbs,
-// the rings and amulets outside our subset.
+// Handedness (m35): a welded weapon holds the ring on her weapon hand (RING_ON_PRIMARY, handed.ts).
+// Not ported: polymorphed forms without hands or limbs, the rings and amulets outside our subset.
 import { unaware } from './aware';
+import { primaryRingSlot } from './handed';
 import { retouchObject } from './artitouch';
 import { amphibious, drownLate, swimming, uinwater } from './uwater';
 import {
@@ -583,8 +584,8 @@ function ringPutOn(ctx: Ctx, ring: Entity, mask: 'ringL' | 'ringR'): number {
   if (uwep?.c.item && ring.id !== uwep.id) {
     const res = !bknownOf(ctx.state, ctx.defs, uwep);
     const bimanual = ctx.defs.object(uwep.def).weapon?.bimanual === true;
-    // the hero is right-handed (URIGHTY): her weapon hand is the right one
-    if ((mask === 'ringR' || bimanual) && weldedUwep(ctx)) {
+    // `(mask == RIGHT_RING && URIGHTY) || (mask == LEFT_RING && ULEFTY)`: her weapon hand
+    if ((mask === primaryRingSlot(ctx.state) || bimanual) && weldedUwep(ctx)) {
       say(ctx, bimanual ? 'puton.weapon_hands' : 'puton.weapon_hand');
       return res ? NORMAL_SPEED : 0; // uses move iff we learned weapon is cursed
     }
@@ -726,11 +727,11 @@ const remove: ActionDef = {
       return 0;
     }
     if (isRingSlot(slot)) {
-      // select_off(): special ring checks (RING_ON_PRIMARY is the right ring)
+      // select_off(): special ring checks (RING_ON_PRIMARY: her weapon hand's ring)
       const uwep = worn(ctx, 'weapon');
       const bimanual = uwep ? ctx.defs.object(uwep.def).weapon?.bimanual === true : false;
       const gloves = worn(ctx, 'gloves');
-      if ((slot === 'ringR' || bimanual) && weldedUwep(ctx)) {
+      if ((slot === primaryRingSlot(ctx.state) || bimanual) && weldedUwep(ctx)) {
         say(ctx, 'remove.free_weapon_hand');
         return 0;
       }

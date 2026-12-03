@@ -241,7 +241,7 @@ describe('lifting, carrying and throwing boulders', () => {
   });
 
   test('thrown at a sleeping mold it hits; the boulder lands on its square', () => {
-    const m = mapSetup(ROOM, { seed: 2 }); // seed: the to-hit roll hits (seed 1 misses since m31 step 4)
+    const m = mapSetup(ROOM, { seed: 3 }); // seed: the to-hit roll hits (seed 1 misses since m31 step 4, 2 since m35 step 6)
     become(m, 'nh:hill_giant');
     getPlayer(m.state).c.experience!.level = 10;
     const mold = addMon(m.state, 'nh:yellow_mold', 6, 2);

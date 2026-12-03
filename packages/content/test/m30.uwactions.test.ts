@@ -222,8 +222,10 @@ describe('her actions under water', () => {
   test('walls and closed doors are obstacles; empty land is "nothing"', () => {
     // seed 1 until m32 step 6, whose new-game draws let turbulence turn all twelve fights
     // aside; 4 passed with and without that step's object rows until m35 step 1, whose new rows
-    // let turbulence carry her east; of seeds 1..20, 2, 3, 6, 8, 10, 11, 15, 16 and 19 pass: 2
-    const { state: s } = underwater(2);
+    // let turbulence carry her east; of seeds 1..20, 2, 3, 6, 8, 10, 11, 15, 16 and 19 pass: 2;
+    // 3 since m35 step 6 (its handedness draw turns all of seed 2's fights aside; 3 passes both
+    // ways)
+    const { state: s } = underwater(3);
     // west is the closed door (no autoopen from the water), north-west a wall; turbulence may
     // turn a step aside ("Water turbulence affects your movements."), so try a few times
     const said: string[][] = [];

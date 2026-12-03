@@ -3,7 +3,8 @@
 // hmon_hitmon(); shop goods thrown (check_shop_obj(), in shk.ts)
 import { isGreased } from './greasestate';
 import { setHowLost } from './howlost';
-import { throwingWeapon } from './quiver';
+import { setuqwep, throwingWeapon, uquiverId } from './quiver';
+import { BOOMERANG, boomhit } from './boomerang';
 import { deaf } from './deafstate';
 import { bumpConduct } from './conduct';
 import { isVampshifter, monHatesSilver } from './chamstate';
@@ -251,7 +252,7 @@ function leaderCatches(ctx: Ctx, mon: Entity, obj: Entity): boolean | null {
  * gray stone, not slung) thrown at a unicorn is caught (gem_accept(): unicorn.ts), her quest
  * artifact or a relic thrown at her leader by him (leaderCatches()). A poisoned missile (or
  * Grimtooth, d20 at most 5) poisons the monster (hmonPoison()). A heavy iron ball as a boulder
- * (its own dmgval()). Not ported: boomerangs,
+ * (its own dmgval()); a boomerang gets +4 (boomerang.ts boomhit() flies it). Not ported:
  * cream pies, taming with food, passive responses, knockback. A
  * Knight's or Samurai's conduct is checked once the die is rolled (checkCaitiff()), and a Rogue's
  * applied polearm stabs a fleeing or helpless monster in the back (+rnd(level)). A potion that
@@ -480,9 +481,11 @@ export function thitmonst(
       }
     }
   } else {
-    // thrown non-ammo or applied polearm: +2 for a weapon meant to be thrown, -2 for another
-    // thrown one (an applied polearm has neither), plus the skill bonus
-    if (throwingWeapon(odef)) tmp += 2;
+    // thrown non-ammo or applied polearm or grapnel: +4 for a boomerang (arbitrary), +2 for a
+    // weapon meant to be thrown, -2 for another thrown one (an applied one has neither), plus
+    // the skill bonus
+    if (obj.def === BOOMERANG) tmp += 4;
+    else if (throwingWeapon(odef)) tmp += 2;
     else if (!applied) tmp -= 2;
     tmp += weaponHitBonus(skillLevel(ctx, odef.weapon.skill), odef);
     tmp += ridingHitBonus(ridingTerm(ctx)); // weapon_hit_bonus()'s riding term
@@ -732,7 +735,14 @@ function endMultishot(ctx: Ctx, shot: Shot): void {
  * Flies the (detached) object from the hero in direction `dir`, hits what is in the way and
  * leaves it on the floor. ref: src/dothrow.c throwit(), src/zap.c bhit(), src/dothrow.c hitfloor()
  */
-function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = false): void {
+function throwit(
+  ctx: Ctx,
+  objId: EntityId,
+  dir: Dir,
+  shot: Shot,
+  wasWielded = false,
+  wasQuivered = false,
+): void {
   const hero = heroEntity(ctx);
   const pos = hero.c.pos;
   const obj = ctx.state.entities[String(objId)];
@@ -801,102 +811,126 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
     return;
   }
 
-  // range = ACURRSTR / 2 - weight / 40, at least 1; a crossbow's range does not depend on Str
-  const crossbowing = launched && odef.weapon?.skill === 'crossbow';
-  let urange = Math.trunc((crossbowing ? 18 : acurrstr(hero.c.attributes?.str ?? 10)) / 2);
-  // balls are easy to throw or at least roll; also, this insures the maximum range of a ball
-  // is greater than 1, so the effects from throwing attached balls are actually possible
-  let range =
-    urange - Math.trunc(weight(ctx.defs, obj, ctx.state) / (odef.class === 'ball' ? 100 : 40));
   const attached = isUball(ctx.state, objId);
-  if (attached) {
-    if (ustuck(ctx) !== null) range = 1;
-    else if (range >= 5) range = 5;
-  }
-  if (range < 1) range = 1;
-  if (isAmmo(odef)) {
-    if (launched) {
-      // shot from its launcher: one farther, or a bolt's full BOLT_LIM
-      range = crossbowing ? BOLT_LIM : range + 1;
-    } else if (odef.class !== 'gem') {
-      // thrown by hand: half the range, and the hero says so
-      range = Math.trunc(range / 2);
-      msg(ctx, `throw.by_hand.${odef.weapon?.skill ?? 'bow'}`);
-    }
-  }
   const floating = isAirLevel(ctx.state) || levitating(ctx);
-  if (floating) {
-    // action, reaction...
-    urange -= range;
-    if (urange < 1) urange = 1;
-    range -= urange;
-    if (range < 1) range = 1;
-  }
-  if (obj.def === BOULDER)
-    range = 20; // you must be giant
-  else if (isArt(obj, 'nh:mjollnir'))
-    range = Math.trunc((range + 1) / 2); // it's heavy
-  else if (attached && utrap(ctx)?.type === 'infloor') range = 1;
-  if (uinwater(ctx)) range = 1;
-
-  // ref: src/zap.c bhit() for THROWN_WEAPON: a monster stops it; so does anything that is not
-  // open floor (a wall, stone, a closed door), in which case it drops in the cell before.
   let x = pos.x;
   let y = pos.y;
   let hitMon: EntityId | null = null;
   const path: Pos[] = []; // the cells of the flight the hero can see
-  while (range-- > 0) {
-    x += dx;
-    y += dy;
-    if (!inBounds(level, x, y)) {
-      x -= dx;
-      y -= dy;
-      break;
+  if (obj.def === BOOMERANG && !uinwater(ctx)) {
+    // ref: throwit(): Air or Levitation sends her back a square first, then boomhit()
+    if (floating) hurtle(ctx, -dx, -dy, 1, true, () => endMultishot(ctx, shot));
+    if (ctx.state.gameOver) return;
+    const flight = boomhit(
+      ctx,
+      obj,
+      dx,
+      dy,
+      (mon, at) => thitmonst(ctx, mon, objId, shot, false, at),
+      () => endMultishot(ctx, shot),
+    );
+    if (flight.gone || ctx.state.gameOver) return;
+    if (flight.hit === 'you') {
+      // the thing was caught
+      exercise(ctx, 'dex', true);
+      returnThrowToInv(ctx, obj, wasWielded, wasQuivered);
+      return;
     }
-    const t = ctx.defs.terrain(level.palette[level.cells[y * level.width + x] ?? 0] as DefId);
-    const blocked = !t.passable || t.door === 'closed' || t.door === 'locked';
-    let mid = blocked ? null : monsterIdAt(ctx, { x, y }, pos.level);
-    // ref: bhit(): a shade it passes harmlessly through does not stop it
-    const me = mid === null ? undefined : ctx.state.entities[String(mid)];
-    if (me && shadeMiss(ctx, hero, me, obj, true, true)) mid = null;
-    if (blocked) {
-      x -= dx;
-      y -= dy;
-      break;
+    x = flight.x;
+    y = flight.y;
+    hitMon = flight.hit;
+  } else {
+    // range = ACURRSTR / 2 - weight / 40, at least 1; a crossbow's range does not depend on Str
+    const crossbowing = launched && odef.weapon?.skill === 'crossbow';
+    let urange = Math.trunc((crossbowing ? 18 : acurrstr(hero.c.attributes?.str ?? 10)) / 2);
+    // balls are easy to throw or at least roll; also, this insures the maximum range of a ball
+    // is greater than 1, so the effects from throwing attached balls are actually possible
+    let range =
+      urange - Math.trunc(weight(ctx.defs, obj, ctx.state) / (odef.class === 'ball' ? 100 : 40));
+    if (attached) {
+      if (ustuck(ctx) !== null) range = 1;
+      else if (range >= 5) range = 5;
     }
-    // ref: src/zap.c bhit() tmp_at(): the cell is drawn only when the hero can see it
-    if (isVisible(ctx.state, y * level.width + x)) path.push({ x, y });
-    // ref: bhit(): an unseen monster that stops it on a seen square is remembered as `I`; an
-    // `I` with nothing there is forgotten
-    revealUnseenAt(ctx, mid === null ? null : ctx.state.entities[String(mid)], x, y);
-    if (mid !== null) {
-      hitMon = mid;
-      break;
+    if (range < 1) range = 1;
+    if (isAmmo(odef)) {
+      if (launched) {
+        // shot from its launcher: one farther, or a bolt's full BOLT_LIM
+        range = crossbowing ? BOLT_LIM : range + 1;
+      } else if (odef.class !== 'gem') {
+        // thrown by hand: half the range, and the hero says so
+        range = Math.trunc(range / 2);
+        msg(ctx, `throw.by_hand.${odef.weapon?.skill ?? 'bow'}`);
+      }
     }
-    if (stuckInWeb(ctx, level, x, y, obj)) break;
-    // ref: bhit(): limit range of ball so hero won't make an invalid move
-    if (range > 0 && obj.def === HEAVY_IRON_BALL) {
-      const seen = isVisible(ctx.state, y * level.width + x);
-      const t = level.traps.find((r) => r.x === x && r.y === y);
-      if (boulderAt(ctx, level.id, x, y)) {
-        if (seen) msg(ctx, 'ball.hits_boulder', { item: theXname(ctx.state, ctx.defs, obj) });
-        range = 0;
-      } else if (attached) {
-        if (!testMove(ctx, level, x - dx, y - dy, dx, dy)) {
-          // nb: it didn't hit anything directly
-          if (seen) msg(ctx, 'ball.abrupt_halt', { item: theXname(ctx.state, ctx.defs, obj) });
+    if (floating) {
+      // action, reaction...
+      urange -= range;
+      if (urange < 1) urange = 1;
+      range -= urange;
+      if (range < 1) range = 1;
+    }
+    if (obj.def === BOULDER)
+      range = 20; // you must be giant
+    else if (isArt(obj, 'nh:mjollnir'))
+      range = Math.trunc((range + 1) / 2); // it's heavy
+    else if (attached && utrap(ctx)?.type === 'infloor') range = 1;
+    if (uinwater(ctx)) range = 1;
+
+    // ref: src/zap.c bhit() for THROWN_WEAPON: a monster stops it; so does anything that is not
+    // open floor (a wall, stone, a closed door), in which case it drops in the cell before.
+    while (range-- > 0) {
+      x += dx;
+      y += dy;
+      if (!inBounds(level, x, y)) {
+        x -= dx;
+        y -= dy;
+        break;
+      }
+      const t = ctx.defs.terrain(level.palette[level.cells[y * level.width + x] ?? 0] as DefId);
+      const blocked = !t.passable || t.door === 'closed' || t.door === 'locked';
+      let mid = blocked ? null : monsterIdAt(ctx, { x, y }, pos.level);
+      // ref: bhit(): a shade it passes harmlessly through does not stop it
+      const me = mid === null ? undefined : ctx.state.entities[String(mid)];
+      if (me && shadeMiss(ctx, hero, me, obj, true, true)) mid = null;
+      if (blocked) {
+        x -= dx;
+        y -= dy;
+        break;
+      }
+      // ref: src/zap.c bhit() tmp_at(): the cell is drawn only when the hero can see it
+      if (isVisible(ctx.state, y * level.width + x)) path.push({ x, y });
+      // ref: bhit(): an unseen monster that stops it on a seen square is remembered as `I`; an
+      // `I` with nothing there is forgotten
+      revealUnseenAt(ctx, mid === null ? null : ctx.state.entities[String(mid)], x, y);
+      if (mid !== null) {
+        hitMon = mid;
+        break;
+      }
+      if (stuckInWeb(ctx, level, x, y, obj)) break;
+      // ref: bhit(): limit range of ball so hero won't make an invalid move
+      if (range > 0 && obj.def === HEAVY_IRON_BALL) {
+        const seen = isVisible(ctx.state, y * level.width + x);
+        const t = level.traps.find((r) => r.x === x && r.y === y);
+        if (boulderAt(ctx, level.id, x, y)) {
+          if (seen) msg(ctx, 'ball.hits_boulder', { item: theXname(ctx.state, ctx.defs, obj) });
           range = 0;
-        } else if (isSokoban(level) && t && (isPit(t.def) || isHole(t.def))) {
-          range = 0; // hero falls into the trap, so ball stops
+        } else if (attached) {
+          if (!testMove(ctx, level, x - dx, y - dy, dx, dy)) {
+            // nb: it didn't hit anything directly
+            if (seen) msg(ctx, 'ball.abrupt_halt', { item: theXname(ctx.state, ctx.defs, obj) });
+            range = 0;
+          } else if (isSokoban(level) && t && (isPit(t.def) || isHole(t.def))) {
+            range = 0; // hero falls into the trap, so ball stops
+          }
         }
       }
     }
-  }
-  // ref: src/dothrow.c throwit() tmp_at(DISP_FLASH, obj_to_glyph(obj)); the UI animates it first
-  if (path.length > 0) ctx.emit({ type: 'projectile', g: shownId(ctx.state, obj.def), path });
+    // ref: src/dothrow.c throwit() tmp_at(DISP_FLASH, obj_to_glyph(obj)); the UI animates it first
+    if (path.length > 0) ctx.emit({ type: 'projectile', g: shownId(ctx.state, obj.def), path });
 
-  // have to do this after bhit() so her position is correct
-  if (floating) hurtle(ctx, -dx, -dy, urange, true, () => endMultishot(ctx, shot));
+    // have to do this after bhit() so her position is correct
+    if (floating) hurtle(ctx, -dx, -dy, urange, true, () => endMultishot(ctx, shot));
+  }
   if (ctx.state.gameOver) return;
   // ref: throwit_mon_hit(), throwit(): thrown candles go out (before the hit, or landing)
   snuffCandle(ctx, obj);
@@ -950,6 +984,23 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
   if (!soft) impactDisturbsZombies(ctx, obj, x, y, true); // (before it merges into the pile)
   placeOnFloor(ctx, objId, pos.level, x, y); // (a container never merges)
   if (!soft) containerImpactDmg(ctx, obj, pos.x, pos.y, false);
+}
+
+/**
+ * The caught boomerang goes back into her pack (merging into the stack it was split from, as C's
+ * unsplitobj()), wielded again when it was her weapon and she wields nothing, else quivered again
+ * when it was quivered and the quiver is empty. ref: src/dothrow.c return_throw_to_inv() (not
+ * the two-weapon reinstatement: the boomerang is never one of two weapons here)
+ */
+function returnThrowToInv(ctx: Ctx, obj: Entity, wasWielded: boolean, wasQuivered: boolean): void {
+  const id = addToInventory(ctx, ctx.state.playerId, obj.id);
+  const back = ctx.state.entities[String(id)]?.c.item;
+  if (!back) return;
+  // in case addinv() autoquivered
+  if (wasWielded && uquiverId(ctx.state) === id) setuqwep(ctx, null);
+  if (wasWielded && !heroWielded(ctx))
+    back.equipped = 'weapon'; // setuwep(obj)
+  else if (wasQuivered && uquiverId(ctx.state) === null) setuqwep(ctx, id);
 }
 
 /**
@@ -1170,8 +1221,10 @@ export function throwObj(ctx: Ctx, obj: Entity, dir: Dir): number {
     msg(ctx, 'throw.too_heavy');
     return NORMAL_SPEED;
   }
-  // the wielded weapon thrown (wep_mask): a returning Mjollnir is wielded again
+  // the wielded weapon thrown (wep_mask): a returning Mjollnir is wielded again, a caught
+  // boomerang wielded or quivered again
   const wasWielded = it.equipped === 'weapon';
+  const wasQuivered = uquiverId(ctx.state) === obj.id;
 
   if (isWetTowel(obj)) dryATowel(ctx, obj, -1, false);
 
@@ -1205,7 +1258,7 @@ export function throwObj(ctx: Ctx, obj: Entity, dir: Dir): number {
     }
     removeFromInventory(ctx, id);
     shot.i = i;
-    throwit(ctx, id, dir, shot, wasWielded);
+    throwit(ctx, id, dir, shot, wasWielded, wasQuivered);
     encumberMsg(ctx);
     if (ctx.state.gameOver) break;
   }

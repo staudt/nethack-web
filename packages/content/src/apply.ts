@@ -42,6 +42,7 @@ import { nohands } from './mondata';
 import { heroForm } from './upoly';
 import { DIG_ID, isAxe, isPick, usePickAxe } from './dig';
 import { POLE_ID, poleAction, usePole } from './pole';
+import { GRAPPLE_ID, GRAPPLING_HOOK, grappleAction, useGrapple } from './grapple';
 import { isPole } from './skills';
 import { mnextoPos } from './generation';
 import { dealWithOvercrowding } from './overcrowd';
@@ -153,6 +154,7 @@ export function applicable(ctx: Pick<Ctx, 'defs' | 'state'>, e: Entity): boolean
   const def = ctx.defs.object(e.def);
   if (isPick(def) || isAxe(def)) return true; // PICK_AXE, DWARVISH_MATTOCK, is_axe()
   if (isPole(def)) return true; // polearms and lances: use_pole()
+  if (e.def === GRAPPLING_HOOK) return true; // use_grapple()
   if (def.class === 'wand') return true; // do_break_wand()
   if (e.def === CREAM_PIE) return true; // use_cream_pie()
   if (e.def === EUCALYPTUS_LEAF) return true; // a whistle
@@ -569,14 +571,15 @@ const apply: ActionDef = {
       ? speakAfter(ctx, data.mirror, answerMirror(ctx, value, data))
       : applyAnswer(ctx, value, data),
   // a lock tool may start the lock-picking occupation (lock.ts); a pick being wielded is swung
-  // on the next move (dig.ts), a polearm being wielded is applied on the next move (pole.ts), a
-  // trap object starts being set (settrap.ts)
+  // on the next move (dig.ts), a polearm or grappling hook being wielded is applied on the next
+  // move (pole.ts, grapple.ts), a trap object starts being set (settrap.ts)
   continues: (ctx) =>
     isSettingTrap(ctx) ||
     (ctx.state.occupation?.action.type === 'mod' &&
       (ctx.state.occupation.action.action === 'nh:picklock' ||
         ctx.state.occupation.action.action === DIG_ID ||
-        ctx.state.occupation.action.action === POLE_ID)),
+        ctx.state.occupation.action.action === POLE_ID ||
+        ctx.state.occupation.action.action === GRAPPLE_ID)),
 };
 
 /** doapply()'s switch on what `obj` is. ref: src/apply.c doapply() */
@@ -592,6 +595,7 @@ function applyObj(ctx: Ctx, obj: Entity): number {
   if (isLockTool(obj.def)) return applyLockTool(ctx, obj);
   if (isPick(def) || isAxe(def)) return usePickAxe(ctx, obj);
   if (isPole(def)) return usePole(ctx, obj, false);
+  if (obj.def === GRAPPLING_HOOK) return useGrapple(ctx, obj);
   if (isInstrument(obj.def)) return doPlayInstrument(ctx, obj, APPLY_ID);
   if (obj.def === FIGURINE) return useFigurine(ctx, obj);
   if (obj.def === CREAM_PIE) return useCreamPie(ctx, obj);
@@ -657,4 +661,4 @@ const applyAnswer = (ctx: Ctx, value: Json, data: Json): number =>
                         ? answerWrite(ctx, value, data, APPLY_ID)
                         : answerBreakWand(ctx, value, data);
 
-export const APPLY_ACTIONS: readonly ActionDef[] = [apply, poleAction];
+export const APPLY_ACTIONS: readonly ActionDef[] = [apply, poleAction, grappleAction];

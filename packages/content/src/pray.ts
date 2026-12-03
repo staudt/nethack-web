@@ -6,6 +6,7 @@
 // The hero prays to her own god (her pantheon's, align.ts) unless she stands on an altar: then
 // she prays to the altar's god (p_aligntyp), with the cross-aligned, water and Moloch branches.
 import { bumpConduct } from './conduct';
+import { primaryRingSlot } from './handed';
 import { punished } from './ballstate';
 import { buriedBallToFreedom, punish, unpunish } from './ball';
 import { setUcreamed } from './creamed';
@@ -293,7 +294,9 @@ function stuckRing(ctx: Ctx, slot: 'ringL' | 'ringR', otyp: string): Entity | nu
   const ring = worn(ctx, slot);
   if (ring?.def !== otyp) return null;
   const w = weldedWeapon(ctx);
-  if (w && (slot === 'ringR' || ctx.defs.object(w.def).weapon?.bimanual)) return w;
+  // `ring == RING_ON_PRIMARY || bimanual(uwep)`
+  if (w && (slot === primaryRingSlot(ctx.state) || ctx.defs.object(w.def).weapon?.bimanual))
+    return w;
   const gloves = worn(ctx, 'gloves');
   if (gloves?.c.item?.buc === 'cursed') return gloves;
   if (ring.c.item?.buc === 'cursed') return ring;

@@ -161,7 +161,8 @@ export function omonAdj(
 export function shouldMulchMissile(ctx: Ctx, obj: Entity, monMoving: boolean): boolean {
   const it = obj.c.item;
   const def = ctx.defs.object(obj.def);
-  if (!it || !(isAmmo(def) || isMissile(def)) || def.magic) return false;
+  if (!it || !(isAmmo(def) || isMissile(def)) || obj.def === 'nh:boomerang' || def.magic)
+    return false;
   const chance = 3 + greatestErosion(obj) - it.spe;
   let broken = chance > 1 ? ctx.rng.rn2(chance) !== 0 : ctx.rng.rn2(4) === 0;
   if (

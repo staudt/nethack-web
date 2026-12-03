@@ -292,8 +292,8 @@ describe('thitmonst() and gem_accept(): gems thrown to unicorns', () => {
   }
 
   test('a known real gem to a co-aligned unicorn: +5 Luck, it keeps the gem and teleports', () => {
-    // a seed (searched) whose unicorn's rloc() lands off its square (1 before m24 step 3)
-    const s = make(2, 1);
+    // a seed (searched) whose unicorn's rloc() lands off its square (1 before m24 step 3, 2 before m35 step 6)
+    const s = make(3, 1);
     const id = unicorn(s, 8, 3, 'nh:white_unicorn', 0);
     const gem = s.carry('nh:ruby');
     discover(s.ctx, 'nh:ruby');

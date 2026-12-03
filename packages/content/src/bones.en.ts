@@ -26,6 +26,7 @@ export const bonesMessagesEn: Record<string, string> = {
   'bones.familiar.halu_conan': "Gee, this {looks} like uncle Conan's place...",
   'bones.familiar.looks': 'looks',
   'bones.familiar.seems': 'seems',
-  // ref: src/bones.c fix_ghostly_obj() (the port's hero is right-handed: URIGHTY)
+  // ref: src/bones.c fix_ghostly_obj() (URIGHTY ? "right" : "left")
   'bones.adjust': 'You make adjustments to {item|the} to suit your right hand.',
+  'bones.adjust_left': 'You make adjustments to {item|the} to suit your left hand.',
 };

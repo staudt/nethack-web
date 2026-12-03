@@ -431,9 +431,13 @@ describe('the temple priest of a real Minetown', () => {
     const heard = new Set<string>();
     // until his first clerical spell (a paralysis chain can run hundreds of turns in one wait)
     const cast = (): boolean => CLERICAL.some((k) => heard.has(k));
-    for (let t = 0; t < 100 && !state.gameOver && !cast(); t++)
+    for (let t = 0; t < 100 && !state.gameOver && !cast(); t++) {
+      // (an unidentified object's effect may ask her to name its type: trycall(); skipped)
+      if (state.pendingPrompt?.prompt.id === 'call-type')
+        engine.step(state, { type: 'answer', promptId: 'call-type', value: null });
       for (const e of engine.stepAll(state, { type: 'mod', action: 'nh:waitanyway' }).events)
         if (e.type === 'msg' && e.key) heard.add(e.key);
+    }
     // "casts a spell at you!", or "casts a spell!" for an undirected one (summon insects)
     expect(heard.has('mcastu.casts_at_you') || heard.has('mcastu.casts')).toBe(true);
     expect(cast()).toBe(true);

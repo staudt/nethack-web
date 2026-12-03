@@ -86,11 +86,14 @@ function counted(file: BonesFile): BonesSource & { handed: string[] } {
 // asks; of 6..24, 10, 12, 14, 21 and 22 do with the rows, and 10, 14 and 21 with them removed
 // too). The wraith's 4 and the kobold mummy's 10 became 12 and 14 in m35 step 1, whose new
 // object rows move the new game's draws (4 and 10 no longer ask; of 2..24, 2, 5, 11..14, 22 and
-// 24 do with the rows, and of 2, 5 and 11..14, 2, 12 and 14 with them gated off too).
+// 24 do with the rows, and of 2, 5 and 11..14, 2, 12 and 14 with them gated off too). The
+// jackal's 1 and the kobold mummy's 14 became 5 in m35 step 6, whose handedness draw at new game
+// moves them (1 and 14 no longer ask; 5 is the first of 2..24 to pass with the draw and with it
+// gated off, for both).
 const CASES: readonly { killer: DefId; dead: number; seed: number }[] = [
-  { killer: 'nh:jackal', dead: 1, seed: 1 },
+  { killer: 'nh:jackal', dead: 1, seed: 5 },
   { killer: 'nh:wraith', dead: 2, seed: 12 },
-  { killer: 'nh:kobold_mummy', dead: 3, seed: 14 },
+  { killer: 'nh:kobold_mummy', dead: 3, seed: 5 },
 ];
 
 describe('the bones soak', () => {

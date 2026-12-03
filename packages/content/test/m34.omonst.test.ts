@@ -193,7 +193,8 @@ describe('reviving with traits', () => {
 
 describe('the traits and their object', () => {
   test('a split stack copies them, a stack with them never merges, they go with the object', () => {
-    const s = make();
+    // searched: both troll corpses get the same gender, so they merge (1 until m35 step 6)
+    const s = make(3);
     const c = mksobj(cx(s), defs.object('nh:corpse'), {
       init: false,
       corpseOf: 'nh:troll',

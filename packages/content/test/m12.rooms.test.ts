@@ -211,7 +211,11 @@ describe('fill_zoo()', () => {
   });
 
   test('a leprechaun hall: sleeping leprechauns on gold, the piles growing away from the door', () => {
-    for (const { m, ri } of withKind(LEPREHALL)) {
+    // fillSquares() is the regular room's square model: a map-shaped hall (m27, `cells`; fill_zoo()'s
+    // irregular case) is m27.special.test.ts's
+    const halls = withKind(LEPREHALL).filter(({ m, ri }) => m.level.rooms[ri]!.cells === undefined);
+    expect(halls.length).toBeGreaterThan(0);
+    for (const { m, ri } of halls) {
       const r = m.level.rooms[ri]!;
       const doors = roomDoors({ defs: engine.registry }, m.level, ri, true);
       const d = doors[doors.length - 1]!;

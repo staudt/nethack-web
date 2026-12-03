@@ -57,6 +57,7 @@ import { setSwapWep, swapWep } from './wield';
 import { setuqwep, uquiver } from './quiver';
 import { OPT, optBool } from './opt';
 import { startNudist } from './roleplay';
+import { uInitHandedness } from './handed';
 
 const MAGIC_MARKER = 'nh:magic_marker';
 const FLINT = 'nh:flint_stone';
@@ -644,6 +645,7 @@ export function registerKit(api: ModApi): void {
     const en = newpw(ctx, 0, 0);
     setPw(ctx, { uen: en, uenmax: en, uenpeak: en });
     hero.c.experience = { level: 1, points: 0 };
+    uInitHandedness(ctx); // u.uhandedness, last in u_init_misc()
     // u.uroleplay.nudist (pauper implies nudist)
     if (optBool(ctx, OPT.nudist) || optBool(ctx, OPT.pauper)) startNudist(ctx);
     uInitInventoryAttrs(ctx, heroId);

@@ -11,6 +11,7 @@
 // sex change since the start ("You started out male": no initial gender is kept), the
 // vampire's "in bat form" phrasing.
 import { getLevel, getPlayer, type ActionDef, type Ctx, type ModApi, type Msg } from '@nh/core';
+import { uLefty } from './handed';
 import { A_CHAOTIC, A_LAWFUL, A_NEUTRAL } from './aligntyp';
 import { alignStr } from './align';
 import { uWieldArt } from './artistate';
@@ -126,8 +127,11 @@ function background(ctx: Ctx, out: Msg[]): void {
     line('enl.you_are', { what: { key: 'attrs.actually', params: { align: alignStr(cur) } } });
   if (cur !== orig) line('attrs.started_out', { align: alignStr(orig) });
 
-  // "You are right-handed." ("normally" in a form whose hands are no hands)
-  line(form && u && !humanoid(form) ? 'attrs.handed_normally' : 'attrs.handed');
+  // "You are right-handed." ("normally" in a form whose hands are no hands; "left" for a
+  // left-handed hero)
+  line(
+    `${form && u && !humanoid(form) ? 'attrs.handed_normally' : 'attrs.handed'}${uLefty(state) ? '_left' : ''}`,
+  );
 
   // the dungeon level
   const level = getLevel(state);

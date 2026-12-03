@@ -484,7 +484,7 @@ describe('the hero on Air and Water', () => {
   });
 
   test('Water: breathing in the water, the turbulence turns her; out of it she pops into a bubble', () => {
-    const state = game(50);
+    const state = game(51); // searched (50 before m35 step 6)
     goPlane(state, 'water');
     pinAll(state);
     const level = getLevel(state);

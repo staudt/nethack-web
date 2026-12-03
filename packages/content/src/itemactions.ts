@@ -100,6 +100,7 @@ import { BOULDER, boulderSlotFree } from './boulder';
 import { isSokoban } from './sokoban';
 import { regDamg, visibleRegionAt } from './region';
 import { costlySpot, isShopType, uShops } from './eshk';
+import { uLefty } from './handed';
 import {
   addtobill,
   sellAnswer,
@@ -109,6 +110,7 @@ import {
   sellobjState,
   type SellOffer,
   type SellState,
+  remoteBurglary,
 } from './shk';
 import { impactDisturbsZombies } from './zombify';
 import { isUball, isUchain } from './ballstate';
@@ -832,13 +834,19 @@ function pickupObject(ctx: Ctx, obj: Entity, data: PickData): PickResult {
       return 'none';
     }
   }
-  if (op && partObj && costlySpot(ctx, op.x, op.y)) {
+  // robshop: `!u.uswallow && otmp != uball && costly_spot(ox, oy)`; taken from outside the shop
+  // (a grappling hook) it is a robbery once unpaid
+  let robshop: number | undefined;
+  if (op && partObj && !isUball(state, partObj.id) && costlySpot(ctx, op.x, op.y)) {
     delete partObj.c.pos;
     const level = getLevel(state);
     const room = inRooms(level, op.x, op.y).find((r) => isShopType(level.rooms[r]?.type));
     addtobill(ctx, partObj, true, false, false, room); // sets obj->unpaid if necessary
+    if (room !== undefined && partObj.c.item?.unpaid && !uShops(ctx).includes(room)) robshop = room;
   }
   const merged = addToInventory(ctx, id, part);
+  // if you're taking a shop item from outside the shop, make shk notice
+  if (robshop !== undefined && op) remoteBurglary(ctx, op.x, op.y);
   const stack = state.entities[String(merged)];
   if (!stack) return 'none';
   const near = nearCapacity(state, ctx.defs, id);
@@ -853,6 +861,25 @@ function pickupObject(ctx: Ctx, obj: Entity, data: PickData): PickResult {
   return 'picked';
 }
 
+/**
+ * A grappling hook snags one of the floor object `obj` (at a distance): pickup_object(obj, 1)
+ * without the "You have a little trouble lifting" question (too heavy to lift without more burden,
+ * it stays, as for autopickup); a shop object taken from outside its shop is a robbery
+ * (remote_burglary()). ref: src/apply.c use_grapple(), src/pickup.c pickup_object(), pick_obj()
+ */
+export function snagObject(ctx: Ctx, obj: Entity): void {
+  const data: PickData = {
+    stage: 'menu',
+    ids: [obj.id],
+    enc: 0,
+    picked: 0,
+    counts: { [String(obj.id)]: 1 },
+    auto: true,
+  };
+  pickupObject(ctx, obj, data);
+  encumberMsg(ctx);
+}
+
 /** The bows and the boomerang: made for one hand. */
 const ASYMMETRICAL: ReadonlySet<DefId> = new Set<DefId>([
   'nh:bow',
@@ -864,8 +891,8 @@ const ASYMMETRICAL: ReadonlySet<DefId> = new Set<DefId>([
 
 /**
  * An object from a bones file has just been picked up: an asymmetrical weapon is adjusted to her
- * hand ("You make adjustments to the bow to suit your right hand."; the port's hero is always
- * right-handed), and the mark is cleared either way. ref: src/bones.c fix_ghostly_obj();
+ * hand ("You make adjustments to the bow to suit your right hand.", "left" when she is
+ * left-handed), and the mark is cleared either way. ref: src/bones.c fix_ghostly_obj();
  * src/pickup.c pickup_object()
  */
 export function fixGhostlyObj(ctx: Ctx, obj: Entity): void {
@@ -873,7 +900,7 @@ export function fixGhostlyObj(ctx: Ctx, obj: Entity): void {
   if (ASYMMETRICAL.has(obj.def))
     ctx.emit({
       type: 'msg',
-      key: 'bones.adjust',
+      key: uLefty(ctx.state) ? 'bones.adjust_left' : 'bones.adjust',
       params: { item: xnameOf(ctx.state, ctx.defs, obj) },
     });
   clearGhostly(ctx, obj.id);
@@ -1623,7 +1650,8 @@ function readyWeapon(ctx: Ctx, wep: Entity | null): number {
     const pl = wit.quantity !== 1;
     ctx.emit({
       type: 'msg',
-      key: `wield.weld${pl ? '_pl' : ''}${bi ? '_hands' : ''}`,
+      // "dominant right " or "dominant left " (none for both hands)
+      key: `wield.weld${pl ? '_pl' : ''}${bi ? '_hands' : uLefty(ctx.state) ? '_left' : ''}`,
       params: { item: xnameOf(ctx.state, ctx.defs, wep) },
     });
     wit.known.buc = true;
@@ -1678,7 +1706,7 @@ export function swapWeapons(ctx: Ctx): number {
  * quivered one leaves the quiver. Not ported: worn objects (a tool is never worn here).
  * ref: src/wield.c wield_tool()
  */
-export function wieldTool(ctx: Ctx, obj: Entity, verb: 'swing' | 'rub' | 'use'): boolean {
+export function wieldTool(ctx: Ctx, obj: Entity, verb: 'swing' | 'rub' | 'use' | 'cast'): boolean {
   const cur = wielded(ctx);
   if (cur?.id === obj.id) return true; // nothing to do if already wielding it
   const def = defOf(ctx, obj);

@@ -1,7 +1,7 @@
 // Two-weapon combat: `#twoweapon` (X), its refusals, and the alternate weapon slipping from her
 // left hand. The state is wield.ts's (`modData.nh.twoweap`, uTwoweap(), untwoweapon()); combat.ts
-// makes the second blow. The hero is right-handed (no u.uhandedness), so the alternate weapon is
-// in her left hand.
+// makes the second blow. Its texts name her left hand whatever her handedness (C's wield.c
+// hardcodes "left" there; only doname's "(wielded in left hand)" follows u.uhandedness).
 // ref: src/wield.c can_twoweapon(), drop_uswapwep(), dotwoweapon(); include/mondata.h
 // could_twoweap(); src/iactions.c itemactions() IA_TWOWEAPON
 import {

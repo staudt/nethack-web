@@ -172,11 +172,13 @@ function giantMod(dlevel: number): Mod {
 // a boulder at step 220 (the invariant's false positive: it stepped onto an empty square and a
 // giant's boulder that hit it landed under it, C's drop_throw()) and passes with them gated off;
 // of 1..10 (DL10-14), 2, 3, 4, 5, 8, 9 and 10 pass both ways. 4 at DL12 replaced 2 in m32 step 8
-// (the can of grease's row: 2 then makes only 4 giants); 4 passes with and without the row.
+// (the can of grease's row: 2 then makes only 4 giants); 4 passes with and without the row. 8 at
+// DL12 replaced 4 in m35 step 6 (the handedness draw at new game: 4 then makes only 3 giants);
+// 8 passes with and without the draw.
 describe('the giant soak', () => {
   for (const [seed, dlevel] of [
     [3, 10],
-    [4, 12],
+    [8, 12],
     [5, 14],
   ] as const) {
     test(`seed ${seed}: 300 turns among giants at DL${dlevel}`, { timeout: 180000 }, () => {

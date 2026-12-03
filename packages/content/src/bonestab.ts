@@ -303,6 +303,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   gehennomEntered: 'game',
   genoKiller: 'game',
   genocided: 'game',
+  handed: 'game', // u.uhandedness (handed.ts)
   jingle: 'game',
   knowsEgg: 'game',
   knox: 'game',

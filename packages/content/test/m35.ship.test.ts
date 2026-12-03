@@ -175,6 +175,9 @@ describe('thrown and kicked objects', () => {
       const level = getLevel(s.state);
       for (let yy = 0; yy < level.height; yy++) setTerrain(level, x + 4, yy, T.stone);
       level.traps.push({ def: 'nh:hole' as DefId, x: x + 3, y, seen: true });
+      // (no kit dagger for the new one to merge with: the thrown one keeps its id)
+      for (const e of inventoryOf(s.state, s.state.playerId))
+        if (e.def === 'nh:dagger') delete s.state.entities[String(e.id)];
       const dagger = s.carry('nh:dagger');
       s.mod('nh:throw', { item: dagger });
       const p = s.state.pendingPrompt?.prompt;

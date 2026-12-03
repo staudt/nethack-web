@@ -20,6 +20,8 @@ export const attributesMessagesEn: Record<string, string> = {
   'attrs.started_out': 'You started out {align}.',
   'attrs.handed': 'You are right-handed.',
   'attrs.handed_normally': 'You are normally right-handed.',
+  'attrs.handed_left': 'You are left-handed.',
+  'attrs.handed_normally_left': 'You are normally left-handed.',
   'attrs.in.nh:main': 'the Dungeons of Doom',
   'attrs.in.nh:mines': 'the Gnomish Mines',
   'attrs.in.nh:quest': 'the Quest',

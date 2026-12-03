@@ -19,7 +19,7 @@
 // (m29 step 4): breakobj()'s hero-caused branch, fracture_rock()'s charge, credit_report().
 // Not ported: mute keepers by nature (none is an animal or silent), globs, remembered price quotes (record_price_quote()),
 // special_stock() (Izchak refusing the Candelabrum: m23 leaves it out), balls and chains, the
-// spellbook, oil, horn and bag usage fees (no callers yet), remote_burglary(). The Keystone
+// spellbook, oil, horn and bag usage fees (no callers yet). The Keystone
 // Kops are kops.ts's (call_kops(), kops_gone()).
 import { deaf } from './deaf';
 import { isBallOrChain } from './ballstate';
@@ -1885,6 +1885,22 @@ export function hotPursuit(ctx: Ctx, shk: EntityId): void {
   e.following = true;
   clearNoCharge(ctx, null);
   clearNoChargePets(ctx);
+}
+
+/**
+ * Robbery from outside the shop (a grappling hook): unless the shopkeeper of the shop at (x, y)
+ * is gone from it or her bill is settled, it is robbed (rob_shop()) and the Kops are called.
+ * ref: src/shk.c remote_burglary()
+ */
+export function remoteBurglary(ctx: Ctx, x: number, y: number): void {
+  const level = getLevel(ctx.state);
+  const room = inRooms(level, x, y).find((r) => isShopType(level.rooms[r]?.type));
+  const shk = room === undefined ? null : shopKeeper(ctx, level.id, room);
+  if (shk === null || !inhishop(ctx, shk)) return; // shk died, teleported, changed levels...
+  const e = eshkOf(ctx, shk);
+  if (!e || (!e.bill.length && !e.debit)) return; // bill is settled
+  // [might want to set 2nd arg based on distance from shop doorway]
+  if (robShop(ctx, shk, e)) callKops(ctx, shk, false);
 }
 
 /**

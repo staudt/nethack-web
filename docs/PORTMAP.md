@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-284 NetHack files, 7780 citations.
+284 NetHack files, 7803 citations.
 
 ## dat/Arc-fila.lua
 
@@ -1128,8 +1128,10 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## include/you.h
 
-- (file): `packages/content/src/achieve.ts`, `packages/content/src/conduct.ts`, `packages/content/src/engulfstate.ts`, `packages/content/src/exercise.ts`, `packages/content/src/gem.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/luck.ts`, `packages/content/src/queststate.ts`, `packages/content/src/questtab.ts`, `packages/content/src/racetab.ts`, `packages/content/src/roleplay.ts`, `packages/content/src/roletab.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/uenergy.ts`, `packages/content/src/ugrave.ts`, `packages/content/src/uhave.ts`, `packages/content/src/upoly.ts`, `packages/content/src/urooms.ts`, `packages/content/src/werestate.ts`
+- (file): `packages/content/src/achieve.ts`, `packages/content/src/conduct.ts`, `packages/content/src/engulfstate.ts`, `packages/content/src/exercise.ts`, `packages/content/src/gem.ts`, `packages/content/src/handed.ts`, `packages/content/src/hero.ts`, `packages/content/src/hunger.ts`, `packages/content/src/levelflags.ts`, `packages/content/src/luck.ts`, `packages/content/src/queststate.ts`, `packages/content/src/questtab.ts`, `packages/content/src/racetab.ts`, `packages/content/src/roleplay.ts`, `packages/content/src/roletab.ts`, `packages/content/src/steedstate.ts`, `packages/content/src/trapstate.ts`, `packages/content/src/uenergy.ts`, `packages/content/src/ugrave.ts`, `packages/content/src/uhave.ts`, `packages/content/src/upoly.ts`, `packages/content/src/urooms.ts`, `packages/content/src/werestate.ts`
 - `AC_MAX()`: `packages/content/src/stats.ts`
+- `RING_ON_PRIMARY()`: `packages/content/src/handed.ts`
+- `RING_ON_SECONDARY()`: `packages/content/src/handed.ts`
 - `Race_if()`: `packages/content/src/urole.ts`
 - `Role_if()`: `packages/content/src/urole.ts`
 - `SICK_VOMITABLE()`: `packages/content/src/uhunger.ts`
@@ -1171,15 +1173,17 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/apply.c
 
-- (file): `packages/content/src/apply.en.ts`, `packages/content/src/apply.ts`, `packages/content/src/grease.en.ts`, `packages/content/src/jump.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/pole.ts`, `packages/content/src/tin.en.ts`, `packages/content/src/water.ts`
+- (file): `packages/content/src/apply.en.ts`, `packages/content/src/apply.ts`, `packages/content/src/grapple.en.ts`, `packages/content/src/grease.en.ts`, `packages/content/src/jump.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/pole.ts`, `packages/content/src/tin.en.ts`, `packages/content/src/water.ts`
 - `apply_ok()`: `packages/content/src/apply.ts`
 - `beautiful()`: `packages/content/src/call.ts`, `packages/content/src/glass.en.ts`, `packages/content/src/mirror.ts`
 - `broken_wand_explode()`: `packages/content/src/breakwand.ts`
 - `calc_pole_range()`: `packages/content/src/pole.ts`
+- `can_grapple_location()`: `packages/content/src/grapple.ts`
 - `catch_lit()`: `packages/content/src/light.ts`
 - `check_jump()`: `packages/content/src/jump.ts`
 - `check_leash()`: `packages/content/src/leash.ts`
 - `discard_broken_wand()`: `packages/content/src/breakwand.ts`
+- `display_grapple_positions()`: `packages/content/src/grapple.ts`
 - `display_jump_positions()`: `packages/content/src/jump.ts`
 - `display_polearm_positions()`: `packages/content/src/pole.ts`
 - `do_blinding_ray()`: `packages/content/src/camera.ts`, `packages/content/src/invoke.ts`
@@ -1194,6 +1198,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `get_valid_jump_position()`: `packages/content/src/jump.ts`
 - `get_valid_polearm_position()`: `packages/content/src/pole.ts`
 - `getdir()`: `packages/content/src/mirror.ts`
+- `grapple_range()`: `packages/content/src/grapple.ts`
 - `grease_ok()`: `packages/content/src/grease.ts`
 - `is_graystone()`: `packages/content/src/apply.ts`
 - `is_valid_jump_pos()`: `packages/content/src/jump.en.ts`, `packages/content/src/jump.ts`
@@ -1223,6 +1228,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `use_candle()`: `packages/content/src/light.ts`
 - `use_cream_pie()`: `packages/content/src/creampie.en.ts`, `packages/content/src/creampie.ts`
 - `use_figurine()`: `packages/content/src/figurine.en.ts`, `packages/content/src/figurine.ts`
+- `use_grapple()`: `packages/content/src/grapple.ts`, `packages/content/src/itemactions.ts`
 - `use_grease()`: `packages/content/src/grease.ts`
 - `use_lamp()`: `packages/content/src/apply.en.ts`, `packages/content/src/light.ts`
 - `use_leash()`: `packages/content/src/kittools.en.ts`, `packages/content/src/leash.ts`
@@ -1804,6 +1810,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `multishot_class_bonus()`: `packages/content/src/dothrow.ts`
 - `ok_to_throw()`: `packages/content/src/dothrow.ts`, `packages/content/src/fire.ts`
 - `omon_adj()`: `packages/content/src/mthrowu.ts`
+- `return_throw_to_inv()`: `packages/content/src/dothrow.ts`
 - `should_mulch_missile()`: `packages/content/src/mthrowu.ts`
 - `thitmonst()`: `packages/content/src/dothrow.ts`, `packages/content/src/unicorn.ts`
 - `throw_obj()`: `packages/content/src/dothrow.ts`, `packages/content/src/fire.ts`, `packages/content/src/mthrowu.en.ts`, `packages/content/src/stonetouch.ts`
@@ -3580,6 +3587,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `picked_container()`: `packages/content/src/shk.ts`
 - `price_quote()`: `packages/content/src/shk.ts`
 - `reject_purchase()`: `packages/content/src/pay.ts`, `packages/content/src/shk.en.ts`
+- `remote_burglary()`: `packages/content/src/shk.ts`
 - `repair_damage()`: `packages/content/src/shkdamage.ts`
 - `repairable_damage()`: `packages/content/src/shkdamage.ts`
 - `restshk()`: `packages/content/src/bonesload.ts`
@@ -4059,7 +4067,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `u_init()`: `packages/content/src/hunger.ts`, `packages/content/src/props.ts`, `packages/content/src/uenergy.ts`
 - `u_init_carry_attr_boost()`: `packages/content/src/kit.ts`
 - `u_init_inventory_attrs()`: `packages/content/src/kit.ts`
-- `u_init_misc()`: `packages/content/src/align.ts`, `packages/content/src/kit.ts`
+- `u_init_misc()`: `packages/content/src/align.ts`, `packages/content/src/handed.ts`, `packages/content/src/kit.ts`
 - `u_init_race()`: `packages/content/src/kit.ts`, `packages/content/src/kittab.ts`
 - `u_init_role()`: `packages/content/src/kit.ts`, `packages/content/src/kittab.ts`
 - `u_init_skills_discoveries()`: `packages/content/src/kit.ts`
@@ -4357,6 +4365,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `bhitm()`: `packages/content/src/potionhit.ts`, `packages/content/src/zap.ts`
 - `bhito()`: `packages/content/src/zap.ts`
 - `bhitpile()`: `packages/content/src/zap.ts`
+- `boomhit()`: `packages/content/src/boomerang.ts`, `packages/content/src/grapple.en.ts`
 - `bounce_dir()`: `packages/content/src/buzz.ts`
 - `boxlock_invent()`: `packages/content/src/zap.ts`
 - `break_statue()`: `packages/content/src/statue.ts`

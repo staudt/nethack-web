@@ -250,6 +250,14 @@ describe("Mines' End contents", () => {
         [4, 'Trespassers will be persecuted!'],
       ] as const) {
         const q = mapToLevel(def, level, 12, y);
+        // a random pit or hole made there takes it (maketrap()'s unearth_objs() del_engr_at())
+        const pit = level.traps.find(
+          (t) => t.x === q.x && t.y === q.y && /pit|hole|trap_door/.test(t.def),
+        );
+        if (pit) {
+          expect(engrAt({ state }, level, q.x, q.y)).toBeNull();
+          continue;
+        }
         expect(engrAt({ state }, level, q.x, q.y)).toEqual({
           text,
           pristine: text,

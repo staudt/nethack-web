@@ -212,7 +212,8 @@ describe('special rooms in shaped rooms', () => {
   test('a temple in a shaped room: its altar on a cell, its priest in the temple', () => {
     let temples = 0;
     for (const name of SHAPES)
-      for (const m of levels(name, [9], [1, 2, 3])) {
+      // (searched: [1, 2, 3] until m35 step 6, when seed 2 put her in the room by its altar)
+      for (const m of levels(name, [9], [1, 3, 4])) {
         for (const i of shapedOrdinary(m)) {
           const from = maxId(m.state);
           run(m.state, (ctx) => makeTemple(ctx, getLevel(ctx.state), i));
@@ -284,8 +285,9 @@ describe('special rooms in shaped rooms', () => {
     // 1..300, 4, 21, 24, 27, 28, 34, 74 and 12 more have one with the draw, and 36, 37, 65, 70
     // and 17 more with it gated off, none both ways: the pair has one either way; [4, 9] since m35
     // step 1: of 1..120, 9, 23, 44, 72, 104 and 111 have one with its new object rows, and 4
-    // without them)
-    for (const m of levels('Circular, big', [4], [4, 9]))
+    // without them; [9, 14] since m35 step 6's handedness draw: of 1..14, only 14 has one with
+    // it, and 9 without it)
+    for (const m of levels('Circular, big', [4], [9, 14]))
       natural += m.level.rooms.filter((r) => r.cells && r.type !== undefined).length;
     expect(natural).toBeGreaterThan(0);
     // mkshop(): the first ordinary one-door room, which may be a shaped one (searched seeds)

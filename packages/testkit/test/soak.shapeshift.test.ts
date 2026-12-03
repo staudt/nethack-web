@@ -158,6 +158,9 @@ describe('shapeshifter soak', () => {
   // and 739 in m35 step 1, whose new object rows, scroll shuffle draw and golem drops move the
   // stream: 805 died at turn 598 and 739 at 929, both reaching 2000 with them gated off; of 698,
   // 702, 706, 714, 741, 748, 764, 779, 801, 802, 806 and 814..850, 779, 822, 829, 830, 833, 839,
-  // 841 and 848 reach 2000 with them, and 822, 829, 830 and 848 do without them too
+  // 841 and 848 reach 2000 with them, and 822, 829, 830 and 848 do without them too; 848 replaced
+  // 829 (soak.shapeshift2) in m35 step 6, whose handedness draw at new game moves the stream: 829
+  // died at turn 295 and reaches 2000 with the draw gated off; of the spares 830 and 848, 848
+  // reaches 2000 both ways (830 does not with the draw); 822 still does
   shapeshiftSoaks([822]);
 });

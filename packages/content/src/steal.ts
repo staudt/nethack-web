@@ -5,6 +5,7 @@
 // src/mhitu.c could_seduce() (doseduce() is seduce.ts)
 //
 // Not here: the hero as a thief (steal_it(), uhitm: polymorph, 7f), ball and chain, leashes.
+import { primaryRingSlot, secondaryRingSlot } from './handed';
 import { anyQuestArtifact } from './artistate';
 import { AMULET_OF_YENDOR, BELL_OF_OPENING, BOOK_OF_THE_DEAD, CANDELABRUM, uHave } from './uhave';
 import { isWiz } from './wizstate';
@@ -480,8 +481,8 @@ export function steal(ctx: Ctx, mon: Entity): { stolen: Msg | null; result: numb
           uTwoweap(ctx.state) && it.buc === 'cursed'
         : (it.buc === 'cursed' && slot !== null) ||
           // nymphs can steal rings from under cursed weapon but animals can't
-          (slot === 'ringR' && welded(uwep)) || // RING_ON_PRIMARY
-          (slot === 'ringL' && welded(uwep) && bimanual);
+          (slot === primaryRingSlot(ctx.state) && welded(uwep)) || // RING_ON_PRIMARY
+          (slot === secondaryRingSlot(ctx.state) && welded(uwep) && bimanual);
     if (ostuck || canCarry(ctx, mon.id, otmp) === 0) return cantTake();
   }
 

@@ -1483,7 +1483,7 @@ export const OBJECTS: readonly ObjectDef[] = [
       role: 'missile',
     },
   },
-  // m35: thrown, it flies straight until its curve comes (m35 step 6, zap.c boomhit())
+  // m35 step 6: thrown, it curves back (boomerang.ts, zap.c boomhit())
   // ref: objects.h WEAPON("boomerang", NoDes, 1, 1, 0, 15, 5, 20, 9, 9, 0, 0, -P_BOOMERANG, WOOD, HI_WOOD, BOOMERANG)
   {
     id: 'nh:boomerang',
@@ -4141,7 +4141,7 @@ export const OBJECTS: readonly ObjectDef[] = [
       kind: 'whack',
     },
   }),
-  // m35: applying it comes in step 6 (apply.c use_grapple())
+  // m35 step 6: applied (grapple.ts, apply.c use_grapple())
   // ref: objects.h WEPTOOL("grappling hook", NoDes, 1, 0, 0, 5, 30, 50, 2, 6, WHACK, P_FLAIL, IRON, HI_METAL, GRAPPLING_HOOK)
   tool('grappling_hook', 5, 30, 50, 'iron', CYAN, false, null, {
     weapon: {

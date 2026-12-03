@@ -176,7 +176,7 @@ describe('pet_ranged_attk()', () => {
   });
 
   test('a target with eyes that sees answers with its own breath; a blind one does not', () => {
-    const s = make();
+    const s = make(2); // searched: 1 answered only 5 times in 30 after m35 step 6
     const c = ctxOf(s);
     const cub = mon(s, 'nh:winter_wolf_cub', 2, 3, { tame: true });
     const wolf = mon(s, 'nh:winter_wolf_cub', 5, 3, { hp: 50000, free: true });

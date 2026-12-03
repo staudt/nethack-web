@@ -3,11 +3,12 @@
 // ref: src/apply.c use_towel(); src/do_wear.c glibr(); src/allmain.c moveloop_core() (glibr()
 // before nh_timeout()); src/botl.c bl_slippery
 //
-// Not ported: handedness (the hero is right-handed: her second weapon is in her left hand),
-// gulp_blnd_check() (see creampie.ts), body parts of other forms (always "hands",
+// Her handedness (handed.ts) decides which ring a welded two-hander keeps on and which hand the
+// weapons slip from. Not ported: gulp_blnd_check() (see creampie.ts), body parts of other forms (always "hands",
 // "face", "fingers").
 import { NORMAL_SPEED, getPlayer, type Ctx, type Entity, type ModApi, type Msg } from '@nh/core';
 import { addUcreamed, setUcreamed, ucreamed } from './creamed';
+import { uLefty } from './handed';
 import {
   dryATowel,
   fingersOrGloves,
@@ -142,8 +143,9 @@ export function useTowel(ctx: Ctx, obj: Entity): number {
  * dropped ("Your ring slips off your finger."); fighting with two weapons, her second weapon slips
  * from her left hand first ("Your dagger also slips from your left hand."); her wielded weapon
  * (not a tethered aklys, not welded) slips from her hand and is dropped ("Your other dagger also
- * slips from your right hand." after a second one of the same kind). The hero is right-handed, so
- * a welded two-hander only keeps the right ring on. ref: src/do_wear.c glibr()
+ * slips from your right hand." after a second one of the same kind; the hands are swapped for a
+ * left-handed hero). A welded two-hander keeps the ring on her weapon hand on.
+ * ref: src/do_wear.c glibr()
  */
 export function glibr(ctx: Ctx): void {
   if (ctx.state.gameOver || !isGlib(ctx.state)) return;
@@ -152,12 +154,15 @@ export function glibr(ctx: Ctx): void {
   const uwep0 = worn(ctx, 'weapon');
   const bimanual = uwep0 ? ctx.defs.object(uwep0.def).weapon?.bimanual === true : false;
   // C evaluates welded() (which reveals the curse) in both tests: `!(welded(uwep) && ULEFTY)`
+  const lefty = uLefty(ctx.state);
   const leftfall =
-    uleft !== null && uleft.c.item?.buc !== 'cursed' && (!uwep0 || (welded(ctx, uwep0), true)); // ULEFTY is false
+    uleft !== null &&
+    uleft.c.item?.buc !== 'cursed' &&
+    (!uwep0 || !(welded(ctx, uwep0) && lefty) || !bimanual);
   const rightfall =
     uright !== null &&
     uright.c.item?.buc !== 'cursed' &&
-    (!uwep0 || !welded(ctx, uwep0) || !bimanual);
+    (!uwep0 || !(welded(ctx, uwep0) && !lefty) || !bimanual);
   let xfl = 0;
   const form = heroForm(ctx);
   if (!uarmg(ctx) && (leftfall || rightfall) && !(form && nolimbs(form))) {
@@ -184,7 +189,7 @@ export function glibr(ctx: Ctx): void {
       whose: '@towel.your',
       other: '',
       what: otherwep,
-      which: '@towel.left',
+      which: lefty ? '@towel.right' : '@towel.left', // text for the off hand
       hand: '@towel.hand',
     });
     xfl++;
@@ -205,7 +210,7 @@ export function glibr(ctx: Ctx): void {
       other: otherwep ? '@towel.other' : '',
       what,
       // the preceding message was about the non-dominant hand
-      which: def.weapon?.bimanual || !wastwoweap ? '' : '@towel.right',
+      which: def.weapon?.bimanual || !wastwoweap ? '' : lefty ? '@towel.left' : '@towel.right',
       hand: def.weapon?.bimanual ? '@towel.hands' : '@towel.hand',
     });
     uwep.c.item.equipped = null; // setuwep(NULL)

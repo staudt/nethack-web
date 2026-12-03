@@ -21,7 +21,7 @@ const MOAT = [
 ];
 
 function make() {
-  const m = mapSetup(ROOM);
+  const m = mapSetup(ROOM, { seed: 3 }); // searched: the turbulence lets her out at once (1 until m35 step 6)
   for (const p of MOAT) setTerrain(m.level, p.x, p.y, T.moat);
   getPlayer(m.state).c.hp = { cur: 200, max: 200 };
   setIntrinsic(getPlayer(m.state), P.MAGICAL_BREATHING, true);

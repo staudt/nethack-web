@@ -1,5 +1,6 @@
 // Naming objects for the player. ref: src/objnam.c xname(), doname(), obj_is_pname(),
 // not_fully_identified()
+import { uLefty } from './handed';
 import { BELL_OF_OPENING, CANDELABRUM } from './uhave';
 import { boxTknown, isBoxTrapped } from './btrapstate';
 import { isHistoric } from './statuestate';
@@ -489,8 +490,8 @@ export function doname(
   if (it.equipped === 'weapon') {
     // ref: doname_base() W_WEP: stacks, non-weapons, ammo and missiles are "(wielded)" (but the
     // primary of two weapons is always "(wielded in right hand)"); a single weapon is "(weapon
-    // in right hand)" (the hero is right-handed), "(weapon in hands)" when bimanual, an aklys
-    // "(tethered to right hand)"
+    // in right hand)" (her dominant hand: "left" when left-handed), "(weapon in hands)" when
+    // bimanual, an aklys "(tethered to right hand)"
     const twoweapPrimary = it.carriedBy === state.playerId && uTwoweap(state);
     const role = def.weapon?.role;
     if (
@@ -502,13 +503,20 @@ export function doname(
     else if (def.weapon?.bimanual) {
       params.worn = { key: def.id === AKLYS ? 'obj.tethered_to_hands' : 'obj.weapon_in_hands' };
     } else {
+      const lefty = uLefty(state);
       params.worn = {
         key:
           def.id === AKLYS
-            ? 'obj.tethered_to_hand'
+            ? lefty
+              ? 'obj.tethered_to_left_hand'
+              : 'obj.tethered_to_hand'
             : twoweapPrimary
-              ? 'obj.wielded_in_right_hand'
-              : 'obj.weapon_in_hand',
+              ? lefty
+                ? 'obj.wielded_in_left_hand'
+                : 'obj.wielded_in_right_hand'
+              : lefty
+                ? 'obj.weapon_in_left_hand'
+                : 'obj.weapon_in_hand',
       };
     }
   } else if (it.equipped === 'ringL' || it.equipped === 'ringR') {
@@ -520,7 +528,7 @@ export function doname(
     // ref: doname_base() W_SWAPWEP: "(wielded in left hand)" with two weapons, else "(alternate
     // weapon; not wielded)"
     params.worn = uTwoweap(state)
-      ? { key: 'obj.wielded_in_left_hand' }
+      ? { key: uLefty(state) ? 'obj.wielded_in_right_hand' : 'obj.wielded_in_left_hand' }
       : { key: `obj.alternate${it.quantity !== 1 ? '.plural' : ''}` };
   } else if (isQuiver(state, item)) {
     // ref: doname_base() W_QUIVER: " (in quiver)", " (in quiver pouch)" or " (at the ready)"
