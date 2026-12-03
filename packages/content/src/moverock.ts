@@ -62,6 +62,7 @@ import { heroForm, uPassesWalls, uThrowsRocks } from './upoly';
 import { verysmall } from './mondata';
 import { disturbBuriedZombies } from './zombify';
 import { OPT, optBool } from './opt';
+import { autopickTestobj } from './itemactions';
 
 /**
  * A boulder pushed onto a rolling boulder trap rolls away (rollboulder.ts, which sits above
@@ -194,17 +195,30 @@ function cannotPushMsg(ctx: Ctx, what: Msg): void {
 
 /**
  * The push failed: a giant form maneuvers over the boulder ("However, you maneuver over it and
- * could pick it up."); else the hero squeezes onto the boulder's square if she can
- * (couldMoveOntoBoulder()); either is 'moved' (cheating in Sokoban), else she stays ('blocked').
- * ref: src/hack.c cannot_push() (autopickup is off, so never "However, you easily pick it up.";
- * a giant form cannot ride, so never "You aren't skilled enough to push aside the boulder from
- * your pony.")
+ * could pick it up."; with autopickup taking it "However, you easily pick it up."); else the
+ * hero squeezes onto the boulder's square if she can (couldMoveOntoBoulder()); either is 'moved'
+ * (cheating in Sokoban), else she stays ('blocked'). ref: src/hack.c cannot_push() (a giant form
+ * cannot ride, so never "You aren't skilled enough to push aside the boulder from your pony.")
  */
-function cannotPush(ctx: Ctx, sx: number, sy: number): 'moved' | 'blocked' {
+function cannotPush(
+  ctx: Ctx,
+  otmp: Entity,
+  sx: number,
+  sy: number,
+  nopick: boolean,
+): 'moved' | 'blocked' {
   if (uThrowsRocks(ctx)) {
-    // `canpickup && !willpickup`: "and could pick it up"
     const canpickup = boulderSlotFree(ctx, getLevel(ctx.state));
-    ctx.emit({ type: 'msg', key: canpickup ? 'boulder.maneuver_pickup' : 'boulder.maneuver' });
+    const willpickup =
+      canpickup && optBool(ctx, OPT.autopickup) && !nopick && autopickTestobj(ctx, otmp);
+    ctx.emit({
+      type: 'msg',
+      key: willpickup
+        ? 'boulder.easily_pickup'
+        : canpickup
+          ? 'boulder.maneuver_pickup'
+          : 'boulder.maneuver',
+    });
     // similar to dropping everything and squeezing onto a Sokoban boulder's spot, moving to same
     // breaks the Sokoban rules because on next step you could go past it without pushing it to
     // plug a pit or hole
@@ -411,7 +425,7 @@ export function moverock(ctx: Ctx, dir: Dir, nopick = false): 'moved' | 'blocked
     if (form && verysmall(form) && !uSteed(ctx.state)) {
       if (heroBlind(ctx.defs, ctx.state)) feelObjects(ctx, level, sx, sy);
       ctx.emit({ type: 'msg', key: 'boulder.too_small', params: { what } });
-      return cannotPush(ctx, sx, sy);
+      return cannotPush(ctx, otmp, sx, sy, nopick);
     }
 
     const t = inBounds(level, rx, ry) ? (level.cells[cellIndex(level, rx, ry)] ?? 0) : -1;
@@ -423,7 +437,7 @@ export function moverock(ctx: Ctx, dir: Dir, nopick = false): 'moved' | 'blocked
     const diagonalDoor = dx !== 0 && dy !== 0 && rules.intactDoor[t] === true;
     if (obstructed || diagonalDoor || boulderAt(ctx, level.id, rx, ry)) {
       cannotPushMsg(ctx, what);
-      return cannotPush(ctx, sx, sy);
+      return cannotPush(ctx, otmp, sx, sy, nopick);
     }
     // "KMH -- Sokoban doesn't let you push boulders diagonally"
     if (isSokoban(level) && dx !== 0 && dy !== 0) {
@@ -433,7 +447,7 @@ export function moverock(ctx: Ctx, dir: Dir, nopick = false): 'moved' | 'blocked
         key: 'boulder.wont_roll_diagonally',
         params: { what, surface: surfaceKey(level, sx, sy) },
       });
-      return cannotPush(ctx, sx, sy);
+      return cannotPush(ctx, otmp, sx, sy, nopick);
     }
     if (reviveNasty(ctx, level, rx, ry, 'boulder.sense_movement')) return 'blocked';
     const ttmp = trapAt(level, rx, ry);
@@ -470,11 +484,11 @@ export function moverock(ctx: Ctx, dir: Dir, nopick = false): 'moved' | 'blocked
           key: part1 ? 'boulder.perhaps' : 'boulder.cannot_move',
           params: { what },
         });
-      return cannotPush(ctx, sx, sy);
+      return cannotPush(ctx, otmp, sx, sy, nopick);
     }
     if (rules.closedDoor[t]) {
       cannotPushMsg(ctx, what);
-      return cannotPush(ctx, sx, sy);
+      return cannotPush(ctx, otmp, sx, sy, nopick);
     }
     // at this point the boulder should be able to move: rumbling disturbs buried zombies
     disturbBuriedZombies(ctx, sx, sy);

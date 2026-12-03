@@ -175,13 +175,15 @@ describe('looking at the floor', () => {
     expect(render({ key: 'look.several' })).toBe('There are several objects here.');
   });
 
-  test('travel stops on a cell with objects', () => {
+  test('travel passes over a cell with objects without a look (context.nopick)', () => {
     const s = levelSetup(['@......']);
     s.floor('nh:apple', { at: { level: 'dlvl1', x: 3, y: 0 } });
     s.step({ type: 'wait' }); // see the map first: travel goes over remembered cells
-    s.mod('nh:travel', { x: 6, y: 0 });
-    expect(hero(s).c.pos?.x).toBe(3);
-    expect(s.text(s.step({ type: 'wait' }))).toEqual([]);
+    const keys = s.msgKeys(s.mod('nh:travel', { x: 6, y: 0 }));
+    for (let i = 0; i < 10 && s.state.occupation; i++)
+      keys.push(...s.msgKeys(s.step({ type: 'continue' })));
+    expect(hero(s).c.pos?.x).toBe(6);
+    expect(keys).not.toContain('look.one');
   });
 });
 

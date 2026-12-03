@@ -1,6 +1,7 @@
 // Wishing: making the wished-for object and handing it to the hero.
 // ref: src/zap.c makewish(), src/objnam.c readobjnam() (the creation half), src/invent.c
 // hold_another_object(). The parse is objnam_read.ts readobjnam().
+import { pickupBurden } from './opt';
 import { bumpConduct } from './conduct';
 import { GUARDIAN_GENUS } from './questtab';
 import { AMULET_OF_YENDOR, BELL_OF_OPENING, uHave } from './uhave';
@@ -62,8 +63,6 @@ import { globOf, globOwt, isGlob, setGlobOwt } from './globstate';
 export const MAXWISHTRY = 5;
 /** ref: include/global.h BUFSZ: getlin() reads at most BUFSZ - 1 characters */
 export const WISH_MAXLEN = 255;
-/** ref: include/hack.h MOD_ENCUMBER (Stressed), flags.pickup_burden's default */
-const PICKUP_BURDEN = 2;
 /** ref: include/hack.h invlet_basic */
 const INVLET_BASIC = 52;
 
@@ -396,7 +395,7 @@ const HORN_OF_PLENTY = 'nh:horn_of_plenty';
 
 /**
  * Puts a new object into the hero's inventory, or drops it at her feet with `dropMsg` when it
- * would take her past her encumbrance limit (her current one, Stressed or `minBurden`, whichever
+ * would take her past her encumbrance limit (her current one, pickup_burden or `minBurden`, whichever
  * is more: hold_potion() raises the limit to her burden before the potion left her pack)
  * or past 52 letters; `holdMsg` prefixes the inventory line ("You steal: "). Returns the
  * inventory stack, or null when it was dropped.
@@ -434,7 +433,7 @@ export function holdAnotherObject(
     if (pos) placeOnFloor(ctx, id, pos.level, pos.x, pos.y);
     return null;
   }
-  const prev = Math.max(nearCapacity(ctx.state, ctx.defs, hero), PICKUP_BURDEN, minBurden);
+  const prev = Math.max(nearCapacity(ctx.state, ctx.defs, hero), pickupBurden(ctx), minBurden);
   const stack = addToInventory(ctx, hero, id);
   const st = ctx.state.entities[String(stack)];
   if (!st?.c.item) return null;

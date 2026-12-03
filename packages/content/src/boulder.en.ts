@@ -25,6 +25,7 @@ export const boulderMessagesEn: Record<string, string> = {
   // the hero as a giant (m29 step 6). ref: src/hack.c dopush(), cannot_push(), moverock_core()
   'boulder.push_easy': 'With little effort you move {what|the}.',
   'boulder.maneuver': 'However, you maneuver over it.',
+  'boulder.easily_pickup': 'However, you easily pick it up.',
   'boulder.maneuver_pickup': 'However, you maneuver over it and could pick it up.',
   'boulder.too_small': "You're too small to push that {what}.",
   // the `m` prefix ("Step over")

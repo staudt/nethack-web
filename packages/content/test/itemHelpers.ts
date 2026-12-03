@@ -14,6 +14,7 @@ import {
   type Rng,
 } from '@nh/core';
 import { messagesEn, mksobj, vanillaMod, type ItemCtx } from '../src/index';
+import { optOf } from '../src/opt';
 
 export const engine = createEngine([vanillaMod]);
 export const defs = engine.registry;
@@ -28,6 +29,8 @@ export interface TestCtx extends ItemCtx {
   schedule(delay: number, kind: string, data: unknown): void;
   /** Draws from (and advances) the state's cosmetic stream. */
   cosmetic: Rng;
+  /** As the engine's: the option's value in the state, else its default. */
+  option: Ctx['option'];
 }
 
 /** A minimal Ctx for the item functions; its rng draws from (and advances) the state's. */
@@ -42,6 +45,7 @@ export function ctxFor(state: GameState): TestCtx {
     cosmetic: createRng(state.rng.cosmetic),
     defs,
     events,
+    option: (id) => optOf(state, defs, id),
     emit: (e) => events.push(e),
     ask: (prompt, handler, data) => {
       state.pendingPrompt = { prompt, handler, data };

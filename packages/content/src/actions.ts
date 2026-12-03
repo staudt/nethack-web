@@ -869,7 +869,7 @@ function walk(ctx: Ctx, dir: Dir, confirmed: boolean | 'region', nopick = false)
   // test_move() still applies: no swapping diagonally through a doorway
   if (vmon && isSafemon(ctx, vmon) && check.ok)
     return smudged(ctx, level, from, to, swapWithPet(ctx, vmon, from, to, dir));
-  if (check.ok) return smudged(ctx, level, from, to, stepTo(ctx, level, from, to));
+  if (check.ok) return smudged(ctx, level, from, to, stepTo(ctx, level, from, to, nopick));
   if (underwaterObstacle(ctx, level, to, check.reason)) return 0;
   // ref: test_move(): closed_door() is tested before the diagonal rule, so a closed door is
   // opened (or bumped) diagonally too
@@ -991,8 +991,11 @@ function heroTread(ctx: Ctx, at: Pos): void {
   disturbBuriedZombies(ctx, at.x, at.y);
 }
 
-/** The hero steps from `from` onto `to` (test_move() passed). ref: src/hack.c domove() */
-function stepTo(ctx: Ctx, level: Level, from: Pos, to: Pos): number {
+/**
+ * The hero steps from `from` onto `to` (test_move() passed); `nopick` (the `m` prefix) skips
+ * autopickup and the look. ref: src/hack.c domove()
+ */
+function stepTo(ctx: Ctx, level: Level, from: Pos, to: Pos, nopick = false): number {
   const player = getPlayer(ctx.state);
   const pos = player.c.pos;
   if (!pos) throw new Error('Player has no position');
@@ -1016,9 +1019,9 @@ function stepTo(ctx: Ctx, level: Level, from: Pos, to: Pos): number {
   const t = trapAt(level, to.x, to.y);
   if (t && isPit(t.def)) {
     spotTrap(ctx, from);
-    if (!ctx.state.gameOver) lookHere(ctx);
+    if (!ctx.state.gameOver) lookHere(ctx, nopick);
   } else {
-    lookHere(ctx); // ref: src/hack.c spoteffects() -> pickup(1) -> check_here()
+    lookHere(ctx, nopick); // ref: src/hack.c spoteffects() -> pickup(1) -> check_here()
     spotTrap(ctx); // ref: spoteffects() -> dotrap()
   }
   if (!ctx.state.gameOver) fallingMonster(ctx);

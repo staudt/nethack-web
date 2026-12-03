@@ -76,7 +76,9 @@ import { heroForm, uThrowsRocks } from './upoly';
 import { aAlign, alignGname, alignStr, altarAlign, doaltarobj } from './align';
 import { nomul } from './nomul';
 import { setSwapWep, setTwoweap, swapWep, twoweaponOk, untwoweapon, uTwoweap } from './wield';
-import { OPT, optBool } from './opt';
+import { OC_SYM, OPT, optBool, pickupBurden } from './opt';
+import { howLost, setHowLost } from './howlost';
+import { prevDecor, setPrevDecor } from './decorstate';
 import { fingersOrGloves, glovesSimpleName, isGlib } from './glib';
 import { actualNameKey, descNameKey, xnameOf } from './objnam';
 import { artiAlign, discoveredArtifacts } from './artistate';
@@ -254,21 +256,40 @@ function listObjects(ctx: Ctx, objs: readonly Entity[], header: Msg): void {
     ctx.emit({ type: 'msg', key: 'look.item', params: { item: nameQty(ctx, e) } });
 }
 
+/** look_here()'s flags: LOOKHERE_PICKED_SOME, LOOKHERE_SKIP_DFEATURE. */
+interface LookFlags {
+  pickedSome?: boolean;
+  skipFeature?: boolean;
+}
+
+/** "There is an object here.", "There are a few more objects here." ref: look_here() */
+function skippedObjectsKey(objCnt: number, quantity: number, pickedSome: boolean): string {
+  if (objCnt === 1 && quantity === 1) return pickedSome ? 'look.another_object' : 'look.an_object';
+  const n = objCnt === 2 ? 'two' : objCnt < 5 ? 'few' : objCnt < 10 ? 'several' : 'many';
+  return `look.${n}${pickedSome ? '_more' : ''}`;
+}
+
 /**
  * Looks at what is here: in an engulfer, its stomach; else a seen trap, the dungeon feature
  * ("There is a fountain here."), the engraving and the objects: "You see here X.", a list, or
- * with `objCnt` 5 or more (`pile_limit`) "There are several objects here.". Blind, she feels
- * ("You try to feel what is lying here on the floor.") unless she cannot reach the floor.
- * Returns the time taken: a move when blind. ref: src/invent.c look_here() with pile_limit 5.
- * Not ported: the thickness of ice (ice_descr()), feeling a cockatrice
- * corpse, the air and water levels.
+ * with `objCnt` at `pile_limit` or more "There are several objects here." (a count of 0, the
+ * `:` command, never skips). Blind, she feels ("You try to feel what is lying here on the
+ * floor.") unless she cannot reach the floor. After autopickup took something the lines say
+ * "another" or "more" ("Other things that are here:"); the feature is left out when
+ * describe_decor() has dealt with it. Returns the time taken: a move when blind.
+ * ref: src/invent.c look_here(). Not ported: the thickness of ice (ice_descr()), feeling a
+ * cockatrice corpse, the air and water levels.
  */
-function lookHereAt(ctx: Ctx, objCnt: number): number {
+function lookHereAt(ctx: Ctx, objCnt: number, flags: LookFlags = {}): number {
   const pos = hero(ctx).c.pos;
   if (!pos) return 0;
   const blind = hasProp(hero(ctx), P.BLINDED);
   const time = blind ? NORMAL_SPEED : 0;
-  const skipObjects = objCnt >= 5;
+  const pickedSome = flags.pickedSome === true;
+  // default pile_limit is 5; a value of 0 means "never skip" (and 1 effectively forces "always
+  // skip")
+  const pileLimit = ctx.option(OPT.pileLimit);
+  const skipObjects = typeof pileLimit === 'number' && pileLimit > 0 && objCnt >= pileLimit;
   const engulfer = engulferOf(ctx.state);
   if (engulfer !== null) {
     const mon = ctx.state.entities[String(engulfer)];
@@ -303,7 +324,7 @@ function lookHereAt(ctx: Ctx, objCnt: number): number {
     });
   else if (region) ctx.emit({ type: 'msg', key: 'look.region', params: { region } });
   const feature = dfeatureAt(ctx, pos.x, pos.y);
-  let skipFeature = false;
+  let skipFeature = flags.skipFeature === true;
   if (blind) {
     if (feature !== null && typeof feature === 'object') {
       // an altar: don't say "altar" twice, dfeature has more info
@@ -341,7 +362,10 @@ function lookHereAt(ctx: Ctx, objCnt: number): number {
   if (skipObjects) {
     sayFeature();
     readEngrAt(ctx, pos.x, pos.y);
-    ctx.emit({ type: 'msg', key: objCnt < 10 ? 'look.several' : 'look.many' });
+    ctx.emit({
+      type: 'msg',
+      key: skippedObjectsKey(objCnt, here[0]?.c.item?.quantity ?? 1, pickedSome),
+    });
   } else if (here.length === 1) {
     sayFeature();
     readEngrAt(ctx, pos.x, pos.y);
@@ -355,38 +379,187 @@ function lookHereAt(ctx: Ctx, objCnt: number): number {
   } else {
     // the feature and the list are one window, then the engraving
     sayFeature();
-    listObjects(ctx, here, { key: blind ? 'look.things_feel' : 'look.things' });
+    const things = pickedSome ? 'look.other_things' : 'look.things';
+    listObjects(ctx, here, { key: blind ? `${things}_feel` : things });
     readEngrAt(ctx, pos.x, pos.y);
   }
   return time;
 }
 
+/** `context.run`: 0, 1..3 running (shift, rush, run), 8 travelling. */
+function contextRun(ctx: Ctx): number {
+  const occ = ctx.state.occupation?.action;
+  if (occ?.type !== 'mod') return 0;
+  if (occ.action === 'nh:travel') return 8;
+  return occ.action === 'nh:run' ? 1 : 0;
+}
+
+/** The furniture: stairs, ladders, fountains, thrones, sinks, graves and altars. ref: IS_FURNITURE() */
+function isFurniture(ctx: Ctx, id: DefId): boolean {
+  const t = ctx.defs.terrain(id);
+  return (
+    t.stairs !== undefined ||
+    altarAlign(id) !== null ||
+    id === T.fountain ||
+    id === T.throne ||
+    id === T.sink ||
+    id === T.grave
+  );
+}
+
+const POOLS: ReadonlySet<DefId> = new Set([T.pool, T.moat, T.water]);
+
+type BackOnGround = (ctx: Ctx, rescued: boolean) => void;
+let backOnGroundFn: BackOnGround | null = null;
+/** drown.ts hands down back_on_ground() (it imports this module). */
+export function setBackOnGround(fn: BackOnGround): void {
+  backOnGroundFn = fn;
+}
+
 /**
- * What is here after arriving on a square, as pickup(1) with autopickup off: the engraving alone
- * when there are no objects, they lie under water or lava, or she cannot reach the floor
- * (floating: the engraving is still read); else check_here(): the run stops and look_here()
- * tells the feature, the engraving and the objects. Nothing while she is swallowed.
- * ref: src/pickup.c pickup(1), check_here(); src/invent.c look_here(). Not ported: the skip
- * while fainted or asleep (no unconscious()), `mention_decor` (off by default).
+ * mention_decor: walking onto a dungeon feature describes it even when no object covers it
+ * ("There is a fountain here."), once per kind of terrain (furniture every time); an open door or
+ * a doorway is not mentioned, nor anything under water; walking off water, lava or ice onto
+ * other ground says "You are back on solid ground.". Also run without the option when she
+ * cannot reach the floor (then nothing is remembered). True unless it was the same terrain as
+ * before. ref: src/pickup.c describe_decor(). Not ported: the deferral while fumbling
+ * (deferred_decor()), pools, lava and ice as features (the port's dfeature_at() subset), Norep.
  */
-export function lookHere(ctx: Ctx): void {
+function describeDecor(ctx: Ctx): boolean {
+  const pos = hero(ctx).c.pos;
+  if (!pos) return false;
+  const level = getLevel(ctx.state, pos.level);
+  const ltyp = terrainIdAt(level, pos.x, pos.y);
+  const prev = prevDecor(ctx.state);
+  let feature = dfeatureAt(ctx, pos.x, pos.y);
+  const door = ltyp === undefined ? undefined : ctx.defs.terrain(ltyp).door;
+  // we don't mention "ordinary" doors but do mention broken ones (and closed ones, which will
+  // only happen for Passes_walls)
+  if (
+    door === 'open' ||
+    door === 'doorway' ||
+    uinwater(ctx) ||
+    (ltyp === T.ice && prev !== null && POOLS.has(prev))
+  )
+    feature = null;
+  let res = true;
+  if (ltyp !== undefined && ltyp === prev && !isFurniture(ctx, ltyp)) res = false;
+  else if (feature !== null) ctx.emit({ type: 'msg', key: 'look.feature', params: { feature } });
+  else if (
+    !uinwater(ctx) &&
+    prev !== null &&
+    (POOLS.has(prev) || prev === T.lava || prev === T.ice)
+  )
+    backOnGroundFn?.(ctx, false);
+  // only adapt the next describe_decor() by what has just occurred in this one when it's On
+  setPrevDecor(ctx, optBool(ctx, OPT.mentionDecor) ? (ltyp ?? null) : null);
+  return res;
+}
+
+/**
+ * Looks at the objects here after arriving (unless there are too many: `pile_limit`): the
+ * feature first with mention_decor, the run stops, look_here(). With no objects only the
+ * engraving is read. ref: src/pickup.c check_here()
+ */
+function checkHere(ctx: Ctx, pickedSome: boolean): void {
+  const pos = hero(ctx).c.pos;
+  if (!pos) return;
+  const flags: LookFlags = { pickedSome };
+  if (optBool(ctx, OPT.mentionDecor) && describeDecor(ctx)) flags.skipFeature = true;
+  const ct = itemsAt(ctx.defs, ctx.state, pos.level, pos.x, pos.y).length;
+  if (ct > 0) {
+    ctx.interrupt();
+    lookHereAt(ctx, ct, flags);
+  } else readEngrAt(ctx, pos.x, pos.y);
+}
+
+/**
+ * Whether autopickup takes `obj`: never unpaid goods in a shop (`costly`: the spot is a shop's,
+ * by default its own spot's),
+ * always what she threw or had stolen (pickup_thrown, pickup_stolen), never what she dropped
+ * (dropped_nopick) or what is exploding, else by its class (pickup_types; none chosen is all).
+ * ref: src/pickup.c autopick_testobj() (no autopickup exceptions: DEVIATIONS "Options")
+ */
+export function autopickTestobj(
+  ctx: Ctx,
+  obj: Entity,
+  costly = !!obj.c.pos && costlySpot(ctx, obj.c.pos.x, obj.c.pos.y),
+): boolean {
+  // first check: reject if an unpaid item in a shop
+  if (costly && !obj.c.item?.noCharge) return false;
+  // pickup_thrown/pickup_stolen/nopick_dropped override pickup_types and exceptions
+  const how = howLost(ctx.state, obj.id);
+  if (
+    (optBool(ctx, OPT.pickupThrown) && how === 'thrown') ||
+    (optBool(ctx, OPT.pickupStolen) && how === 'stolen')
+  )
+    return true;
+  if (optBool(ctx, OPT.droppedNopick) && how === 'dropped') return false;
+  if (how === 'exploding') return false;
+  const types = ctx.option(OPT.pickupTypes);
+  return (
+    !Array.isArray(types) || types.length === 0 || types.includes(OC_SYM[defOf(ctx, obj).class])
+  );
+}
+
+/**
+ * What happens to the objects here after arriving on a square: pickup(1). `nopick` is C's
+ * `context.nopick` (the `m` prefix; travel always sets it): no autopickup and no look, only the
+ * engraving. Out of reach (floating) the engraving is read only when autopickup is off or she
+ * teeters at a seen pit or the edge of a seen hole. Helpless, with autopickup off or in a form
+ * that can't take things she only looks (check_here(); that form: "You are physically incapable
+ * of picking anything up."). Else running stops (not travel) and autopickup takes what
+ * autopick_testobj() accepts, in the pile's order and with no extra time (C's spoteffects()),
+ * then she looks at what is left. Nothing while she is swallowed.
+ * ref: src/pickup.c pickup(1), autopick(), check_here(); src/invent.c look_here(). Not ported:
+ * the skip while fainted or asleep (no unconscious()), autopickup from an engulfer's stomach,
+ * hideunder() after picking up; the burden question is not asked during autopickup (an object
+ * that would ask it stays: DEVIATIONS "Pick up").
+ */
+export function lookHere(ctx: Ctx, nopick = false): void {
   const pos = hero(ctx).c.pos;
   if (!pos || isSwallowed(ctx)) return;
   const level = getLevel(ctx.state, pos.level);
-  const ct = itemsAt(ctx.defs, ctx.state, pos.level, pos.x, pos.y).length;
-  // no look in a pool (she is not under it) or in lava
-  if (ct === 0 || bottomHidden(ctx)) {
+  const here = itemsAt(ctx.defs, ctx.state, pos.level, pos.x, pos.y);
+  const run = contextRun(ctx);
+  // no auto-pick if no-pick move, nothing there, or in a pool (or lava)
+  if (nopick || run === 8 || here.length === 0 || bottomHidden(ctx)) {
+    if (optBool(ctx, OPT.mentionDecor)) describeDecor(ctx);
     readEngrAt(ctx, pos.x, pos.y);
     return;
   }
-  // no pickup if levitating: `autopickup && !flags.pickup` always reads
+  const autopickup = optBool(ctx, OPT.autopickup);
+  // `gm.multi && !svc.context.run`: in the middle of something else (helpless) she does not
+  // pick up what she lands on
+  const busy = hero(ctx).c.helpless !== undefined && run === 0;
+  // no pickup if levitating & not on air or water level
   const t = trapAt(level, pos.x, pos.y);
   if (!canReachFloor(ctx, !!t && isPit(t.def))) {
-    readEngrAt(ctx, pos.x, pos.y);
+    describeDecor(ctx); // even when !flags.mention_decor
+    const teetering =
+      !!t && t.seen && ((isPit(t.def) && utrap(ctx)?.type !== 'pit') || isHole(t.def));
+    if (busy || !autopickup || teetering) readEngrAt(ctx, pos.x, pos.y);
     return;
   }
-  ctx.interrupt();
-  lookHereAt(ctx, ct);
+  if (busy || !autopickup || formNotake(ctx)) {
+    checkHere(ctx, false);
+    if (formNotake(ctx)) ctx.emit({ type: 'msg', key: 'pickup.incapable' });
+    return;
+  }
+  // if there's anything here, stop running
+  if (run !== 0) ctx.interrupt();
+  // calculate 'costly' just once for a given autopickup operation
+  const costly = costlySpot(ctx, pos.x, pos.y);
+  const ids = here.filter((o) => autopickTestobj(ctx, o, costly)).map((o) => o.id);
+  let picked = 0;
+  if (ids.length > 0) {
+    const data: PickData = { stage: 'menu', ids, enc: 0, picked: 0, auto: true };
+    pickupLoop(ctx, data);
+    picked = data.picked;
+  }
+  if (ctx.state.gameOver) return;
+  // check if there's anything else here after auto-pickup is done
+  checkHere(ctx, picked > 0);
 }
 
 /**
@@ -414,6 +587,8 @@ interface PickData {
   counts?: Record<string, number>;
   /** An artifact refused to be touched: the try still takes the move (pickup()'s n_tried). */
   tried?: true;
+  /** Autopickup: the burden question is not asked (the object stays). */
+  auto?: true;
 }
 
 /**
@@ -582,10 +757,15 @@ function pickupObject(ctx: Ctx, obj: Entity, data: PickData): PickResult {
         ctx.emit({ type: 'msg', key: gold ? 'pickup.full_gold' : 'pickup.full' });
         return 'abort';
       }
-      // "You have a little trouble lifting X.  Continue?" once the load passes Stressed
-      // (flags.pickup_burden defaults to Stressed). ref: lift_object()
-      const prev = Math.max(nearCapacity(state, ctx.defs, id), 2);
+      // "You have a little trouble lifting X.  Continue?" once the load passes the greater of
+      // her current one and pickup_burden (Stressed by default). ref: lift_object()
+      const prev = Math.max(nearCapacity(state, ctx.defs, id), pickupBurden(ctx));
       const next = calcCapacity(state, ctx.defs, id, cc.xtra);
+      if (next > prev && data.auto) {
+        // autopickup leaves it (DEVIATIONS "Pick up"); as lift_object()'s "don't lift"
+        if (obj.def === SCR_SCARE_MONSTER) it.spe = 0;
+        return 'none';
+      }
       if (next > prev) {
         const load = loadPrefix(next);
         data.qq = qq;
@@ -832,10 +1012,11 @@ const pickup: ActionDef = {
       cantReachPickup(ctx);
       return 0;
     }
-    // a notake() form only looks: "You are physically incapable of picking anything up." needs
-    // the autopickup option, which the port does not have (flags.pickup is off)
+    // a notake() form only looks: "You are physically incapable of picking anything up." with
+    // the autopickup option on
     if (formNotake(ctx)) {
-      lookHere(ctx); // check_here(FALSE)
+      checkHere(ctx, false);
+      if (optBool(ctx, OPT.autopickup)) ctx.emit({ type: 'msg', key: 'pickup.incapable' });
       return 0;
     }
     const data: PickData = { stage: 'menu', ids: here.map((e) => e.id), enc: 0, picked: 0 };
@@ -866,6 +1047,47 @@ const pickup: ActionDef = {
     data.ids = data.ids.filter((id) => ids.includes(id));
     data.counts = counts;
     return pickupLoop(ctx, data);
+  },
+};
+
+/**
+ * `@`: autopickup on or off, offered on herself with the current state as its label
+ * ("Autopickup: off"): "Autopickup: ON, for all objects." (or "for $?! objects", pickup_types in
+ * the class order), "Autopickup: OFF.". No time. ref: src/options.c dotogglepickup() (no
+ * autopickup exceptions)
+ */
+const togglePickup: ActionDef = {
+  id: 'nh:togglepickup',
+  labelKey: 'action.nh:togglepickup',
+  handles: 'mod',
+  offer: (ctx, target) =>
+    target.kind === 'self'
+      ? [
+          {
+            action: { type: 'mod', action: 'nh:togglepickup' },
+            labelKey: optBool(ctx, OPT.autopickup)
+              ? 'action.nh:togglepickup.on'
+              : 'action.nh:togglepickup.off',
+          },
+        ]
+      : [],
+  perform(ctx) {
+    const on = !optBool(ctx, OPT.autopickup);
+    ctx.setOption(OPT.autopickup, on);
+    if (!on) {
+      ctx.emit({ type: 'msg', key: 'pickup.toggle_off' });
+      return 0;
+    }
+    const types = ctx.option(OPT.pickupTypes);
+    const chosen = Array.isArray(types) ? types : [];
+    const order = (ctx.defs.option(OPT.pickupTypes).choices ?? []).map((c) => c.value);
+    const classes = order.filter((v) => chosen.includes(v)).join('');
+    ctx.emit({
+      type: 'msg',
+      key: 'pickup.toggle_on',
+      params: { classes: classes || '@pickup.toggle_all' },
+    });
+    return 0;
   },
 };
 
@@ -967,6 +1189,8 @@ function dropItem(ctx: Ctx, e: Entity, sell: SellState | null): boolean | SellOf
     sinkRing(ctx, e);
     return true;
   }
+  // drop(): `obj->how_lost = LOST_DROPPED` before dropx() (dropped_nopick)
+  setHowLost(ctx, e.id, 'dropped');
   // drop(): no "You drop" on an altar; dropx(): doaltarobj() names it instead and sets bknown
   const altar = aAlign(ctx, pos.x, pos.y) !== null;
   if (!altar)
@@ -1842,6 +2066,7 @@ const discoveries: ActionDef = {
 
 export const ITEM_ACTIONS: readonly ActionDef[] = [
   pickup,
+  togglePickup,
   drop,
   dropMany,
   wield,

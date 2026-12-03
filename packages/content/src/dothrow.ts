@@ -2,6 +2,7 @@
 // hitfloor(), hero_breaks(), breakobj(); src/zap.c bhit() (thrown objects only); src/uhitm.c
 // hmon_hitmon(); shop goods thrown (check_shop_obj(), in shk.ts)
 import { isGreased } from './greasestate';
+import { setHowLost } from './howlost';
 import { deaf } from './deafstate';
 import { bumpConduct } from './conduct';
 import { isVampshifter, monHatesSilver } from './chamstate';
@@ -685,6 +686,8 @@ function throwit(ctx: Ctx, objId: EntityId, dir: Dir, shot: Shot, wasWielded = f
     hasProp(hero, P.BLINDED) ||
     hasProp(hero, P.HALLUC) ||
     hasProp(hero, P.FUMBLING);
+  // `gt.thrownobj->how_lost = LOST_THROWN` (pickup_thrown); taking it back forgets it
+  setHowLost(ctx, objId, 'thrown');
   // AutoReturn(): a Valkyrie's wielded Mjollnir comes back (no aklys or boomerang return here)
   const returning = wasWielded && isArt(obj, 'nh:mjollnir') && roleIs(ctx.state, 'valkyrie');
 

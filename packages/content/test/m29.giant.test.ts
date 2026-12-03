@@ -118,6 +118,20 @@ describe('pushing as a giant', () => {
     expect(r.turns).toBe(1);
   });
 
+  test('with autopickup on (m33): "However, you easily pick it up." and she does', () => {
+    const m = mapSetup(['-----', '|.@.|', '-----']);
+    boulder(m, 3, 1);
+    become(m, 'nh:hill_giant');
+    act(m, { type: 'option', id: 'nh:autopickup' as DefId, value: true } as PlayerAction);
+    const r = act(m, move('e'));
+    expect(r.texts.slice(0, 2)).toEqual([
+      'You try to move the boulder, but in vain.',
+      'However, you easily pick it up.',
+    ]);
+    expect(heroAt(m.state)).toEqual({ x: 3, y: 1 });
+    expect(bouldersAt(m, 3, 1)).toBe(0);
+  });
+
   test('in Sokoban she cannot pick it up, and maneuvering over it costs Luck', () => {
     const m = mapSetup(['-----', '|.@.|', '-----']);
     m.state.levels['dlvl1']!.sokoban = true;
@@ -149,7 +163,8 @@ describe('"Step over" (the m prefix)', () => {
     const step = o.find((x) => x.labelKey === 'action.nh:stepover');
     expect(step).toBeDefined();
     const r = act(m, step!.action);
-    expect(r.texts).toEqual(['You step over a boulder here.', 'You see here a boulder.']);
+    // the `m` prefix: pickup(1) with context.nopick, no look (only the engraving)
+    expect(r.texts).toEqual(['You step over a boulder here.']);
     expect(heroAt(m.state)).toEqual({ x: 3, y: 2 });
     expect(bouldersAt(m, 3, 2)).toBe(1);
     expect(bouldersAt(m, 4, 2)).toBe(0);

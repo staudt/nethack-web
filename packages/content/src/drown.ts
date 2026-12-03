@@ -47,7 +47,9 @@ import { ustuck } from './hackmove';
 import { losehp } from './hp';
 import { morehungry } from './hunger';
 import { nhData } from './items';
-import { dropx, welded } from './itemactions';
+import { dropx, setBackOnGround, welded } from './itemactions';
+import { setPrevDecor } from './decorstate';
+import { OPT, optBool } from './opt';
 import { grounded, isLava, isPool, isPoolOrLava, isWaterwall, waterbodyName } from './liquid';
 import { dismountSteed, uSteed } from './steedstate';
 import { checkSpecialRoom } from './rooms';
@@ -183,7 +185,11 @@ export function backOnGround(ctx: Ctx, rescued: boolean): void {
     prep: `@liquid.prep.${prep}`,
     surface,
   });
+  // `iflags.prev_decor = svl.lastseentyp[u.ux][u.uy]` (mention_decor's describe_decor(); with
+  // the option off the next describe_decor() forgets it unread, so it is not kept)
+  if (optBool(ctx, OPT.mentionDecor)) setPrevDecor(ctx, terrainIdAt(level, x, y) ?? null);
 }
+setBackOnGround(backOnGround);
 
 /**
  * Life saving got her out of the water: "You find yourself on top of water." when she is still

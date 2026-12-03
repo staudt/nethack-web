@@ -47,6 +47,7 @@ import { teleRestrict } from './teleport';
 import { rlocMon } from './trap';
 import { uInAir } from './trapstate';
 import { setSwapWep, swapWep, uTwoweap } from './wield';
+import { setHowLost } from './howlost';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -544,6 +545,7 @@ export function steal(ctx: Ctx, mon: Entity): { stolen: Msg | null; result: numb
   });
   encumberMsg(ctx);
   const couldPetrify = petrifyingCorpse(ctx, otmp);
+  setHowLost(ctx, otmp.id, 'stolen'); // otmp->how_lost = LOST_STOLEN (pickup_stolen)
   mpickobj(ctx, mon.id, otmp);
   // a stolen cockatrice corpse petrifies a gloveless thief
   if (couldPetrify && !whichArmor(ctx, mon.id, 'gloves')) {

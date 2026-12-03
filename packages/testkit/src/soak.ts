@@ -747,6 +747,8 @@ export function soak(mods: readonly Mod[], opts: SoakOptions): SoakResult {
           !isMod(o.action, 'nh:conduct') &&
           !isMod(o.action, 'nh:overview') &&
           !isMod(o.action, 'nh:attributes') &&
+          // the autopickup toggle (m33) is an option, not play
+          !isMod(o.action, 'nh:togglepickup') &&
           // naming a monster asks for text the bot would only answer at random
           !isMod(o.action, 'nh:mname') &&
           // #annotate asks for text the bot would only answer at random

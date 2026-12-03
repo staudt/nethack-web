@@ -15,6 +15,7 @@ import { P, heroHas } from './props';
 import { billDummyObject, checkUnpaid } from './shk';
 import { uinwater } from './uwater';
 import { holdAnotherObject } from './wish';
+import { setHowLost } from './howlost';
 
 const say = (ctx: Ctx, key: string, params?: Record<string, unknown>): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params: params as never } : {}) });
@@ -50,6 +51,7 @@ export function explodeOil(
   if (!it?.lit) return; // impossible("exploding unlit oil")
   const diluted = isDiluted(it);
   endBurn(ctx, obj, true);
+  setHowLost(ctx, obj.id, 'exploding'); // obj->how_lost = LOST_EXPLODING
   splatterBurningOil(ctx, x, y, diluted, by);
 }
 

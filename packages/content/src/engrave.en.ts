@@ -140,6 +140,8 @@ export const engraveMessagesEn: Record<string, string> = {
   'look.one_feel': 'You feel here {item|an}.',
   'look.things': 'Things that are here:',
   'look.things_feel': 'Things that you feel here:',
+  'look.other_things': 'Other things that are here:',
+  'look.other_things_feel': 'Other things that you feel here:',
   'look.feel_here': 'You try to feel what is here.',
   'look.feel_on': 'You try to feel what is lying here on the {surface}.',
   'look.feel_beneath': 'You try to feel what is lying beneath you.',

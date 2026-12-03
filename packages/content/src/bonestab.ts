@@ -267,6 +267,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   oracle: 'game',
   pantheon: 'game',
   poleHitmon: 'game', // C's context.polearm (restored only when not ghostly)
+  prevDecor: 'game', // iflags.prev_decor (decorstate.ts)
   prize: 'game',
   pw: 'game',
   quest: 'game',
@@ -371,6 +372,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   opoisoned: 'entity', // obj->opoisoned (poisonstate.ts)
   globOwt: 'entity', // a glob's obj->owt (globstate.ts)
   greased: 'entity', // obj->greased (greasestate.ts)
+  howLost: { entity: () => null }, // obj->how_lost: resetobjs() clears it (howlost.ts)
   otrapped: 'entity',
   saddled: { entity: idValue }, // a worn saddle -> its monster
   spestudied: 'entity',

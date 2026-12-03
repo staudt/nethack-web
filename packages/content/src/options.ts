@@ -4,7 +4,7 @@
 // family in step 3, the fruit and the new-game options in step 4, the quiver's in steps 5-7.
 // ref: include/optlist.h; src/options.c paranoia[], initoptions_init()
 import type { DefId, ModApi, OptionDef } from '@nh/core';
-import { OPT } from './opt';
+import { OPT, PICKUP_BURDENS } from './opt';
 
 const BEHAVIOR = 'option.section.behavior';
 const GENERAL = 'option.section.general';
@@ -30,9 +30,6 @@ const choices = (id: string, values: readonly string[]): { value: string; labelK
 
 /** ref: include/objclass.h def_oc_syms[] (the classes the port has; no ball or chain). */
 const PICKUP_CLASSES = ['$', '"', ')', '[', '%', '?', '+', '!', '=', '/', '(', '*', '`'] as const;
-
-/** ref: include/hack.h UNENCUMBERED..OVERLOADED */
-const BURDENS = ['unencumbered', 'burdened', 'stressed', 'strained', 'overtaxed', 'overloaded'];
 
 /** ref: src/options.c paranoia[] (the interactive menu's order) */
 const PARANOIA = [
@@ -121,7 +118,7 @@ export const OPTIONS: readonly OptionDef[] = [
     ...keys(OPT.pickupBurden),
     section: ADVANCED,
     kind: 'choice',
-    choices: choices(OPT.pickupBurden, BURDENS),
+    choices: choices(OPT.pickupBurden, PICKUP_BURDENS),
     default: 'stressed', // MOD_ENCUMBER
     when: 'game',
   },

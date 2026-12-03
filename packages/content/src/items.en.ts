@@ -2,6 +2,13 @@
 export const itemMessagesEn: Record<string, string> = {
   // labels
   'action.nh:pickup': 'Pick up',
+  'action.nh:togglepickup': 'Autopickup',
+  'action.nh:togglepickup.on': 'Autopickup: on',
+  'action.nh:togglepickup.off': 'Autopickup: off',
+  'pickup.toggle_on': 'Autopickup: ON, for {classes} objects.',
+  'pickup.toggle_all': 'all',
+  'pickup.toggle_off': 'Autopickup: OFF.',
+  'pickup.incapable': 'You are physically incapable of picking anything up.',
   'action.nh:drop': 'Drop',
   'action.nh:drop_many': 'Drop several things',
   'action.nh:wield': 'Wield',
@@ -41,8 +48,16 @@ export const itemMessagesEn: Record<string, string> = {
   'look.list2': 'There are {a|an} and {b|an} here.',
   'look.list3': 'There are {a|an}, {b|an} and {c|an} here.',
   'look.list4': 'There are {a|an}, {b|an}, {c|an} and {d|an} here.',
+  'look.an_object': 'There is an object here.',
+  'look.another_object': 'There is another object here.',
+  'look.two': 'There are two objects here.',
+  'look.two_more': 'There are two more objects here.',
+  'look.few': 'There are a few objects here.',
+  'look.few_more': 'There are a few more objects here.',
   'look.several': 'There are several objects here.',
+  'look.several_more': 'There are several more objects here.',
   'look.many': 'There are many objects here.',
+  'look.many_more': 'There are many more objects here.',
 
   // picking up
   'pickup.item': '{item|an}',

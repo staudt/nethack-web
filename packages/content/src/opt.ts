@@ -1,7 +1,7 @@
 // m33: vanilla's game options as content reads them (a leaf: core only). The defs are in
 // options.ts; the values live in core's GameState.options (absent = the def's default).
 // ref: include/flag.h (struct flag, ParanoidConfirm() and the other Paranoid*() macros)
-import type { DefId, GameState, Json, Registry } from '@nh/core';
+import type { DefId, GameState, Json, ObjectClass, Registry } from '@nh/core';
 
 /** The vanilla option ids (5.0's names). */
 export const OPT = {
@@ -86,3 +86,37 @@ export const paranoid = (ctx: OptReader, bit: ParanoidBit): boolean =>
 /** `flags.autounlock & AUTOUNLOCK_*`. */
 export const autounlockHas = (ctx: OptReader, bit: AutounlockBit): boolean =>
   optHas(ctx, OPT.autounlock, bit);
+
+/** pickup_burden's values, in order: the index is C's encumbrance level. ref: include/hack.h UNENCUMBERED..OVERLOADED */
+export const PICKUP_BURDENS = [
+  'unencumbered',
+  'burdened',
+  'stressed',
+  'strained',
+  'overtaxed',
+  'overloaded',
+] as const;
+
+/** `flags.pickup_burden`: the encumbrance level (MOD_ENCUMBER, Stressed, by default). */
+export function pickupBurden(ctx: OptReader): number {
+  const i = PICKUP_BURDENS.indexOf(ctx.option(OPT.pickupBurden) as (typeof PICKUP_BURDENS)[number]);
+  return i < 0 ? 2 : i;
+}
+
+/** An object class's symbol, as pickup_types names it. ref: include/objclass.h def_oc_syms[] */
+export const OC_SYM: Readonly<Record<ObjectClass, string>> = {
+  coin: '$',
+  amulet: '"',
+  weapon: ')',
+  armor: '[',
+  food: '%',
+  scroll: '?',
+  spellbook: '+',
+  potion: '!',
+  ring: '=',
+  wand: '/',
+  tool: '(',
+  gem: '*',
+  rock: '`',
+  venom: '.',
+};

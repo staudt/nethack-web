@@ -2,6 +2,7 @@
 import { isGhostly, setGhostly } from './ghostly';
 import { isPoisonable, poisonFlag, setPoisoned } from './poisonstate';
 import { CAN_OF_GREASE, isGreased, setGreased } from './greasestate';
+import { howLost, setHowLost } from './howlost';
 import { globOwt, isGlob, puddingOf, setGlobOwt, startGlobTimeout } from './globstate';
 import { addinvAchievements } from './achieve';
 import {
@@ -626,7 +627,8 @@ export function weight(defs: Registry, item: Entity, state?: Readonly<GameState>
  * it unpaid stacks never merge). Eggs merge only with the same monster and no hatch timer.
  * Lit and unlit stacks never merge, nor do burning potions of oil. Two named objects merge
  * only with the same name (a corpse also never with an unnamed one), and artifacts never.
- * Not ported: grease, reviving corpses.
+ * Stacks that left her inventory different ways (`how_lost`) stay apart. Not ported: reviving
+ * corpses.
  */
 export function mergable(
   defs: Registry,
@@ -651,6 +653,14 @@ export function mergable(
   if ((a.erosion?.e2 ?? 0) !== (b.erosion?.e2 ?? 0)) return false;
   // ref: mergable(): `obj->greased != otmp->greased`
   if (state && isGreased(state, into.id) !== isGreased(state, obj.id)) return false;
+  // ref: mergable(): an exploding object never merges; a stack that left her inventory a way
+  // merges only with one that left it the same way
+  if (state) {
+    const hi = howLost(state, into.id);
+    const ho = howLost(state, obj.id);
+    if (hi === 'exploding' || ho === 'exploding') return false;
+    if (hi !== null && ho !== hi) return false;
+  }
   if (erosionMatters(def) && (a.erodeproof ?? false) !== (b.erodeproof ?? false)) return false;
   if (def.class === 'food' && (a.eaten ?? 0) !== (b.eaten ?? 0)) return false;
   if ((def.id === 'nh:corpse' || def.id === EGG || def.id === TIN) && a.corpseOf !== b.corpseOf)
@@ -751,6 +761,7 @@ export function merged(ctx: ItemCtx, into: Entity, obj: Entity): boolean {
   }
   setRknown(ctx, obj.id, false);
   if (b.equipped !== null && a.carriedBy !== null && a.equipped === null) a.equipped = b.equipped;
+  setHowLost(ctx, obj.id, null); // obfree(obj)
   ctx.remove(obj.id);
   if (learned && a.carriedBy === ctx.state.playerId) ctx.emit({ type: 'msg', key: 'item.compare' });
   return true;
@@ -994,6 +1005,16 @@ export function addToInventory(ctx: ItemCtx, owner: EntityId, itemId: EntityId):
   if (!item || !it) throw new Error(`addToInventory: ${itemId} is not an item`);
   if (it.carriedBy !== null) removeFromInventory(ctx, itemId);
   delete item.c.pos;
+  // ref: src/invent.c addinv_core0(): the hero forgets how it left her (`obj->how_lost =
+  // LOST_NONE`); src/steal.c mpickobj(): a monster but a pet takes a thrown object as stolen
+  // and forgets a dropped one (pickup_stolen, not dropped_nopick, then applies)
+  const lost = howLost(ctx.state, itemId);
+  if (lost !== null) {
+    const tame = (ctx.state.entities[String(owner)]?.c.monster?.tame ?? 0) > 0;
+    if (owner === ctx.state.playerId || (!tame && lost === 'dropped'))
+      setHowLost(ctx, itemId, null);
+    else if (!tame && lost === 'thrown') setHowLost(ctx, itemId, 'stolen');
+  }
   if (owner === ctx.state.playerId) {
     // ref: src/invent.c addinv_core0(): no_charge is never set in the hero's inventory
     // (addtobill() clears it, but not for gold or in an untended shop); picked_container()
@@ -1170,6 +1191,9 @@ export function splitStack(ctx: ItemCtx, itemId: EntityId, n: number): EntityId 
   if (isGhostly(ctx.state, itemId)) setGhostly(ctx, id);
   if (poisonFlag(ctx.state, itemId)) setPoisoned(ctx, id, true);
   if (isGreased(ctx.state, itemId)) setGreased(ctx, id, true);
+  // and how it left her inventory (obj->how_lost)
+  const lost = howLost(ctx.state, itemId);
+  if (lost !== null) setHowLost(ctx, id, lost);
   // obj_split_timers(): a hatching egg's split-off part keeps the timer
   if (def === EGG) splitEggTimer(ctx, itemId, id);
   // obj_split_light_source(): a lit part burns on with its own timer
