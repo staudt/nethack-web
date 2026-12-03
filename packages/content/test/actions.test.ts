@@ -248,7 +248,7 @@ describe('offers', () => {
 
   test('self offers wait and search with source nh', () => {
     const { q } = queryFor(['@']);
-    // plus run (asks a direction) and the item actions that apply anywhere: the autopickup toggle, drop several (the kit), swap weapons (the kit has an alternate), ready (the kit's weapons) and discoveries, two-weapon combat, #conduct, #overview, #annotate and #attributes, then kick, call, pray and enhance, then sit, look, engrave and quit last
+    // plus run (asks a direction) and the item actions that apply anywhere: the autopickup toggle, drop several (the kit), swap weapons (the kit has an alternate), ready (the kit's weapons) and discoveries, two-weapon combat, #conduct, #overview, #annotate and #attributes, then kick, chat, fire, call, pray and enhance, then sit, look, engrave and quit last
     expect(q.actionsFor({ kind: 'self' })).toEqual([
       { action: { type: 'wait' }, labelKey: 'action.wait', source: 'nh' },
       { action: { type: 'search' }, labelKey: 'action.search', source: 'nh' },
@@ -302,6 +302,12 @@ describe('offers', () => {
       },
       { action: { type: 'mod', action: 'nh:kick' }, labelKey: 'action.nh:kick', source: 'nh' },
       { action: { type: 'mod', action: 'nh:chat' }, labelKey: 'action.nh:chat', source: 'nh' },
+      // `f` (m33 step 6): the kit's weapons can be readied and fired
+      {
+        action: { type: 'mod', action: 'nh:fire', args: {} },
+        labelKey: 'action.nh:fire',
+        source: 'nh',
+      },
       { action: { type: 'mod', action: 'nh:call' }, labelKey: 'action.nh:call', source: 'nh' },
       { action: { type: 'mod', action: 'nh:pray' }, labelKey: 'action.nh:pray', source: 'nh' },
       { action: { type: 'mod', action: 'nh:spells' }, labelKey: 'action.nh:spells', source: 'nh' },

@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-283 NetHack files, 7524 citations.
+283 NetHack files, 7531 citations.
 
 ## dat/Arc-fila.lua
 
@@ -718,7 +718,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `makeknown()`: `packages/content/src/o_init.ts`
 - `nonrotting_food()`: `packages/content/src/eat.ts`
 - `um_dist()`: `packages/content/src/vault.ts`
-- `uslinging()`: `packages/content/src/read.ts`
+- `uslinging()`: `packages/content/src/fire.ts`, `packages/content/src/read.ts`
 - `xdir()`: `packages/content/src/worm.ts`
 - `ydir()`: `packages/content/src/worm.ts`
 
@@ -925,24 +925,24 @@ whole. A missing function may still be ported under a citation this parser canno
 - `SPE_LIM()`: `packages/content/src/objnam_read.ts`
 - `WrappingAllowed()`: `packages/content/src/mondata.ts`, `packages/content/src/mongear.ts`
 - `age_is_relative()`: `packages/content/src/icebox.ts`
-- `ammo_and_launcher()`: `packages/content/src/mthrowu.ts`
+- `ammo_and_launcher()`: `packages/content/src/quiver.ts`
 - `greatest_erosion()`: `packages/content/src/material.ts`
 - `how_lost()`: `packages/content/src/howlost.ts`
 - `ignitable()`: `packages/content/src/light.ts`
 - `inv_rank()`: `packages/content/src/kit.ts`
-- `is_ammo()`: `packages/content/src/mthrowu.ts`
+- `is_ammo()`: `packages/content/src/quiver.ts`
 - `is_axe()`: `packages/content/src/mdig.ts`
 - `is_blade()`: `packages/content/src/combat.ts`, `packages/content/src/force.ts`, `packages/content/src/skills.ts`
 - `is_flimsy()`: `packages/content/src/material.ts`
 - `is_graystone()`: `packages/content/src/gem.ts`, `packages/content/src/kit.ts`
-- `is_launcher()`: `packages/content/src/mthrowu.ts`
-- `is_missile()`: `packages/content/src/mthrowu.ts`
+- `is_launcher()`: `packages/content/src/quiver.ts`
+- `is_missile()`: `packages/content/src/quiver.ts`
 - `is_pick()`: `packages/content/src/mdig.ts`
 - `is_poisonable()`: `packages/content/src/poisonstate.ts`
 - `is_pole()`: `packages/content/src/skills.ts`
 - `is_weptool()`: `packages/content/src/material.ts`
 - `is_wet_towel()`: `packages/content/src/glib.ts`
-- `matching_launcher()`: `packages/content/src/mthrowu.ts`
+- `matching_launcher()`: `packages/content/src/quiver.ts`
 - `mwelded()`: `packages/content/src/mdig.ts`, `packages/content/src/mongear.ts`
 - `stale_egg()`: `packages/content/src/eggstate.ts`
 
@@ -1154,7 +1154,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/apply.c
 
-- (file): `packages/content/src/apply.en.ts`, `packages/content/src/apply.ts`, `packages/content/src/grease.en.ts`, `packages/content/src/jump.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/tin.en.ts`, `packages/content/src/water.ts`
+- (file): `packages/content/src/apply.en.ts`, `packages/content/src/apply.ts`, `packages/content/src/grease.en.ts`, `packages/content/src/jump.ts`, `packages/content/src/leashstate.ts`, `packages/content/src/pole.ts`, `packages/content/src/tin.en.ts`, `packages/content/src/water.ts`
 - `apply_ok()`: `packages/content/src/apply.ts`
 - `beautiful()`: `packages/content/src/call.ts`, `packages/content/src/glass.en.ts`, `packages/content/src/mirror.ts`
 - `broken_wand_explode()`: `packages/content/src/breakwand.ts`
@@ -1722,13 +1722,16 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/dothrow.c
 
-- (file): `packages/content/src/dothrow.ts`, `packages/content/src/jump.en.ts`, `packages/content/src/scatter.ts`
+- (file): `packages/content/src/dothrow.ts`, `packages/content/src/fire.ts`, `packages/content/src/jump.en.ts`, `packages/content/src/scatter.ts`
+- `AutoReturn()`: `packages/content/src/fire.ts`
+- `autoquiver()`: `packages/content/src/fire.ts`
 - `breakmsg()`: `packages/content/src/egg.en.ts`, `packages/content/src/material.ts`
 - `breakobj()`: `packages/content/src/egghit.ts`, `packages/content/src/flooreffects.ts`, `packages/content/src/floorfx.ts`, `packages/content/src/muse.en.ts`, `packages/content/src/potionhit.ts`, `packages/content/src/shk.ts`
 - `breaktest()`: `packages/content/src/material.ts`
 - `check_shop_obj()`: `packages/content/src/shk.ts`
 - `dofire()`: `packages/content/src/fire.ts`
 - `dothrow()`: `packages/content/src/dothrow.ts`
+- `find_launcher()`: `packages/content/src/fire.ts`
 - `gem_accept()`: `packages/content/src/unicorn.ts`
 - `hero_breaks()`: `packages/content/src/dokick.ts`, `packages/content/src/dothrow.ts`
 - `hitfloor()`: `packages/content/src/dothrow.ts`
@@ -1736,7 +1739,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `hurtle_step()`: `packages/content/src/jump.ts`
 - `mhurtle()`: `packages/content/src/mhurtle.ts`
 - `multishot_class_bonus()`: `packages/content/src/dothrow.ts`
-- `ok_to_throw()`: `packages/content/src/dothrow.ts`
+- `ok_to_throw()`: `packages/content/src/dothrow.ts`, `packages/content/src/fire.ts`
 - `omon_adj()`: `packages/content/src/mthrowu.ts`
 - `should_mulch_missile()`: `packages/content/src/mthrowu.ts`
 - `thitmonst()`: `packages/content/src/dothrow.ts`, `packages/content/src/unicorn.ts`

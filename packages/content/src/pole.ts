@@ -370,3 +370,22 @@ export const poleAction: ActionDef = {
 /** Whether `e` is the hero's wielded polearm or lance (for `f`). */
 export const wieldedPole = (ctx: Ctx, e: Entity): boolean =>
   uwep(ctx)?.id === e.id && isPole(ctx.defs.object(e.def));
+
+/**
+ * Whether the wielded polearm has something to hit: the one target in reach, or the monster hit
+ * last while still in reach and sensed (fire assist applies the pole then). ref: src/apply.c
+ * could_pole_mon()
+ */
+export function couldPoleMon(ctx: Ctx): boolean {
+  const w = uwep(ctx);
+  if (!w || !isPole(ctx.defs.object(w.def))) return false;
+  const level = getLevel(ctx.state);
+  const range = polearmRange(ctx);
+  if (findPoleableMon(ctx, level, range)) return true;
+  const hid = poleState(ctx.state).poleHitmon;
+  const hitm = hid !== undefined ? ctx.state.entities[String(hid)] : undefined;
+  const hp = hitm?.c.pos;
+  if (!hitm?.c.monster || hp?.level !== level.id || !canSpotMon(ctx, hitm)) return false;
+  const d = distu(ctx, hp.x, hp.y);
+  return d <= range.max && d >= range.min;
+}

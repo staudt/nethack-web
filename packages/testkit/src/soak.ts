@@ -760,6 +760,8 @@ export function soak(mods: readonly Mod[], opts: SoakOptions): SoakResult {
           !isMod(o.action, 'nh:swap_weapon') &&
           // the quiver (m33) is readied for firing, which the bot does per item
           !isMod(o.action, 'nh:ready') &&
+          // `f` on herself (m33 step 6): the bot fires per item in its own branch above
+          !isMod(o.action, 'nh:fire') &&
           // the bot does not fight with two weapons (it would move the golden run)
           !isMod(o.action, 'nh:twoweapon') &&
           !isMod(o.action, 'nh:enhance') &&

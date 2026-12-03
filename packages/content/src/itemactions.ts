@@ -1519,6 +1519,10 @@ function wielding(ctx: Ctx, wep: Entity): number {
   return result;
 }
 
+/** dowield() on the carried item `id` (fire assist's queued `w`). ref: src/wield.c dowield() */
+export const dowield = (ctx: Ctx, id: EntityId): number =>
+  wield.perform(ctx, { type: 'mod', action: 'nh:wield', args: { item: id } });
+
 /** ref: src/invent.c invlet_basic */
 const INVLET_BASIC = 52;
 
@@ -1620,7 +1624,7 @@ function readyWeapon(ctx: Ctx, wep: Entity | null): number {
  * (setuswapwep() -> setworn()), so 5.0's closing `if (u.twoweap && !can_twoweapon())` never
  * applies.
  */
-function swapWeapons(ctx: Ctx): number {
+export function swapWeapons(ctx: Ctx): number {
   const oldwep = wielded(ctx);
   if (oldwep && welded(ctx, oldwep)) {
     weldMsg(ctx, oldwep);
@@ -1757,7 +1761,7 @@ const unwieldAction: ActionDef = {
  * stones) and ready_ok()'s other suggestion (coins). C's getobj() lets anything be typed (a
  * ring "in quiver pouch"); the port lists only these.
  */
-function readyCandidate(ctx: Ctx, e: Entity): boolean {
+export function readyCandidate(ctx: Ctx, e: Entity): boolean {
   const cls = defOf(ctx, e).class;
   return cls === 'weapon' || cls === 'gem' || cls === 'coin';
 }
@@ -1798,11 +1802,12 @@ const canSplit = (ctx: Ctx, obj: Entity): boolean =>
 
 /**
  * Readies `obj`: the quivered stack is "already readied"; worn things cannot be; the wielded
- * weapon and the alternate one ask first (splitting off all but one, or all of them). Without
- * C's getobj() count, a part of another stack cannot be readied. ref: src/wield.c
- * doquiver_core() with "ready"
+ * weapon and the alternate one ask first (splitting off all but one, or all of them), the
+ * questions answered by `handler` (`nh:ready`, or `nh:fire` for dofire()'s "fire" verb, which
+ * goes on to fire) through readyAnswer(). Without C's getobj() count, a part of another stack
+ * cannot be readied. ref: src/wield.c doquiver_core()
  */
-function readyItem(ctx: Ctx, obj: Entity): number {
+export function readyItem(ctx: Ctx, obj: Entity, handler: DefId = 'nh:ready'): number {
   const it = obj.c.item;
   if (!it) return 0;
   if (isQuiver(ctx.state, obj)) {
@@ -1810,7 +1815,8 @@ function readyItem(ctx: Ctx, obj: Entity): number {
     return 0;
   }
   if (it.equipped !== null && it.equipped !== 'weapon') {
-    ctx.emit({ type: 'msg', key: 'ready.cannot' });
+    // "You cannot {ready|fire} that!"
+    ctx.emit({ type: 'msg', key: handler === 'nh:ready' ? 'ready.cannot' : 'dofire.cannot' });
     return 0;
   }
   const item = xnameOf(ctx.state, ctx.defs, obj);
@@ -1823,30 +1829,36 @@ function readyItem(ctx: Ctx, obj: Entity): number {
     }
     // offer to split stack if wielding more than 1
     if (canSplit(ctx, obj))
-      askYnq(ctx, 'ready-split', 'ready.wielding_split', 'nh:ready', obj, {
+      askYnq(ctx, 'ready-split', 'ready.wielding_split', handler, obj, {
         n: it.quantity,
         item,
         m: it.quantity - 1,
       });
-    else askYnq(ctx, 'ready-all', `ready.wielding_${pl}`, 'nh:ready', obj);
+    else askYnq(ctx, 'ready-all', `ready.wielding_${pl}`, handler, obj);
     return 0;
   }
   if (swapWep(ctx)?.id === obj.id) {
     const two = uTwoweap(ctx.state);
     if (canSplit(ctx, obj))
-      askYnq(ctx, 'ready-split', two ? 'ready.dual_split' : 'ready.alt_split', 'nh:ready', obj, {
+      askYnq(ctx, 'ready-split', two ? 'ready.dual_split' : 'ready.alt_split', handler, obj, {
         n: it.quantity,
         item,
         m: it.quantity - 1,
       });
-    else askYnq(ctx, 'ready-all', `ready.${two ? 'second' : 'alt'}_${pl}`, 'nh:ready', obj);
+    else askYnq(ctx, 'ready-all', `ready.${two ? 'second' : 'alt'}_${pl}`, handler, obj);
     return 0;
   }
   return quivering(ctx, obj, false, false);
 }
 
 /** The answers to readyItem()'s questions about the wielded or alternate weapon. */
-function readyAnswer(ctx: Ctx, value: Json, step: string, obj: Entity): number {
+export function readyAnswer(
+  ctx: Ctx,
+  value: Json,
+  step: string,
+  obj: Entity,
+  handler: DefId = 'nh:ready',
+): number {
   const it = obj.c.item;
   if (!it) return 0;
   const wasTwoweap = uTwoweap(ctx.state);
@@ -1857,7 +1869,7 @@ function readyAnswer(ctx: Ctx, value: Json, step: string, obj: Entity): number {
     // leave 1 (alt-)wielded, split rest off and put into quiver
     if (value === true)
       return quivering(ctx, finishSplitting(ctx, obj, it.quantity - 1), false, wasTwoweap);
-    askYnq(ctx, 'ready-all', 'ready.all_instead', 'nh:ready', obj);
+    askYnq(ctx, 'ready-all', 'ready.all_instead', handler, obj);
     return 0;
   }
   if (value !== true) {

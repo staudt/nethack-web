@@ -90,3 +90,19 @@ export function throwingWeapon(def: ObjectDef): boolean {
     def.id === 'nh:aklys'
   );
 }
+
+/** ref: include/obj.h is_launcher() */
+export const isLauncher = (def: ObjectDef): boolean => def.weapon?.role === 'launcher';
+/** ref: include/obj.h is_ammo(): arrows, bolts and sling stones */
+export const isAmmo = (def: ObjectDef): boolean => def.weapon?.role === 'ammo';
+/** ref: include/obj.h is_missile(): darts */
+export const isMissile = (def: ObjectDef): boolean => def.weapon?.role === 'missile';
+/** ref: include/obj.h matching_launcher(): the launcher shoots ammo of its own skill */
+export const matchingLauncher = (ammo: ObjectDef, launcher: ObjectDef | null): boolean =>
+  launcher !== null &&
+  isLauncher(launcher) &&
+  ammo.weapon !== undefined &&
+  launcher.weapon?.skill === ammo.weapon.skill;
+/** ref: include/obj.h ammo_and_launcher() */
+export const ammoAndLauncher = (ammo: ObjectDef, launcher: ObjectDef | null): boolean =>
+  isAmmo(ammo) && matchingLauncher(ammo, launcher);

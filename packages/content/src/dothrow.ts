@@ -1119,7 +1119,7 @@ export const DIRECTION_OPTIONS: PromptOption[] = DIR_LIST.map((d) => ({
  * incapable of throwing or shooting anything." / "You can't throw or shoot without hands." (no
  * time). ref: src/dothrow.c ok_to_throw()
  */
-function okToThrow(ctx: Ctx, noisy: boolean): boolean {
+export function okToThrow(ctx: Ctx, noisy: boolean): boolean {
   const form = heroForm(ctx);
   if (!form) return true;
   const key = notake(form) ? 'throw.notake' : nohands(form) ? 'throw.nohands' : null;

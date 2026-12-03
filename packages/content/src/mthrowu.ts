@@ -55,6 +55,7 @@ import { calcCapacity, findAc, findMac } from './stats';
 import { monNam } from './perception';
 import { luckOf, uState } from './luck';
 import { HARD_GEMS } from './gem';
+import { ammoAndLauncher, isAmmo, isLauncher, isMissile, matchingLauncher } from './quiver';
 import { greatestErosion } from './material';
 import { buzzFrom, type Ray } from './buzz';
 import { canBlnd } from './adtyping';
@@ -99,21 +100,9 @@ const distmin = (ax: number, ay: number, bx: number, by: number): number =>
 // ---------------------------------------------------------------------------------------------
 // classifying objects
 
-/** ref: include/obj.h is_launcher() */
-export const isLauncher = (def: ObjectDef): boolean => def.weapon?.role === 'launcher';
-/** ref: include/obj.h is_ammo(): arrows, bolts and sling stones */
-export const isAmmo = (def: ObjectDef): boolean => def.weapon?.role === 'ammo';
-/** ref: include/obj.h is_missile(): darts */
-export const isMissile = (def: ObjectDef): boolean => def.weapon?.role === 'missile';
-/** ref: include/obj.h matching_launcher(): the launcher shoots ammo of its own skill */
-export const matchingLauncher = (ammo: ObjectDef, launcher: ObjectDef | null): boolean =>
-  launcher !== null &&
-  isLauncher(launcher) &&
-  ammo.weapon !== undefined &&
-  launcher.weapon?.skill === ammo.weapon.skill;
-/** ref: include/obj.h ammo_and_launcher() */
-export const ammoAndLauncher = (ammo: ObjectDef, launcher: ObjectDef | null): boolean =>
-  isAmmo(ammo) && matchingLauncher(ammo, launcher);
+// is_launcher(), is_ammo(), is_missile(), matching_launcher(), ammo_and_launcher() live in the
+// leaf quiver.ts (wish.ts's autoquiver needs them without this module's imports)
+export { ammoAndLauncher, isAmmo, isLauncher, isMissile, matchingLauncher };
 
 /** ref: include/mondata.h MZ_TINY 0 .. MZ_HUGE 4, MZ_GIGANTIC 7 */
 const SIZE: Record<MonsterDef['size'], number> = {

@@ -11,7 +11,6 @@ const PICK_KEYS: [string, string][] = [
   ['q', 'nh:quaff'],
   ['r', 'nh:read'],
   ['t', 'nh:throw'],
-  ['f', 'nh:fire'],
   ['z', 'nh:zap'],
   ['a', 'nh:apply'],
   ['P', 'nh:puton'],
@@ -39,6 +38,8 @@ const SELF_KEYS: [string, string][] = [
   ['+', 'nh:spells'],
   ['Z', 'nh:cast'],
   ['x', 'nh:swap_weapon'],
+  // #fire: the quiver (5.0's dofire(): autoquiver, fire assist, else what to fire)
+  ['f', 'nh:fire'],
   // #quiver: what to ready, as a menu (Q)
   ['Q', 'nh:ready'],
   ['X', 'nh:twoweapon'],

@@ -102,7 +102,7 @@ test('binds swap, kick and fire', () => {
   vanillaKeys.register({ bindKey: (k: string, c: UiCommand) => void (bound[k] = c) } as ClientApi);
   expect(bound['x']).toEqual({ type: 'ui', id: 'self:nh:swap_weapon' });
   expect(bound['Ctrl+d']).toEqual({ type: 'ui', id: 'self:nh:kick' });
-  expect(bound['f']).toEqual({ type: 'ui', id: 'pick:nh:fire' });
+  expect(bound['f']).toEqual({ type: 'ui', id: 'self:nh:fire' });
 });
 
 test('extended commands run the self offer if offered, else nothing', async () => {

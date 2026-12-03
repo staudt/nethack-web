@@ -2,7 +2,9 @@
 // ref: src/zap.c makewish(), src/objnam.c readobjnam() (the creation half), src/invent.c
 // hold_another_object(). The parse is objnam_read.ts readobjnam().
 import { SLIME_MOLD, currentFruit } from './fruit';
-import { pickupBurden } from './opt';
+import { OPT, optBool, pickupBurden } from './opt';
+import { ammoAndLauncher, isMissile, setuqwep, uquiver } from './quiver';
+import { swapWep } from './wield';
 import { bumpConduct } from './conduct';
 import { GUARDIAN_GENUS } from './questtab';
 import { AMULET_OF_YENDOR, BELL_OF_OPENING, uHave } from './uhave';
@@ -17,10 +19,12 @@ import {
   contents,
   getLevel,
   getPlayer,
+  inventoryOf,
   isPlainFloor,
   type ActionDef,
   type Ctx,
   type DefId,
+  type Entity,
   type EntityId,
   type Json,
   type ModApi,
@@ -448,6 +452,20 @@ export function holdAnotherObject(
     const pos = getPlayer(ctx.state).c.pos;
     if (pos) placeOnFloor(ctx, drop, pos.level, pos.x, pos.y);
     return null;
+  }
+  // autoquiver: a missile, or ammo for the wielded or alternate launcher, fills an empty quiver
+  // (ref: hold_another_object() `flags.autoquiver && !uquiver && !obj->owornmask`)
+  if (
+    optBool(ctx, OPT.autoquiver) &&
+    !uquiver(ctx) &&
+    st.c.item.equipped === null &&
+    swapWep(ctx)?.id !== st.id
+  ) {
+    const odef = ctx.defs.object(st.def);
+    const launcher = (e: Entity | null): boolean =>
+      e !== null && ammoAndLauncher(odef, ctx.defs.object(e.def));
+    const uw = inventoryOf(ctx.state, hero).find((o) => o.c.item?.equipped === 'weapon') ?? null;
+    if (isMissile(odef) || launcher(uw) || launcher(swapWep(ctx))) setuqwep(ctx, st.id);
   }
   prinv(ctx, st, oquan, holdMsg);
   encumberMsg(ctx);
