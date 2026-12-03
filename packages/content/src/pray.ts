@@ -6,6 +6,8 @@
 // The hero prays to her own god (her pantheon's, align.ts) unless she stands on an altar: then
 // she prays to the altar's god (p_aligntyp), with the cross-aligned, water and Moloch branches.
 import { bumpConduct } from './conduct';
+import { punished } from './ballstate';
+import { punish, unpunish } from './ball';
 import { setUcreamed } from './creamed';
 import { deaf, deafTimeout, makeDeaf } from './deaf';
 import { youHear } from './hear';
@@ -116,6 +118,7 @@ const TROUBLE_LYCANTHROPE = 6;
 const TROUBLE_COLLAPSING = 5;
 const TROUBLE_CURSED_LEVITATION = 3;
 const TROUBLE_UNUSEABLE_HANDS = 2;
+const TROUBLE_PUNISHED = -1;
 const TROUBLE_FUMBLING = -2;
 const TROUBLE_CURSED_ITEMS = -3;
 const TROUBLE_SADDLE = -4;
@@ -230,7 +233,8 @@ const EXT_ENCUMBER = 4;
 
 /**
  * The hero's worst trouble: positive major, negative minor, 0 none. ref: src/pray.c in_trouble()
- * Not ported (they cannot happen): lava, walls, blindfolds, punishment.
+ * Not ported (they cannot happen): lava, walls, blindfolds; the buried ball (TT_BURIEDBALL: m35
+ * step 4).
  */
 export function inTrouble(ctx: Ctx): number {
   const h = hero(ctx);
@@ -250,6 +254,7 @@ export function inTrouble(ctx: Ctx): number {
   if (cursedLevitation(ctx)) return TROUBLE_CURSED_LEVITATION;
   if (!freehand(ctx) && weldedWeapon(ctx)) return TROUBLE_UNUSEABLE_HANDS;
   // minor troubles
+  if (punished(ctx.state)) return TROUBLE_PUNISHED;
   if (cursedFumbling(ctx)) return TROUBLE_FUMBLING;
   if (worstCursedItem(ctx)) return TROUBLE_CURSED_ITEMS;
   // can't voluntarily dismount from a cursed saddle
@@ -431,6 +436,10 @@ function fixWorstTrouble(ctx: Ctx, trouble: number): void {
       }
       break;
     }
+    case TROUBLE_PUNISHED:
+      say(ctx, 'punish.chain_disappears');
+      unpunish(ctx);
+      break;
     case TROUBLE_CURSED_LEVITATION:
     case TROUBLE_FUMBLING: {
       const o = trouble === TROUBLE_FUMBLING ? cursedFumbling(ctx) : cursedLevitation(ctx);
@@ -638,7 +647,7 @@ export function desecrateAltar(ctx: Ctx, highaltar: boolean, altaralign: number)
   godZapsYou(ctx, altaralign);
 }
 
-/** ref: src/pray.c angrygods() (no punishment: no ball and chain) */
+/** ref: src/pray.c angrygods() */
 export function angrygods(ctx: Ctx, god: number): void {
   // in Gehennom Moloch answers
   const respGod = inHell(ctx.state) ? A_NONE : god;
@@ -650,7 +659,10 @@ export function angrygods(ctx: Ctx, god: number): void {
       ? Math.trunc(u.alignRecord / 2) + (luck > 0 ? -Math.trunc(luck / 3) : -luck)
       : 3 * u.ugangr + (luck > 0 || u.alignRecord >= STRIDENT ? -Math.trunc(luck / 3) : -luck);
   maxanger = Math.max(1, Math.min(15, maxanger));
-  switch (ctx.rng.rn2(maxanger)) {
+  let roll = ctx.rng.rn2(maxanger);
+  // case 6 falls through to 4 and 5 when she is already punished
+  if (roll === 6 && punished(ctx.state)) roll = 4;
+  switch (roll) {
     case 0:
     case 1:
       say(ctx, 'pray.feel_god', {
@@ -666,7 +678,10 @@ export function angrygods(ctx: Ctx, god: number): void {
       adjattrib(ctx, 'wis', -1, false);
       losexp(ctx, null);
       break;
-    case 6: // punish(): no ball and chain, so as 4 and 5
+    case 6:
+      godvoice(ctx, respGod, 'pray.angered'); // gods_angry()
+      punish(ctx, null);
+      break;
     case 4:
     case 5:
       godvoice(ctx, respGod, 'pray.angered');

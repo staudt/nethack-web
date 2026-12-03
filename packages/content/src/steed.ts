@@ -118,6 +118,7 @@ import { canseemon, mintrap, rlocMon, rlocTo, teleds } from './trap';
 import { floatDown } from './levitation';
 import { encumberMsg } from './itemactions';
 import { mhe, mhis, pronounGender, SELF } from './pronoun';
+import { punished } from './ballstate';
 
 export const RIDE_ID = 'nh:ride';
 
@@ -221,7 +222,7 @@ function slipKiller(ctx: Ctx, mon: Entity): string {
  * already riding; hallucinating ("Maybe you should find a designated driver."); her wounded legs;
  * a form that won't fit on a saddle; Stressed or worse; "I see nobody there." (blind without
  * telepathy, a hidden or disguised monster); a long worm's tail; swallowed, held or trapped ("You
- * are stuck here for now.") or a move she could not make ("You are unable to swing your leg
+ * are stuck here for now.") or punished or a move she could not make ("You are unable to swing your leg
  * over."); not saddled; touching a cockatrice; not tame or a minion ("I think the pony would
  * mind."); a trapped steed; a non-Knight's mount costs a point of tameness ("The pony
  * resists!"); under water on a non-swimmer; a creature she cannot ride; levitating without control
@@ -287,8 +288,9 @@ export function mountSteed(
   }
   const level = getLevel(ctx.state, hp.level);
   const held = uswallow(ctx) !== null || ustuck(ctx) !== null || utrap(ctx) !== null;
-  if (held || !testMove(ctx, level, hp, mp)) {
-    say(ctx, held ? 'steed.stuck_here' : 'steed.cant_swing_leg');
+  const chained = punished(ctx.state);
+  if (held || chained || !testMove(ctx, level, hp, mp)) {
+    say(ctx, chained || !held ? 'steed.cant_swing_leg' : 'steed.stuck_here');
     return false;
   }
   // Is this a valid monster?

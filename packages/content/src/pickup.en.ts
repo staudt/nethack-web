@@ -31,6 +31,7 @@ export const pickupMessagesEn: Record<string, string> = {
   'loot.put_in_what': 'Put in what?',
   'loot.nothing_in': "You don't have anything to put in.",
   'loot.nothing_else_in': "You don't have anything else to put in.",
+  'loot.kidding': 'You must be kidding.',
   'loot.topological': 'That would be an interesting topological exercise.',
   'loot.wearing': 'You cannot stash something you are wearing.',
   'loot.loadstone': "The stone won't leave your person.",

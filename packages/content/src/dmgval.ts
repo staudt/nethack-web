@@ -1,6 +1,7 @@
 // Weapon damage. ref: src/weapon.c dmgval()
 import type { Entity, MonsterDef, ObjectDef, Rng } from '@nh/core';
 import { artiOf } from './artistate';
+import { WT_IRON_BALL_INCR } from './ballstate';
 import { greatestErosion } from './material';
 import { hatesBlessings, hatesSilver, isBig } from './mondata';
 
@@ -79,6 +80,8 @@ export interface DmgvalTarget {
   artiDbon?: (tmp: number) => number;
   /** hates_light(): a gremlin takes `rnd(8)` more from a shining artifact (Sunsword) */
   hatesLight?: boolean;
+  /** a heavy iron ball's own weight (obj->owt, ballstate.ts ballOwt()): "very heavy" adds more */
+  owt?: number;
 }
 
 /**
@@ -98,6 +101,7 @@ export function dmgval(
   mon: MonsterDef,
   vampshifter = false,
   artiDbon?: (tmp: number) => number,
+  owt?: number,
 ): number {
   const silver = vampshifter || hatesSilver(mon);
   return dmgvalSized(rng, item, def, isBig(mon), silver, mon.id === 'nh:wood_golem', {
@@ -105,6 +109,7 @@ export function dmgval(
     blessHater: vampshifter || hatesBlessings(mon),
     hatesLight: mon.id === 'nh:gremlin',
     ...(artiDbon ? { artiDbon } : {}),
+    ...(owt !== undefined ? { owt } : {}),
   });
 }
 
@@ -140,11 +145,15 @@ export function dmgvalSized(
     if (tmp < 0) tmp = 0;
   } else if (def.class === 'ball' || def.class === 'chain') {
     // objects.h HEAVY_IRON_BALL: oc_wsdam = oc_wldam = 25; IRON_CHAIN: 4, and +1 both l & s.
-    // Not Is_weapon, so no enchantment. The "very heavy" ball's rnd(4 * wt) comes with its
-    // per-instance weight (m35 step 2).
+    // Not Is_weapon, so no enchantment.
     tmp = rng.rnd(def.class === 'ball' ? 25 : 4) + dmgvalExtra(rng, def.id, big);
   }
   if (target.shade === true && !shadeGlare(def, item)) tmp = 0;
+  // "very heavy iron ball"; weight increase is in increments
+  if (def.class === 'ball' && tmp > 0 && target.owt !== undefined && target.owt > def.weight) {
+    tmp += rng.rnd(4 * Math.trunc((target.owt - def.weight) / WT_IRON_BALL_INCR));
+    if (tmp > 25) tmp = 25; // objects[].oc_wldam
+  }
   // weapon vs. monster type damage bonuses (weapons, weptools, gems, the ball and the chain)
   if (w || def.class === 'gem' || def.class === 'ball' || def.class === 'chain') {
     let bonus = 0;

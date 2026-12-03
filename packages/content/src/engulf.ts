@@ -22,6 +22,7 @@ import { monNam } from './perception';
 import { T } from './terrain';
 import { isMtrapped } from './trapstate';
 import { heroForm } from './upoly';
+import { bcUnplaced, placebcLate } from './ballstate';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -71,11 +72,16 @@ export function engulfTarget(ctx: Ctx, magr: Entity, mdef: Entity | 'hero'): boo
 
 /**
  * Lets go of the hero: no longer stuck to or inside `mon`, and a holder or engulfer waits a turn
- * or two before grabbing again. ref: src/mon.c unstuck() (she already stands on its square)
+ * or two before grabbing again; the unplaced ball and chain are placed. ref: src/mon.c unstuck()
+ * (she already stands on its square)
  */
 export function unstuck(ctx: Ctx, mon: Entity): void {
   if (ustuck(ctx) !== mon.id) return;
+  const swallowed = uswallow(ctx) !== null;
   setUstuck(ctx, null);
+  // `if (Punished && uchain->where != OBJ_FLOOR) placebc()`: a ball and chain that came while
+  // she was inside come down at her feet
+  if (swallowed && bcUnplaced(ctx.state)) placebcLate(ctx);
   const pa = ctx.defs.monster(mon.def);
   if (
     !mspecUsed(ctx, mon.id) &&

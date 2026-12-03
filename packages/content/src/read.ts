@@ -71,6 +71,8 @@ import { wakeNearto } from './noise';
 import { wakeup } from './peaceful';
 import { canSpotMon, monNam, yMonnam } from './perception';
 import { uSteed } from './steedstate';
+import { punished } from './ballstate';
+import { punish, unpunish } from './ball';
 import { mapInvisible, monInvisible } from './invis';
 import { sokobanGuilt } from './sokoban';
 import { erosionMatters, hardHelmet, isWeaponOrWeptool } from './material';
@@ -519,7 +521,8 @@ function seffectEnchantArmor(ctx: Ctx, scroll: Entity, wasKnown: boolean): boole
 /**
  * ref: src/read.c seffect_remove_curse(). A confused reader randomly blesses or curses
  * (blessorcurse(obj, 2)) instead and forgets those items' states. Loadstones count as worn.
- * The steed's saddle counts as hers. Not ported: leashes, punishment. Returns whether the scroll
+ * The steed's saddle counts as hers; unconfused, it frees her from punishment (even cursed). Not
+ * ported: leashes, the buried ball (m35 step 4). Returns whether the scroll
  * type becomes known.
  */
 function seffectRemoveCurse(ctx: Ctx, scroll: Entity): boolean {
@@ -552,6 +555,7 @@ export function removeCurse(ctx: Ctx, buc: Buc, confused: boolean, scroll: Entit
   );
   if (buc === 'cursed') {
     msg(ctx, 'remove_curse.disintegrates');
+    if (punished(ctx.state) && !confused) unpunish(ctx); // (outside C's else, as below)
     return false;
   }
   let learned = false;
@@ -611,6 +615,7 @@ export function removeCurse(ctx: Ctx, buc: Buc, confused: boolean, scroll: Entit
       } else sit.known.buc = false;
     }
   }
+  if (punished(ctx.state) && !confused) unpunish(ctx);
   return learned;
 }
 
@@ -962,7 +967,10 @@ function readScroll(ctx: Ctx, _user: EntityId, itemId: EntityId): void {
       known = seffectEarth(ctx, scroll, confused);
       break;
     case 'nh:scroll_of_punishment':
-      // seffect_punishment(): the ball and chain come in m35 step 2 (read.c punish())
+      // ref: seffect_punishment(): known; confused or blessed, "You feel guilty."
+      known = true;
+      if (confused || it.buc === 'blessed') msg(ctx, 'punish.guilty');
+      else punish(ctx, scroll);
       break;
     case 'nh:scroll_of_blank_paper':
       // ref: seffect_blank_paper(); the scroll is not used up

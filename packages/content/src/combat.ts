@@ -155,6 +155,7 @@ import { deaths } from './vanquished';
 import { specAbon, specDbon } from './artifact';
 import { artifactHitHook as artifactHit } from './artihook';
 import { isArt, isQuestArtifact, uWieldArt } from './artistate';
+import { ballOwt } from './ballstate';
 import { XDIR, YDIR, xytodir } from './trapstate';
 import { unmapInvisible } from './invis';
 import { setU } from './luck';
@@ -1166,7 +1167,15 @@ export function knownHitum(
     weapon.def.class === 'chain'
   ) {
     // hmon_hitmon_misc_obj() BOULDER (1d20), HEAVY_IRON_BALL (1d25), IRON_CHAIN (1d4+1)
-    dmg = dmgval(ctx.rng, weapon.item, weapon.def, def, isVampshifter(ctx, target));
+    dmg = dmgval(
+      ctx.rng,
+      weapon.item,
+      weapon.def,
+      def,
+      isVampshifter(ctx, target),
+      undefined,
+      weapon.def.class === 'ball' ? ballOwt(ctx.state, weapon.item, weapon.def.weight) : undefined,
+    );
   } else if (weapon.item.def === EGG) {
     // hmon_hitmon_misc_obj() EGG: nominal physical damage, no bonus, the message always given;
     // a cockatrice egg stones the monster and hmon() returns

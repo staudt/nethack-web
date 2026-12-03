@@ -110,6 +110,7 @@ import {
   type SellState,
 } from './shk';
 import { impactDisturbsZombies } from './zombify';
+import { isUchain } from './ballstate';
 
 // ---------------------------------------------------------------------------------------------
 // helpers
@@ -469,7 +470,10 @@ function checkHere(ctx: Ctx, pickedSome: boolean): void {
   if (!pos) return;
   const flags: LookFlags = { pickedSome };
   if (optBool(ctx, OPT.mentionDecor) && describeDecor(ctx)) flags.skipFeature = true;
-  const ct = itemsAt(ctx.defs, ctx.state, pos.level, pos.x, pos.y).length;
+  // count the objects here (not the attached chain)
+  const ct = itemsAt(ctx.defs, ctx.state, pos.level, pos.x, pos.y).filter(
+    (o) => !isUchain(ctx.state, o.id),
+  ).length;
   if (ct > 0) {
     // `if (svc.context.run) nomul(0)`: a counted walk (multi, no run) goes on over objects
     if (ctx.multi() === 0 || contextRun(ctx) !== 0) ctx.interrupt();
@@ -554,7 +558,10 @@ export function lookHere(ctx: Ctx, nopick = false): void {
   if (run !== 0) ctx.interrupt();
   // calculate 'costly' just once for a given autopickup operation
   const costly = costlySpot(ctx, pos.x, pos.y);
-  const ids = here.filter((o) => autopickTestobj(ctx, o, costly)).map((o) => o.id);
+  // (pickup_object() leaves the attached chain silently)
+  const ids = here
+    .filter((o) => !isUchain(ctx.state, o.id) && autopickTestobj(ctx, o, costly))
+    .map((o) => o.id);
   let picked = 0;
   if (ids.length > 0) {
     const data: PickData = { stage: 'menu', ids, enc: 0, picked: 0, auto: true };
@@ -729,6 +736,8 @@ function pickupObject(ctx: Ctx, obj: Entity, data: PickData): PickResult {
   const id = state.playerId;
   const def = defOf(ctx, obj);
 
+  // ref: pickup_object(): "do not pick up attached chain"
+  if (isUchain(state, obj.id)) return 'none';
   let qq = data.qq;
   if (qq === undefined) {
     // ref: pickup_object(): an artifact that will not be touched stays (maybe blasting her)
@@ -889,9 +898,14 @@ function pickupLoop(ctx: Ctx, data: PickData): number {
   return data.picked > 0 || data.tried ? NORMAL_SPEED : 0;
 }
 
+/** The objects she could pick up here: all but the attached chain (pickup.c all_but_uchain()). */
 function floorHere(ctx: Ctx): Entity[] {
   const pos = hero(ctx).c.pos;
-  return pos ? itemsAt(ctx.defs, ctx.state, pos.level, pos.x, pos.y) : [];
+  return pos
+    ? itemsAt(ctx.defs, ctx.state, pos.level, pos.x, pos.y).filter(
+        (o) => !isUchain(ctx.state, o.id),
+      )
+    : [];
 }
 
 /**

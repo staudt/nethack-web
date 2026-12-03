@@ -48,6 +48,7 @@ import { makesingular } from './singular';
 
 const AKLYS = 'nh:aklys';
 import { LEASH, leashMon } from './leashstate';
+import { ballOwt, isUball, isUchain } from './ballstate';
 import { artiOf, bareArtifactName, undiscoveredArtifact } from './artistate';
 
 /**
@@ -71,6 +72,9 @@ function xname(
   if (it?.name && objIsPname(state, defs, item))
     return { key: 'obj.pname', params: { name: `=${it.name.replace(/^the /i, '')}` } };
   let name = xnameBase(state, defs, def, item);
+  // ref: xname() BALL_CLASS: "very heavy iron ball" once it got heavier than oc_weight
+  if (def.class === 'ball' && ballOwt(state, item, def.weight) > def.weight)
+    name = { key: 'obj.very_heavy', params: { name } };
   // ref: xname() WEAPON_CLASS: "poisoned " first (`is_poisonable(obj) && obj->opoisoned`);
   // doname() moves it before the erosion words, docall_xname() and killer_xname() drop it
   if (!noPoison && def.class === 'weapon' && isPoisoned(state, item))
@@ -458,6 +462,10 @@ export function doname(
     def.class === 'chain'
   )
     params.erosion = erosionWords(state, defs, item);
+  // ref: doname_base() BALL_CLASS / CHAIN_CLASS: W_BALL " (chained to you)", W_CHAIN
+  // " (attached to you)"
+  if (isUball(state, item.id)) params.charges = { key: 'obj.chained_to_you' };
+  else if (isUchain(state, item.id)) params.charges = { key: 'obj.attached_to_you' };
   // ref: doname_base() WEAPON_CLASS: "poisoned " before the erosion words (xname()'s, moved);
   // not for a fully identified Grimtooth, whose xname() is its name alone
   if (

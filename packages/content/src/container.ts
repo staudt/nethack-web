@@ -90,6 +90,7 @@ import {
   type SellOffer,
   type SellState,
 } from './shk';
+import { isBallOrChain } from './ballstate';
 
 export const LOOT_ID: DefId = 'nh:loot';
 
@@ -222,6 +223,10 @@ export function addToContainer(ctx: Ctx, box: Entity, obj: Entity): void {
 function inContainer(ctx: Ctx, box: Entity, obj: Entity, data: LootData): -1 | 0 | 1 | 'ask' {
   const it = obj.c.item;
   if (!it) return 0;
+  if (isBallOrChain(ctx.state, obj.id)) {
+    say(ctx, 'loot.kidding');
+    return 0;
+  }
   if (obj.id === box.id) {
     say(ctx, 'loot.topological');
     return 0;

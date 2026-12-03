@@ -16,6 +16,7 @@
 // from_what() is wizard-mode only in C and is not ported.
 import { isNudist } from './roleplay';
 import { deaf } from './deaf';
+import { uball } from './ballstate';
 import { isStoned } from './stonestate';
 import { isSlimed } from './slimestate';
 import { resistsDrliHero } from './exper';
@@ -208,6 +209,13 @@ export function statusEnlightenment(ctx: Ctx, magic: boolean): Msg[] {
     are(`blind.${how}`);
   }
   if (deaf(ctx.state)) are('deaf');
+  // external troubles, more or less: "You are chained to a heavy iron ball."
+  const ball = uball(ctx.state);
+  if (ball) {
+    line('enl.you_are', {
+      what: { key: 'enl.chained_to', params: { item: `@${ctx.defs.object(ball.def).nameKey}` } },
+    });
+  }
   if (utrap(ctx)) {
     // trap_predicament(): TT_BEARTRAP or TT_PIT
     const p = h.c.pos;

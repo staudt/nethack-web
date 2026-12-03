@@ -364,9 +364,11 @@ export function checkInvariants(
     else seen.set(key, id);
   }
 
-  // Items: exactly one place (floor, carrier, container or buried), a living carrier, unique
-  // inventory letters per carrier.
+  // Items: exactly one place (floor, carrier, container or buried; or, for her ball and chain
+  // while unplaced, the punishment record), a living carrier, unique inventory letters per
+  // carrier.
   const buried = buriedPlaces(state, errs);
+  const unplacedBc = checkPunish(state, errs);
   const letters = new Map<string, number>();
   for (const id of ids) {
     const e = state.entities[String(id)];
@@ -380,7 +382,8 @@ export function checkInvariants(
       Number(e.c.pos !== undefined) +
       Number(item.carriedBy !== null) +
       Number(item.containedIn !== undefined) +
-      Number(buried.has(id));
+      Number(buried.has(id)) +
+      Number(unplacedBc.has(id));
     if (places !== 1)
       errs.push(
         `item ${id}: must be in exactly one place: on the floor, carried, in a container or buried`,
@@ -787,6 +790,44 @@ function checkFleeing(state: GameState, errs: string[]): void {
     if (typeof v !== 'number' || !Number.isInteger(v) || v < 0)
       errs.push(`mflee: monster ${k} has flee time ${String(v)}`);
   }
+}
+
+/**
+ * Her ball and chain (m35, content's `modData.nh.punish = { ball, chain }`, C's uball/uchain):
+ * two existing items, a heavy iron ball and an iron chain; the chain is never carried or in a
+ * container, the ball never in a container. With no square and no carrier (C's OBJ_FREE: she is
+ * swallowed or between levels) the record is their place: the chain unplaced, and the ball too
+ * unless she carries it. Returns the ids whose place is the record.
+ */
+function checkPunish(state: GameState, errs: string[]): Set<number> {
+  const out = new Set<number>();
+  const raw = nhTable(state)['punish'];
+  if (raw === undefined) return out;
+  const p = raw as { ball?: unknown; chain?: unknown };
+  if (typeof p.ball !== 'number' || typeof p.chain !== 'number') {
+    errs.push('modData.nh.punish has no ball and chain ids');
+    return out;
+  }
+  const ball = state.entities[String(p.ball)];
+  const chain = state.entities[String(p.chain)];
+  if (ball?.def !== 'nh:heavy_iron_ball' || !ball.c.item)
+    errs.push(`punish: ball ${p.ball} is not a heavy iron ball`);
+  if (chain?.def !== 'nh:iron_chain' || !chain.c.item)
+    errs.push(`punish: chain ${p.chain} is not an iron chain`);
+  const bi = ball?.c.item;
+  const ci = chain?.c.item;
+  if (!ball || !chain || !bi || !ci) return out;
+  if (ci.carriedBy !== null || ci.containedIn !== undefined)
+    errs.push(`punish: chain ${chain.id} is carried or in a container`);
+  if (bi.containedIn !== undefined) errs.push(`punish: ball ${ball.id} is in a container`);
+  if (!chain.c.pos && ci.carriedBy === null && ci.containedIn === undefined) {
+    out.add(chain.id);
+    if (bi.carriedBy === null && bi.containedIn === undefined) {
+      if (ball.c.pos) errs.push(`punish: ball ${ball.id} is on the floor, its chain unplaced`);
+      else out.add(ball.id);
+    }
+  }
+  return out;
 }
 
 /** Content's `modData.nh` table, or an empty one. */

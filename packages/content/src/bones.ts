@@ -83,6 +83,8 @@ import { questMonDef } from './questmon';
 import { RACES_TAB } from './racetab';
 import { ROLES_TAB, roleMonId } from './roletab';
 import { dismountSteed, riding } from './steedstate';
+import { bcUnplaced, punished } from './ballstate';
+import { placebc, unpunish } from './ball';
 import { mkcorpstat } from './statue';
 import { cantRevive, freeOmonst, hasOmonst } from './omonst';
 import { TRAP, rlocTo } from './trap';
@@ -517,7 +519,8 @@ function corpseAndGrave(ctx: Ctx, killer: string, how: EndHow): EntityId | null 
 
 /**
  * Her level as a bones file's payload, made on the throwaway copy `ctx.saveBones()` hands in:
- * her corpse and grave (corpseAndGrave()); her leashes off and her steed off her square; the
+ * her corpse and grave (corpseAndGrave()); her leashes off, her ball and chain off (unpunish())
+ * and her steed off her square; the
  * Wizard, Medusa, the quest's leader and nemesis and Vlad sent away; then the undead she rises as
  * (u.ugrave_arise: her intrinsics, her name, her inventory, a mummy's wrapping, worn armor), or
  * her statue holding her inventory, or her inventory dropped and her ghost (named after her);
@@ -530,6 +533,13 @@ export function savebones(ctx: Ctx, how: EndHow, killer: string): BonesData | nu
   const hero = getPlayer(ctx.state);
   corpseAndGrave(ctx, killer, how);
   unleashAll(ctx);
+  // new ghost or other undead isn't punished even if hero was (unwear uball, destroy uchain);
+  // a ball and chain in limbo (she died swallowed) are put on the floor first, as
+  // done_object_cleanup()'s lift_covet_and_placebc()
+  if (punished(ctx.state)) {
+    if (bcUnplaced(ctx.state)) placebc(ctx);
+    unpunish(ctx);
+  }
   // in case dismounting kills steed [is that even possible?], do so before cleaning up dead
   // monsters
   if (riding(ctx.state)) dismountSteed(ctx, 'bones');

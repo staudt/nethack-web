@@ -55,6 +55,7 @@ import { questMonDef } from './questmon';
 import { roleIs, type RoleKey } from './urole';
 import { rndDefensiveItem, rndMiscItem, rndOffensiveItem, searchesForItem } from './musestate';
 import { mhis } from './pronoun';
+import { isBallOrChain } from './ballstate';
 
 /** What these functions need: a Ctx without the hero-facing parts. */
 export type GearCtx = ItemCtx;
@@ -1304,7 +1305,7 @@ const MAGICAL: readonly string[] = ['amulet', 'potion', 'scroll', 'wand', 'ring'
 
 /**
  * Whether the monster would love to have the floor item. ref: src/monmove.c
- * mon_would_take_item(): a pet takes nothing cursed; unicorns take only gemstones; thinking
+ * mon_would_take_item(): never her attached ball or chain; a pet takes nothing cursed; unicorns take only gemstones; thinking
  * monsters take what they can use (searches_for_item()); gold for the greedy; gems for
  * jewel lovers (not stones); weapons, armor, gems and food (`practical[]`) for object lovers;
  * amulets, potions, scrolls, wands, rings and spellbooks (`magical[]`) for magic lovers;
@@ -1320,6 +1321,7 @@ export function monWouldTakeItem(
   const { e, def } = monOf(ctx, monId);
   const od = ctx.defs.object(item.def);
   const pctload = Math.trunc((currMonLoad(ctx, monId) * 100) / maxMonLoad(def));
+  if (isBallOrChain(ctx.state, item.id)) return false;
   // "note: will get overridden if mtmp will eat otmp"
   if (e.c.monster?.tame && item.c.item?.buc === 'cursed') return false;
   // a unicorn wants nothing but gemstones (not glass)

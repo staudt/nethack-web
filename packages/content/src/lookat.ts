@@ -63,6 +63,7 @@ import { isMtrapped, isPit, utrap } from './trapstate';
 import { upolyOf } from './upoly';
 import { urace, urole } from './urole';
 import { isWormTail, wormHeadEntity } from './wormstate';
+import { uball } from './ballstate';
 
 /** The far look reads state only: a name helper that would draw from the RNG throws. */
 const NO_RNG: Rng = new Proxy({} as Rng, {
@@ -318,7 +319,8 @@ export function lookAtMonster(state: Readonly<GameState>, defs: Registry, e: Ent
  * self_lookat() and lookat()'s own " [seen: ...]": "invisible human valkyrie called Brunhilde,
  * mounted on your pony, trapped in a bear trap". Also while she hallucinates (her own glyph is
  * not disguised; her steed then has a random name, the one the map draws).
- * Not ported: hiding (no u.uundetected), mimicking as a form (no U_AP_TYPE), Punished.
+ * ", chained to a heavy iron ball" while punished. Not ported: hiding (no u.uundetected),
+ * mimicking as a form (no U_AP_TYPE).
  */
 export function selfLookat(state: Readonly<GameState>, defs: Registry): Msg {
   const ctx = lookCtx(state, defs);
@@ -356,6 +358,9 @@ export function selfLookat(state: Readonly<GameState>, defs: Registry): Msg {
       what,
       steed: slot(mounted),
       region: slot(region),
+      ball: slot(
+        uball(state) ? { key: 'look.chained_to', params: { item: '@nh:heavy_iron_ball' } } : null,
+      ),
       trap: slot(trapPredicament(ctx)),
       seen: slot(selfSeen(state, blind)),
     },

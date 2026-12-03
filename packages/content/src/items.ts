@@ -54,6 +54,7 @@ import { isCandle, mergeBurn, splitBurn } from './burnstate';
 import { roleIs } from './urole';
 import { inQuest } from './levelflags';
 import { isQuestArtifact, mkArtifactConvert, nartifactExist, onameItem } from './artistate';
+import { HEAVY_IRON_BALL, ballOwt } from './ballstate';
 
 /** What the item functions need from a `Ctx` (tests can supply a minimal one). */
 export type ItemCtx = Pick<
@@ -617,6 +618,8 @@ export function weight(defs: Registry, item: Entity, state?: Readonly<GameState>
     return eatenStat(it.quantity * def.weight, def.food?.nutrition ?? 0, it.eaten);
   }
   if (def.class === 'coin') return Math.max(Math.trunc((it.quantity + 50) / 100), 1);
+  // ref: weight(): "kludge for 'very' heavy iron ball": its own owt once made heavier
+  if (def.id === HEAVY_IRON_BALL && state) return ballOwt(state, item, def.weight);
   // ref: weight(): the Candelabrum weighs its candles too (each a tallow candle's weight)
   if (def.id === 'nh:candelabrum_of_invocation' && it.spe)
     return def.weight + it.spe * defs.object('nh:tallow_candle').weight;

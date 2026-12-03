@@ -5,7 +5,7 @@
 //
 // Not ported (DEVIATIONS.md "Armed humanoids, trolls and eaters (m10)"): mon_givit() (monsters'
 // intrinsics are not modelled), growing up, polymorph food and healing corpses (none of those
-// objects or corpses exist), the hero's ball and chain, the "YUM YUM"
+// objects or corpses exist), the "YUM YUM"
 // scroll's "Yum!", Rider corpses; an artifact resists being eaten only through obj_resists()
 // (95 in 100), without C's touch_artifact() check for the eater.
 import { youHear } from './hear';
@@ -37,6 +37,8 @@ import { resists } from './mresist';
 import { fleshPetrifies, resistsSton, touchPetrifies } from './stonestate';
 import { GLOB_OF_GREEN_SLIME } from './globstate';
 import { slimeproof } from './slimestate';
+import { isBallOrChain, isUball } from './ballstate';
+import { unpunish } from './ball';
 
 const say = (ctx: Ctx, key: string, params?: Msg['params']): void =>
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
@@ -77,6 +79,13 @@ export function mConsumeObj(ctx: Ctx, mon: Entity, obj: Entity): void {
     takeOut(ctx.state, c.id);
     if (obj.def === ICE_BOX) removedFromIcebox(ctx, c);
     mpickobj(ctx, mon.id, c);
+  }
+  // her ball or chain: she is free (unpunish() takes the chain), the ball is eaten
+  if (isBallOrChain(ctx.state, obj.id)) {
+    const ball = isUball(ctx.state, obj.id);
+    unpunish(ctx);
+    if (ball && ctx.state.entities[String(obj.id)]) ctx.remove(obj.id);
+    return;
   }
   const eyes = obj.def === 'nh:carrot';
   ctx.remove(obj.id); // delobj(): munch

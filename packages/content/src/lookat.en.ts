@@ -4,7 +4,7 @@
 export const lookatMessagesEn: Record<string, string> = {
   // the whole line: the name with its prefixes, then each suffix in C's order (unused ones empty)
   'look.mon': '{what}{hold}{move}{leash}{trap}{hidden}{region}{seen}',
-  'look.self': '{what}{steed}{region}{trap}{seen}',
+  'look.self': '{what}{steed}{region}{ball}{trap}{seen}',
   'look.tail': 'tail of a {mon}',
   'look.tail_shk': 'tail of {mon}',
   'look.tame': 'tame {mon}',

@@ -330,6 +330,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   poleHitmon: 'game', // C's context.polearm (restored only when not ghostly)
   prevDecor: 'game', // iflags.prev_decor (decorstate.ts)
   prize: 'game',
+  punish: 'game', // uball/uchain (ballstate.ts); savebones() unpunishes first
   pw: 'game',
   quest: 'game',
   regionLeft: 'game',
@@ -436,6 +437,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   omonst: { entity: omonstIn }, // saved monster traits of corpses and statues (omonst.ts)
   opoisoned: 'entity', // obj->opoisoned (poisonstate.ts)
   globOwt: 'entity', // a glob's obj->owt (globstate.ts)
+  ballOwt: 'entity', // a heavy iron ball's obj->owt once made heavier (ballstate.ts)
   novelidx: 'entity', // a novel's obj->novelidx (noveltitle.ts)
   greased: 'entity', // obj->greased (greasestate.ts)
   howLost: { entity: () => null }, // obj->how_lost: resetobjs() clears it (howlost.ts)
