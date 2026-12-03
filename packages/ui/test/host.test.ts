@@ -20,6 +20,7 @@ import {
   DEFAULT_STEP_DELAY_MS,
   createUi,
   defaultKeymap,
+  movementKeys,
   formatStr,
   hpLevel,
   uiMessagesEn,
@@ -338,7 +339,8 @@ describe('host', () => {
     expect(btns(m.root).map((b) => b.textContent)).toEqual([
       'a - Alpha',
       'b - Beta',
-      'c - Help',
+      'c - Count',
+      'd - Help',
       'Cancel',
     ]);
     btns(m.root)[1]!.click();
@@ -1813,5 +1815,70 @@ describe('look cursor (keyboard getpos)', () => {
     await flush();
     expect(m.state.describeCalls).toEqual([{ x: 1, y: 1 }]);
     expect(m.renderer.cursors.at(-1)).toBeNull();
+  });
+});
+
+describe('command counts (m33)', () => {
+  const statusTexts = (root: Element) =>
+    [...root.querySelectorAll('.nh-status-line')].map((e) => e.textContent);
+  const input = (root: Element) => root.querySelector('.nh-text-input') as HTMLInputElement;
+
+  test('vi keys: digits then a command send it counted; "Count: 20" shows meanwhile', () => {
+    const m = mk({ mods: [movementKeys('vi')] });
+    ui = m.ui;
+    m.ui.update(view(), [], null);
+    key('2', 'Digit2');
+    key('0', 'Digit0');
+    expect(statusTexts(m.root)).toContain('Count: 20');
+    key('s', 'KeyS');
+    expect(m.acts).toEqual([{ type: 'count', n: 20, action: { type: 'search' } }]);
+    expect(statusTexts(m.root)).not.toContain('Count: 20');
+    // Backspace takes a digit back, Escape drops the count
+    key('3', 'Digit3');
+    key('5', 'Digit5');
+    key('Backspace', 'Backspace');
+    key('l', 'KeyL');
+    expect(m.acts.at(-1)).toEqual({ type: 'count', n: 3, action: { type: 'move', dir: 'e' } });
+    key('7', 'Digit7');
+    key('Escape', 'Escape');
+    key('s', 'KeyS');
+    expect(m.acts.at(-1)).toEqual({ type: 'search' });
+    // a count of 1 is no count
+    key('1', 'Digit1');
+    key('s', 'KeyS');
+    expect(m.acts.at(-1)).toEqual({ type: 'search' });
+  });
+
+  test('number pad: n then digits (which move otherwise) count the next command', () => {
+    const m = mk({ mods: [movementKeys('numpad')] });
+    ui = m.ui;
+    m.ui.update(view(), [], null);
+    key('n', 'KeyN');
+    key('1', 'Digit1');
+    key('2', 'Digit2');
+    key('s', 'KeyS');
+    expect(m.acts).toEqual([{ type: 'count', n: 12, action: { type: 'search' } }]);
+    key('8', 'Digit8'); // a plain digit moves again
+    expect(m.acts.at(-1)).toEqual({ type: 'move', dir: 'n' });
+  });
+
+  test('Menu > Count asks a number; the next action is counted, answers are not', async () => {
+    const m = mk({ mods: [movementKeys('numpad')] });
+    ui = m.ui;
+    m.ui.update(view(), [], null);
+    (m.root.querySelector('.nh-menu-btn') as HTMLElement).click();
+    btns(m.root)
+      .find((b) => b.textContent?.endsWith('Count'))!
+      .click();
+    expect(input(m.root).inputMode).toBe('numeric');
+    input(m.root).value = '40';
+    input(m.root).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await flush();
+    expect(statusTexts(m.root)).toContain('Count: 40');
+    m.ui.update(view(), [], { id: 'q', kind: 'yn', key: 'q' });
+    btns(m.root)[0]!.click();
+    expect(m.acts.at(-1)?.type).toBe('answer');
+    key('s', 'KeyS');
+    expect(m.acts.at(-1)).toEqual({ type: 'count', n: 40, action: { type: 'search' } });
   });
 });

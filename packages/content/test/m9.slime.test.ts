@@ -85,7 +85,8 @@ describe('sliming', () => {
     const s = plain();
     makeSlimed(s.ctx, 10, null, '@nh:green_slime');
     const t: string[] = [];
-    for (let i = 0; i < 12 && !s.state.gameOver; i++) t.push(...s.text(s.step({ type: 'wait' })));
+    for (let i = 0; i < 12 && !s.state.gameOver; i++)
+      t.push(...s.text(s.step({ type: 'mod', action: 'nh:waitanyway' })));
     const stages = [
       'You are turning a little green.',
       'Your limbs are getting oozy.',
@@ -108,7 +109,8 @@ describe('sliming', () => {
     s.state.entities[String(a)]!.c.item!.equipped = 'amulet';
     makeSlimed(s.ctx, 10, null, '@nh:green_slime');
     const t: string[] = [];
-    for (let i = 0; i < 12; i++) t.push(...s.text(s.step({ type: 'wait' })));
+    for (let i = 0; i < 12; i++)
+      t.push(...s.text(s.step({ type: 'mod', action: 'nh:waitanyway' })));
     expect(t).toContain('But wait...');
     expect(s.state.gameOver).toBeNull();
     expect(heroFormId(s.state)).toBe('nh:green_slime');

@@ -44,6 +44,10 @@ describe('command list', () => {
   test('movement grid per layout, the other bindings once each with their labels', () => {
     const vi = commandList(keymap('vi').entries(), t, has);
     expect(vi.grid).toEqual(['y  k  u', 'h  .  l', 'b  j  n']);
+    // m33: the ten count digits are one line
+    expect(vi.commands.filter((c) => c.key === '0-9').map((c) => c.label)).toEqual([
+      'help.cmd.count:digits',
+    ]);
     const np = commandList(keymap('numpad').entries(), t, has);
     expect(np.grid).toEqual(['7  8  9', '4  .  6', '1  2  3']);
     // Direction-taking bindings are summarised, not listed one by one.
@@ -52,6 +56,7 @@ describe('command list', () => {
     expect(np.commands.map((c) => [c.key, c.label])).toEqual([
       ['>', 'Go down'], // help.cmd.<id>
       ['e', 'Eat'], // pick:<id> -> action.<id>
+      ['n', 'count'], // m33: the number pad's count prefix
       ['o', 'Open a door'],
       ['s', 'search'], // no label anywhere: the raw id
       ['^D', 'Kick'], // self:<id> -> action.<id>

@@ -86,7 +86,7 @@ function setup(gold = 100) {
 }
 
 type S = ReturnType<typeof setup>;
-const wait = (s: S): StepResult => engine.step(s.state, { type: 'wait' });
+const wait = (s: S): StepResult => engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' });
 const answer = (s: S, value: string | null): StepResult =>
   engine.step(s.state, { type: 'answer', promptId: 'vault-guard', value });
 const guardOf = (s: S): EntityId | null => findgd(s.state);

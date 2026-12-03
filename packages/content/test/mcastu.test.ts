@@ -85,7 +85,7 @@ function setup(ml: number, x = 4, y = 3, hp = 100, def = SHAMAN) {
   e.c.hp = { cur: hp, max: 100 };
   e.c.actor!.speed = 0;
   e.c.monster!.level = ml;
-  s.step({ type: 'wait' }); // see the level
+  s.step({ type: 'mod', action: 'nh:waitanyway' }); // see the level
   return { s, id };
 }
 const heroHp = (st: GameState): number => getPlayer(st).c.hp?.cur ?? -1;
@@ -178,10 +178,10 @@ describe('castmu', () => {
     expect(said).toHaveLength(1);
     expect(said[0]).toMatch(/^The kobold shaman points (at you|all around), then curses\.$/);
     expect(heroHp(s.state)).toBe(500);
-    s.step({ type: 'wait' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(mspecUsed({ state: s.state }, id)).toBe(2);
-    s.step({ type: 'wait' });
-    s.step({ type: 'wait' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(mspecUsed({ state: s.state }, id)).toBe(0);
     expect(s.state.modData['nh']).not.toHaveProperty(['mspecUsed', String(id)]);
   });
@@ -189,7 +189,7 @@ describe('castmu', () => {
   test('an unseen caster in its delay mumbles a curse, sometimes', () => {
     const { s, id } = setup(5);
     setIntrinsic(getPlayer(s.state), P.BLINDED, true);
-    s.step({ type: 'wait' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
     run(s.state, (ctx) => setMspecUsed(ctx, id, 5));
     const texts = outcomes(s.state, (ctx) => monsterAttack(ctx, id), 40).map((o) => o.text);
     for (const t of texts) expect(['', 'You hear a mumbled curse.']).toContain(t.join());
@@ -517,7 +517,7 @@ describe('the clerical spells (a level-forced aligned cleric casting AD_CLRC)', 
   test('insects from an unseen caster: she only hears the summoning', () => {
     const { o } = find(9, 'You hear someone summoning insects.', ({ s }) => {
       setIntrinsic(getPlayer(s.state), P.BLINDED, true);
-      s.step({ type: 'wait' });
+      s.step({ type: 'mod', action: 'nh:waitanyway' });
     });
     expect(o.text).toEqual(['You hear someone summoning insects.']); // undirected: no "casts"
     expect(ants(o.state).length).toBeGreaterThanOrEqual(4);

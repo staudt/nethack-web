@@ -133,7 +133,7 @@ describe('nothing tunnels on the Rogue level', () => {
     ent(m.state, d).c.hp = { cur: 40, max: 40 };
     give(m.state, d, 'nh:pick_axe');
     run(m.state, (ctx) => expect(mDigweaponCheck(ctx, ent(ctx.state, d), 13, 2)).toBe(false));
-    for (let i = 0; i < 100; i++) m.step({ type: 'wait' });
+    for (let i = 0; i < 100; i++) m.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(ent(m.state, d).c.pos).toMatchObject({ x: 14, y: 2 });
     expect(monWep(m.ctx, d)).toBeNull();
     for (let x = 5; x <= 13; x++) expect(terrainIdAt(m.level, x, 2)).toBe(T.stone);
@@ -182,7 +182,8 @@ describe('no ranged attacks from weapons on the Rogue level', () => {
     const id = mon(r.state, 'nh:soldier', 8, 2).id;
     const daggers = give(r.state, id, 'nh:dagger', 20);
     const hp0 = getPlayer(r.state).c.hp!.cur;
-    for (let i = 0; i < 60 && getPlayer(r.state).c.hp!.cur === hp0; i++) r.step({ type: 'wait' });
+    for (let i = 0; i < 60 && getPlayer(r.state).c.hp!.cur === hp0; i++)
+      r.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(getPlayer(r.state).c.hp!.cur).toBeLessThan(hp0);
     const p = ent(r.state, id).c.pos!;
     expect(Math.max(Math.abs(p.x - 2), Math.abs(p.y - 2))).toBe(1);
@@ -190,7 +191,7 @@ describe('no ranged attacks from weapons on the Rogue level', () => {
     const o = room();
     rogue(getLevel(o.state));
     const a = archer(o, 8);
-    for (let i = 0; i < 30; i++) o.step({ type: 'wait' });
+    for (let i = 0; i < 30; i++) o.step({ type: 'mod', action: 'nh:waitanyway' });
     const q = ent(o.state, a.id).c.pos!;
     expect(Math.max(Math.abs(q.x - 2), Math.abs(q.y - 2))).toBeGreaterThan(1);
     expect(quan(o, a.arrows)).toBe(20);
@@ -230,7 +231,7 @@ describe('monsters do not go after objects on the Rogue level', () => {
       at: { level: 'dlvl1', x: 2, y: 1 },
     });
     for (let i = 0; i < 12; i++) {
-      m.step({ type: 'wait' });
+      m.step({ type: 'mod', action: 'nh:waitanyway' });
       if (ent(m.state, dagger).c.item?.carriedBy === o) return true;
     }
     return false;
@@ -430,7 +431,7 @@ describe('light on the Rogue level', () => {
   test('in a corridor: nothing is lit and nothing is said', () => {
     const m = dark(true);
     Object.assign(getPlayer(m.state).c.pos!, { x: 18, y: 2 });
-    m.step({ type: 'wait' });
+    m.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(read(m.state, 'nh:scroll_of_light')).not.toContain('A lit field surrounds you!');
     expect(m.level.lit.every((l) => l === 0)).toBe(true);
   });

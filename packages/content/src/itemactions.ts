@@ -470,7 +470,8 @@ function checkHere(ctx: Ctx, pickedSome: boolean): void {
   if (optBool(ctx, OPT.mentionDecor) && describeDecor(ctx)) flags.skipFeature = true;
   const ct = itemsAt(ctx.defs, ctx.state, pos.level, pos.x, pos.y).length;
   if (ct > 0) {
-    ctx.interrupt();
+    // `if (svc.context.run) nomul(0)`: a counted walk (multi, no run) goes on over objects
+    if (ctx.multi() === 0 || contextRun(ctx) !== 0) ctx.interrupt();
     lookHereAt(ctx, ct, flags);
   } else readEngrAt(ctx, pos.x, pos.y);
 }
@@ -531,9 +532,9 @@ export function lookHere(ctx: Ctx, nopick = false): void {
     return;
   }
   const autopickup = optBool(ctx, OPT.autopickup);
-  // `gm.multi && !svc.context.run`: in the middle of something else (helpless) she does not
-  // pick up what she lands on
-  const busy = hero(ctx).c.helpless !== undefined && run === 0;
+  // `gm.multi && !svc.context.run`: in the middle of something else (helpless, or a counted
+  // walk before its last step) she does not pick up what she lands on
+  const busy = (hero(ctx).c.helpless !== undefined || ctx.multi() > 0) && run === 0;
   // no pickup if levitating & not on air or water level
   const t = trapAt(level, pos.x, pos.y);
   if (!canReachFloor(ctx, !!t && isPit(t.def))) {

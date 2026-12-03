@@ -188,7 +188,7 @@ describe('minliquid()', () => {
     let t: string[] = [];
     // (its first move may wait a turn for movement points)
     for (let i = 0; i < 5 && alive(m.state, orc); i++)
-      t = texts(engine.stepAll(m.state, { type: 'wait' }).events);
+      t = texts(engine.stepAll(m.state, { type: 'mod', action: 'nh:waitanyway' }).events);
     expect(t).toContain('The hill orc drowns.');
     expect(alive(m.state, orc)).toBe(false);
   });
@@ -221,7 +221,7 @@ describe('minliquid()', () => {
     const mold = spawn(m.state, 'nh:red_mold', 2, 1, true);
     const hp = mon(m.state, mold).c.hp;
     if (hp) Object.assign(hp, { cur: 20, max: 20 });
-    const r = engine.stepAll(m.state, { type: 'wait' });
+    const r = engine.stepAll(m.state, { type: 'mod', action: 'nh:waitanyway' });
     expect(texts(r.events)).toContain('The red mold burns slightly.');
     expect(alive(m.state, mold)).toBe(true);
     expect(mon(m.state, mold).c.hp?.cur).toBeLessThan(20);
@@ -257,7 +257,7 @@ describe('eels', () => {
     withCtx(m.state, (ctx) => setUstuck(ctx, eel));
     let t: string[] = [];
     for (let i = 0; i < 60 && m.state.gameOver === null; i++)
-      t = texts(engine.stepAll(m.state, { type: 'wait' }).events);
+      t = texts(engine.stepAll(m.state, { type: 'mod', action: 'nh:waitanyway' }).events);
     expect(t).toContain('The giant eel drowns you...');
     expect(m.state.gameOver?.killer).toBe('@killer.drown_by.pool.nh:giant_eel');
     expect(render('@killer.drown_by.pool.nh:giant_eel')).toBe('a pool of water by a giant eel');

@@ -67,7 +67,7 @@ describe('pronoun_gender()', () => {
     const s = room();
     const m = pinned(s, 'nh:gnome_lord', true);
     setItimeout(s.state, s.hero, P.BLINDED, 50);
-    s.step({ type: 'wait' }); // blind now: she sees nothing
+    s.step({ type: 'mod', action: 'nh:waitanyway' }); // blind now: she sees nothing
     expect(words(s, m)).toEqual(['it', 'it', 'its']);
     expect(
       [noitMhe(s.ctx, m), noitMhim(s.ctx, m), noitMhis(s.ctx, m)].map((k) => render(k)),
@@ -108,7 +108,7 @@ describe('the messages', () => {
       s.state.entities[String(club)]!.c.item!.buc = 'uncursed';
       const text: string[] = [];
       for (let i = 0; i < 40 && !text.some((t) => t.includes(' swings ')); i++)
-        for (const e of s.step({ type: 'wait' }).events)
+        for (const e of s.step({ type: 'mod', action: 'nh:waitanyway' }).events)
           if (e.type === 'msg')
             text.push(render({ key: e.key, ...(e.params ? { params: e.params } : {}) }));
       expect(text).toContain(

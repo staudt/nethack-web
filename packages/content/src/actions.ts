@@ -119,6 +119,13 @@ import { askGehennomGate, enterGehennomGate } from './gehennom';
 import { exercise } from './exercise';
 import { regDamg, visibleRegionAt } from './region';
 import { OPT, optBool, paranoid } from './opt';
+import {
+  countGoesOn,
+  countInterrupted,
+  safeWaitReason,
+  safeWaitRefuses,
+  type NullCmd,
+} from './donull';
 import { paranoidQuery } from './paranoid';
 
 /** The `_float`/`_fly` suffix of a u_locomotion() message, '' when she steps. */
@@ -662,33 +669,50 @@ function domove(ctx: Ctx, wantDir: Dir, nopick: boolean): number {
 }
 
 /**
- * "Step over the boulder": a giant form steps onto an adjacent boulder's square without pushing
- * it ("You step over a boulder here."; cheating in Sokoban), offered where she knows of a
- * boulder, no monster is seen and she could move onto it (not into a diagonal squeeze between
- * rock). It stands for C's `m<dir>` (the general `m` prefix is not ported: m29 Q3); walking into
- * the boulder still pushes it first. ref: src/hack.c moverock_core() `context.nopick`
+ * The `m` prefix (C's `context.nopick`) as an action: domove() with nopick. A monster she spots
+ * there is only bumped ("Pardon me, watchman." / "You move right into the jackal."), no trap,
+ * cloud or water question is asked, nothing is picked up and a boulder is stepped over by a giant
+ * ("You step over a boulder here."). Offered only where it differs from a plain move (Q7): a
+ * peaceful or tame monster she sees ("Move into the watchman": no swap, no "Really attack?"),
+ * a giant's known boulder with no monster seen ("Step over the boulder": walking into it pushes
+ * it), and known objects there while autopickup is on ("Step there without picking up"). The
+ * app's `m` prefix sends it for any direction. ref: src/cmd.c do_reqmenu(); src/hack.c
+ * domove_core() `context.nopick`, domove_bump_mon(); src/hack.c moverock_core()
  */
-const stepOver: ActionDef = {
-  id: 'nh:stepover',
-  labelKey: 'action.nh:stepover',
+const movem: ActionDef = {
+  id: 'nh:movem',
+  labelKey: 'action.nh:movem',
   handles: 'mod',
   offer(ctx, target) {
-    if (target.kind !== 'cell' || isSwallowed(ctx) || !uThrowsRocks(ctx)) return [];
+    if (target.kind !== 'cell' || isSwallowed(ctx)) return [];
     const from = playerAt(ctx);
     const dir = dirTo(from, target.pos);
     if (!dir) return [];
     const level = getLevel(ctx.state);
     const { x, y } = target.pos;
-    if (!rememberedBoulder(ctx, level, x, y) || markedUnseen(ctx, x, y)) return [];
-    if (ctx.query.describe(target.pos).entities.some((e) => ctx.defs.isMonster(e.def))) return [];
-    if (!checkStep(level, cellRules(level, ctx.defs), from, dir).ok) return [];
-    if (!couldMoveOntoBoulder(ctx, x, y)) return [];
-    return [
+    const offer = (labelKey: string, params?: Offer['params']): Offer[] => [
       {
-        action: { type: 'mod', action: 'nh:stepover', args: { dir } },
-        labelKey: 'action.nh:stepover',
+        action: { type: 'mod', action: 'nh:movem', args: { dir } },
+        labelKey,
+        ...(params ? { params } : {}),
       },
     ];
+    const seen = ctx.query.describe(target.pos).entities.find((e) => ctx.defs.isMonster(e.def));
+    if (seen) {
+      const mon = ctx.state.entities[String(seen.id)];
+      return mon?.c.monster?.peaceful === true && canSpotMon(ctx, mon)
+        ? offer('action.nh:movem', { target: `@${seen.def}` })
+        : [];
+    }
+    if (markedUnseen(ctx, x, y)) return [];
+    if (!checkStep(level, cellRules(level, ctx.defs), from, dir).ok) return [];
+    if (rememberedBoulder(ctx, level, x, y))
+      return uThrowsRocks(ctx) && couldMoveOntoBoulder(ctx, x, y)
+        ? offer('action.nh:stepover')
+        : [];
+    if (optBool(ctx, OPT.autopickup) && ctx.query.describe(target.pos).objects.length > 0)
+      return offer('action.nh:movem.nopick');
+    return [];
   },
   perform(ctx, action) {
     const raw = action.type === 'mod' ? (action.args as { dir?: unknown } | undefined)?.dir : null;
@@ -1144,8 +1168,13 @@ const wait: ActionDef = {
   handles: 'wait',
   offer: (_ctx, target) =>
     target.kind === 'self' ? [{ action: { type: 'wait' }, labelKey: 'action.wait' }] : [],
-  // ref: src/cmd.c donull()
-  perform: () => NORMAL_SPEED,
+  // ref: src/do.c donull(): safe_wait refuses next to a hostile; a count repeats it as C's
+  // timed occupation "waiting"
+  perform(ctx) {
+    if (countInterrupted(ctx, 'wait') || safeWaitRefuses(ctx, 'wait')) return 0;
+    countGoesOn(ctx, 'wait');
+    return NORMAL_SPEED;
+  },
 };
 
 /** Terrain def under the hero. */
@@ -1172,11 +1201,41 @@ const search: ActionDef = {
   handles: 'search',
   offer: (_ctx, target) =>
     target.kind === 'self' ? [{ action: { type: 'search' }, labelKey: 'action.search' }] : [],
+  // ref: src/detect.c dosearch(): safe_wait refuses next to a hostile; a count repeats it as
+  // C's timed occupation "searching"
   perform(ctx) {
-    ctx.emit({ type: 'searched' });
-    dosearch0(ctx, false);
+    if (countInterrupted(ctx, 'search') || safeWaitRefuses(ctx, 'search')) return 0;
+    doSearch(ctx);
+    countGoesOn(ctx, 'search');
     return NORMAL_SPEED;
   },
+};
+
+function doSearch(ctx: Ctx): void {
+  ctx.emit({ type: 'searched' });
+  dosearch0(ctx, false);
+}
+
+/**
+ * "Wait anyway" / "Search anyway": C's `m.` and `ms` (iflags.menu_requested skips safe_wait),
+ * offered on herself only while safe_wait would refuse the plain one.
+ * ref: src/do.c cmd_safety_prevention()
+ */
+const anyway = (cmd: NullCmd): ActionDef => {
+  const id = cmd === 'wait' ? 'nh:waitanyway' : 'nh:searchanyway';
+  return {
+    id,
+    labelKey: `action.${id}`,
+    handles: 'mod',
+    offer: (ctx, target) =>
+      target.kind === 'self' && safeWaitReason(ctx) !== null
+        ? [{ action: { type: 'mod', action: id }, labelKey: `action.${id}` }]
+        : [],
+    perform(ctx) {
+      if (cmd === 'search') doSearch(ctx);
+      return NORMAL_SPEED;
+    },
+  };
 };
 
 /**
@@ -1496,4 +1555,15 @@ const up: ActionDef = {
   },
 };
 
-export const ACTIONS: readonly ActionDef[] = [move, fight, stepOver, open, wait, search, down, up];
+export const ACTIONS: readonly ActionDef[] = [
+  move,
+  fight,
+  movem,
+  open,
+  wait,
+  search,
+  down,
+  up,
+  anyway('wait'),
+  anyway('search'),
+];

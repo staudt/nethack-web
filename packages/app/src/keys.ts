@@ -65,11 +65,15 @@ const SELF_KEYS: [string, string][] = [
   ['c', 'nh:close'],
 ];
 
-/** Direction prefixes (see `runPrefixes`): `o` open, `F` fight, `^` identify a trap. */
+/**
+ * Direction prefixes (see `runPrefixes`): `o` open, `F` fight, `^` identify a trap, `m` move
+ * without picking up or fighting (m33; `m` before other commands is not ported).
+ */
 const DIR_PREFIX_KEYS: [string, string][] = [
   ['o', 'open'],
   ['F', 'fight'],
   ['^', 'idtrap'],
+  ['m', 'nopick'],
 ];
 
 /** Vanilla client keys beyond the UI defaults: stairs, inventory, item verbs and commands. */
@@ -213,6 +217,8 @@ export const runPrefixes = {
     open: withDir('nh:open'),
     fight: withDir('nh:fight'),
     idtrap: withDir('nh:idtrap'),
+    // ref: src/cmd.c do_reqmenu() before a move: context.nopick
+    nopick: withDir('nh:movem'),
   },
 };
 
@@ -263,6 +269,7 @@ export const keyHelpEn: Record<string, string> = {
   'help.cmd.prefix:idtrap': 'Identify a trap next to you',
   'help.cmd.prefix:rush': 'Rush in a direction, until something interesting',
   'help.cmd.prefix:run': 'Run in a direction, until something very interesting',
+  'help.cmd.prefix:nopick': 'Move without picking up objects or fighting',
   'help.dir.nh:run': 'Shift with a direction: run.',
   'help.cmd.app.options': 'Show or change options',
 };

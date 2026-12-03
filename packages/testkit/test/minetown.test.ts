@@ -333,7 +333,7 @@ describe('the temple priest of a real Minetown', () => {
     const doorsChecked = new Set<string>();
     expect(checkInvariants(state, defs, { doorsChecked })).toEqual([]);
     for (let t = 0; t < 300 && !state.gameOver; t++) {
-      engine.stepAll(state, { type: 'wait' });
+      engine.stepAll(state, { type: 'mod', action: 'nh:waitanyway' });
       // a monster reading an unknown scroll in her sight asks for a type name (m32 step 3;
       // the minetn-7 runs meet one since m32 step 5's trail and keeping distance)
       if (state.pendingPrompt?.prompt.id === 'call-type')
@@ -432,7 +432,7 @@ describe('the temple priest of a real Minetown', () => {
     // until his first clerical spell (a paralysis chain can run hundreds of turns in one wait)
     const cast = (): boolean => CLERICAL.some((k) => heard.has(k));
     for (let t = 0; t < 100 && !state.gameOver && !cast(); t++)
-      for (const e of engine.stepAll(state, { type: 'wait' }).events)
+      for (const e of engine.stepAll(state, { type: 'mod', action: 'nh:waitanyway' }).events)
         if (e.type === 'msg' && e.key) heard.add(e.key);
     // "casts a spell at you!", or "casts a spell!" for an undirected one (summon insects)
     expect(heard.has('mcastu.casts_at_you') || heard.has('mcastu.casts')).toBe(true);

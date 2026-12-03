@@ -45,7 +45,7 @@ describe('hunger', () => {
   test('one nutrition burns per turn', () => {
     const s = fresh();
     const t0 = s.state.turn;
-    for (let i = 0; i < 100; i++) s.step({ type: 'wait' });
+    for (let i = 0; i < 100; i++) s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(s.state.turn - t0).toBe(100);
     expect(heroHunger(s).nutrition).toBe(800);
   });
@@ -62,20 +62,20 @@ describe('hunger', () => {
     const s = fresh();
     const str = s.hero.c.attributes!.str;
     heroHunger(s).nutrition = 151;
-    let texts = s.text(s.step({ type: 'wait' }));
+    let texts = s.text(s.step({ type: 'mod', action: 'nh:waitanyway' }));
     expect(texts).toContain('You are beginning to feel hungry.');
     expect(heroHunger(s).state).toBe('hungry');
     expect(status(s.state)).toBe('hungry');
 
     heroHunger(s).nutrition = 51;
-    texts = s.text(s.step({ type: 'wait' }));
+    texts = s.text(s.step({ type: 'mod', action: 'nh:waitanyway' }));
     expect(texts).toContain('Valkyrie needs food, badly!');
     expect(heroHunger(s).state).toBe('weak');
     expect(status(s.state)).toBe('weak');
     expect(s.hero.c.attributes!.str).toBe(str - 1);
 
     heroHunger(s).nutrition = 1;
-    texts = s.text(s.step({ type: 'wait' }));
+    texts = s.text(s.step({ type: 'mod', action: 'nh:waitanyway' }));
     expect(texts).toContain('You faint from lack of food.');
     expect(heroHunger(s).state).toBe('fainted');
     expect(status(s.state)).toBe('fainted');
@@ -88,14 +88,14 @@ describe('hunger', () => {
     heroHunger(s).nutrition = 1;
     heroHunger(s).state = 'weak';
     const t0 = s.state.turn;
-    const faint = s.step({ type: 'wait' });
+    const faint = s.step({ type: 'mod', action: 'nh:waitanyway' });
     const until = s.hero.c.helpless!.until;
     expect(until - t0).toBeGreaterThanOrEqual(10);
     // keep the nutrition up so she does not faint again, then sleep through it
     heroHunger(s).nutrition = 60;
     const texts: string[] = [...s.text(faint)];
     for (let i = 0; i < 15 && s.hero.c.helpless; i++)
-      texts.push(...s.text(s.step({ type: 'wait' })));
+      texts.push(...s.text(s.step({ type: 'mod', action: 'nh:waitanyway' })));
     expect(s.hero.c.helpless).toBeUndefined();
     expect(texts).toContain('You regain consciousness.');
     expect(heroHunger(s).state).not.toBe('fainted');
@@ -110,7 +110,7 @@ describe('hunger', () => {
     heroHunger(s).nutrition = 1;
     heroHunger(s).state = 'weak';
     const hp0 = s.hero.c.hp!.cur;
-    const keys = s.msgKeys(s.step({ type: 'wait' }));
+    const keys = s.msgKeys(s.step({ type: 'mod', action: 'nh:waitanyway' }));
     expect(keys).toContain('hunger.faint');
     expect(s.hero.c.helpless).toBeDefined();
     expect(s.hero.c.hp!.cur).toBeLessThan(hp0); // bitten during the faint
@@ -126,7 +126,7 @@ describe('hunger', () => {
       // random spawns would eventually chew through the hero's 5000 HP while she faints
       for (const k of Object.keys(s.state.entities))
         if (s.state.entities[k]?.c.monster) delete s.state.entities[k];
-      keys.push(...s.msgKeys(s.step({ type: 'wait' })));
+      keys.push(...s.msgKeys(s.step({ type: 'mod', action: 'nh:waitanyway' })));
     }
     expect(s.state.gameOver?.kind).toBe('died');
     expect(s.state.gameOver?.killer).toBe('@killer.starvation');
@@ -195,7 +195,7 @@ describe('eating', () => {
     expect(heroHunger(s).nutrition).toBeGreaterThan(100);
     expect(hungerData(s.ctx).victual?.usedtime).toBe(2);
     // any other action: the meal stops ("You stop eating"), then the action is performed
-    const cancel = engine.step(s.state, { type: 'wait' });
+    const cancel = engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' });
     expect(s.state.occupation).toBeNull();
     expect(s.text(cancel)).toContain('You stop eating the food ration.');
     expect(hungerData(s.ctx).victual?.eating).toBe(false);
@@ -389,14 +389,14 @@ describe('corpses', () => {
     };
     for (let i = 0; i < 400 && s.state.entities[String(floorC)]; i++) {
       quiet();
-      texts.push(...s.text(s.step({ type: 'wait' })));
+      texts.push(...s.text(s.step({ type: 'mod', action: 'nh:waitanyway' })));
       if (!s.state.entities[String(floorC)]) goneAt = s.state.turn;
     }
     expect(goneAt).toBeGreaterThan(200);
     expect(goneAt).toBeLessThan(400);
     for (let i = 0; i < 100 && s.state.entities[String(packC)]; i++) {
       quiet();
-      texts.push(...s.text(s.step({ type: 'wait' })));
+      texts.push(...s.text(s.step({ type: 'mod', action: 'nh:waitanyway' })));
     }
     expect(s.state.entities[String(packC)]).toBeUndefined();
     expect(texts).toContain('Your jackal corpse rots away.');
@@ -422,7 +422,7 @@ describe('corpses', () => {
       expect(remaining).toBeLessThanOrEqual(19);
       const all: string[] = [];
       for (let i = 0; i < 25 && !s.state.gameOver && isSick(s.ctx); i++)
-        all.push(...s.text(s.step({ type: 'wait' })));
+        all.push(...s.text(s.step({ type: 'mod', action: 'nh:waitanyway' })));
       if (s.state.gameOver) {
         died++;
         expect(s.state.gameOver.killer).toBe('@killer.rotted.nh:jackal');
@@ -443,7 +443,7 @@ describe('corpses', () => {
     expect(isSick(s.ctx)).toBe(true);
     makeSick(s.ctx as never, 0, '');
     expect(isSick(s.ctx)).toBe(false);
-    for (let i = 0; i < 30; i++) s.step({ type: 'wait' });
+    for (let i = 0; i < 30; i++) s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(s.state.gameOver).toBeNull();
   });
 

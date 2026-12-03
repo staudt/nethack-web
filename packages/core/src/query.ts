@@ -130,6 +130,7 @@ export function createQuery(registry: Registry, state: GameState): CoreQuery {
         removeTrap: forbidden('remove traps'),
         ask: forbidden('ask prompts'),
         interrupt: forbidden('interrupt'),
+        multi: () => state.occupation?.count ?? 0,
         endGame: forbidden('end the game'),
         loadBones: forbidden('load bones'),
         saveBones: forbidden('save bones'),

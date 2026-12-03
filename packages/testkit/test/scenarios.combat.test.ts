@@ -52,7 +52,12 @@ describe('combat scenarios', () => {
     s.setHero({ hp: 100, maxHp: 100, ac: 10 });
     s.monster('nh:jackal', { x: 4, y: 2 });
     // The hero waits; over several turns a hostile adjacent jackal must land a bite.
-    s.act(Array.from({ length: 12 }, () => ({ type: 'wait' as const })));
+    s.act(
+      Array.from({ length: 12 }, () => ({
+        type: 'mod' as const,
+        action: 'nh:waitanyway' as const,
+      })),
+    );
     s.expectEvent({ type: 'msg', key: 'combat.mon_bites' });
     s.expectHp({ max: 99 });
   });
@@ -61,7 +66,12 @@ describe('combat scenarios', () => {
     s.level(ROOM);
     s.setHero({ hp: 1, maxHp: 16, ac: 10 });
     s.monster('nh:rothe', { x: 4, y: 2 });
-    s.act(Array.from({ length: 20 }, () => ({ type: 'wait' as const })));
+    s.act(
+      Array.from({ length: 20 }, () => ({
+        type: 'mod' as const,
+        action: 'nh:waitanyway' as const,
+      })),
+    );
     s.expectDead('nh:rothe');
     s.expectGameOver('died');
   });

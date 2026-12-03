@@ -80,8 +80,8 @@ function warm(seed: number): { state: GameState; log: PlayerAction[] } {
   const { state } = engine.newGame({ seed });
   const nh = (state.modData['nh'] ??= {}) as Record<string, unknown>;
   nh['debugMongen'] = true;
-  const log: PlayerAction[] = [{ type: 'wait' }];
-  engine.step(state, { type: 'wait' });
+  const log: PlayerAction[] = [{ type: 'mod', action: 'nh:waitanyway' }];
+  engine.step(state, { type: 'mod', action: 'nh:waitanyway' });
   return { state, log };
 }
 
@@ -158,7 +158,8 @@ describe('wizard wish, genesis and "Die?"', () => {
         delete state.entities[String(m.id)];
       }
     getPlayer(state).c.hp!.cur = 1;
-    for (let i = 0; i < 200 && !state.pendingPrompt; i++) engine.step(state, { type: 'wait' });
+    for (let i = 0; i < 200 && !state.pendingPrompt; i++)
+      engine.step(state, { type: 'mod', action: 'nh:waitanyway' });
     const p = state.pendingPrompt?.prompt;
     expect([p?.id, p?.kind, p?.key]).toEqual(['die', 'yn', 'wiz.die.prompt']);
     // pin the jackal and every other monster here: nothing more happens to her
@@ -171,7 +172,7 @@ describe('wizard wish, genesis and "Die?"', () => {
     expect(state.gameOver).toBeNull();
     const hp = getPlayer(state).c.hp!;
     expect(hp.cur).toBe(hp.max);
-    engine.step(state, { type: 'wait' });
+    engine.step(state, { type: 'mod', action: 'nh:waitanyway' });
     expect(state.gameOver).toBeNull();
     expect(checkInvariants(state, engine.registry)).toEqual([]);
   });
@@ -184,7 +185,7 @@ describe('wizard wish, genesis and "Die?"', () => {
       .filter((o) => o.action.type === 'mod' && o.action.action.startsWith('wiz:'));
     expect(offered).toEqual([]);
     const wiz = engine.newGame({ seed: 44 }).state;
-    for (const st of [state, wiz]) normal.step(st, { type: 'wait' });
+    for (const st of [state, wiz]) normal.step(st, { type: 'mod', action: 'nh:waitanyway' });
     expect(stateHash({ ...wiz, mods: state.mods })).toBe(stateHash(state));
   });
 });
@@ -206,7 +207,8 @@ describe('"Die?" through the worker host', () => {
           delete state.entities[String(m.id)];
         }
       getPlayer(state).c.hp!.cur = 1;
-      for (let i = 0; i < 200 && !state.pendingPrompt; i++) engine.step(state, { type: 'wait' });
+      for (let i = 0; i < 200 && !state.pendingPrompt; i++)
+        engine.step(state, { type: 'mod', action: 'nh:waitanyway' });
       if (state.pendingPrompt?.prompt.id !== 'die') continue;
       if (pin)
         for (const m of monstersHere(state)) {
@@ -261,7 +263,7 @@ describe('"Die?" through the worker host', () => {
     expect(view(r).prompt).toBeNull();
     expect(dead(r)).toBe(false);
     const turn = view(r).view.turn;
-    const next = send({ t: 'act', action: { type: 'wait' } });
+    const next = send({ t: 'act', action: { type: 'mod', action: 'nh:waitanyway' } });
     expect(view(next).prompt).toBeNull();
     expect(dead(next)).toBe(false);
     expect(view(next).view.turn).toBeGreaterThan(turn);

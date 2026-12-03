@@ -266,11 +266,12 @@ describe('the hero and her pet', () => {
   test('Fight is offered on a pet; walking into it is offered as a swap', () => {
     const s = setup(ROOM);
     addPet(s.state, 'nh:kitten', 3, 2);
-    engine.step(s.state, { type: 'wait' });
+    engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' });
     const offers = engine.query(s.state).actionsFor({ kind: 'cell', pos: { x: 3, y: 2 } });
     expect(offers.map((o) => o.labelKey)).toEqual([
       'action.swap',
       'action.nh:fight',
+      'action.nh:movem', // m33: the `m` prefix's "Move into the kitten" (no swap)
       'action.nh:chat_with',
       'action.nh:mname',
     ]);
@@ -287,7 +288,7 @@ describe('pets fight and eat', () => {
       s.state.entities[String(newt)]!.c.actor!.speed = 0;
       const seen: string[] = [];
       for (let i = 0; i < 40 && !done; i++) {
-        seen.push(...texts(engine.step(s.state, { type: 'wait' }).events));
+        seen.push(...texts(engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' }).events));
         if (seen.includes('The kitten eats a newt corpse.')) done = true;
         if (!s.state.entities[String(k)]) break;
       }
@@ -328,7 +329,8 @@ describe('pets fight and eat', () => {
     e.hungrytime = s.state.turn - 501;
     // hunger is checked when the pet moves (it starts with no movement)
     const keys: string[] = [];
-    for (let i = 0; i < 3; i++) keys.push(...msgs(engine.step(s.state, { type: 'wait' }).events));
+    for (let i = 0; i < 3; i++)
+      keys.push(...msgs(engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' }).events));
     const hp = s.state.entities[String(k)]!.c.hp!;
     expect(hp.max).toBe(4);
     expect(e.mhpmaxPenalty).toBe(8);
@@ -336,7 +338,8 @@ describe('pets fight and eat', () => {
     expect(isMConfused(ctxOf(s.state), k)).toBe(true);
     e.hungrytime = s.state.turn - 751;
     const later: string[] = [];
-    for (let i = 0; i < 3; i++) later.push(...msgs(engine.step(s.state, { type: 'wait' }).events));
+    for (let i = 0; i < 3; i++)
+      later.push(...msgs(engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' }).events));
     expect(s.state.entities[String(k)]).toBeUndefined();
     expect(later).toContain('dog.starves');
   });
@@ -348,7 +351,7 @@ describe('taming and growing up', () => {
     const ctx = ctxOf(s.state);
     const cat = addMon(s.state, 'nh:housecat', 4, 2);
     s.state.entities[String(cat)]!.c.monster!.level = 4;
-    engine.step(s.state, { type: 'wait' });
+    engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' });
     const food = mksobj(ctx, defs.object('nh:tripe_ration' as DefId), { init: false });
     const ate: number[] = [];
     const ok = tamedog(ctx, cat, s.state.entities[String(food)]!, true, (_c, _id, o) => {

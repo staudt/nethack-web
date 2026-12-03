@@ -49,8 +49,9 @@ function setup(seed: number, target: DefId, at = { x: 4, y: 2 }) {
 /** Searches until `done`, up to 200 times; returns every event emitted. */
 function searchUntil(s: ReturnType<typeof setup>, done: () => boolean) {
   const events = [];
+  // `ms`: a random arrival next to her must not stop the searching (safe_wait, m33)
   for (let i = 0; i < 200 && !done(); i++)
-    events.push(...s.engine.step(s.state, { type: 'search' }).events);
+    events.push(...s.engine.step(s.state, { type: 'mod', action: 'nh:searchanyway' }).events);
   return events;
 }
 

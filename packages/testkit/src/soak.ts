@@ -762,6 +762,11 @@ export function soak(mods: readonly Mod[], opts: SoakOptions): SoakResult {
           !isMod(o.action, 'nh:ready') &&
           // `f` on herself (m33 step 6): the bot fires per item in its own branch above
           !isMod(o.action, 'nh:fire') &&
+          // m33 step 7: safe_wait's overrides and the `m` prefix's new offers (its giant
+          // "Step over the boulder" was `nh:stepover` before and stays)
+          !isMod(o.action, 'nh:waitanyway') &&
+          !isMod(o.action, 'nh:searchanyway') &&
+          !(isMod(o.action, 'nh:movem') && o.labelKey !== 'action.nh:stepover') &&
           // the bot does not fight with two weapons (it would move the golden run)
           !isMod(o.action, 'nh:twoweapon') &&
           !isMod(o.action, 'nh:enhance') &&

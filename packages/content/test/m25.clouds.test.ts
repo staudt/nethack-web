@@ -64,7 +64,7 @@ describe('trails', () => {
       const id = addMon(s.state, 'nh:fog_cloud', 6, 3, { asleep: true });
       paralyzeMonst(s.ctx, id, 100); // pinned
       for (let i = 0; i < 10; i++) {
-        s.step({ type: 'wait' });
+        s.step({ type: 'mod', action: 'nh:waitanyway' });
         const c = cloudAt(s.state, 6, 3);
         expect(c?.damage).toBe(0);
         expect(c?.cells).toEqual([at(s.state, 6, 3)]);
@@ -84,7 +84,7 @@ describe('trails', () => {
     addMon(s.state, 'nh:fog_cloud', 8, 5, { asleep: true });
     const gas: GasCloud = { cells: [at(s.state, 8, 5)], ttl: 30, damage: 8 };
     addCloud(s.ctx, 'dlvl1', gas);
-    s.step({ type: 'wait' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(cloudAt(s.state, 6, 3)).toBeUndefined();
     expect(clouds(s.state)).toEqual([gas]);
   });
@@ -103,7 +103,7 @@ describe('trails', () => {
         const p = s.state.entities[String(id)]!.c.pos!;
         let moved = false;
         for (let i = 0; i < 6 && !moved; i++) {
-          s.step({ type: 'wait' });
+          s.step({ type: 'mod', action: 'nh:waitanyway' });
           moved = p.x !== 8 || p.y !== 3;
         }
         expect(moved).toBe(true);
@@ -127,7 +127,7 @@ describe('trails', () => {
 
     const f = room();
     polymon(f.ctx as unknown as Ctx, 'nh:fog_cloud' as DefId, false);
-    const r = f.step({ type: 'wait' });
+    const r = f.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(cloudAt(f.state, 1, 3)?.damage).toBe(0);
     expect(f.text(r).join(' ')).not.toContain('enveloped');
   });
@@ -279,7 +279,9 @@ describe('the Plane of Fire', () => {
       const heard: string[] = [];
       for (let i = 0; i < 30; i++) {
         heard.push(
-          ...texts(engine.step(state, { type: 'wait' }).events).filter((l) => l.includes('whoosh')),
+          ...texts(engine.step(state, { type: 'mod', action: 'nh:waitanyway' }).events).filter(
+            (l) => l.includes('whoosh'),
+          ),
         );
       }
       // the poison clouds (a steam vortex's vapor aside) rose from the lava

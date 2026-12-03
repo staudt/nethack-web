@@ -1196,6 +1196,12 @@ export interface Ctx {
   ask(prompt: Prompt, handler: DefId, data: Json): void;
   /** Stops a multi-turn action after the current step. */
   interrupt(): void;
+  /**
+   * m33: the repeats still to come of the command a `count` action is repeating, after the one
+   * being performed (C's `gm.multi`): `n - 1` on the first performance, 0 on the last, and 0
+   * without a count or once `interrupt()` was called this step. ref: src/cmd.c parse()
+   */
+  multi(): number;
   endGame(over: GameOver): void;
   /** m33: option `id`'s value in this game (its default unless set); throws for an unknown id. */
   option(id: DefId): Json;

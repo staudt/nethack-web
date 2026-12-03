@@ -280,7 +280,7 @@ describe('achievements', () => {
     const ev: GameEvent[] = [];
     addMon(state, 'nh:soldier_ant', 2, 0, { energy: 100 });
     for (let i = 0; i < 300 && !state.gameOver; i++)
-      ev.push(...engine.step(state, { type: 'wait' }).events);
+      ev.push(...engine.step(state, { type: 'mod', action: 'nh:waitanyway' }).events);
     const conduct = lists(ev).find((l) => l.titleKey === 'conduct.title');
     expect(conduct?.ask).toBe('end.ask.conduct_ach');
     expect(render({ key: 'end.ask.conduct_ach' })).toBe(

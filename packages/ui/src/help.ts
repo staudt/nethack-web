@@ -98,6 +98,16 @@ export function commandList(
   const dirKeys = new Map<DefId, string[]>(); // directional mod command id -> keys
   const commands: CommandRow[] = [];
   for (const [k, cmd] of entries) {
+    // m33: the count digits (vi keys) are one help line, `help.cmd.count:digits`
+    if (cmd.type === 'ui' && cmd.id.startsWith('count:')) {
+      if (cmd.id === 'count:0')
+        commands.push({
+          key: '0-9',
+          label: t('help.cmd.count:digits'),
+          cmd: { type: 'ui', id: 'count' },
+        });
+      continue;
+    }
     if (!isDirectional(cmd)) {
       commands.push({ key: keyName(k), label: commandLabel(cmd, t, has), cmd });
       continue;

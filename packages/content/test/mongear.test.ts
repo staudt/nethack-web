@@ -119,7 +119,7 @@ describe('weapons in combat', () => {
     let wielded = -1;
     for (let i = 0; i < 80; i++) {
       const before = hero.c.hp.cur;
-      const r = t.engine.step(t.state, { type: 'wait' });
+      const r = t.engine.step(t.state, { type: 'mod', action: 'nh:waitanyway' });
       for (const e of r.events)
         if (e.type === 'msg')
           text.push(render({ key: e.key, ...(e.params ? { params: e.params } : {}) }));
@@ -181,7 +181,7 @@ describe('monster pickup', () => {
     mksobj_(ctx, 'nh:dagger', 14, 7);
     const text: string[] = [];
     for (let i = 0; i < 40; i++) {
-      const r = t.engine.step(t.state, { type: 'wait' });
+      const r = t.engine.step(t.state, { type: 'mod', action: 'nh:waitanyway' });
       for (const e of r.events)
         if (e.type === 'msg')
           text.push(render({ key: e.key, ...(e.params ? { params: e.params } : {}) }));
@@ -196,7 +196,7 @@ describe('monster pickup', () => {
     const j = addMon(t.state, 'nh:jackal', 16, 7);
     const p = addMon(t.state, 'nh:hobbit', 18, 6, { peaceful: true });
     mksobj_(ctx, 'nh:dagger', 17, 7);
-    for (let i = 0; i < 30; i++) t.engine.step(t.state, { type: 'wait' });
+    for (let i = 0; i < 30; i++) t.engine.step(t.state, { type: 'mod', action: 'nh:waitanyway' });
     expect(carried(t, j)).toEqual([]);
     expect(carried(t, p)).toEqual([]);
   });

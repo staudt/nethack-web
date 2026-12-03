@@ -309,7 +309,7 @@ describe('the cast checks', () => {
       know(s, [CURE_BLIND]); // 10 Pw -> 20 nutrition
       hero(s).c.hunger!.nutrition = nutrition;
       if (doCast) castText(s);
-      else s.step({ type: 'wait' });
+      else s.step({ type: 'mod', action: 'nh:waitanyway' });
       return nutrition - hero(s).c.hunger!.nutrition;
     };
     expect(delta(900, true) - delta(900, false)).toBe(20);
@@ -340,7 +340,7 @@ describe('the self-targeted spells', () => {
       addMon(s.state, 'nh:jackal', 25, 1, { asleep: true }),
     ];
     for (const id of far) s.state.entities[String(id)]!.c.actor!.speed = 0;
-    s.step({ type: 'wait' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(Object.keys(s.state.monsterMemory['dlvl1'] ?? {})).toEqual([]);
     expect(castText(s)).toEqual(['You sense the presence of monsters.']);
     expect(s.state.monsterMemory['dlvl1']).toEqual({
@@ -422,7 +422,8 @@ describe('protection', () => {
     expect(uspellOf(s.state)).toEqual({ uspellprot: 2, uspmtime: 10, usptime: 8, umconf: 0 });
     const msgs: [number, string][] = [];
     for (let i = 1; i <= 20; i++) {
-      for (const m of s.text(engine.step(s.state, { type: 'wait' }))) msgs.push([i, m]);
+      for (const m of s.text(engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' })))
+        msgs.push([i, m]);
     }
     expect(msgs).toEqual([
       [8, 'The golden haze around you becomes less dense.'],
@@ -806,7 +807,7 @@ describe('confuse monster', () => {
     hero(s).c.experience!.level = 30;
     setUspell(s.ctx, { umconf: n });
     const m = pinned(s, def, 1, 0, 1000, false);
-    s.step({ type: 'wait' }); // see it
+    s.step({ type: 'mod', action: 'nh:waitanyway' }); // see it
     return { s, m };
   }
 
@@ -859,7 +860,7 @@ describe('confuse monster', () => {
     hero(s).c.experience!.level = 30;
     setUspell(s.ctx, { umconf: 1 });
     const m = pinned(s, 'nh:jackal', 1, 0, 1000, true);
-    s.step({ type: 'wait' }); // see it
+    s.step({ type: 'mod', action: 'nh:waitanyway' }); // see it
     const text = s.text(s.step({ type: 'move', dir: 'e' }));
     expect(isMConfused(s.ctx, m)).toBe(true);
     expect(text.some((t) => t.includes('appears confused'))).toBe(false);
@@ -889,7 +890,7 @@ describe('monster confusion', () => {
     setMConfused(s.ctx, m, true);
     let turns = 0;
     while (isMConfused(s.ctx, m) && turns < 2000) {
-      engine.step(s.state, { type: 'wait' });
+      engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' });
       turns++;
     }
     expect(isMConfused(s.ctx, m)).toBe(false);
@@ -903,7 +904,7 @@ describe('monster confusion', () => {
       let x = 8;
       for (let i = 0; i < 6; i++) {
         if (conf) setMConfused(s.ctx, m, true); // no recovery in the middle of the test
-        engine.step(s.state, { type: 'wait' });
+        engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' });
         const nx = s.state.entities[String(m)]?.c.pos?.x ?? x;
         if (nx > x) return true;
         x = nx;
@@ -921,7 +922,7 @@ describe('monster confusion', () => {
       const s = levelSetup(['.....', '..@..', '.....'], seed);
       const m = addMon(s.state, 'nh:jackal', 3, 1, { energy: 12 });
       if (conf) setMConfused(s.ctx, m, true);
-      const text = s.text(engine.step(s.state, { type: 'wait' }));
+      const text = s.text(engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' }));
       const p = s.state.entities[String(m)]?.c.pos;
       return { moved: p?.x !== 3 || p?.y !== 1, bit: text.some(bites) };
     };
@@ -946,7 +947,7 @@ describe('monster confusion', () => {
     const m = addMon(s.state, 'nh:jackal', 3, 0);
     setMConfused(s.ctx, m, true);
     delete s.state.entities[String(m)];
-    engine.step(s.state, { type: 'wait' });
+    engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' });
     const nh = s.state.modData['nh'] as Record<string, Json>;
     expect(nh['mconf']).toEqual({});
   });

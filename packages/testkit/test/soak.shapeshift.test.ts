@@ -132,9 +132,12 @@ describe('shapeshifter soak', () => {
   // stream: 615 died at turn 448 and 649 at 1554, both reaching 2000 with the rows removed (step
   // 5's runs); of 653, 658, 681, 684, 685, 688 and 694..757, 696, 697, 704, 706, 711, 713, 722,
   // 734, 736, 743, 745, 746, 751 and 752 reach 2000 with them, and 697, 704, 711, 746 and 752 do
-  // without them too
+  // without them too; 752 replaced 697 in m33 step 7, whose safe_wait refuses the bot's waits
+  // next to a hostile: 697 died at turn 717 and reaches 2000 with safe_wait neutralised; of 697,
+  // 704, 711 and 752 only 752 reaches 2000 with it (704 died at 940, 711 at 783), and 697, 704
+  // and 752 do without it
   // (480 s: the full parallel `pnpm check` can slow a 2000-turn run several-fold; m23 step 2's
   // seed 258 took about 70 s alone with coverage and over 240 s there)
   // (seed 746 runs in soak.shapeshift2.test.ts, on another worker)
-  shapeshiftSoaks([697]);
+  shapeshiftSoaks([752]);
 });

@@ -61,7 +61,7 @@ interface GameState {
   options: Record<DefId, Json>; // m33: game options set away from their defaults (absent id = the OptionDef's default); see Mods, Options
   gameOver: { kind: 'died' | 'escaped' | 'quit'; killer: string; turn: number; depth: number; level: number } | null;
   pendingPrompt: { prompt: Prompt; handler: DefId; data: Json } | null; // next action must answer it
-  occupation: { action: PlayerAction; data: Json } | null; // multi-turn action in progress (travel, run, eating)
+  occupation: { action: PlayerAction; data: Json; count?: number } | null; // multi-turn action in progress (travel, run, eating); count: a `count` action's repeats left (m33)
 }
 
 interface Entity {
@@ -401,6 +401,7 @@ type PlayerAction =
   | { type: 'answer'; promptId: string; value: Json } // prompt reply
   | { type: 'continue' } // performs the next move of state.occupation (no-op without one)
   | { type: 'option'; id: DefId; value: Json } // m33: sets a game option; engine-handled, zero time (see Mods, Options)
+  | { type: 'count'; n: number; action: PlayerAction } // m33: repeats `action` n times as C's multi (see "Counts" below)
   | { type: 'mod'; action: DefId; args?: Json }; // mod-defined action
 
 interface StepResult {
@@ -465,6 +466,8 @@ Each step does the following (ref: src/allmain.c moveloop_core):
 7. The occupation is kept only if the move took time (cost > 0), nothing called `ctx.interrupt()`, there is no game over or prompt, and the def's `continues(ctx, action)` returned true. Otherwise it is cleared. `StepResult.continuing` says whether it is still set. The step ends here: one move per `step()`.
 
 A multi-turn action (travel, running, eating) is therefore a series of steps. The UI sends `{ type: 'continue' }` after a short delay while `continuing` is true, which animates the move and lets any other input cancel it by sending (or just swallowing and not sending) a different action. Per-move progress belongs in `state.occupation.data` (JSON; `null` on the first move), never in module variables, so the state can be saved, loaded and replayed in the middle of a travel. `engine.stepAll` loops `continue` until the occupation ends or `MAX_REPEAT` continues were made.
+
+**Counts (m33 step 7, plan Q5).** `{ type: 'count', n, action }` is C's repeat count (`20s`, `5l`; ref: src/cmd.c parse(), rhack(); src/allmain.c moveloop_core() `gm.multi > 0`). The engine handles it (no `ActionDef` may): `n` must be an integer from 1 to `MAX_COUNT` (32767) and `action` any action but `count`, `option`, `answer` and `continue`, else it throws before anything changes. It performs `action` like a fresh action and sets `state.occupation = { action: <clone>, data: null, count: n - 1 }`; each `continue` first decrements `count`, then performs the action again. The occupation goes on (step 7 above) while `count > 0`, with the same stops as any occupation (no time, `ctx.interrupt()` = C's `nomul(0)`, a prompt, game over); an action that is itself multi-turn (`continues`, a run) is also stopped by its own `continues`, so a count caps it at `n` moves; an action that replaces the occupation with its own (autodig, fire assist) ends the count there. `ctx.multi()` is C's `gm.multi`: the repeats still to come after the one being performed (`n - 1` first, 0 on the last; 0 without a count or once interrupted), for content rules that read it (safe_wait, `pickup(1)`'s "busy", `interrupt_multi()`). It is recorded in the replay as one action plus its `continue`s. Not an `actionsFor` offer: the ui builds it from typed digits (vi keys), the number pad's `n` prefix, or Menu > Count (a number sheet), and wraps the next action it sends (rule 6: the menu entry is the touch surface). Why core: a mod cannot re-dispatch an arbitrary action, C counts any command, and only the engine can stop a repeat mid-way (the ui sending `n` actions would make `n` replay entries and leave `multi` unknown to the rules).
 
 The game stops at once (mid-turn, too) when `ctx.endGame` is called or a prompt is raised.
 
@@ -645,6 +648,7 @@ interface Ctx {
   removeTrap(level: LevelId, pos: Pos): void;
   ask(prompt: Prompt, handler: DefId, data: Json): void;
   interrupt(): void; // stop a multi-turn action
+  multi(): number; // m33: a `count` action's repeats still to come after this one (C's gm.multi), 0 without
   endGame(over: GameOver): void; // runs the beforeGameOver hooks first; the caller checks state.gameOver afterwards
   loadBones(key: string, opts?: { keep?: boolean }): Json | null; // m31: a usable bones file's payload, recorded; see Worker protocol
   saveBones(key: string, build: (ctx: Ctx) => Json | null, opts?: { replace?: boolean }): void; // m31: build on a throwaway copy of the state

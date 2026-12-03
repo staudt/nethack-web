@@ -38,7 +38,7 @@ const ROOM = [
 function make(seed = 1, rows = ROOM) {
   const s = levelSetup(rows, seed);
   plainKit(s.state);
-  s.step({ type: 'wait' });
+  s.step({ type: 'mod', action: 'nh:waitanyway' });
   return s;
 }
 const ent = (state: GameState, id: EntityId) => state.entities[String(id)];
@@ -251,7 +251,7 @@ describe('striking', () => {
     const s = make();
     const id = orc(s.state, 8, 3);
     const w = give(s.state, id, 'nh:wand_of_striking', 5);
-    const t = textOf(s.step({ type: 'wait' }));
+    const t = textOf(s.step({ type: 'mod', action: 'nh:waitanyway' }));
     expect(t.some((m) => ZAPS.test(m))).toBe(true);
     expect(t.some((m) => /^The hill orc (hits|misses)/.test(m))).toBe(false);
     expect(ent(s.state, w)!.c.item!.spe).toBe(4);
@@ -279,7 +279,7 @@ describe('teleportation and undead turning', () => {
     expect(kindOf(s.state, id)).toBeNull();
     setTerrain(s.state.levels['dlvl1']!, 7, 3, T.stairs_down);
     expect(kindOf(s.state, id)).toBe('wan_tele');
-    const t = textOf(s.step({ type: 'wait' }));
+    const t = textOf(s.step({ type: 'mod', action: 'nh:waitanyway' }));
     expect(t.some((m) => ZAPS.test(m))).toBe(true);
     const hp = getPlayer(s.state).c.pos!;
     expect(hp.x !== 7 || hp.y !== 3).toBe(true);
@@ -319,7 +319,7 @@ describe('the mattacku() hook', () => {
     const s = make(1, ['           ', ' @........ ', '           ']);
     const id = orc(s.state, 9, 1, 20, 'nh:homunculus');
     give(s.state, id, 'nh:wand_of_striking', 5);
-    const t = textOf(s.step({ type: 'wait' }));
+    const t = textOf(s.step({ type: 'mod', action: 'nh:waitanyway' }));
     expect(ent(s.state, id)!.c.pos!.x).toBe(8);
     expect(t.some((m) => /^The homunculus zaps an? .*wand.*!$/.test(m))).toBe(true);
     expect(mwandexp({ state: s.state }, id)).toBe(true);
@@ -346,7 +346,7 @@ describe('the mattacku() hook', () => {
     rileShk(tctx(s.state), shkId);
     let zapped = false;
     for (let i = 0; i < 5 && !zapped; i++) {
-      const t = msgs(s.engine.stepAll(s.state, { type: 'wait' }).events);
+      const t = msgs(s.engine.stepAll(s.state, { type: 'mod', action: 'nh:waitanyway' }).events);
       zapped = t.some((m) => /zaps an? .*wand.*!$/.test(m));
     }
     expect(zapped).toBe(true);

@@ -116,6 +116,11 @@ export function movementKeys(layout: KeyLayout): ClientMod {
       for (const k of ['.', 'Numpad5', 'Clear']) api.bindKey(k, wait);
       if (layout === 'numpad') api.bindKey('5', wait);
       api.bindKey('s', search);
+      // m33: command counts: the digits with vi keys, `n` then digits with the number pad
+      // (ref: src/cmd.c parse(), the number_pad option's `n` prefix)
+      if (layout === 'vi')
+        for (let d = 0; d <= 9; d++) api.bindKey(String(d), { type: 'ui', id: `count:${d}` });
+      else api.bindKey('n', { type: 'ui', id: 'count' });
     },
   };
 }

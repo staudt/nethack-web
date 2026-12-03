@@ -158,7 +158,7 @@ describe('the shrieker', () => {
     expect(run(m.state, (ctx) => mRespond(ctx, ent(m, far)!))).toEqual([]);
     const m2 = make();
     monAt(m2, 'nh:shrieker', 6, 3, 100, 12);
-    const out = textsOf(m2.step({ type: 'wait' }).events);
+    const out = textsOf(m2.step({ type: 'mod', action: 'nh:waitanyway' }).events);
     expect(out).toContain('The shrieker shrieks.');
   });
 });
@@ -233,7 +233,7 @@ describe('spheres, vortices and jellies', () => {
   test('a freezing sphere next to the hero explodes and is gone', () => {
     const m = make();
     const id = monAt(m, 'nh:freezing_sphere', 6, 2, 30, 13);
-    const out = textsOf(m.step({ type: 'wait' }).events);
+    const out = textsOf(m.step({ type: 'mod', action: 'nh:waitanyway' }).events);
     expect(out).toContain('The freezing sphere explodes!');
     expect(ent(m, id)).toBeUndefined();
     expect(getPlayer(m.state).c.hp!.cur).toBeLessThan(500);
@@ -244,7 +244,7 @@ describe('spheres, vortices and jellies', () => {
     monAt(m, 'nh:ice_vortex', 6, 2, 200, 20);
     const all: string[] = [];
     for (let i = 0; i < 40 && !all.includes('You are freezing to death!'); i++)
-      all.push(...textsOf(m.step({ type: 'wait' }).events));
+      all.push(...textsOf(m.step({ type: 'mod', action: 'nh:waitanyway' }).events));
     expect(all).toContain('The ice vortex engulfs you!');
     expect(all).toContain('You are freezing to death!');
   });

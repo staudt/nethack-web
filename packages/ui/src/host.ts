@@ -177,8 +177,40 @@ export interface Ui {
   destroy(): void;
 }
 
+/** m33: the largest command count (core's MAX_COUNT, C's get_count() limit). */
+const MAX_CMD_COUNT = 32767;
+/** Actions a count never wraps (core refuses them). */
+const UNCOUNTED: ReadonlySet<string> = new Set(['count', 'option', 'answer', 'continue']);
+
 export function createUi(opts: UiOptions): Ui {
-  const { root, renderer, game } = opts;
+  const { root, renderer } = opts;
+  /**
+   * m33: the command count being typed (digits with vi keys, `n` then digits with the number
+   * pad, or Menu > Count); the next action is sent as `{ type: 'count' }` (C's multi).
+   * ref: src/cmd.c parse() get_count()
+   */
+  let cmdCount: number | null = null;
+  /** The `n` prefix armed the count: digits add to it even where they move. */
+  let countArmed = false;
+  let showCount = (): void => {};
+  const setCount = (n: number | null): void => {
+    cmdCount = n === null ? null : Math.min(n, MAX_CMD_COUNT);
+    if (n === null) countArmed = false;
+    showCount();
+  };
+  const game: GameClient = {
+    query: opts.game.query,
+    act(a) {
+      if (cmdCount === null || UNCOUNTED.has(a.type)) {
+        opts.game.act(a);
+        return;
+      }
+      const n = cmdCount;
+      setCount(null);
+      // a count of 0 or 1 is no count (C: multi is the count less one)
+      opts.game.act(n > 1 ? { type: 'count', n, action: a } : a);
+    },
+  };
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const doc = root.ownerDocument;
   const catalogs: Catalogs = { [DEFAULT_LOCALE]: { ...uiMessagesEn } };
@@ -453,7 +485,9 @@ export function createUi(opts: UiOptions): Ui {
   const offerEntries = (offers: ActionOffer[]): MenuEntry[] =>
     offers.map((o) => ({ label: t(o.labelKey, o.params), run: () => game.act(o.action) }));
 
+  let lastStatus: ViewUpdate['status'] | null = null;
   const renderStatus = (s: ViewUpdate['status']): void => {
+    lastStatus = s;
     const lines = statusLines(s, t, (k) => hasMessage(catalogs, locale, k)).map((fields) => {
       const div = doc.createElement('div');
       div.className = 'nh-status-line';
@@ -465,7 +499,25 @@ export function createUi(opts: UiOptions): Ui {
       }
       return div;
     });
-    layout.status.replaceChildren(...lines.filter((l) => l.childElementCount > 0));
+    // m33: the count being typed, as C's "Count: 20"
+    if (cmdCount !== null) {
+      const div = doc.createElement('div');
+      div.className = 'nh-status-line nh-cmdcount';
+      div.textContent = t('ui.cmdcount.shown', { n: cmdCount });
+      lines.push(div);
+    }
+    layout.status.replaceChildren(...lines.filter((l) => l.childElementCount > 0 || l.textContent));
+  };
+  showCount = () => {
+    if (lastStatus) renderStatus(lastStatus);
+  };
+  /** Menu > Count: a number, then the next action is repeated that many times. */
+  const askCount = (): void => {
+    void askText(t('ui.cmdcount.ask'), '', 5, true).then((text) => {
+      const n = text === null ? NaN : Number(text);
+      if (Number.isInteger(n) && n > 0) setCount(n);
+      else if (text !== null) log.push(t('ui.cmdcount.bad'));
+    });
   };
 
   let tombstone = false;
@@ -670,6 +722,7 @@ export function createUi(opts: UiOptions): Ui {
       t('ui.menu'),
       [
         ...menuItems.map((it) => ({ label: t(it.labelKey), run: () => it.run() })),
+        { label: t('ui.cmdcount'), run: () => askCount() },
         { label: t('ui.help'), run: () => showHelp() },
       ],
       true,
@@ -816,6 +869,9 @@ export function createUi(opts: UiOptions): Ui {
       case 'help':
         showHelp();
         break;
+      case 'count':
+        askCount(); // from help or a tap: the number sheet
+        break;
       default:
         if (cmd.id.startsWith('pick:')) pickItem(cmd.id.slice(5));
         else if (cmd.id.startsWith('self:')) selfAction(cmd.id.slice(5));
@@ -889,6 +945,27 @@ export function createUi(opts: UiOptions): Ui {
       return true;
     }
     if ((e.ctrlKey || e.altKey) && !cmd) return false;
+    // m33: a command count: digits (bound as `count:<d>` with vi keys, or any digit after the
+    // number pad's `n`), Backspace takes one back, Escape drops it (ref: src/cmd.c get_count())
+    if (cmd?.type === 'ui' && cmd.id === 'count') {
+      countArmed = true;
+      setCount(cmdCount ?? 0);
+      return true;
+    }
+    const digit =
+      cmd?.type === 'ui' && cmd.id.startsWith('count:')
+        ? cmd.id.slice(6)
+        : countArmed && /^[0-9]$/.test(e.key) && !e.ctrlKey && !e.altKey
+          ? e.key
+          : null;
+    if (digit !== null && /^[0-9]$/.test(digit)) {
+      setCount((cmdCount ?? 0) * 10 + Number(digit));
+      return true;
+    }
+    if (cmdCount !== null && (e.key === 'Escape' || e.key === 'Backspace')) {
+      setCount(e.key === 'Escape' || cmdCount < 10 ? null : Math.floor(cmdCount / 10));
+      return true;
+    }
     if (prefix !== null) {
       // The key after a prefix: a direction completes it; anything else cancels it.
       if (!cmd && e.key !== 'Escape') return false; // Shift alone, etc.
@@ -1084,7 +1161,12 @@ export function createUi(opts: UiOptions): Ui {
     promptId = p.id;
   };
 
-  const askText = (title: string, initial: string, maxLength: number): Promise<string | null> => {
+  const askText = (
+    title: string,
+    initial: string,
+    maxLength: number,
+    numeric = false,
+  ): Promise<string | null> => {
     return new Promise((resolve) => {
       if (destroyed) {
         resolve(null);
@@ -1095,6 +1177,7 @@ export function createUi(opts: UiOptions): Ui {
           title,
           initial,
           maxLength,
+          ...(numeric ? { numeric: true } : {}),
           okLabel: t('ui.text.ok'),
           cancelLabel: t('ui.cancel'),
           onSubmit: resolve,

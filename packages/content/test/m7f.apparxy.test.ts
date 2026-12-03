@@ -343,7 +343,7 @@ describe('a monster that wants to see her', () => {
       // guess that led it away from her: back next to her
       setStoredMux(ctxOf(s), j, null);
       ent(s, j).c.pos = { level: 'dlvl1', x: HX + 1, y: HY };
-      const out = s.text(s.step({ type: 'wait' }));
+      const out = s.text(s.step({ type: 'mod', action: 'nh:waitanyway' }));
       if (out.some((l) => /wildly|thin air|spot beside/.test(l))) wild++;
       getPlayer(s.state).c.hp!.cur = 500;
     }

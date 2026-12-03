@@ -178,7 +178,7 @@ describe('looking at the floor', () => {
   test('travel passes over a cell with objects without a look (context.nopick)', () => {
     const s = levelSetup(['@......']);
     s.floor('nh:apple', { at: { level: 'dlvl1', x: 3, y: 0 } });
-    s.step({ type: 'wait' }); // see the map first: travel goes over remembered cells
+    s.step({ type: 'mod', action: 'nh:waitanyway' }); // see the map first: travel goes over remembered cells
     const keys = s.msgKeys(s.mod('nh:travel', { x: 6, y: 0 }));
     for (let i = 0; i < 10 && s.state.occupation; i++)
       keys.push(...s.msgKeys(s.step({ type: 'continue' })));
@@ -749,7 +749,7 @@ describe('combat with real objects', () => {
       mon.c.monster.peaceful = true;
       // mon_regen() gives back 1 HP at the end of a turn where C's `moves % 20 == 0`: wait
       // that turn out first, so the hit is measured alone
-      if (s.state.turn % 20 === 0) s.step({ type: 'wait' });
+      if (s.state.turn % 20 === 0) s.step({ type: 'mod', action: 'nh:waitanyway' });
       const before = mon.c.hp.cur;
       s.step({ type: 'mod', action: 'nh:fight' as DefId, args: { dir: 'e' } });
       // the monsters are peaceful (so that they stay quiet): fight, confirm "Really attack?"
@@ -822,7 +822,7 @@ describe('combat with real objects', () => {
       for (let i = 0; i < 400; i++) {
         const hp = hero(s).c.hp;
         if (hp) hp.cur = hp.max = 5000;
-        const r = s.step({ type: 'wait' });
+        const r = s.step({ type: 'mod', action: 'nh:waitanyway' });
         for (const k of s.msgKeys(r)) {
           if (k.startsWith('combat.mon_')) swings++;
           if (k === 'combat.mon_bites') hits++;

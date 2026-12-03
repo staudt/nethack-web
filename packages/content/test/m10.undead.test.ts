@@ -39,7 +39,7 @@ type S = ReturnType<typeof levelSetup>;
 /** The room, after one turn so that the hero's vision is computed. */
 function room(seed = 1): S {
   const s = levelSetup(ROOM, seed);
-  s.step({ type: 'wait' });
+  s.step({ type: 'mod', action: 'nh:waitanyway' });
   return s;
 }
 /** A test Ctx (no prompts or queries are reached here) with its events. */
@@ -113,14 +113,14 @@ describe('monster hit point regeneration (mon_regen)', () => {
     // C's `moves` at mcalcdistress() is the turn that is ending: state.turn - 1 after it
     let ticks = 0;
     for (let i = 0; i < 45; i++) {
-      s.step({ type: 'wait' });
+      s.step({ type: 'mod', action: 'nh:waitanyway' });
       if ((s.state.turn - 1) % 20 === 0) ticks++;
     }
     expect(ticks).toBe(2);
     expect(hpOf(s, jackal)).toBe(1 + ticks);
     expect(hpOf(s, imp)).toBe(1 + 45);
     // never past the maximum
-    for (let i = 0; i < 10; i++) s.step({ type: 'wait' });
+    for (let i = 0; i < 10; i++) s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(hpOf(s, imp)).toBe(50);
   });
 
@@ -138,7 +138,7 @@ describe('monster hit point regeneration (mon_regen)', () => {
     const s = room();
     const imp = monAt(s, 'nh:imp', 1, 0);
     ent(s, imp).c.pos!.level = 'elsewhere';
-    for (let i = 0; i < 5; i++) s.step({ type: 'wait' });
+    for (let i = 0; i < 5; i++) s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(hpOf(s, imp)).toBe(1);
   });
 });
@@ -230,7 +230,12 @@ describe('imps cuss (wizard.c cuss())', () => {
       const imp = monAt(s, 'nh:imp', 9, 2, { hp: 20, max: 20, speed: 12, asleep: false });
       for (let i = 0; i < 10; i++) {
         if (!s.state.entities[String(imp)]) break;
-        if (keysOf(s.step({ type: 'wait' }).events).some((k) => k.startsWith('cuss.'))) cussed++;
+        if (
+          keysOf(s.step({ type: 'mod', action: 'nh:waitanyway' }).events).some((k) =>
+            k.startsWith('cuss.'),
+          )
+        )
+          cussed++;
       }
     }
     expect(cussed).toBeGreaterThan(0);

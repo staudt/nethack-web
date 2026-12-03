@@ -167,7 +167,7 @@ describe('worm_move() and worm_nomove()', () => {
     e.c.monster!.asleep = false;
     e.c.actor!.speed = 12;
     getPlayer(s.state).c.hp = { cur: 999, max: 999 };
-    for (let t = 0; t < 12; t++) s.step({ type: 'wait' });
+    for (let t = 0; t < 12; t++) s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(ent(s, id)).toBeDefined();
     expect(countWsegs(s.state, id)).toBeGreaterThan(0);
     expect(tails(s).length).toBe(countWsegs(s.state, id));
@@ -238,7 +238,7 @@ describe('wormhitu()', () => {
       e.c.monster!.asleep = false;
       e.c.actor!.speed = 12;
       e.c.actor!.energy = 12;
-      const r = s.step({ type: 'wait' });
+      const r = s.step({ type: 'mod', action: 'nh:waitanyway' });
       counts.push(s.text(r).filter((t) => /^The long worm (bites|misses)/.test(t)).length);
     }
     expect(counts.every((n) => n === 2)).toBe(true);

@@ -64,14 +64,17 @@ test('number pad layout: digits and the number pad move, k kicks, no Shift+HJKL 
   expect(move['Numpad7']).toEqual({ type: 'action', action: { type: 'move', dir: 'nw' } });
   expect(move['ArrowUp']).toEqual({ type: 'action', action: { type: 'move', dir: 'n' } });
   expect(move['k']).toBeUndefined();
+  // m33: `n` starts a count with the number pad
+  expect(move['n']).toEqual({ type: 'ui', id: 'count' });
   expect(bindings(numpadKeys)['k']).toEqual({ type: 'ui', id: 'self:nh:kick' });
   expect(bindings(runKeysFor('numpad'))['K']).toBeUndefined();
 });
 
-test('vi layout: hjklyubn move and Shift+HJKL run; no digit moves', () => {
+test('vi layout: hjklyubn move and Shift+HJKL run; digits are a count, not moves', () => {
   const move = bindings(movementKeys('vi'));
   expect(move['k']).toEqual({ type: 'action', action: { type: 'move', dir: 'n' } });
-  expect(move['8']).toBeUndefined();
+  expect(move['8']).toEqual({ type: 'ui', id: 'count:8' });
+  expect(move['0']).toEqual({ type: 'ui', id: 'count:0' });
   expect(bindings(runKeysFor('vi'))['K']).toBeDefined();
 });
 

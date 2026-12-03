@@ -229,7 +229,7 @@ describe('vanquished', () => {
       getPlayer(s.state).c.hp!.cur = 1;
       let events: GameEvent[] = [];
       for (let i = 0; i < 300 && !s.state.gameOver; i++)
-        events = s.engine.step(s.state, { type: 'wait' }).events;
+        events = s.engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' }).events;
       expect(s.state.gameOver).not.toBeNull();
       return lists(events);
     };

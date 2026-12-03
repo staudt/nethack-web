@@ -116,6 +116,11 @@ export interface GameState {
 export interface Occupation {
   action: PlayerAction;
   data: Json;
+  /**
+   * m33: set when a `count` action started it: the repeats still to come after the current
+   * performance (C's `gm.multi`; `ctx.multi()`). The engine counts it down on each `continue`.
+   */
+  count?: number;
 }
 
 export interface StepResult {

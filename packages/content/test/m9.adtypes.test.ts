@@ -61,7 +61,7 @@ function room(seed = 1) {
   for (const o of inventoryOf(s.state, s.state.playerId))
     if (o.c.item?.equipped && o.c.item.equipped !== 'weapon') o.c.item.equipped = null;
   s.hero.c.hp = { cur: 5000, max: 5000 };
-  s.step({ type: 'wait' }); // see the room
+  s.step({ type: 'mod', action: 'nh:waitanyway' }); // see the room
   return { ...s, ctx: fullCtx(s.state) };
 }
 
@@ -390,7 +390,7 @@ describe('status damage types against the hero', () => {
       makeSick(s.ctx, 2, '@nh:newt', true, SICK_NONVOMITABLE);
       const seen: string[] = [];
       for (let i = 0; i < 4 && !s.state.gameOver; i++)
-        seen.push(...s.msgKeys(s.step({ type: 'wait' })));
+        seen.push(...s.msgKeys(s.step({ type: 'mod', action: 'nh:waitanyway' })));
       expect(seen).toContain('sick.die');
       expect(s.state.gameOver?.killer).toBe('@nh:newt');
     }
@@ -445,7 +445,7 @@ describe('status damage types against monsters', () => {
     expect(n).toBeLessThanOrEqual(4);
     expect(keys(s.ctx)).toEqual(['adtyp.is_blinded']);
     jackal.c.monster!.asleep = true; // pinned
-    for (let i = 0; i < n; i++) s.step({ type: 'wait' });
+    for (let i = 0; i < n; i++) s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(mcansee(s.ctx, jackal.id)).toBe(true);
   });
 

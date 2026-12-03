@@ -39,7 +39,7 @@ function make(seed = 1): S {
     if (e?.c.monster) delete s.state.entities[k];
     if (e?.c.item?.equipped === 'helm') delete s.state.entities[k];
   }
-  s.step({ type: 'wait' });
+  s.step({ type: 'mod', action: 'nh:waitanyway' });
   return s;
 }
 const ent = (s: S, id: EntityId) => s.state.entities[String(id)]!;
@@ -76,7 +76,7 @@ describe('hiding under objects', () => {
   test('a snake made with the level hides under its object: not in the view or describe()', () => {
     const s = make();
     const id = levelSnake(s, 8, 3);
-    s.step({ type: 'wait' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(isUndetected(s.ctx, id)).toBe(true);
     expect(canHideUnderObj(s.ctx, 'dlvl1', 8, 3)).toBe(true);
     expect(shownIds(s)).not.toContain(id);
@@ -91,7 +91,7 @@ describe('hiding under objects', () => {
   test('moving into it: "Wait!  There\'s a garter snake hiding under ...!", the move is spent', () => {
     const s = make();
     const id = levelSnake(s, 7, 3);
-    s.step({ type: 'wait' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
     const turn = s.state.turn;
     const text = s.text(s.step({ type: 'move', dir: 'e' }));
     expect(
@@ -108,7 +108,7 @@ describe('hiding under objects', () => {
     const id = levelSnake(s, 9, 3);
     setIntrinsic(getPlayer(s.state), P.TELEPAT, true);
     setIntrinsic(getPlayer(s.state), P.BLINDED, true);
-    s.step({ type: 'wait' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(isUndetected(s.ctx, id)).toBe(true);
     expect(shownIds(s)).toContain(id);
   });
@@ -123,7 +123,7 @@ describe('hiding under objects', () => {
     }
     maybeUnhideAt(s.ctx as unknown as Ctx, 'dlvl1', 9, 3);
     expect(isUndetected(s.ctx, id)).toBe(false);
-    s.step({ type: 'wait' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(shownIds(s)).toContain(id);
   });
 
@@ -148,7 +148,7 @@ describe('hiding under objects', () => {
       ent(s, id).c.actor!.speed = 12;
       ent(s, id).c.monster!.peaceful = false;
       for (let i = 0; i < 20 && isUndetected(s.ctx, id); i++) {
-        const text = s.text(s.step({ type: 'wait' }));
+        const text = s.text(s.step({ type: 'mod', action: 'nh:waitanyway' }));
         if (
           !isUndetected(s.ctx, id) &&
           text.some((t) => / was hidden under (an? |\d+ ).+!$/.test(t))
@@ -162,7 +162,7 @@ describe('hiding under objects', () => {
   test('kicking a hidden monster: "There is a garter snake here."', () => {
     const s = make();
     const id = levelSnake(s, 7, 3);
-    s.step({ type: 'wait' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
     const r = s.mod('nh:kick');
     const p = s.state.pendingPrompt?.prompt;
     const text = [
@@ -182,7 +182,7 @@ describe('hiding on the ceiling', () => {
       const s = make(seed);
       const id = mon(s, 'nh:rock_piercer', 7, 3);
       setUndetected(s.ctx, id, true);
-      s.step({ type: 'wait' });
+      s.step({ type: 'mod', action: 'nh:waitanyway' });
       expect(shownIds(s)).not.toContain(id);
       const hp0 = getPlayer(s.state).c.hp!.cur;
       const text = s.text(s.step({ type: 'move', dir: 'e' }));
@@ -220,7 +220,7 @@ describe('hiding on the ceiling', () => {
     const s = make();
     const id = mon(s, 'nh:rock_piercer', 7, 4);
     setUndetected(s.ctx, id, true);
-    s.step({ type: 'wait' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
     const text = s.text(s.step({ type: 'search' }));
     expect(text).toContain('You find a rock piercer.');
     expect(isUndetected(s.ctx, id)).toBe(false);
@@ -232,7 +232,7 @@ describe('hiding on the ceiling', () => {
     const id = mon(s, 'nh:rock_piercer', 7, 3, 12);
     setUndetected(s.ctx, id, true);
     const hp0 = getPlayer(s.state).c.hp!.cur;
-    for (let i = 0; i < 10; i++) s.step({ type: 'wait' });
+    for (let i = 0; i < 10; i++) s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(ent(s, id).c.pos).toMatchObject({ x: 7, y: 3 });
     expect(getPlayer(s.state).c.hp!.cur).toBe(hp0);
     expect(isUndetected(s.ctx, id)).toBe(true);
@@ -242,10 +242,11 @@ describe('hiding on the ceiling', () => {
     const s = make();
     const id = mon(s, 'nh:rock_piercer', 10, 1, 12);
     ent(s, id).c.monster!.asleep = true; // stays where it is
-    for (let i = 0; i < 10; i++) s.step({ type: 'wait' });
+    for (let i = 0; i < 10; i++) s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(isUndetected(s.ctx, id)).toBe(false); // she sees its square
     setIntrinsic(getPlayer(s.state), P.BLINDED, true);
-    for (let i = 0; i < 30 && !isUndetected(s.ctx, id); i++) s.step({ type: 'wait' });
+    for (let i = 0; i < 30 && !isUndetected(s.ctx, id); i++)
+      s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(isUndetected(s.ctx, id)).toBe(true);
   });
 
@@ -258,7 +259,8 @@ describe('hiding on the ceiling', () => {
     const p = ent(s, id).c.pos!;
     expect(Math.max(Math.abs(p.x - 7), Math.abs(p.y - 3))).toBe(1);
     const all: string[] = [];
-    for (let i = 0; i < 20 && !uswallow(s.ctx); i++) all.push(...s.text(s.step({ type: 'wait' })));
+    for (let i = 0; i < 20 && !uswallow(s.ctx); i++)
+      all.push(...s.text(s.step({ type: 'mod', action: 'nh:waitanyway' })));
     expect(uswallow(s.ctx)?.mon).toBe(id);
     expect(all).toContain('The trapper folds itself around you!');
   });

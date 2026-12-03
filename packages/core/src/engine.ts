@@ -65,6 +65,10 @@ export const DEFAULT_WIDTH = 80;
 export const DEFAULT_HEIGHT = 21;
 /** Upper bound on the moves `stepAll` performs for one multi-turn action. */
 export const MAX_REPEAT = 1000;
+/** m33: the largest repeat count of a `count` action (C's LARGEST_INT, get_count()'s limit). */
+export const MAX_COUNT = 32767;
+/** Action types a `count` may not repeat. */
+const UNCOUNTED: ReadonlySet<string> = new Set(['count', 'option', 'answer', 'continue']);
 
 export interface NewGameOptions {
   seed: number;
@@ -449,6 +453,8 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
       interrupt() {
         ctx.interrupted = true;
       },
+      // m33: C's gm.multi; nomul(0) (an interrupt) clears it at once
+      multi: () => (ctx.interrupted ? 0 : (state.occupation?.count ?? 0)),
       endGame(over) {
         if (state.gameOver) return;
         if (registry.hooks('beforeGameOver').some((h) => h.fn(ctx, over) === 'cancel')) return;
@@ -764,18 +770,39 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
       return result(state, events, io);
     }
 
+    // m33: a repeat count wraps another action (C's multi); refused before anything changes
+    if (action.type === 'count') {
+      if (!Number.isInteger(action.n) || action.n < 1 || action.n > MAX_COUNT)
+        throw new RangeError(`A count must be an integer from 1 to ${MAX_COUNT}`);
+      const inner = action.action as PlayerAction | undefined;
+      if (!inner || typeof inner !== 'object' || UNCOUNTED.has(inner.type))
+        throw new Error(`A count cannot repeat '${String(inner?.type)}'`);
+    }
+
     // A multi-turn action runs one move per step: `continue` performs its next move, any
     // other action cancels it first (ref: NetHack interrupting an occupation).
     let act: PlayerAction = action;
+    let count: number | undefined;
     if (action.type === 'continue') {
       if (!state.occupation) return result(state, events, io);
       act = state.occupation.action;
+      // ref: src/allmain.c moveloop_core(): `--gm.multi` before the repeated command
+      if (state.occupation.count !== undefined) state.occupation.count--;
     } else {
       state.occupation = null;
+      // ref: src/cmd.c parse(): `gm.multi = gc.command_count; if (gm.multi) gm.multi--;`
+      if (action.type === 'count') {
+        act = action.action;
+        count = action.n - 1;
+      }
     }
     const def = findHandler(act);
-    if (action.type !== 'continue' && def.continues)
-      state.occupation = { action: JSON.parse(JSON.stringify(act)) as PlayerAction, data: null };
+    if (action.type !== 'continue' && (def.continues || count !== undefined))
+      state.occupation = {
+        action: JSON.parse(JSON.stringify(act)) as PlayerAction,
+        data: null,
+        ...(count !== undefined ? { count } : {}),
+      };
     if (registry.hooks('beforeAction').some((h) => h.fn(ctx, act) === 'cancel')) {
       state.occupation = null;
       return result(state, events, io);
@@ -789,9 +816,14 @@ export function createEngine(mods: readonly Mod[], opts: EngineOptions = {}): En
     // m33: an action without `continues` may start another action's occupation (autodig's
     // walk into rock starts the dig): that action's `continues` decides, as after an answer
     const occ = state.occupation;
-    const goesOn = def.continues
-      ? def.continues(ctx, act)
-      : occ !== null && (findHandler(occ.action).continues?.(ctx, occ.action) ?? false);
+    // m33: a count goes on while repeats are left (a multi-turn action also by its own
+    // `continues`); an action that replaced the count's occupation with its own ends the count
+    const goesOn =
+      occ?.count !== undefined
+        ? occ.count > 0 && (def.continues?.(ctx, act) ?? true)
+        : def.continues
+          ? def.continues(ctx, act)
+          : occ !== null && (findHandler(occ.action).continues?.(ctx, occ.action) ?? false);
     const keep =
       state.occupation !== null &&
       cost > 0 &&

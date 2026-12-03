@@ -958,7 +958,7 @@ describe('"Die?"', () => {
         if (m !== jackal && m.c.actor && m.id !== state.playerId) m.c.actor.speed = 0;
       events.length = 0;
       for (let i = 0; i < 200 && !state.pendingPrompt; i++)
-        events.push(...wizard.step(state, { type: 'wait' }).events);
+        events.push(...wizard.step(state, { type: 'mod', action: 'nh:waitanyway' }).events);
       if (state.pendingPrompt) break;
     }
     if (!jackal) throw new Error('no jackal');
@@ -988,7 +988,7 @@ describe('"Die?"', () => {
     const hp = getPlayer(state).c.hp!;
     expect(hp.cur).toBe(hp.max);
     // and the game goes on
-    wizard.step(state, { type: 'wait' });
+    wizard.step(state, { type: 'mod', action: 'nh:waitanyway' });
     expect(state.gameOver).toBeNull();
   });
 
@@ -1015,7 +1015,7 @@ describe('"Die?"', () => {
       // and none of the level's own monsters (a newt got there first after m13 step 7)
       for (const k of Object.keys(state.entities))
         if (state.entities[k]?.c.monster && Number(k) !== state.playerId) delete state.entities[k];
-      normal.step(state, { type: 'wait' });
+      normal.step(state, { type: 'mod', action: 'nh:waitanyway' });
       getPlayer(state).c.hp!.cur = 1;
       const at = getPlayer(state).c.pos!;
       const jackal = makemon(
@@ -1029,7 +1029,7 @@ describe('"Die?"', () => {
       );
       expect(jackal).not.toBeNull();
       for (let i = 0; i < 200 && !state.gameOver; i++) {
-        normal.step(state, { type: 'wait' });
+        normal.step(state, { type: 'mod', action: 'nh:waitanyway' });
         expect(state.pendingPrompt).toBeNull();
       }
       if (!state.gameOver) continue;

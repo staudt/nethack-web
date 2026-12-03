@@ -105,7 +105,7 @@ describe('leprechauns (AD_SGLD)', () => {
       // its own gold, none for her
       s.give('nh:gold_piece', { quantity: 50, carriedBy: lg.id });
       for (let t = 0; t < 6; t++) {
-        const r = s.step({ type: 'wait' });
+        const r = s.step({ type: 'mod', action: 'nh:waitanyway' });
         attacks += s.msgKeys(r).filter((k) => k.startsWith('combat.mon_')).length;
       }
     }
@@ -117,7 +117,7 @@ describe('leprechauns (AD_SGLD)', () => {
       s.carry('nh:gold_piece', { quantity: 50 });
       mon(s.state, 'nh:leprechaun');
       for (let t = 0; t < 6; t++) {
-        const r = s.step({ type: 'wait' });
+        const r = s.step({ type: 'mod', action: 'nh:waitanyway' });
         tries += s.msgKeys(r).filter((k) => k.startsWith('combat.mon_')).length;
       }
     }
@@ -299,7 +299,7 @@ describe('in play', () => {
       const dagger = s.carry('nh:dagger');
       const ny = mon(s.state, 'nh:water_nymph');
       for (let t = 0; t < 8 && carrier(s.state, dagger) === s.state.playerId; t++) {
-        const r = s.step({ type: 'wait' });
+        const r = s.step({ type: 'mod', action: 'nh:waitanyway' });
         expect(s.msgKeys(r)).not.toContain('combat.mon_hits');
       }
       if (carrier(s.state, dagger) === ny.id) stolen++;
@@ -314,7 +314,7 @@ describe('in play', () => {
       s.carry('nh:gold_piece', { quantity: 80 });
       mon(s.state, 'nh:leprechaun');
       for (let t = 0; t < 8; t++) {
-        const k = s.msgKeys(s.step({ type: 'wait' }));
+        const k = s.msgKeys(s.step({ type: 'mod', action: 'nh:waitanyway' }));
         const i = k.indexOf('steal.purse_lighter');
         if (i < 0) continue;
         expect(k[i - 1]).toBe('combat.mon_hits');

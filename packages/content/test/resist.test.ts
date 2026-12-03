@@ -221,7 +221,7 @@ describe('Valkyrie intrinsics', () => {
       const t = setup(open(8, 2), 7);
       if (fast) setIntrinsic(heroOf(t.state), P.FAST, true);
       const t0 = t.state.turn;
-      for (let i = 0; i < 90; i++) t.engine.step(t.state, { type: 'wait' });
+      for (let i = 0; i < 90; i++) t.engine.step(t.state, { type: 'mod', action: 'nh:waitanyway' });
       return t.state.turn - t0;
     };
     expect(turnsFor(false)).toBe(90);
@@ -345,7 +345,7 @@ describe('hitmu damage types', () => {
       const events: GameEvent[] = [];
       for (let i = 0; i < 60 && !found; i++) {
         const t0 = t.state.turn;
-        const r = t.engine.step(t.state, { type: 'wait' });
+        const r = t.engine.step(t.state, { type: 'mod', action: 'nh:waitanyway' });
         events.push(...r.events);
         if (keys(r.events).includes('mhitu.put_to_sleep')) {
           found = true;
@@ -772,7 +772,7 @@ describe('passive attacks', () => {
         checked = true;
         expect(t.hero.c.helpless.reasonKey).toBe('helpless.frozen_gaze');
         expect(t.hero.c.helpless.until).toBeGreaterThan(t.state.turn + 3);
-        const r = t.engine.step(t.state, { type: 'wait' });
+        const r = t.engine.step(t.state, { type: 'mod', action: 'nh:waitanyway' });
         expect(keys(r.events)).toContain('eat.can_move_again');
         expect(t.hero.c.helpless).toBeUndefined();
       }

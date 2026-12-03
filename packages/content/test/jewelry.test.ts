@@ -263,7 +263,7 @@ describe('ring effects', () => {
     level.cells[1 * level.width + 3] = pi;
     putOn(s, jewel(s, 'nh:ring_of_searching'));
     for (let i = 0; i < 40 && level.palette[level.cells[1 * level.width + 3]!] === T.scorr; i++)
-      s.step({ type: 'wait' });
+      s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(level.palette[level.cells[1 * level.width + 3]!]).not.toBe(T.scorr);
   });
 
@@ -332,7 +332,9 @@ describe('amulets', () => {
     expect(text.at(-1)).toBe('It constricts your throat!');
     expect(isStrangled(hero(s))).toBe(true);
     expect(inTrouble(fullCtx(s.state))).toBe(12);
-    for (let i = 0; i < 10 && !s.state.gameOver; i++) s.step({ type: 'search' });
+    // `ms`: safe_wait refuses a plain search while Strangled (m33)
+    for (let i = 0; i < 10 && !s.state.gameOver; i++)
+      s.step({ type: 'mod', action: 'nh:searchanyway' });
     expect(s.state.gameOver?.killer).toBe('@killer.strangulation');
   });
 

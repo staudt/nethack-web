@@ -84,7 +84,12 @@ describe('M4 scenarios', () => {
         s.setHero({ hp: 200 });
         s.monster('nh:lichen', { x: HERO.x + 1, y: HERO.y }, { hp: kill ? 1 : 200 });
         // waiting lets the lichen touch her until it sticks
-        s.act(Array.from({ length: 30 }, () => ({ type: 'wait' as const })));
+        s.act(
+          Array.from({ length: 30 }, () => ({
+            type: 'mod' as const,
+            action: 'nh:waitanyway' as const,
+          })),
+        );
         s.check((st) => {
           expect(nhData(st)['ustuck']).toBeTruthy();
           turnsStuck = st.turn;
@@ -147,14 +152,19 @@ describe('M4 scenarios', () => {
         nh['mflee'] = { [String(id)]: 8 };
       });
       for (let i = 0; i < 6; i++) {
-        s.act({ type: 'wait' });
+        s.act({ type: 'mod', action: 'nh:waitanyway' });
         s.check((st) => {
           const m = st.entities[String(monIds(st)[0])]!.c.pos!;
           far = Math.max(far, Math.max(Math.abs(m.x - HERO.x), Math.abs(m.y - HERO.y)));
         });
       }
       s.check(() => expect(far).toBeGreaterThan(2));
-      s.act(Array.from({ length: 30 }, () => ({ type: 'wait' as const })));
+      s.act(
+        Array.from({ length: 30 }, () => ({
+          type: 'mod' as const,
+          action: 'nh:waitanyway' as const,
+        })),
+      );
       s.check((st) => {
         expect(nhData(st)['mflee'] ?? {}).toEqual({});
         const m = st.entities[String(monIds(st)[0])]!.c.pos!;
@@ -173,7 +183,12 @@ describe('M4 scenarios', () => {
         { x: HERO.x + 6, y: HERO.y },
         { carries: [{ def: 'nh:dart', quantity: 12 }] },
       );
-      s.act(Array.from({ length: 6 }, () => ({ type: 'wait' as const })));
+      s.act(
+        Array.from({ length: 6 }, () => ({
+          type: 'mod' as const,
+          action: 'nh:waitanyway' as const,
+        })),
+      );
       s.expectEvent({ type: 'msg', key: 'mthrow.throws' });
     });
   });

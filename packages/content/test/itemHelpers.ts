@@ -31,6 +31,8 @@ export interface TestCtx extends ItemCtx {
   cosmetic: Rng;
   /** As the engine's: the option's value in the state, else its default. */
   option: Ctx['option'];
+  /** As the engine's: the repeats left of a counted command (none here). */
+  multi: Ctx['multi'];
 }
 
 /** A minimal Ctx for the item functions; its rng draws from (and advances) the state's. */
@@ -46,6 +48,7 @@ export function ctxFor(state: GameState): TestCtx {
     defs,
     events,
     option: (id) => optOf(state, defs, id),
+    multi: () => state.occupation?.count ?? 0,
     emit: (e) => events.push(e),
     ask: (prompt, handler, data) => {
       state.pendingPrompt = { prompt, handler, data };

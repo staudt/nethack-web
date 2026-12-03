@@ -109,7 +109,9 @@ describe('the countdown', () => {
     ];
     const perStep: string[][] = [];
     for (let i = 0; i < 8 && !s.state.gameOver; i++)
-      perStep.push(s.text(s.step({ type: 'wait' })).filter((l) => stages.includes(l)));
+      perStep.push(
+        s.text(s.step({ type: 'mod', action: 'nh:waitanyway' })).filter((l) => stages.includes(l)),
+      );
     // two turns she can act in, then a single step: she cannot move until it is over
     expect(perStep).toEqual([[stages[0]], [stages[1]], stages.slice(2)]);
     expect(s.state.gameOver?.killer).toBe('@nh:chickatrice');
@@ -125,7 +127,7 @@ describe('the countdown', () => {
     s.state.entities[String(a)]!.c.item!.equipped = 'amulet';
     makeStoned(s.ctx, 5, null, '@nh:chickatrice');
     const t: string[] = [];
-    for (let i = 0; i < 6; i++) t.push(...s.text(s.step({ type: 'wait' })));
+    for (let i = 0; i < 6; i++) t.push(...s.text(s.step({ type: 'mod', action: 'nh:waitanyway' })));
     expect(t).toContain('You are a statue.');
     expect(t).toContain('But wait...');
     expect(s.state.gameOver).toBeNull();
@@ -137,7 +139,7 @@ describe('the countdown', () => {
     const s = plain();
     setIntrinsic(hero(s.state), P.FAST, true);
     makeStoned(s.ctx, 5, null, '@nh:chickatrice');
-    s.step({ type: 'wait' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
     expect(hero(s.state).c.props?.[P.FAST]?.intrinsic ?? false).toBe(false);
   });
 
@@ -145,13 +147,13 @@ describe('the countdown', () => {
     test(`eating a lizard corpse after stage ${stage} cures it ("You feel limber!")`, () => {
       const s = plain();
       makeStoned(s.ctx, 5, null, '@nh:chickatrice');
-      for (let i = 0; i <= stage; i++) s.step({ type: 'wait' });
+      for (let i = 0; i <= stage; i++) s.step({ type: 'mod', action: 'nh:waitanyway' });
       expect(isStoned(s.state)).toBe(true);
       const lizard = corpseOf(s, 'nh:lizard', 'carry');
       const t = s.text(s.mod('nh:eat', { item: lizard }));
       expect(t).toContain('You feel limber!');
       expect(isStoned(s.state)).toBe(false);
-      for (let i = 0; i < 10; i++) s.step({ type: 'wait' });
+      for (let i = 0; i < 10; i++) s.step({ type: 'mod', action: 'nh:waitanyway' });
       expect(s.state.gameOver).toBeNull();
     });
   }
@@ -159,7 +161,7 @@ describe('the countdown', () => {
   test('an acidic corpse cures it too', () => {
     const s = plain();
     makeStoned(s.ctx, 5, null, '@nh:chickatrice');
-    s.step({ type: 'wait' });
+    s.step({ type: 'mod', action: 'nh:waitanyway' });
     const blob = corpseOf(s, 'nh:acid_blob', 'carry');
     expect(s.text(s.mod('nh:eat', { item: blob }))).toContain('You feel limber!');
     expect(isStoned(s.state)).toBe(false);
@@ -403,7 +405,7 @@ describe('a stoning gaze (Medusa)', () => {
     const b = room(2);
     const j2 = mon(b.state, 'nh:jackal', 5, 2);
     setItimeout(b.state, hero(b.state), P.BLINDED, 50);
-    b.step({ type: 'wait' }); // vision
+    b.step({ type: 'mod', action: 'nh:waitanyway' }); // vision
     gazemu(b.ctx, j2, GAZE);
     expect(b.state.gameOver).toBeNull();
   });

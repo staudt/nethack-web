@@ -43,7 +43,7 @@ function killedByJackal() {
   getPlayer(s.state).c.hp!.cur = 1;
   let events: GameEvent[] = [];
   for (let i = 0; i < 300 && !s.state.gameOver; i++)
-    events = s.engine.step(s.state, { type: 'wait' }).events;
+    events = s.engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' }).events;
   expect(s.state.gameOver).toMatchObject({ kind: 'died', killer: '@nh:jackal' });
   return { ...s, items, events };
 }
@@ -95,7 +95,7 @@ describe('end of game: disclosure', () => {
     getPlayer(s.state).c.hp!.cur = 1;
     let events: GameEvent[] = [];
     for (let i = 0; i < 300 && !s.state.gameOver; i++)
-      events = s.engine.step(s.state, { type: 'wait' }).events;
+      events = s.engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' }).events;
     expect(inventoryOf(s.state, s.state.playerId)).toEqual([]);
     expect(lists(events).map((l) => l.ask)).toEqual([
       'end.ask.attributes',
@@ -112,7 +112,7 @@ describe('end of game: disclosure', () => {
       // keep her starving and awake: fainted, far below the limit, never helpless
       hero.c.hunger!.nutrition = -1000;
       hero.c.hunger!.state = 'fainted';
-      events = s.engine.step(s.state, { type: 'wait' }).events;
+      events = s.engine.step(s.state, { type: 'mod', action: 'nh:waitanyway' }).events;
     }
     expect(s.state.gameOver).toMatchObject({ kind: 'died', killer: '@killer.starvation' });
     expect(statusOf(s.engine, s.state)['endHow']).toBe('starving');

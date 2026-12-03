@@ -23,6 +23,7 @@ import { nearCapacity } from './stats';
 import { pwOf, setPw } from './uenergy';
 import { monhpPerLvl, ownHp, upolyd } from './upoly';
 import { moreExperienced } from './urexp';
+import { interruptMulti } from './multi';
 
 /** ref: include/global.h MAXULEV */
 export const MAXULEV = 30;
@@ -453,7 +454,11 @@ function regenHp(ctx: Ctx): void {
   // U_CAN_REGEN(): Regeneration, or restful sleep while asleep
   if (hasProp(hero, P.REGENERATION)) heal += 1;
   if (hasProp(hero, P.SLEEPY) && hero.c.helpless?.reasonKey === 'helpless.asleep') heal++;
-  if (heal) hp.cur = Math.min(hp.max, hp.cur + heal);
+  if (heal) {
+    hp.cur = Math.min(hp.max, hp.cur + heal);
+    // stop voluntary multi-turn activity if now fully healed
+    if (hp.cur === hp.max) interruptMulti(ctx, 'multi.full_health');
+  }
 }
 
 /** ref: include/hack.h MOD_ENCUMBER (Stressed) */
@@ -469,8 +474,10 @@ function regenFormHp(ctx: Ctx, hero: Entity, hp: { cur: number; max: number }): 
   const sleeping = hasProp(hero, P.SLEEPY) && hero.c.helpless?.reasonKey === 'helpless.asleep';
   const canRegen = hasProp(hero, P.REGENERATION) || sleeping; // U_CAN_REGEN()
   const encumbranceOk = nearCapacity(ctx.state, ctx.defs, hero.id) < MOD_ENCUMBER;
-  if (canRegen || (encumbranceOk && ctx.state.turn % 20 === 0))
+  if (canRegen || (encumbranceOk && ctx.state.turn % 20 === 0)) {
     hp.cur = Math.min(hp.cur + 1, hp.max);
+    if (hp.cur === hp.max) interruptMulti(ctx, 'multi.full_health');
+  }
 }
 
 /**
@@ -479,7 +486,7 @@ function regenFormHp(ctx: Ctx, hero: Entity, hp: { cur: number; max: number }): 
  * ref: src/allmain.c regen_pw(): also every turn with Energy_regeneration (the Mitre of Holiness
  * and the Eye of the Aethiopica carried). No magical breathing source exists.
  * "You feel full of energy." comes from interrupt_multi(), which only speaks while a repeat count
- * runs (`multi > 0`, not running or travelling); the port has no repeat counts, so it is silent.
+ * runs (`multi > 0`, not running or travelling).
  */
 export function regenPw(ctx: Ctx): void {
   const { state } = ctx;
@@ -502,7 +509,9 @@ export function regenPw(ctx: Ctx): void {
     return;
   const a = hero.c.attributes;
   const upper = Math.trunc(((a?.wis ?? 10) + (a?.int ?? 10)) / 15) + 1;
-  setPw(ctx, { uen: Math.min(pw.uen + ctx.rng.rn2(upper) + 1, pw.uenmax) }); // rn1(upper, 1)
+  const uen = Math.min(pw.uen + ctx.rng.rn2(upper) + 1, pw.uenmax); // rn1(upper, 1)
+  setPw(ctx, { uen });
+  if (uen === pw.uenmax) interruptMulti(ctx, 'multi.full_energy');
 }
 
 /** Registers the hero hooks through the public ModApi. */
