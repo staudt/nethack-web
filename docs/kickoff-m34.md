@@ -42,4 +42,17 @@ Punishment (prayer's punishment result keeps the black glow until m35's ball and
 
 ## Status
 
-(the orchestrator and step 10 fill this in)
+**Done** (steps 1-10 on branch `m34`, one commit each, content only, no core change). Golden at the start `108dc422e2c368146b649c2c6308` (792 actions, bot seed 4, 400 turns: the m33 tip); it moved in step 5 (`1944d19b3f2fc20143f5b5e07b11`, 786: a kobold zombie attacks a kobold), step 7 (`118933e23033fc01369bfcdd297a`, 728: the little dog's `score_targ()` draw) and step 9 (`11b071ad47e2c50f224f029d2de1`, 721, bot seed 4 -> 1: `mhitm_knockback()`'s draws), each proven against the old hash with the change forced off; steps 1-4, 6 and 8 left it unchanged (step 1: C keeps traits only for a few corpses and every statue, none in the golden run).
+
+- Step 1 `0ca7311`: saved monster traits in corpses and statues.
+- Step 2 `cbe826b`: prayer revival, undead/demon prayer, talking artifacts.
+- Step 3 `cc2c2ee`: monster blindness at C's sites, the mind flayer's blast.
+- Step 4 `c63cfcd`: `m_seenres` at every C site, wand-experienced levels, `GP_CHECKSCARY`.
+- Step 5 `47753ff`: `mm_aggression()`, confused ALLOW_M, Rider displacement, `mgenmklev`.
+- Step 6 `156b33c`: `deal_with_overcrowding()`, `elemental_clog()`, limbo.
+- Step 7 `138ed84`: pets' ranged attacks, `thrwmm()`, breath and spit at monsters.
+- Step 8 `a45c253`: pets' postmov pickup, monsters wielding cockatrice corpses, `mselftouch()`.
+- Step 9 `cb853b7`: the hero's `hurtle()`/`hurtle_step()`, `mhitm_knockback()` at all four sites.
+- Step 10: the docs (this commit): ROADMAP "From m34", DEVIATIONS consistency, TESTPLAN "34 religion and monster AI".
+
+Soak seeds moved by RNG drift in steps 3, 4, 7 and 9 were replaced (history in the soak test files). What is left out is in ROADMAP "From m34".
