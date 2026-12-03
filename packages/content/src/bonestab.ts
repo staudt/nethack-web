@@ -283,6 +283,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   amax: 'game',
   arti: 'game', // the artifacts that exist (getbones() un-creates what comes back: bonesload.ts)
   attrHeld: 'game',
+  besieged: 'game', // elemental_clog()'s static msgmv: the turn of "You feel besieged."
   bldrpush: 'game',
   born: 'game',
   burnTok: 'game', // the token counter (burn's rule moves it past the carried tokens)
@@ -315,6 +316,7 @@ export const BONES_TABLES: Readonly<Record<string, TableRule>> = {
   migrObjs: 'game', // bound for a level: C's migrating_objs are the game's
   migrVia: 'game',
   migrWTower: 'game',
+  migrXY: 'game', // MIGR_APPROX_XY's old spot (limbo: overcrowd.ts)
   migrating: 'game', // C's migrating_mons
   mvlChange: 'game',
   nextAttribCheck: 'game',

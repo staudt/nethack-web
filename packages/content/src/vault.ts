@@ -65,6 +65,7 @@ import { P, hasProp, isStrangled } from './props';
 import { containedGold } from './price';
 import { T, isObstructedId, isStwallId, isWallId, setTerrain, terrainIdAt } from './terrain';
 import { TRAP, cansee, maketrap, rlocMon, rlocTo } from './trap';
+import { mIntoLimbo } from './overcrowd';
 import { heroForm } from './upoly';
 import { uRooms } from './urooms';
 import { ustuck } from './hackmove';
@@ -403,7 +404,7 @@ function clearFcorr(ctx: Ctx, id: EntityId, egd: Egd, forceshow: boolean): boole
     const mon = monAt(ctx, level, fc.x, fc.y);
     if (mon) {
       if (egdOf(ctx.state, mon.id)) return false;
-      rlocMon(ctx, mon, true); // (m_into_limbo() when there is no room: not ported)
+      if (!rlocMon(ctx, mon, true)) mIntoLimbo(ctx, mon);
     }
     if (terrainIdAt(level, fc.x, fc.y) === T.corr && cansee(ctx, level.id, fc.x, fc.y))
       sawcorridor = true;
@@ -508,7 +509,7 @@ function wallifyVault(ctx: Ctx, id: EntityId, egd: Egd): void {
         !inFcorridor(egd, x, y)
       ) {
         const mon = monAt(ctx, level, x, y);
-        if (mon && mon.id !== id) rlocMon(ctx, mon, true); // (no yelp, no m_into_limbo())
+        if (mon && mon.id !== id && !rlocMon(ctx, mon, true)) mIntoLimbo(ctx, mon); // (no yelp)
         // move gold at wall locations into the vault
         for (const g of gold) {
           moveGold(ctx, level, g, egd.vroom);
@@ -542,7 +543,7 @@ function gdMvMonaway(ctx: Ctx, id: EntityId, level: Level, nx: number, ny: numbe
   const mon = monAt(ctx, level, nx, ny);
   if (mon && mon.id !== id) {
     if (!deaf(ctx.state)) say(ctx, 'vault.out_of_my_way');
-    rlocMon(ctx, mon, true); // (m_into_limbo() when there is no room: not ported)
+    if (!rlocMon(ctx, mon, true)) mIntoLimbo(ctx, mon);
   }
 }
 

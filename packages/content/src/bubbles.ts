@@ -16,8 +16,7 @@
 // src/allmain.c moveloop_core(); src/do.c goto_level()
 //
 // Not ported: set_wportal() (the portal is a trap, carried like any other), the ball and chain,
-// long worms' tails (no worm lives on the Water level), elemental_clog() (a monster with no room
-// left goes to a random spot, or stays where it was).
+// long worms' tails (no worm lives on the Water level).
 import {
   cellIndex,
   getLevel,
@@ -37,7 +36,8 @@ import {
   reindex,
 } from '@nh/core';
 import { isSwallowed, ustuck } from './engulfstate';
-import { mnextoPos, rlocPos } from './generation';
+import { mnextoPos } from './generation';
+import { dealWithOvercrowding, elementalClog } from './overcrowd';
 import { placeObject, stackobj } from './items';
 import { isAirLevel, isWaterLevel } from './levelflags';
 import { isPool } from './liquid';
@@ -368,7 +368,7 @@ function putBack(ctx: Ctx, level: Level, c: Cons, dx: number, dy: number): void 
       break;
     case 'mon': {
       const mon = ctx.state.entities[String(c.id)];
-      if (mon) mnearto(ctx, level, mon, x, y, { x: c.x, y: c.y });
+      if (mon) mnearto(ctx, level, mon, x, y);
       break;
     }
     case 'hero': {
@@ -384,7 +384,7 @@ function putBack(ctx: Ctx, level: Level, c: Cons, dx: number, dy: number): void 
         if (to) {
           m.c.pos = { level: level.id, x: to.x, y: to.y };
           reindex(ctx.state, m);
-        }
+        } else dealWithOvercrowding(ctx, m);
       }
       break;
     }
@@ -400,26 +400,36 @@ const monsterOn = (ctx: Ctx, level: Level, x: number, y: number): Entity | undef
 
 /**
  * Puts a carried monster (off the map) on (x, y), or the nearest good spot, moving a monster
- * standing there out of its way; with no room at all it goes to a random spot of the level, or
- * back where it was (C's elemental_clog() is not ported). An engulfer takes the hero with it.
- * ref: src/mon.c mnearto(move_other = TRUE)
+ * standing there out of its way (next to the spot, else deal_with_overcrowding()); with no room
+ * at all the monster that was there is dealt with as overcrowding and the carried one goes
+ * through elemental_clog(). An engulfer takes the hero with it.
+ * ref: src/mon.c mnearto(move_other = TRUE); src/mkmaze.c mv_bubble() (CONS_MON)
  */
-function mnearto(ctx: Ctx, level: Level, mon: Entity, x: number, y: number, was: Pos): void {
+function mnearto(ctx: Ctx, level: Level, mon: Entity, x: number, y: number): void {
   const other = monsterOn(ctx, level, x, y);
-  const otherWas = other?.c.pos ? { x: other.c.pos.x, y: other.c.pos.y } : null;
   // take othermon off the map; it might end up immediately returning
-  if (other) delete other.c.pos;
-  const place = (m: Entity, px: number, py: number, back: Pos): void => {
+  if (other) {
+    delete other.c.pos;
+    reindex(ctx.state, other);
+  }
+  const place = (m: Entity, px: number, py: number): boolean => {
     const to =
       (goodposMon(ctx, level, px, py, m.id) ? { x: px, y: py } : null) ??
-      mnextoPos(ctx, level, m.id, { x: px, y: py }) ??
-      rlocPos(ctx, level, m) ??
-      back;
+      mnextoPos(ctx, level, m.id, { x: px, y: py });
+    if (!to) return false;
     m.c.pos = { level: level.id, x: to.x, y: to.y };
     reindex(ctx.state, m);
+    return true;
   };
-  place(mon, x, y, was);
-  if (other && otherWas) place(other, x, y, otherWas);
+  if (!place(mon, x, y)) {
+    // othermon is off the map: the caller only knows of mon
+    if (other) dealWithOvercrowding(ctx, other);
+    // "mnearto() might fail. We can jump right to elemental_clog from here"
+    elementalClog(ctx, mon);
+    return;
+  }
+  // 'move_other' is FALSE this time: fail rather than recurse
+  if (other && !place(other, x, y)) dealWithOvercrowding(ctx, other);
   // rloc_to(): the hero inside an engulfer goes with it
   const stuck = ustuck(ctx);
   const p = mon.c.pos;

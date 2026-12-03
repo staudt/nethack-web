@@ -8,7 +8,8 @@
 // for monsters that fell to a level the hero is not on, with `migrVia: { [monsterId]: MigrVia }`
 // for one that took the stairs (C's MIGR_STAIRS_UP/DOWN, MIGR_SSTAIRS, the ladders' and the
 // magic portal's; absent: MIGR_RANDOM) and `migrWTower: { [monsterId]: true }` for one that left
-// from inside the Wizard's Tower (C's `xyflags & 2`). Tables are only created on write.
+// from inside the Wizard's Tower (C's `xyflags & 2`), and `migrXY: { [monsterId]: [x, y] }` for
+// one that arrives near its old spot (MIGR_APPROX_XY). Tables are only created on write.
 import {
   getPlayer,
   inBounds,
@@ -27,7 +28,7 @@ type Table = { [k: string]: Json };
 
 const isObj = (v: unknown): v is Table => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-type Key = 'mtrapped' | 'mtrapseen' | 'migrating' | 'migrVia' | 'migrWTower';
+type Key = 'mtrapped' | 'mtrapseen' | 'migrating' | 'migrVia' | 'migrWTower' | 'migrXY';
 
 function root(ctx: Pick<Ctx, 'state'>, create: boolean): Table | null {
   const md = ctx.state.modData;

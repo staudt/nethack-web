@@ -21,6 +21,8 @@ export const dogMessagesEn: Record<string, string> = {
   'dog.catches': '{mon|The} catches it.',
   'dog.still_eating': 'The {mon} is still eating.',
   'mon.very_disoriented': '{mon|The} seems very disoriented for a moment.',
+  // ref: src/mon.c elemental_clog()
+  'mon.besieged': 'You feel besieged.',
   'dog.eats': '{mon|The} eats {item|an}.',
   'dog.devours': '{mon|The} devours {item|an}.',
   // ref: src/mon.c meatmetal(), meatobj(), meatcorpse()

@@ -123,6 +123,7 @@ import {
   rlocTo,
   trapRemovedMon,
 } from './trap';
+import { dealWithOvercrowding } from './overcrowd';
 import { gettrack, hastrack } from './track';
 import { isMtrapped, monKnowsTraps } from './trapstate';
 import { isWatch, watchOnDuty } from './watch';
@@ -1283,7 +1284,7 @@ function mMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos): MoveStatus {
   }
   // ref: m_move(): "teleport if that lies in our nature": a tengu jumps one time in five, to a
   // random spot when hurt (under 7 HP), peaceful or half the time, else next to the hero
-  // (mnexto(); with no room it stays: deal_with_overcrowding() is not ported)
+  // (mnexto(); with no room, deal_with_overcrowding(): limbo leaves the level, as dying does here)
   if (def.id === TENGU && !ctx.rng.rn2(5) && !isCancelled(ctx, id)) {
     const me = ctx.state.entities[String(id)];
     if (me && !teleRestrict(ctx, me)) {
@@ -1291,7 +1292,9 @@ function mMove(ctx: Ctx, id: EntityId, heroPos: Pos, ap: Pos): MoveStatus {
       else {
         const to = mnextoPos(ctx, level, id, heroPos);
         if (to) rlocTo(ctx, me, to.x, to.y, true);
+        else dealWithOvercrowding(ctx, me);
       }
+      if (me.c.pos?.level !== level.id) return 'died';
       return postmovMoved(ctx, id, level, rules);
     }
   }
@@ -1716,7 +1719,8 @@ export function dochug(
   // or lava drowns, burns or gets out (it may land elsewhere) first; an eel on land gasps
   const meL = ctx.state.entities[String(id)];
   const hpL = getPlayer(ctx.state).c.pos;
-  if (meL?.c.pos && hpL?.level === meL.c.pos.level && minliquid(ctx, meL)) return;
+  // (one with no room to get out went into limbo: off the map)
+  if (meL?.c.pos && hpL?.level === meL.c.pos.level && (minliquid(ctx, meL) || !meL.c.pos)) return;
   const mc = monCount(ctx, id);
   const { m } = mc;
   let pos = mc.pos;

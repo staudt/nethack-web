@@ -34,6 +34,7 @@ import { createMplayers } from './mplayer';
 import { resetHostility } from './priest';
 import { alignGname } from './gods';
 import { endMigration, isMigrating } from './migrate';
+import { mIntoLimbo } from './overcrowd';
 import {
   aggravate,
   catchUpRegen,
@@ -159,7 +160,8 @@ export function resurrect(ctx: Ctx): void {
       // would unfreeze on next move
       if (frozenTime(ctx, id) === 1) unfreezeMonst(ctx, id);
       if (m.c.monster.asleep || isFrozen(ctx, id)) continue; // helpless()
-      // mon_arrive(mtmp, Wiz_arrive): next to her; with no room he stays away (m_into_limbo())
+      // mon_arrive(mtmp, Wiz_arrive): next to her; with no room m_into_limbo(): he waits for
+      // her to come back to this level
       const spot = mnextoPos(ctx, level, id, hp);
       if (spot) {
         endMigration(ctx, id);
@@ -167,7 +169,7 @@ export function resurrect(ctx: Ctx): void {
         m.c.pos = { level: hp.level, x: spot.x, y: spot.y };
         reindex(ctx.state, m);
         mon = m;
-      }
+      } else mIntoLimbo(ctx, m);
       // note: there might be a second Wizard; if so, he'll have to wait until the next
       // resurrection
       break;

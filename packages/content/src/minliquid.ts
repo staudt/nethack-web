@@ -7,8 +7,7 @@
 // landing). Her steed never comes here (it is off the map: C's `mtmp == u.usteed && (Flying ||
 // Levitation)` test has nothing to do; a rider's water is pooleffects()'s, drown.ts). Not
 // ported: the Plane of Water (no "above the surface" there), vampire
-// shapeshifters reverting in the air, deal_with_overcrowding() (a monster with nowhere to go
-// stays where it is), the "You have a sad feeling" for an unseen pet (iflags.sad_feeling).
+// shapeshifters reverting in the air, the "You have a sad feeling" for an unseen pet (iflags.sad_feeling).
 import { isWaterLevel } from './levelflags';
 import { type Ctx, type Entity, type Msg } from '@nh/core';
 import { fireDamageChain } from './flooreffects';
@@ -31,6 +30,7 @@ import { monflee } from './monflee';
 import { setMinliquidHook } from './mstate';
 import { monNam } from './perception';
 import { cansee, rlocMon } from './trap';
+import { dealWithOvercrowding } from './overcrowd';
 import { teleRestrict } from './teleport';
 import { T, terrainIdAt } from './terrain';
 import { waterDamageChain } from './water';
@@ -136,7 +136,7 @@ export function minliquid(ctx: Ctx, mon: Entity, monMoving = true): 0 | 1 {
         if (!mInAir(ctx, mon) && !likesLava(def)) {
           const p = mon.c.pos;
           if (p) fireDamageChain(ctx, minvent(ctx, mon.id), false, p.x, p.y);
-          rlocMon(ctx, mon, true);
+          if (!rlocMon(ctx, mon, true)) dealWithOvercrowding(ctx, mon);
         }
         return 0;
       }
@@ -164,7 +164,7 @@ export function minliquid(ctx: Ctx, mon: Entity, monMoving = true): 0 | 1 {
       if (alive(ctx, mon)) {
         if (!mInAir(ctx, mon)) {
           waterDamageChain(ctx, minvent(ctx, mon.id));
-          rlocMon(ctx, mon, false);
+          if (!rlocMon(ctx, mon, false)) dealWithOvercrowding(ctx, mon);
         }
         return 0;
       }

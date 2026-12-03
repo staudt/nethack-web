@@ -10,9 +10,8 @@
 // The Amulet is a target once it has been made (`made_amulet`, m23 step 6), first of all, and the
 // invocation (`u.uevent.invoked`) puts the quest artifact before the relics.
 //
-// Not ported (see DEVIATIONS.md "Monster AI"): mavenge, and deal_with_overcrowding()'s limbo: a
-// monster with no room next to her stays where it is, and a monster pushed off the goal with no
-// room around it is teleported at random.
+// Not ported (see DEVIATIONS.md "Monster AI"): mavenge. A monster with no room next to her, or
+// pushed off the goal with no room around it, is dealt with as overcrowding (overcrowd.ts).
 import { questMonDef } from './questmon';
 import {
   getPlayer,
@@ -44,6 +43,7 @@ import { doname } from './objnam';
 import { mpickobj } from './steal';
 import { goodposMon, noteleportLevel } from './teleport';
 import { rlocMon, rlocTo } from './trap';
+import { dealWithOvercrowding } from './overcrowd';
 import {
   AMULET_OF_YENDOR,
   BELL_OF_OPENING,
@@ -195,8 +195,8 @@ function strategy(ctx: Ctx, mon: Entity): MStrat | 'none' {
 }
 
 /**
- * The monster goes next to the hero, unless there is no room. ref: src/mon.c mnexto(RLOC_MSG)
- * (no deal_with_overcrowding())
+ * The monster goes next to the hero; with no room, deal_with_overcrowding().
+ * ref: src/mon.c mnexto(RLOC_MSG)
  */
 function mnexto(ctx: Ctx, mon: Entity): void {
   const p = mon.c.pos;
@@ -205,6 +205,7 @@ function mnexto(ctx: Ctx, mon: Entity): void {
   if (!p || !hp || !level || hp.level !== p.level) return;
   const to = mnextoPos(ctx, level, null, hp, ctx.defs.monster(mon.def));
   if (to) rlocTo(ctx, mon, to.x, to.y, true);
+  else dealWithOvercrowding(ctx, mon);
 }
 
 /**
@@ -235,21 +236,21 @@ function mnearto(ctx: Ctx, mon: Entity, x: number, y: number, moveOther: boolean
   let to: { x: number; y: number } | null = { x, y };
   if (!goodposMon(ctx, level, x, y, mon.id))
     to = mnextoPos(ctx, level, null, { x, y }, ctx.defs.monster(mon.def));
+  if (other) reindex(ctx.state, other); // 'othermon' is not on the map
   if (!to) {
-    if (other && otherPos) {
-      other.c.pos = otherPos;
-      reindex(ctx.state, other);
-    }
+    // othermon is off the map: the caller only knows of mon
+    if (other) dealWithOvercrowding(ctx, other);
     return false;
   }
   rlocTo(ctx, mon, to.x, to.y, true);
   if (other && otherPos) {
-    other.c.pos = otherPos;
-    reindex(ctx.state, other);
-    // 'move_other' is FALSE this time: next to the spot, else (no limbo here) anywhere
+    // 'move_other' is FALSE this time: next to the spot, else deal_with_overcrowding()
     const near = mnextoPos(ctx, level, null, { x, y }, ctx.defs.monster(other.def));
-    if (near) rlocTo(ctx, other, near.x, near.y, true);
-    else rlocMon(ctx, other, true);
+    if (near) {
+      other.c.pos = otherPos;
+      reindex(ctx.state, other);
+      rlocTo(ctx, other, near.x, near.y, true);
+    } else dealWithOvercrowding(ctx, other);
   }
   return true;
 }

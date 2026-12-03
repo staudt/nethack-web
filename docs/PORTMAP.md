@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-284 NetHack files, 7651 citations.
+284 NetHack files, 7659 citations.
 
 ## dat/Arc-fila.lua
 
@@ -2605,8 +2605,10 @@ whole. A missing function may still be ported under a citation this parser canno
 - `corpse_chance()`: `packages/content/src/corpses.ts`, `packages/content/src/explode.ts`
 - `curr_mon_load()`: `packages/content/src/mongear.ts`
 - `dead_species()`: `packages/content/src/eggstate.ts`
+- `deal_with_overcrowding()`: `packages/content/src/overcrowd.ts`
 - `decide_to_shapeshift()`: `packages/content/src/shapeshift.ts`
 - `egg_type_from_parent()`: `packages/content/src/eggstate.ts`
+- `elemental_clog()`: `packages/content/src/dog.en.ts`, `packages/content/src/overcrowd.ts`
 - `find_pmmonst()`: `packages/content/src/beejelly.ts`
 - `genus()`: `packages/content/src/questtab.ts`
 - `get_iter_mons()`: `packages/content/src/sounds.ts`
@@ -2625,6 +2627,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `m_consume_obj()`: `packages/content/src/meat.ts`
 - `m_detach()`: `packages/content/src/mondeath.ts`, `packages/content/src/mstate.ts`, `packages/content/src/trapstate.ts`
 - `m_in_air()`: `packages/content/src/liquid.ts`
+- `m_into_limbo()`: `packages/content/src/overcrowd.ts`
 - `m_move_aggress()`: `packages/content/src/monmove.ts`
 - `m_respond()`: `packages/content/src/mrespond.ts`
 - `m_respond_shrieker()`: `packages/content/src/mrespond.ts`
@@ -2639,6 +2642,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `meatobj()`: `packages/content/src/dog.en.ts`, `packages/content/src/meat.ts`
 - `mfndpos()`: `packages/content/src/mdig.ts`, `packages/content/src/monmove.ts`, `packages/core/src/types/mod.ts`, `packages/testkit/src/invariants.ts`
 - `mgender_from_permonst()`: `packages/content/src/gender.ts`
+- `migrate_mon()`: `packages/content/src/overcrowd.ts`
 - `minliquid()`: `packages/content/src/minliquid.ts`
 - `minliquid_core()`: `packages/content/src/minliquid.ts`
 - `mlifesaver()`: `packages/content/src/mondeath.ts`
@@ -2662,6 +2666,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `mpickstuff()`: `packages/content/src/mongear.ts`
 - `newcham()`: `packages/content/src/invis.ts`, `packages/content/src/mstate.ts`, `packages/content/src/newcham.ts`, `packages/testkit/src/invariants.ts`
 - `normal_shape()`: `packages/content/src/chamstate.ts`, `packages/content/src/shapeshift.ts`
+- `ok_to_obliterate()`: `packages/content/src/overcrowd.ts`
 - `pacify_guards()`: `packages/content/src/watch.ts`
 - `peacefuls_respond()`: `packages/content/src/peaceful.ts`, `packages/content/src/watch.en.ts`, `packages/content/src/watch.ts`
 - `pick_animal()`: `packages/content/src/newcham.ts`

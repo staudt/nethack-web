@@ -124,7 +124,7 @@ import { nomulNow } from './hunger';
 import { mksobj, placeOnFloor } from './items';
 import { lookHere } from './itemactions';
 import { resumeLevitation, setFloatDownTrap, sinkSpot } from './levitation';
-import { arrivalStairs, migrateToLevel, takeMigrVia, takeMigrWTower } from './migrate';
+import { arrivalStairs, migrateToLevel, takeMigrVia, takeMigrWTower, takeMigrXY } from './migrate';
 import { placeWormTailRandomly, removeWorm, wormArrive } from './worm';
 import { mAt, takeWormMigr, wormRec } from './wormstate';
 import { isCrackable, isMetallic, isRustprone } from './material';
@@ -2036,9 +2036,11 @@ function holeMon(ctx: Ctx, levelId: string, mon: Entity, trap: Trap): TrapResult
  * Monsters that fell to the level the hero just arrived on come out at random spots; one that
  * took the stairs comes out on the stairs leading back (next to them when they are taken: the
  * hero usually stands there), or at a random spot when the level has no such stairs.
- * One that came through a portal onto a plane arrives near a random spot of its teleport region.
- * ref: src/dog.c mon_arrive() (MIGR_RANDOM: rloc(); MIGR_STAIRS_UP/DOWN, MIGR_SSTAIRS, MIGR_PORTAL:
- * mnearto(); no `wander` for the time it spent away: see DEVIATIONS "Monster item use")
+ * One that came through a portal onto a plane arrives near a random spot of its teleport region;
+ * one sent into limbo (overcrowd.ts) arrives at or near the spot it left from.
+ * ref: src/dog.c mon_arrive() (MIGR_RANDOM: rloc(); MIGR_STAIRS_UP/DOWN, MIGR_SSTAIRS, MIGR_PORTAL,
+ * MIGR_APPROX_XY: mnearto(); no `wander` for the time it spent away: see DEVIATIONS "Monster item
+ * use"), losedogs() (failed arrivals)
  */
 function monArrivals(ctx: Ctx, change: LevelChange): void {
   const t = trapTable(ctx, 'migrating', false);
@@ -2068,7 +2070,8 @@ function monArrivals(ctx: Ctx, change: LevelChange): void {
     if (viaT === 'portal' && inEndgame(ctx.state, level)) {
       const [lx, ly, hx, hy] = endgameUpdest(ctx, level);
       stairs = { x: lx + ctx.rng.rn2(hx - lx + 1), y: ly + ctx.rng.rn2(hy - ly + 1) };
-    } else stairs = viaT ? arrivalStairs(level, viaT) : null;
+    } else if (viaT === 'approx') stairs = takeMigrXY(ctx, mon.id, true);
+    else stairs = viaT ? arrivalStairs(level, viaT) : null;
     // rloc_pos_ok(): on the Wizard's Tower's levels, one that left from inside the tower arrives
     // inside it, any other outside
     const fromTower = takeMigrWTower(ctx, mon.id, true);
@@ -2081,12 +2084,20 @@ function monArrivals(ctx: Ctx, change: LevelChange): void {
         ? stairs
         : mnextoPos(ctx, level, mon.id, stairs)
       : rlocPos(ctx, level, mon, towerOk);
-    if (!spot) continue; // no room: it keeps waiting
+    if (!spot) {
+      // no room: losedogs()'s m_into_limbo(): it keeps waiting for this level, now arriving at a
+      // random spot (it was off the map: no x,y, not in the tower)
+      takeMigrVia(ctx, mon.id);
+      takeMigrWTower(ctx, mon.id);
+      takeMigrXY(ctx, mon.id);
+      continue;
+    }
     mon.c.pos = { level: level.id, x: spot.x, y: spot.y };
     reindex(ctx.state, mon);
     delete t[key];
     takeMigrVia(ctx, mon.id);
     takeMigrWTower(ctx, mon.id);
+    takeMigrXY(ctx, mon.id);
     // ref: mon_arrive(): a long worm gets a worm number and its segments back
     const segs = takeWormMigr(ctx.state, mon.id);
     if (segs !== null) wormArrive(ctx, mon.id, segs);

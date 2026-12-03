@@ -44,6 +44,7 @@ import { DIG_ID, isAxe, isPick, usePickAxe } from './dig';
 import { POLE_ID, poleAction, usePole } from './pole';
 import { isPole } from './skills';
 import { mnextoPos } from './generation';
+import { dealWithOvercrowding } from './overcrowd';
 import {
   answerMusic,
   consumeObjCharge,
@@ -253,9 +254,12 @@ function magicWhistled(ctx: Ctx, obj: Entity): void {
     const oname = oseen ? monNam(ctx, mtmp) : null;
     const omx = mp.x;
     const omy = mp.y;
-    // mnexto(): next to the hero, if there is room
+    // mnexto(): next to the hero; with no room, deal_with_overcrowding()
     const spot = mnextoPos(ctx, level, id, hp);
-    if (!spot) continue;
+    if (!spot) {
+      dealWithOvercrowding(ctx, mtmp);
+      continue;
+    }
     mtmp.c.pos = { level: hp.level, x: spot.x, y: spot.y };
     reindex(ctx.state, mtmp);
     if (spot.x === omx && spot.y === omy) continue;

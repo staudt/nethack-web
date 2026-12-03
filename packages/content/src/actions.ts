@@ -52,6 +52,7 @@ import { hardHelmet } from './material';
 import { findAc } from './stats';
 import { mdamageu } from './mhitu';
 import { mnextoPos } from './generation';
+import { dealWithOvercrowding } from './overcrowd';
 import { heroPostmoveEffect } from './gascloud';
 import { wormCross } from './worm';
 import { mAt } from './wormstate';
@@ -72,7 +73,6 @@ import { goodposMon } from './teleport';
 import { minliquid } from './minliquid';
 import {
   TRAP,
-  rlocMon,
   climbPit,
   findTrapAt,
   intoTrap,
@@ -1163,7 +1163,7 @@ function smudged(ctx: Ctx, level: Level, from: Pos, to: Pos, cost: number): numb
  * drops from the ceiling!": its blow glances off a hard helmet, misses when `AC + 3 <= rnd(20)`,
  * else hits for 4d6 (a tame one just greets her); anything else jumps near her (tame),
  * is surprised and turns hostile (peaceful) or "attacks you by surprise!". It then moves next
- * to her (mnexto(); with no room, anywhere). ref: src/hack.c spoteffects() (no
+ * to her (mnexto(); with no room, deal_with_overcrowding()). ref: src/hack.c spoteffects() (no
  * Half_physical_damage source exists)
  */
 function fallingMonster(ctx: Ctx): void {
@@ -1210,7 +1210,7 @@ function fallingMonster(ctx: Ctx): void {
     mon.c.pos = { level: level.id, x: to.x, y: to.y };
     reindex(ctx.state, mon);
     ctx.emit({ type: 'moved', id: mon.id, from, to });
-  } else rlocMon(ctx, mon, false);
+  } else dealWithOvercrowding(ctx, mon);
 }
 
 /**
