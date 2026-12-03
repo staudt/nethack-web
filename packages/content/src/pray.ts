@@ -1,7 +1,7 @@
 // Prayer. ref: src/pray.c dopray(), can_pray(), in_trouble(), worst_cursed_item(),
 // fix_worst_trouble(), fix_curse_trouble(), pleased(), angrygods(), gods_upset(), godvoice(),
-// god_zaps_you(), fry_by_god(), prayer_done(), water_prayer(); src/sit.c attrcurse() (rndcurse()
-// is in sit.ts)
+// god_zaps_you(), fry_by_god(), prayer_done(), water_prayer(), pray_revive(); src/sit.c
+// attrcurse() (rndcurse() is in sit.ts)
 //
 // The hero prays to her own god (her pantheon's, align.ts) unless she stands on an altar: then
 // she prays to the altar's god (p_aligntyp), with the cross-aligned, water and Moloch branches.
@@ -50,7 +50,7 @@ import {
 } from './align';
 import { rnz } from './corpses';
 import { summonMinion } from './minion';
-import type { Aligntyp } from './aligntyp';
+import { A_LAWFUL, A_NEUTRAL, type Aligntyp } from './aligntyp';
 import { done } from './end';
 import { fixStrangled } from './jewelry';
 import { abase, adjattrib, amax, rawAttr, restoreAttr, setRawAttr, type Attr } from './attrib';
@@ -91,6 +91,13 @@ import { teleds } from './trap';
 import { riding, uSteed } from './steedstate';
 import { paranoid } from './opt';
 import { paranoidQuery } from './paranoid';
+import { heroData } from './artifact';
+import { isDemon, isUndead } from './mondata';
+import { getMtraits } from './omonst';
+import { revive } from './revive';
+import { STATUE } from './statuestate';
+import { losehp } from './hp';
+import { rehumanize } from './upoly';
 
 export const PRAY_ID: DefId = 'nh:pray';
 const PRAYER_DONE: DefId = 'nh:prayer_done';
@@ -894,15 +901,27 @@ function heroAltar(ctx: Ctx): number | null {
 }
 
 /**
- * Who can pray and how it will go: p_type -2 Moloch, 0 too soon, 1 naughty, 2 good on a
- * cross-aligned altar, 3 good (-1 undead cannot happen). On another god's altar the record
- * counts half, on the opposite god's altar negated. ref: src/pray.c can_pray()
+ * Who can pray and how it will go: p_type -2 Moloch, -1 an undead form praying to a lawful god
+ * (or to a neutral one, 1 in 10), 0 too soon, 1 naughty, 2 good on a cross-aligned altar, 3
+ * good. On another god's altar the record counts half, on the opposite god's altar negated. A
+ * demon form may not pray to a lawful or neutral god at all (null; "The very idea of praying to
+ * a lawful god is repugnant to you." when `praying`). Without `praying` the neutral undead's
+ * draw still happens (C's "non-deterministic approximation for enlightenment").
+ * ref: src/pray.c can_pray()
  */
-function canPray(ctx: Ctx): PrayerData {
+function canPray(ctx: Ctx, praying: boolean): PrayerData | null {
   const u = uState(ctx.state);
   const altar = onAltar(ctx);
   const pAlign = altar ? (heroAltar(ctx) ?? u.alignType) : u.alignType;
   const pTrouble = inTrouble(ctx);
+  const form = heroData(ctx);
+  // ok if chaotic or none (Moloch); C tests `== A_LAWFUL || != A_NEUTRAL`, which refuses a
+  // chaotic god and lets a neutral one pass, against its own comment and message (DEVIATIONS)
+  if (form && isDemon(form) && (pAlign === A_LAWFUL || pAlign === A_NEUTRAL)) {
+    if (praying) say(ctx, 'pray.repugnant', { god: pAlign ? 'lawful' : 'neutral' });
+    return null;
+  }
+  if (praying) say(ctx, 'pray.begin', { god: alignGname(ctx.state, pAlign) });
   let alignment: number;
   if (u.alignType && u.alignType === -pAlign)
     alignment = -u.alignRecord; // opposite alignment altar
@@ -917,14 +936,51 @@ function canPray(ctx: Ctx): PrayerData {
   else if (luckOf(ctx.state) < 0 || u.ugangr || alignment < 0)
     pType = 1; // too naughty...
   else pType = altar && u.alignType !== pAlign ? 2 : 3;
+  if (
+    form &&
+    isUndead(form) &&
+    !inHell(ctx.state) &&
+    (pAlign === A_LAWFUL || (pAlign === A_NEUTRAL && !ctx.rng.rn2(10)))
+  )
+    pType = -1;
   return { pType, pTrouble, pAlign };
 }
 
 /**
- * She could pray safely now (no messages, no state change). ref: src/pray.c can_pray(FALSE):
- * `p_type == 3 && !Inhell`
+ * She could pray safely now (no messages). ref: src/pray.c can_pray(FALSE): `p_type == 3 &&
+ * !Inhell` (a neutral undead form draws its 1 in 10 as C)
  */
-export const canSafelyPray = (ctx: Ctx): boolean => canPray(ctx).pType === 3 && !inHell(ctx.state);
+export function canSafelyPray(ctx: Ctx): boolean {
+  const data = canPray(ctx, false);
+  return data !== null && data.pType === 3 && !inHell(ctx.state);
+}
+
+/**
+ * A successful prayer on her own god's altar brings back the first former pet there whose
+ * corpse or statue kept its traits (not a minion's): the corpse revives (honouring a cancelled
+ * troll's `norevive`), the statue is animated as by stone to flesh. Its traits make it tame
+ * again. ref: src/pray.c pray_revive()
+ */
+/** animate_statue(otmp, x, y, ANIMATE_SPELL, NULL) != NULL */
+type AnimateStatueFn = (ctx: Ctx, statue: Entity, x: number, y: number) => boolean;
+let animateStatueFn: AnimateStatueFn | null = null;
+/** statue.ts's animateStatue(), late bound (statue.ts -> newcham.ts -> adtyping.ts -> pray.ts) */
+export function setPrayAnimateStatue(fn: AnimateStatueFn): void {
+  animateStatueFn = fn;
+}
+
+function prayRevive(ctx: Ctx): boolean {
+  const p = hero(ctx).c.pos;
+  if (!p) return false;
+  const otmp = itemsAt(ctx.defs, ctx.state, p.level, p.x, p.y).find((o) => {
+    if (o.def !== 'nh:corpse' && o.def !== STATUE) return false;
+    const t = getMtraits(ctx.state, o.id);
+    return !!t && !!t.c.monster.tame && t.rows['emin'] === undefined;
+  });
+  if (!otmp) return false;
+  if (otmp.def === STATUE) return animateStatueFn?.(ctx, otmp, p.x, p.y) ?? false;
+  return revive(ctx, otmp, true) !== null;
+}
 
 /**
  * Blesses (or curses) the potions of water on the altar under the hero; true if any changed.
@@ -955,7 +1011,7 @@ function waterPrayer(ctx: Ctx, blessWater: boolean): boolean {
   return changed > 0;
 }
 
-/** ref: src/pray.c prayer_done(), after the three helpless turns (no pray_revive()) */
+/** ref: src/pray.c prayer_done(), after the three helpless turns */
 function prayerDone(ctx: Ctx, data: PrayerData): void {
   setU(ctx, { uinvulnerable: false });
   const alignment = data.pAlign;
@@ -973,6 +1029,16 @@ function prayerDone(ctx: Ctx, data: PrayerData): void {
       say(ctx, 'pray.nothing_else'); // not actually true...
       return;
     } // else use regular Inhell result below
+  } else if (data.pType === -1) {
+    // praying while poly'd into an undead creature while non-chaotic
+    godvoice(ctx, alignment, alignment === A_LAWFUL ? 'pray.vile' : 'pray.walk_no_more');
+    say(ctx, 'pray.falling_apart');
+    // KMH -- Gods have mastery over unchanging
+    rehumanize(ctx);
+    // no Half_physical_damage adjustment here
+    losehp(ctx, ctx.rng.rnd(20), '@killer.undead_turning');
+    exercise(ctx, 'con', false);
+    return;
   }
   if (inHell(ctx.state)) {
     say(ctx, 'pray.in_gehennom', { god: alignGname(ctx.state, alignment) });
@@ -999,7 +1065,10 @@ function prayerDone(ctx: Ctx, data: PrayerData): void {
     } else pleased(ctx, alignment, data.pTrouble);
   } else {
     // coaligned
-    if (onAltar(ctx)) waterPrayer(ctx, true);
+    if (onAltar(ctx)) {
+      prayRevive(ctx);
+      waterPrayer(ctx, true);
+    }
     pleased(ctx, alignment, data.pTrouble); // nice
   }
 }
@@ -1038,8 +1107,9 @@ const pray: ActionDef = {
 /** dopray() past the confirmation. */
 function dopray(ctx: Ctx): number {
   bumpConduct(ctx, 'gnostic'); // (even a demon's prayer breaks it, as C)
-  const data = canPray(ctx);
-  say(ctx, 'pray.begin', { god: alignGname(ctx.state, data.pAlign) });
+  // set up p_type and p_alignment
+  const data = canPray(ctx, true);
+  if (!data) return 0;
   // nomul(-3), "praying", "You finish your prayer.", then prayer_done()
   const extra = nomul(ctx, 3, 'helpless.praying', { key: 'pray.finish' });
   ctx.schedule(4, PRAYER_DONE, data as unknown as Json);

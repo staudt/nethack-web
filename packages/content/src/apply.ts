@@ -31,6 +31,7 @@ import {
   type Ctx,
   type DefId,
   type Entity,
+  type Json,
   type Msg,
   type Offer,
   reindex,
@@ -55,7 +56,8 @@ import { invocationPos } from './invocation';
 import { T, terrainIdAt } from './terrain';
 import { findit, openit } from './zap';
 import { blindfOff, blindfOn, cursedWorn, isEyewear } from './jewelry';
-import { applyLockTool, isLockTool } from './lock';
+import { LOCK_ID, applyLockTool, isLockTool } from './lock';
+import { markApplied, speakAfter } from './artispeak';
 import { changeLuck } from './luck';
 import {
   answerAttachCandles,
@@ -539,84 +541,19 @@ const apply: ActionDef = {
     if (checkCapacity(ctx)) return 0;
     // evading your grasp costs a turn; just be grateful that you don't drop it as well
     if (!retouchObject(ctx, obj, false)) return NORMAL_SPEED;
-    const def = ctx.defs.object(obj.def);
-    if (def.class === 'wand') return doBreakWand(ctx, obj, APPLY_ID);
-    if (isGraystone(obj.def)) return useStone(ctx, obj, APPLY_ID); // FLINT .. TOUCHSTONE
-    if (obj.def === BAG_OF_TRICKS) {
-      bagotricks(ctx, obj);
-      return NORMAL_SPEED;
-    }
-    if (def.container) return useContainer(ctx, obj);
-    if (isLockTool(obj.def)) return applyLockTool(ctx, obj);
-    if (isPick(def) || isAxe(def)) return usePickAxe(ctx, obj);
-    if (isPole(def)) return usePole(ctx, obj, false);
-    if (isInstrument(obj.def)) return doPlayInstrument(ctx, obj, APPLY_ID);
-    if (obj.def === FIGURINE) return useFigurine(ctx, obj);
-    if (obj.def === CREAM_PIE) return useCreamPie(ctx, obj);
-    if (obj.def === TIN_OPENER) return useTinOpener(ctx, obj, APPLY_ID);
-    if (obj.def === TINNING_KIT) return useTinningKit(ctx, obj, APPLY_ID);
-    if (obj.def === MAGIC_MARKER) return dowrite(ctx, obj, APPLY_ID);
-    if (obj.def === TOWEL) return useTowel(ctx, obj);
-    if (obj.def === CAN_OF_GREASE) return useGrease(ctx, obj, APPLY_ID);
-    if (obj.def === STETHOSCOPE) return useStethoscope(ctx, obj, APPLY_ID);
-    if (obj.def === EXPENSIVE_CAMERA) return useCamera(ctx, obj, APPLY_ID);
-    if (obj.def === MIRROR) return useMirror(ctx, obj, APPLY_ID);
-    if (obj.def === CRYSTAL_BALL) return useCrystalBall(ctx, obj, APPLY_ID);
-    if (obj.def === LEASH) return useLeash(ctx, obj, APPLY_ID);
-    if (obj.def === SADDLE) return useSaddle(ctx, obj, APPLY_ID);
-    if (isTrapObj(obj.def)) return useTrap(ctx, obj); // LAND_MINE, BEARTRAP: use_trap()
-    if (isLamp(obj.def)) useLamp(ctx, obj);
-    else if (isCandle(obj.def)) {
-      if (useCandle(ctx, obj, APPLY_ID)) return 0; // "Attach your candles to ...?"
-    } else if (obj.def === CANDELABRUM) useCandelabrum(ctx, obj);
-    else if (obj.def === POT_OIL) lightCocktail(ctx, obj);
-    else if (obj.def === WHISTLE.magic) useMagicWhistle(ctx, obj);
-    else if (obj.def === WHISTLE.tin) useWhistle(ctx, obj);
-    else if (obj.def === EUCALYPTUS_LEAF) useLeaf(ctx, obj);
-    else if (obj.def === BANANA)
-      say(ctx, 'apply.banana_rings'); // (hallucinating: applicable())
-    else if (obj.def === UNICORN_HORN) useUnicornHorn(ctx, obj);
-    else if (obj.def === HORN_OF_PLENTY)
-      hornoplenty(ctx, obj); // not a musical instrument
-    else if (obj.def === BELL || obj.def === BELL_OF_OPENING) useBell(ctx, obj);
-    else if (isEyewear(obj.def)) {
-      const ublindf = wornIn(ctx.state, ctx.state.playerId, 'blindfold');
-      if (ublindf?.id === obj.id) {
-        if (!cursedWorn(ctx, obj)) blindfOff(ctx, obj);
-      } else if (!ublindf) blindfOn(ctx, obj);
-      else say(ctx, ublindf.def === TOWEL ? 'towel.already_covered' : 'puton.already_blindfold');
-    }
-    return NORMAL_SPEED;
+    const res = applyObj(ctx, obj);
+    // the lock tool's questions are answered by its own handler: it speaks when they end
+    const pp = ctx.state.pendingPrompt;
+    if (pp?.handler === LOCK_ID) markApplied(pp);
+    return speakAfter(ctx, obj.id, res);
   },
   // "Are you really sure you want to break X?", the questions of playing an instrument (and a
   // horn's direction), the tinning kit's corpse and the tin opener's tin, the marker's paper and
   // what to write on it
   answer: (ctx, value, data) =>
-    isGreaseData(data)
-      ? answerGrease(ctx, value, data)
-      : isStoneData(data)
-        ? answerStone(ctx, value, data)
-        : isAttachData(data)
-          ? answerAttachCandles(ctx, value, data)
-          : isStethData(data)
-            ? answerStethoscope(ctx, value, data)
-            : isCameraData(data)
-              ? answerCamera(ctx, value, data)
-              : isMirrorData(data)
-                ? answerMirror(ctx, value, data)
-                : isCrystalBallData(data)
-                  ? answerCrystalBall(ctx, value, data)
-                  : isLeashData(data)
-                    ? answerLeash(ctx, value, data)
-                    : isSaddleData(data)
-                      ? answerSaddle(ctx, value, data)
-                      : isMusicData(data)
-                        ? answerMusic(ctx, value, data, APPLY_ID)
-                        : isTinToolData(data)
-                          ? answerTinTool(ctx, value, data)
-                          : isWriteData(data)
-                            ? answerWrite(ctx, value, data, APPLY_ID)
-                            : answerBreakWand(ctx, value, data),
+    isMirrorData(data)
+      ? speakAfter(ctx, data.mirror, answerMirror(ctx, value, data))
+      : applyAnswer(ctx, value, data),
   // a lock tool may start the lock-picking occupation (lock.ts); a pick being wielded is swung
   // on the next move (dig.ts), a polearm being wielded is applied on the next move (pole.ts), a
   // trap object starts being set (settrap.ts)
@@ -627,5 +564,83 @@ const apply: ActionDef = {
         ctx.state.occupation.action.action === DIG_ID ||
         ctx.state.occupation.action.action === POLE_ID)),
 };
+
+/** doapply()'s switch on what `obj` is. ref: src/apply.c doapply() */
+function applyObj(ctx: Ctx, obj: Entity): number {
+  const def = ctx.defs.object(obj.def);
+  if (def.class === 'wand') return doBreakWand(ctx, obj, APPLY_ID);
+  if (isGraystone(obj.def)) return useStone(ctx, obj, APPLY_ID); // FLINT .. TOUCHSTONE
+  if (obj.def === BAG_OF_TRICKS) {
+    bagotricks(ctx, obj);
+    return NORMAL_SPEED;
+  }
+  if (def.container) return useContainer(ctx, obj);
+  if (isLockTool(obj.def)) return applyLockTool(ctx, obj);
+  if (isPick(def) || isAxe(def)) return usePickAxe(ctx, obj);
+  if (isPole(def)) return usePole(ctx, obj, false);
+  if (isInstrument(obj.def)) return doPlayInstrument(ctx, obj, APPLY_ID);
+  if (obj.def === FIGURINE) return useFigurine(ctx, obj);
+  if (obj.def === CREAM_PIE) return useCreamPie(ctx, obj);
+  if (obj.def === TIN_OPENER) return useTinOpener(ctx, obj, APPLY_ID);
+  if (obj.def === TINNING_KIT) return useTinningKit(ctx, obj, APPLY_ID);
+  if (obj.def === MAGIC_MARKER) return dowrite(ctx, obj, APPLY_ID);
+  if (obj.def === TOWEL) return useTowel(ctx, obj);
+  if (obj.def === CAN_OF_GREASE) return useGrease(ctx, obj, APPLY_ID);
+  if (obj.def === STETHOSCOPE) return useStethoscope(ctx, obj, APPLY_ID);
+  if (obj.def === EXPENSIVE_CAMERA) return useCamera(ctx, obj, APPLY_ID);
+  if (obj.def === MIRROR) return useMirror(ctx, obj, APPLY_ID);
+  if (obj.def === CRYSTAL_BALL) return useCrystalBall(ctx, obj, APPLY_ID);
+  if (obj.def === LEASH) return useLeash(ctx, obj, APPLY_ID);
+  if (obj.def === SADDLE) return useSaddle(ctx, obj, APPLY_ID);
+  if (isTrapObj(obj.def)) return useTrap(ctx, obj); // LAND_MINE, BEARTRAP: use_trap()
+  if (isLamp(obj.def)) useLamp(ctx, obj);
+  else if (isCandle(obj.def)) {
+    if (useCandle(ctx, obj, APPLY_ID)) return 0; // "Attach your candles to ...?"
+  } else if (obj.def === CANDELABRUM) useCandelabrum(ctx, obj);
+  else if (obj.def === POT_OIL) lightCocktail(ctx, obj);
+  else if (obj.def === WHISTLE.magic) useMagicWhistle(ctx, obj);
+  else if (obj.def === WHISTLE.tin) useWhistle(ctx, obj);
+  else if (obj.def === EUCALYPTUS_LEAF) useLeaf(ctx, obj);
+  else if (obj.def === BANANA)
+    say(ctx, 'apply.banana_rings'); // (hallucinating: applicable())
+  else if (obj.def === UNICORN_HORN) useUnicornHorn(ctx, obj);
+  else if (obj.def === HORN_OF_PLENTY)
+    hornoplenty(ctx, obj); // not a musical instrument
+  else if (obj.def === BELL || obj.def === BELL_OF_OPENING) useBell(ctx, obj);
+  else if (isEyewear(obj.def)) {
+    const ublindf = wornIn(ctx.state, ctx.state.playerId, 'blindfold');
+    if (ublindf?.id === obj.id) {
+      if (!cursedWorn(ctx, obj)) blindfOff(ctx, obj);
+    } else if (!ublindf) blindfOn(ctx, obj);
+    else say(ctx, ublindf.def === TOWEL ? 'towel.already_covered' : 'puton.already_blindfold');
+  }
+  return NORMAL_SPEED;
+}
+
+/** The answers to apply's questions but the mirror's. */
+const applyAnswer = (ctx: Ctx, value: Json, data: Json): number =>
+  isGreaseData(data)
+    ? answerGrease(ctx, value, data)
+    : isStoneData(data)
+      ? answerStone(ctx, value, data)
+      : isAttachData(data)
+        ? answerAttachCandles(ctx, value, data)
+        : isStethData(data)
+          ? answerStethoscope(ctx, value, data)
+          : isCameraData(data)
+            ? answerCamera(ctx, value, data)
+            : isCrystalBallData(data)
+              ? answerCrystalBall(ctx, value, data)
+              : isLeashData(data)
+                ? answerLeash(ctx, value, data)
+                : isSaddleData(data)
+                  ? answerSaddle(ctx, value, data)
+                  : isMusicData(data)
+                    ? answerMusic(ctx, value, data, APPLY_ID)
+                    : isTinToolData(data)
+                      ? answerTinTool(ctx, value, data)
+                      : isWriteData(data)
+                        ? answerWrite(ctx, value, data, APPLY_ID)
+                        : answerBreakWand(ctx, value, data);
 
 export const APPLY_ACTIONS: readonly ActionDef[] = [apply, poleAction];

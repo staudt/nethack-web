@@ -7,7 +7,7 @@ tables and data macros such as `WEAPON()`); a citation that names no file is pla
 the function definitions in `vendor/nethack/src`. `(file)` lists citations of the file as a
 whole. A missing function may still be ported under a citation this parser cannot read.
 
-283 NetHack files, 7602 citations.
+283 NetHack files, 7611 citations.
 
 ## dat/Arc-fila.lua
 
@@ -818,6 +818,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `is_shapeshifter()`: `packages/content/src/chamstate.ts`
 - `is_silent()`: `packages/content/src/potionhit.ts`
 - `is_swimmer()`: `packages/content/src/mondata.ts`
+- `is_undead()`: `packages/content/src/mondata.ts`
 - `is_unicorn()`: `packages/content/src/mondata.ts`
 - `is_vampire()`: `packages/content/src/chamstate.ts`
 - `is_wanderer()`: `packages/content/src/monmove.ts`
@@ -1169,7 +1170,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `display_polearm_positions()`: `packages/content/src/pole.ts`
 - `do_blinding_ray()`: `packages/content/src/camera.ts`, `packages/content/src/invoke.ts`
 - `do_break_wand()`: `packages/content/src/breakwand.ts`
-- `doapply()`: `packages/content/src/apply.ts`, `packages/content/src/bagtricks.ts`, `packages/content/src/settrap.ts`
+- `doapply()`: `packages/content/src/apply.ts`, `packages/content/src/artispeak.ts`, `packages/content/src/bagtricks.ts`, `packages/content/src/lock.ts`, `packages/content/src/settrap.ts`
 - `dojump()`: `packages/content/src/jump.ts`
 - `dorub()`: `packages/content/src/rub.ts`
 - `fig_transform()`: `packages/content/src/figurine.ts`
@@ -1236,6 +1237,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `arti_invoke_cost()`: `packages/content/src/invoke.ts`
 - `arti_invoke_cost_pw()`: `packages/content/src/invoke.ts`
 - `arti_reflects()`: `packages/content/src/artidef.ts`
+- `arti_speak()`: `packages/content/src/artispeak.ts`
 - `artifact_exists()`: `packages/content/src/artistate.ts`
 - `artifact_hit()`: `packages/content/src/artifact.en.ts`, `packages/content/src/artihit.ts`
 - `artifact_light()`: `packages/content/src/light.ts`
@@ -3176,6 +3178,7 @@ whole. A missing function may still be ported under a citation this parser canno
 - `on_altar()`: `packages/content/src/align.ts`
 - `on_shrine()`: `packages/content/src/align.ts`
 - `pleased()`: `packages/content/src/pray.ts`
+- `pray_revive()`: `packages/content/src/pray.ts`
 - `prayer_done()`: `packages/content/src/pray.ts`
 - `sacrifice_value()`: `packages/content/src/offer.ts`
 - `sacrifice_your_race()`: `packages/content/src/offer.ts`
@@ -4153,7 +4156,7 @@ whole. A missing function may still be ported under a citation this parser canno
 
 ## src/wield.c
 
-- (file): `packages/content/src/artiglow.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/stonetouch.ts`, `packages/content/src/wield.ts`
+- (file): `packages/content/src/artiglow.ts`, `packages/content/src/artispeak.ts`, `packages/content/src/itemactions.ts`, `packages/content/src/stonetouch.ts`, `packages/content/src/wield.ts`
 - `TWOWEAPOK()`: `packages/content/src/wield.ts`
 - `can_twoweapon()`: `packages/content/src/twoweapon.en.ts`, `packages/content/src/twoweapon.ts`
 - `cant_wield_corpse()`: `packages/content/src/stonetouch.ts`

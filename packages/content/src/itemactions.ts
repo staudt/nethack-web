@@ -1,5 +1,6 @@
 // Item actions: pick up, drop, wield, wear, take off, discoveries, and looking at the floor.
 // ref: src/pickup.c, src/do.c, src/wield.c, src/do_wear.c, src/o_init.c, src/invent.c look_here()
+import { artiSpeak } from './artispeak';
 import { riderCorpseRevival } from './rider';
 import { clearGhostly, isGhostly } from './ghostly';
 import { isHighAltar } from './highaltar';
@@ -1614,6 +1615,8 @@ function readyWeapon(ctx: Ctx, wep: Entity | null): number {
           : 'twoweap.can_no_longer',
     });
   }
+  // KMH -- Talking artifacts are finally implemented (it takes the wield's turn)
+  artiSpeak(ctx, wep);
   return NORMAL_SPEED;
 }
 

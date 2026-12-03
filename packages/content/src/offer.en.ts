@@ -65,6 +65,7 @@ export const offerMessagesEn: Record<string, string> = {
   // sacrifice_your_race()
   'offer.satisfying': 'You find the idea very satisfying.',
   'offer.infamous': "You'll regret this infamous offense!",
+  'offer.repay_loyalty': 'So this is how you repay loyalty?',
   'offer.stained': 'The altar is stained with {race} blood.',
   'offer.altar_vanishes': 'The blood floods the altar, which vanishes in {color|an} cloud!',
   'offer.blood_covers': 'The blood covers the altar!',

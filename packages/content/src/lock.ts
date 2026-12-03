@@ -40,6 +40,7 @@ import { canSpotMon, monNam } from './perception';
 import { P, heroHas } from './props';
 import { T, setTerrain } from './terrain';
 import { HERE } from './priority';
+import { markApplied, speakAfter, wasApplied } from './artispeak';
 import { KEY, PICKLOCK_ID, lockAction, lockData, xlockOf, type Xlock } from './lockstate';
 import { doorTrapped, isBoxTrapped, pruneBoxTraps, pruneDoorTraps } from './btrapstate';
 import { bTrapped, blowDoor } from './btrapped';
@@ -447,8 +448,24 @@ export function autounlockDoor(ctx: Ctx, pick: Entity, dir: Dir): number {
   return tryResume(ctx, pick) ?? pickDoor(ctx, pick, dir, true);
 }
 
-/** The answers to the lock prompts (direction, box and door questions). */
+/**
+ * The answers to the lock prompts; when #apply asked the first one, a further question carries
+ * that on and the last one lets a speaking tool (the Master Key of Thievery) speak.
+ * ref: src/apply.c doapply() (arti_speak() after pick_lock())
+ */
 function answerLock(ctx: Ctx, value: Json, raw: Json): number {
+  const res = answerLockQ(ctx, value, raw);
+  if (!wasApplied(raw)) return res;
+  const pp = ctx.state.pendingPrompt;
+  if (pp) {
+    if (pp.handler === LOCK_ID) markApplied(pp);
+    return res;
+  }
+  return speakAfter(ctx, (raw as unknown as AskData).pick, res);
+}
+
+/** The answers to the lock prompts (direction, box and door questions). */
+function answerLockQ(ctx: Ctx, value: Json, raw: Json): number {
   const data = raw as unknown as AskData;
   const pick = heroItem(ctx, data.pick);
   if (!pick) return NOTHING;

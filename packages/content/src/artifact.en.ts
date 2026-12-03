@@ -5,6 +5,9 @@ export const artifactMessagesEn: Record<string, string> = {
   'obj.the_item': '{item|The}',
   'arti.life': 'life',
   'arti.animating_force': 'animating force',
+  // arti_speak()
+  'arti.whispers': '{item|The} whispers:',
+  'arti.speaks': '"{line}"',
   // the brands, Mjollnir and the magic missiles
   'arti.fire.hits': 'The fiery blade hits {mon|the}.',
   'arti.fire.burns': 'The fiery blade burns {mon|the}!',

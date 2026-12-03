@@ -333,6 +333,8 @@ export const sticks = (def: MonsterDef): boolean =>
 
 /** ref: include/mondata.h is_demon(): M2_DEMON */
 export const isDemon = (def: MonsterDef): boolean => def.flags.includes('demon');
+/** ref: include/mondata.h is_undead(): M2_UNDEAD */
+export const isUndead = (def: MonsterDef): boolean => def.flags.includes('undead');
 
 /**
  * Blessed weapons do it extra damage: undead or demons (no vampshifters).

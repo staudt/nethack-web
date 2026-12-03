@@ -10,7 +10,7 @@ import { BRAINS } from './brains';
 import { MONSTERS } from './monsters';
 import { OBJECTS, APPEARANCES } from './objects';
 import { STATUE, statueAppearanceOf, statueAppearances } from './statuestate';
-import { registerStatues } from './statue';
+import { animateStatue, registerStatues } from './statue';
 import { registerShuffle } from './o_init';
 import { registerStone } from './stone';
 import { nameItem } from './objnam';
@@ -26,7 +26,7 @@ import { registerSteed } from './steed';
 import { SADDLE_ACTIONS } from './saddling';
 import { registerGenocide } from './genocide';
 import { registerLuck } from './luck';
-import { PRAY_ACTIONS, registerPray } from './pray';
+import { PRAY_ACTIONS, registerPray, setPrayAnimateStatue } from './pray';
 import { turnAction } from './turn';
 import { tipAction } from './tip';
 import { registerStats } from './stats';
@@ -267,6 +267,7 @@ export const vanillaMod: Mod = {
     setReviveFillPit((ctx, x, y) => fillPit(ctx, x, y)); // a zombie clawing out (revive_corpse())
     setReviveNewcham((ctx, mon, form) => void newcham(ctx, mon, form)); // cant_revive()'s doppelganger
     setReviveCorpse(reviveCorpse); // a Rider's corpse handled (rider_corpse_revival())
+    setPrayAnimateStatue((ctx, st, x, y) => animateStatue(ctx, st, x, y, 'spell').mon !== null); // pray_revive()
     registerSounds(api); // dosounds() before do_storms(), as moveloop_core()
     registerStorms(api); // do_storms() before gethungry(), as moveloop_core()
     registerHunger(api);

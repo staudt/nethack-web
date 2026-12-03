@@ -8,7 +8,6 @@ import {
   type Ctx,
   type DefId,
   type Entity,
-  type MonsterDef,
 } from '@nh/core';
 import { A_CHAOTIC } from './aligntyp';
 import { couldseeMon } from './apparxy';
@@ -20,7 +19,7 @@ import { exercise } from './exercise';
 import { haluGname } from './gods';
 import { MAXULEV } from './hero';
 import { inHell } from './levelflags';
-import { hasHead, isDemon } from './mondata';
+import { hasHead, isDemon, isUndead } from './mondata';
 import { monflee, stopFleeing } from './monflee';
 import { aggravate, unfreezeMonst } from './mstate';
 import { nomul } from './nomul';
@@ -40,8 +39,6 @@ const say = (ctx: Ctx, key: string, params?: Record<string, string | number>): v
   ctx.emit({ type: 'msg', key, ...(params ? { params } : {}) });
 
 const ulevel = (ctx: Pick<Ctx, 'state'>): number => getPlayer(ctx.state).c.experience?.level ?? 1;
-
-const isUndead = (def: MonsterDef): boolean => def.flags.includes('undead');
 
 /** Turning is the Priest's and the Knight's (Role_if(PM_CLERIC), Role_if(PM_KNIGHT)). */
 const turner = (ctx: Pick<Ctx, 'state'>): boolean =>

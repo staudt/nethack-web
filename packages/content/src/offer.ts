@@ -98,7 +98,8 @@ import { done } from './end';
 import { endAlive } from './endstate';
 import { heroFemale } from './gender';
 import { monNam } from './perception';
-import { P, hasProp } from './props';
+import { P, hasProp, setIntrinsic } from './props';
+import { getMtraits } from './omonst';
 import { raceHostile, yourRace } from './race';
 import { RACES_TAB } from './racetab';
 import { canReachFloor } from './reach';
@@ -641,8 +642,10 @@ const isGiftData = (d: Json): boolean =>
  * ("Nothing happens."), a negative one (gods upset), another god's altar, then on her own: god's
  * anger lessened, absolution, a shorter prayer timeout, else a gift or Luck. Returns the extra
  * time taken (terrified by a demon), or null when the wizard-mode question was asked.
- * Another god's high altar is desecrated; a Rider's corpse revives. ref: src/pray.c offer_corpse()
- * (no former pets)
+ * Another god's high altar is desecrated; a Rider's corpse revives. A former pet's corpse ("So
+ * this is how you repay loyalty?") costs 3 alignment and makes her aggravate monsters, and upsets
+ * the gods (or desecrates another god's high altar); it is not used up. ref: src/pray.c
+ * offer_corpse()
  */
 function offerCorpse(ctx: Ctx, obj: Entity, highaltar: boolean, altaralign: number): number | null {
   bumpConduct(ctx, 'gnostic'); // KMH, conduct
@@ -652,8 +655,16 @@ function offerCorpse(ctx: Ctx, obj: Entity, highaltar: boolean, altaralign: numb
   const mnum = obj.c.item?.corpseOf;
   if (!mnum || !ctx.defs.isMonster(mnum)) return 0;
   const ptr = ctx.defs.monster(mnum);
-  // same race results apply even if the corpse is too old (value == 0)
+  // same race or former pet results apply even if the corpse is too old (value == 0)
   if (yourRace(ctx.state, ptr)) return sacrificeYourRace(ctx, obj, highaltar, altaralign);
+  if (getMtraits(ctx.state, obj.id)?.c.monster.tame) {
+    // the traits are a tame monster's attributes, not a real monster
+    say(ctx, 'offer.repay_loyalty');
+    adjalign(ctx, -3);
+    setIntrinsic(hero(ctx), P.AGGRAVATE_MONSTER, true); // HAggravate_monster |= FROMOUTSIDE
+    offerNegativeValued(ctx, highaltar, altaralign);
+    return 0; // (the corpse stays)
+  }
   let value = evalOffering(ctx, obj, altaralign);
   if (value === 0) {
     // too old; don't give undead or unicorn bonus or penalty
